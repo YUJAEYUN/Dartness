@@ -13,16 +13,19 @@ from zoneinfo import ZoneInfo
 from dartness.cash_contract import (
     CashBasis,
     CashEvidence,
+    CashNeedsReview,
     CashQuery,
     CashScope,
     CashValue,
 )
+from dartness.cash_interpretation import interpret_cash_section
 from dartness.cash_report_result import CashReportResult
 from dartness.cash_table import extract_cash_table
 from dartness.cash_viewer import fetch_dart_viewer, verify_cash_viewer
 from dartness.cash_workbook import write_cash_report_workbook
 from dartness.dart_smoke import CollectionError, read_archive
 from dartness.disclosure_list import Disclosure
+from dartness.interpretation import AgentExecutor
 from dartness.report_section import find_balance_section
 
 
@@ -35,6 +38,7 @@ def inspect_cash_report(
     checked_at: datetime,
     *,
     report_code: str = "11011",
+    interpreter: AgentExecutor | None = None,
 ) -> CashReportResult:
     if not isinstance(disclosure, Disclosure) or not isinstance(query, CashQuery):
         raise ValueError("disclosure_and_cash_query_required")
@@ -53,7 +57,7 @@ def inspect_cash_report(
     cutoff = checked_at.astimezone(ZoneInfo("Asia/Seoul")).date()
     if max(disclosure.filed_on, query.as_of) > cutoff:
         raise ValueError("future_publication_or_financial_date")
-    section, value, digest, failure = None, None, None, None
+    section, value, digest, failure, interpretation = None, None, None, None, None
     try:
         files = read_archive(archive)
         main_name = f"{disclosure.receipt}.xml"
@@ -70,10 +74,23 @@ def inspect_cash_report(
             disclosure.receipt,
         )
         value = extract_cash_table(query, section.text, basis, evidence, checked_at)
+        if isinstance(value, CashNeedsReview) and interpreter is not None:
+            value, section, interpretation = interpret_cash_section(
+                query, basis, evidence, section, value, checked_at, interpreter
+            )
     except (CollectionError, ValueError) as error:
         failure = str(error)
     return CashReportResult(
-        disclosure, query, basis, minimum_krw, checked_at, digest, section, value, failure
+        disclosure,
+        query,
+        basis,
+        minimum_krw,
+        checked_at,
+        digest,
+        section,
+        value,
+        failure,
+        interpretation_audit=interpretation,
     )
 
 

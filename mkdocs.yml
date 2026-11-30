@@ -64,6 +64,7 @@ nav:
       - 원본·정정공시 조사: design/correction-linking.md
       - 에이전트 개발 원칙: design/engineering-principles.md
       - 구조와 판단 경계: design/architecture.md
+      - 코드와 에이전트 해석 계약: specs/interpretation-boundary.md
       - 문서 운영과 메모리: design/documentation.md
       - 검토 중인 제안: design/development-environment-proposal.md
   - 실행과 개발 방법:
@@ -85,6 +86,7 @@ nav:
       - 기업개황 소수 속도 비교: briefings/0122-profile-speed-probe.md
       - 기업개황 20개 표본 비교: briefings/0123-profile-speed-sample.md
       - 명부 동시 처리 연결: briefings/0124-universe-profile-pool.md
+      - 공시 해석과 코드 검증의 경계: briefings/0127-interpretation-boundary.md
       - 전체 명부와 두 법인 실제 대조: briefings/0125-universe-cash-live.md
       - "#107 최신 공시 선택 추가 검증": briefings/0107-latest-cash-evaluation.md
       - "#106 최신 유효 공시에서 현금 선택": briefings/0106-latest-valid-cash.md

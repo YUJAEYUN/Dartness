@@ -8,6 +8,7 @@ from typing import Literal
 from dartness.cash_contract import CashBasis, CashNeedsReview, CashQuery, CashResult, CashValue
 from dartness.cash_viewer import CashViewerLink
 from dartness.disclosure_list import Disclosure
+from dartness.interpretation import InterpretationAudit
 from dartness.query_contract import QueryRun
 from dartness.report_section import ReportSection
 
@@ -26,6 +27,7 @@ class CashReportResult:
     request_run: QueryRun | None = None
     viewer_link: CashViewerLink | None = None
     viewer_link_failure: str | None = None
+    interpretation_audit: InterpretationAudit | None = None
     status: Literal["document_match", "document_non_match", "needs_review"] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -47,7 +49,7 @@ class CashReportResult:
     def to_dict(self) -> dict[str, object]:
         value = self.value if isinstance(self.value, CashValue) else None
         review = self.value if isinstance(self.value, CashNeedsReview) else None
-        return {
+        result: dict[str, object] = {
             "run_scope": "specified_report_only",
             "latest_correction_verified": False,
             "status": self.status,
@@ -85,3 +87,6 @@ class CashReportResult:
             "detail": review.detail if review else None,
             "checked_at": self.checked_at.isoformat(),
         }
+        if self.interpretation_audit is not None:
+            result["interpretation_audit"] = self.interpretation_audit.to_dict()
+        return result

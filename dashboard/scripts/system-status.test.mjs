@@ -60,9 +60,12 @@ describe("docs와 PO 화면의 동기화", () => {
     );
   });
   it("구현이라고 쓰고 테스트 근거를 빼면 거절한다", () => {
-    expect(() =>
-      generateSystemStatus(source.replace("tests/test_cash_table.py, ", "")),
-    ).toThrow("코드와 테스트");
+    const withoutTests = source.replace(
+      /^\| D \|.*$/m,
+      (row) => row.replace(/tests\/[A-Za-z0-9_./-]+/g, ""),
+    );
+    expect(withoutTests).not.toBe(source);
+    expect(() => generateSystemStatus(withoutTests)).toThrow("코드와 테스트");
   });
   it("미결 질문이 없는 단계를 가리키면 거절한다", () => {
     expect(() =>
