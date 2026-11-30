@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#125 전체 명부와 두 법인 실제 대조](0125-universe-cash-live.md) | 실제 연결 검증 |
 | [#124 명부 동시 처리 연결](0124-universe-profile-pool.md) | 공통 수집 성능 |
 | [#123 공개 20개 법인 속도 비교](0123-profile-speed-sample.md) | 성능 조사 |
 | [#122 기업개황 속도 비교](0122-profile-speed-probe.md) | 성능 조사 |

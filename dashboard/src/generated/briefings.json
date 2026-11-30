@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0125-universe-cash-live.md",
+      "sha256": "b0ca10b521438633bd16be71591c11caf4f44aaa71e99e5e7723afa741720e14",
+      "pr": 125,
+      "issue": 121,
+      "date": "2026-11-30",
+      "stages": [
+        "A",
+        "B",
+        "F",
+        "I"
+      ],
+      "title": "현재 전체 명부와 두 법인 원문·엑셀 실제 대조",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "승인한 예산으로 전체 명부부터 두 법인의 원문·현금·엑셀까지 실제 연결을 검증합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "기존 main 코드를 고정한 실제 실행의 사전 기준과 원천/결과 대조 근거를 기록합니다. 전체 상장명부를 새로 확인하고 원문·금액 검증은 기존 공개 두 법인에 제한합니다. 명부의 나머지 법인은 미처리로 보존합니다. 코드 변경을 평가 성공으로 대신하지 않습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 API 최대 5천 회·웹 20회·수집 최대 50분·기업개황 동시 4개 실행을 승인했습니다. 최근 모드·별도·허용 12개월·최소 500억원은 기존 공개 개발용 시범 조건입니다. 모든 법인 현금 전수 조회나 새 독립 평가로 세지 않으며 기존 판정/정답/권한/검사를 바꾸지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "승인한 실제 실행과 파일/원문·엑셀 대조를 완료했습니다. 동일 작업의 예산을 다시 확인받지 않습니다. 실패 시 원인과 미검증 범위를 남기고, 남은 독립 평가/전수 범위가 있으면 부모 이슈와 M1을 닫지 않습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "실행 46335338691의 코드는 92cdf3842e4dd539b3e54fbf52699bf4afa3631b입니다. API 4,051회·웹 12회로 명부 2,770곳을 확인했습니다. 원문 10개 중 최신 선택한 두 원문의 날짜·단위·현금 셀이 기존 원문과 일치하고, 엑셀 재개방·직접 표 링크·보관 응답 41개 해시 대조가 통과했습니다. 나머지 2,768곳은 미처리로 보존했습니다. 실제 잡은 28분 11초였고 전체 금액/독립 평가 성공으로 표시하지 않습니다. 금융업·외화·모든 정정·주석 합계·독립 명부 완전성은 이번에 완료되는 항목이 아닙니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[사전 기준·대조값과 결과](../evaluations/universe-cash-live-2026.md)",
+              "[실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/46335338691), [PR #125](https://github.com/YUJAEYUN/Dartness/pull/125), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0124-universe-profile-pool.md",
       "sha256": "87f796322f16bfa6b8f6c1d809daf11fac835d4720b2134b5eeeced5475b1378",
       "pr": 124,

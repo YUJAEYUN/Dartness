@@ -1,7 +1,74 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "fc7e6dd796b59e76d920a3adfa681f7f3a909d31d82dfe4c581948647d76e572",
+  "sha256": "6d7be206124e81e3a48d59b27ad15a0fcba645d73fdd49819581496968321a75",
   "groups": [
+    {
+      "pr": 125,
+      "issue": 121,
+      "title": "현재 전체 명부와 두 법인 원문·엑셀 실제 대조",
+      "records": [
+        {
+          "pr": 125,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "현재 전체 명부 2,770곳·선택 두 법인 원문/기간/단위/현금/엑셀 대조",
+          "result": "확인됨",
+          "evidence": {
+            "label": "실제 실행",
+            "url": "https://github.com/YUJAEYUN/Dartness/actions/runs/46335338691"
+          }
+        },
+        {
+          "pr": 125,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "보관 응답 41개 해시·전체 대상 보존·API/웹 예산과 실행 시간 대조",
+          "result": "확인됨",
+          "evidence": {
+            "label": "실제 평가",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/125"
+          }
+        },
+        {
+          "pr": 125,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "병합·운영 배포",
+          "result": "미확인",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/125"
+          }
+        },
+        {
+          "pr": 125,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "사람의 개입",
+          "content": "수천 회 실제 실행 예산을 사용자에게 확인받아 승인 후 한 번 실행",
+          "result": "있음",
+          "evidence": {
+            "label": "실행 범위 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
+          }
+        },
+        {
+          "pr": 125,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "병합 후 문제",
+          "content": "병합 전이며 아직 관측하지 않음",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/125"
+          }
+        }
+      ]
+    },
     {
       "pr": 124,
       "issue": 121,
@@ -36,11 +103,11 @@
           "issue": 121,
           "date": "2026-11-30",
           "kind": "완료 조건",
-          "content": "병합·운영 배포",
-          "result": "미확인",
+          "content": "병합·main CI·운영 JS의 병합 SHA/브리핑 반영",
+          "result": "확인됨",
           "evidence": {
-            "label": "PR 상태",
-            "url": "https://github.com/YUJAEYUN/Dartness/pull/124"
+            "label": "기존 검증 근거",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
           }
         },
         {
