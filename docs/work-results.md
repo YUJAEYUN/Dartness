@@ -24,8 +24,13 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 124 | 121 | 2026-11-30 | 완료 조건 | 명부/현금 실행 동시 선택·계수·날짜·오류·진행 기록 보존 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/124) |
+| 124 | 121 | 2026-11-30 | 완료 조건 | 공개 20개 법인 80회·동시 4개 제한 비교 | 확인됨 | [실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/46333774588) |
+| 124 | 121 | 2026-11-30 | 완료 조건 | 병합·운영 배포 | 미확인 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/124) |
+| 124 | 121 | 2026-11-30 | 사람의 개입 | 이번 진행 승인 후 추가 판단 없음 | 없음 | [진행 범위](https://github.com/YUJAEYUN/Dartness/pull/124) |
+| 124 | 121 | 2026-11-30 | 병합 후 문제 | 병합 전이며 아직 관측하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/124) |
 | 123 | 121 | 2026-11-27 | 완료 조건 | 공개 20개 법인 80회 속도 비교와 실패 중단 검사 | 확인됨 | [실제 비교](https://github.com/YUJAEYUN/Dartness/actions/runs/45945216872) |
-| 123 | 121 | 2026-11-27 | 완료 조건 | 병합·운영 배포 | 미확인 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/123) |
+| 123 | 121 | 2026-11-30 | 완료 조건 | 병합·main CI·운영 배포와 새 브리핑 반영 | 확인됨 | [기존 병합 후 근거](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 123 | 121 | 2026-11-27 | 사람의 개입 | 확대 비교 합의 후 추가 결정 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/pull/123) |
 | 123 | 121 | 2026-11-27 | 병합 후 문제 | 병합 전이며 아직 관측하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/123) |
 | 122 | 121 | 2026-11-27 | 완료 조건 | 공식 제약 구분과 8회 소수 비교, 운영 명부 기준 유지 | 확인됨 | [공식 안내·실험 근거](https://github.com/YUJAEYUN/Dartness/pull/122) |

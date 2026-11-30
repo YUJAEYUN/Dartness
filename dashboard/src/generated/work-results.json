@@ -1,12 +1,73 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "08d1b7dcffebba28c970f2e93416e7bbf299ceb06eaf352294f4352284d9f188",
+  "sha256": "fc7e6dd796b59e76d920a3adfa681f7f3a909d31d82dfe4c581948647d76e572",
   "groups": [
     {
       "pr": 124,
       "issue": 121,
       "title": "명부 수집에 동시 처리 선택과 안전장치 연결",
-      "records": []
+      "records": [
+        {
+          "pr": 124,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "명부/현금 실행 동시 선택·계수·날짜·오류·진행 기록 보존",
+          "result": "확인됨",
+          "evidence": {
+            "label": "구현과 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/124"
+          }
+        },
+        {
+          "pr": 124,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "공개 20개 법인 80회·동시 4개 제한 비교",
+          "result": "확인됨",
+          "evidence": {
+            "label": "실제 실행",
+            "url": "https://github.com/YUJAEYUN/Dartness/actions/runs/46333774588"
+          }
+        },
+        {
+          "pr": 124,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "병합·운영 배포",
+          "result": "미확인",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/124"
+          }
+        },
+        {
+          "pr": 124,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "사람의 개입",
+          "content": "이번 진행 승인 후 추가 판단 없음",
+          "result": "없음",
+          "evidence": {
+            "label": "진행 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/124"
+          }
+        },
+        {
+          "pr": 124,
+          "issue": 121,
+          "date": "2026-11-30",
+          "kind": "병합 후 문제",
+          "content": "병합 전이며 아직 관측하지 않음",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/124"
+          }
+        }
+      ]
     },
     {
       "pr": 123,
@@ -28,13 +89,13 @@
         {
           "pr": 123,
           "issue": 121,
-          "date": "2026-11-27",
+          "date": "2026-11-30",
           "kind": "완료 조건",
-          "content": "병합·운영 배포",
-          "result": "미확인",
+          "content": "병합·main CI·운영 배포와 새 브리핑 반영",
+          "result": "확인됨",
           "evidence": {
-            "label": "PR 상태",
-            "url": "https://github.com/YUJAEYUN/Dartness/pull/123"
+            "label": "기존 병합 후 근거",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
           }
         },
         {
