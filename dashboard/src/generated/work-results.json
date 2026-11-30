@@ -1,7 +1,13 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "fc7e6dd796b59e76d920a3adfa681f7f3a909d31d82dfe4c581948647d76e572",
+  "sha256": "42ea1cd0cc6bd9b8c4afde69084ab47cd316100573b752daa7db30cd65daf510",
   "groups": [
+    {
+      "pr": 125,
+      "issue": 121,
+      "title": "현재 전체 명부와 두 법인 원문·엑셀 실제 대조",
+      "records": []
+    },
     {
       "pr": 124,
       "issue": 121,
@@ -36,11 +42,11 @@
           "issue": 121,
           "date": "2026-11-30",
           "kind": "완료 조건",
-          "content": "병합·운영 배포",
-          "result": "미확인",
+          "content": "병합·main CI·운영 JS의 병합 SHA/브리핑 반영",
+          "result": "확인됨",
           "evidence": {
-            "label": "PR 상태",
-            "url": "https://github.com/YUJAEYUN/Dartness/pull/124"
+            "label": "기존 검증 근거",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
           }
         },
         {
