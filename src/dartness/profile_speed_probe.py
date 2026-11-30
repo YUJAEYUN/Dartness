@@ -8,11 +8,11 @@ import sys
 import threading
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
 from dartness.dart_smoke import CollectionError, Fetch, _api_status, fetch_bytes
+from dartness.profile_pool import run_profiles
 
 _SAMPLES = (("00118804", "005290"), ("01205842", "267270"))
 # Public registry evidence and selection limitations: docs/design/universe-speed-options.md.
@@ -57,9 +57,13 @@ def run_probe(
     *,
     checkpoint: Callable[[dict[str, object]], None],
     expanded: bool = False,
+    fast: bool = False,
 ) -> dict[str, object]:
-    """Compare two rounds with the same global 0.5-second launch spacing."""
+    """Compare two rounds with fixed global launch spacing for the selected mode."""
+    expanded = expanded or fast
     samples = _EXPANDED_SAMPLES if expanded else _SAMPLES
+    concurrent_workers = 4 if fast else 2
+    interval = 1 / concurrent_workers
     lock = threading.Lock()
     gate = threading.Lock()
     stopped = threading.Event()
@@ -81,7 +85,8 @@ def run_probe(
             "sample_size": len(samples),
             "max_api_requests": 4 * len(samples),
             "max_in_flight": peak,
-            "minimum_start_interval_seconds": 0.5,
+            "configured_workers": concurrent_workers,
+            "minimum_start_interval_seconds": interval,
             "attempts": [dict(item) for item in attempts],
             "phases": [dict(item) for item in phases],
         }
@@ -96,7 +101,7 @@ def run_probe(
                 if stopped.is_set():
                     return
                 request_start = time.monotonic()
-                next_start = request_start + 0.5
+                next_start = request_start + interval
                 record: dict[str, object] = {
                     "phase": phase,
                     "corp_code": corp_code,
@@ -127,8 +132,18 @@ def run_probe(
                 active -= 1
                 checkpoint(report("running"))
 
+    def parallel_phase(name: str, workers: int) -> None:
+        stocks = dict(samples)
+
+        def load(code: str) -> None:
+            request(code, stocks[code], name)
+
+        run_profiles(tuple(stocks), load, workers=workers)
+
     for round_number in (1, 2):
-        order = (2, 1) if expanded and round_number == 2 else (1, 2)
+        order = (
+            (concurrent_workers, 1) if expanded and round_number == 2 else (1, concurrent_workers)
+        )
         for workers in order:
             if stopped.is_set():
                 break
@@ -140,12 +155,7 @@ def run_probe(
                         break
                     request(corp, stock, name)
             else:
-                with ThreadPoolExecutor(max_workers=2) as executor:
-                    futures = [
-                        executor.submit(request, corp, stock, name) for corp, stock in samples
-                    ]
-                    for future in futures:
-                        future.result()
+                parallel_phase(name, workers)
             phases.append({"name": name, "elapsed_seconds": time.monotonic() - phase_start})
     with lock:
         result = report("failed" if stopped.is_set() else "completed_probe")
@@ -157,6 +167,10 @@ def main() -> int:
     key = os.environ.get("DART_API_KEY", "")
     output = os.environ.get("OUTPUT_DIR", "")
     expanded = os.environ.get("PROFILE_PROBE_EXPANDED", "")
+    fast = os.environ.get("PROFILE_PROBE_FAST", "")
+    if fast not in ("", "true"):
+        print("Profile probe failed: invalid_speed_mode")
+        return 1
     if expanded not in ("", "true"):
         print("Profile probe failed: invalid_sample_mode")
         return 1
@@ -181,6 +195,7 @@ def main() -> int:
         lambda endpoint, params: fetch_bytes(endpoint, params, key),
         checkpoint=save,
         expanded=expanded == "true",
+        fast=fast == "true",
     )
     print(f"Profile probe: {result['status']}; API attempts: {result['api_requests']}")
     return 0 if result["status"] == "completed_probe" else 1

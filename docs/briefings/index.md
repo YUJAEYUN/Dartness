@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#124 명부 동시 처리 연결](0124-universe-profile-pool.md) | 공통 수집 성능 |
 | [#123 공개 20개 법인 속도 비교](0123-profile-speed-sample.md) | 성능 조사 |
 | [#122 기업개황 속도 비교](0122-profile-speed-probe.md) | 성능 조사 |
 | [#111 모집단 조회와 통합 엑셀](0111-cash-survey.md) | 일괄 실행 |

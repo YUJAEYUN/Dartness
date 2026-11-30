@@ -3,6 +3,7 @@
 import json
 import re
 import tempfile
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
@@ -44,8 +45,11 @@ class UniverseCashPlan:
     max_reports_per_company: int
     basis_by_corp: tuple[tuple[str, CashBasis], ...] = ()
     target_codes: tuple[str, ...] = ()
+    profile_workers: int = 1
 
     def __post_init__(self) -> None:
+        if type(self.profile_workers) is not int or self.profile_workers not in (1, 2, 4):
+            raise ValueError("invalid_profile_workers")
         if self.request.query_type != "cash" or self.scope not in ("standalone", "consolidated"):
             raise ValueError("cash_plan_required")
         if (
@@ -86,11 +90,13 @@ class _Budget:
     web_limit: int
     api_calls: int = 0
     web_calls: int = 0
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def api(self, endpoint: str, params: dict[str, str]) -> bytes:
-        if self.api_calls >= self.api_limit:
-            raise CollectionError("universe_cash_api_budget")
-        self.api_calls += 1
+        with self.lock:
+            if self.api_calls >= self.api_limit:
+                raise CollectionError("universe_cash_api_budget")
+            self.api_calls += 1
         return self.fetch(endpoint, params)
 
     def page(self, url: str) -> bytes:
@@ -190,7 +196,11 @@ def collect_universe_cash(
         raise ValueError("history_start_after_execution")
     budget = _Budget(fetch, web, plan.max_api_requests, plan.max_web_requests)
     universe = collect_universe(
-        initial.executed_at, max_requests=plan.max_api_requests, fetch=budget.api, clock=clock
+        initial.executed_at,
+        max_requests=plan.max_api_requests,
+        fetch=budget.api,
+        clock=clock,
+        profile_workers=plan.profile_workers,
     )
     codes = {c.corp_code for c in universe.companies}
     bases = dict(plan.basis_by_corp)
