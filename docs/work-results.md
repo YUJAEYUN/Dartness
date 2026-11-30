@@ -24,6 +24,11 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 125 | 121 | 2026-11-30 | 완료 조건 | 현재 전체 명부 2,770곳·선택 두 법인 원문/기간/단위/현금/엑셀 대조 | 확인됨 | [실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/46335338691) |
+| 125 | 121 | 2026-11-30 | 완료 조건 | 보관 응답 41개 해시·전체 대상 보존·API/웹 예산과 실행 시간 대조 | 확인됨 | [실제 평가](https://github.com/YUJAEYUN/Dartness/pull/125) |
+| 125 | 121 | 2026-11-30 | 완료 조건 | 병합·운영 배포 | 미확인 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/125) |
+| 125 | 121 | 2026-11-30 | 사람의 개입 | 수천 회 실제 실행 예산을 사용자에게 확인받아 승인 후 한 번 실행 | 있음 | [실행 범위 기록](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 125 | 121 | 2026-11-30 | 병합 후 문제 | 병합 전이며 아직 관측하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/125) |
 | 124 | 121 | 2026-11-30 | 완료 조건 | 명부/현금 실행 동시 선택·계수·날짜·오류·진행 기록 보존 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/124) |
 | 124 | 121 | 2026-11-30 | 완료 조건 | 공개 20개 법인 80회·동시 4개 제한 비교 | 확인됨 | [실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/46333774588) |
 | 124 | 121 | 2026-11-30 | 완료 조건 | 병합·main CI·운영 JS의 병합 SHA/브리핑 반영 | 확인됨 | [기존 검증 근거](https://github.com/YUJAEYUN/Dartness/issues/121) |
