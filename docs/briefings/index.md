@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#127 공시 해석과 코드 검증의 경계](0127-interpretation-boundary.md) | 해석 계약·검증 |
 | [#125 전체 명부와 두 법인 실제 대조](0125-universe-cash-live.md) | 실제 연결 검증 |
 | [#124 명부 동시 처리 연결](0124-universe-profile-pool.md) | 공통 수집 성능 |
 | [#123 공개 20개 법인 속도 비교](0123-profile-speed-sample.md) | 성능 조사 |

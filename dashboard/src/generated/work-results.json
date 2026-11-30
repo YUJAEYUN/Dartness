@@ -1,7 +1,74 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "6d7be206124e81e3a48d59b27ad15a0fcba645d73fdd49819581496968321a75",
+  "sha256": "59e46753e68450558eb654a235bf487a99b35c9b161d999760643cef90f51eb8",
   "groups": [
+    {
+      "pr": 127,
+      "issue": 126,
+      "title": "공시 해석과 코드 검증의 경계",
+      "records": [
+        {
+          "pr": 127,
+          "issue": 126,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "원문 선택 계약·기존 현금 검증 연결·합성 실패 검사",
+          "result": "확인됨",
+          "evidence": {
+            "label": "구현과 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/127"
+          }
+        },
+        {
+          "pr": 127,
+          "issue": 126,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "실제 모델 실행기 격리·원문 의미 해석 정확도 평가",
+          "result": "미확인",
+          "evidence": {
+            "label": "미완료 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 127,
+          "issue": 126,
+          "date": "2026-11-30",
+          "kind": "완료 조건",
+          "content": "병합・main CI・운영 배포",
+          "result": "미확인",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/127"
+          }
+        },
+        {
+          "pr": 127,
+          "issue": 126,
+          "date": "2026-11-30",
+          "kind": "사람의 개입",
+          "content": "KRX 제외와 API/원문/해석 책임을 사용자와 확정",
+          "result": "있음",
+          "evidence": {
+            "label": "합의한 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 127,
+          "issue": 126,
+          "date": "2026-11-30",
+          "kind": "병합 후 문제",
+          "content": "아직 병합 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/127"
+          }
+        }
+      ]
+    },
     {
       "pr": 125,
       "issue": 121,
