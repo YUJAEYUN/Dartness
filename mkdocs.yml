@@ -64,6 +64,7 @@ nav:
       - 원본·정정공시 조사: design/correction-linking.md
       - 에이전트 개발 원칙: design/engineering-principles.md
       - 구조와 판단 경계: design/architecture.md
+      - 코드와 에이전트 해석 계약: specs/interpretation-boundary.md
       - 문서 운영과 메모리: design/documentation.md
       - 검토 중인 제안: design/development-environment-proposal.md
   - 실행과 개발 방법:
