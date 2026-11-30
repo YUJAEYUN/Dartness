@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 
 from dartness.dart_smoke import CollectionError, Fetch, _api_status, _xml, read_archive
 from dartness.disclosure_list import Disclosure, ListRequest, collect_list
+from dartness.profile_pool import run_profiles
 from dartness.query_contract import SEOUL
 
 type Clock = Callable[[], datetime]
@@ -145,8 +146,15 @@ def _profile(payload: bytes, code: str, stocks: set[str]) -> tuple[str, str, str
 
 
 def collect_universe(
-    executed_at: datetime, *, max_requests: int, fetch: Fetch, clock: Clock = _now
+    executed_at: datetime,
+    *,
+    max_requests: int,
+    fetch: Fetch,
+    clock: Clock = _now,
+    profile_workers: int = 1,
 ) -> UniverseSnapshot:
+    if type(profile_workers) is not int or profile_workers not in (1, 2, 4):
+        raise ValueError("invalid_profile_workers")
     if type(max_requests) is not int or max_requests < 1:
         raise ValueError("invalid_universe_request")
     execution_date = _execution_day(executed_at)
@@ -158,13 +166,31 @@ def collect_universe(
         raise CollectionError("universe_request_budget")
     companies, excluded, hashes = [], [], []
     previous_time = started
-    for code, registrations in sorted(candidates.items()):
+
+    def before_start() -> None:
+        nonlocal previous_time
         previous_time = _observe(executed_at, clock, previous_time)
-        stocks = {stock for stock, _ in registrations}
+
+    def load(code: str) -> tuple[str, str, str, str, str]:
+        stocks = {stock for stock, _ in candidates[code]}
         body = fetch("company.json", {"corp_code": code})
-        calls += 1
-        hashes.append((code, hashlib.sha256(body).hexdigest()))
         market, name, stock = _profile(body, code, stocks)
+        return code, hashlib.sha256(body).hexdigest(), market, name, stock
+
+    codes = tuple(sorted(candidates))
+    if profile_workers == 1:
+        observations = []
+        for code in codes:
+            before_start()
+            observations.append(load(code))
+    else:
+        observations = list(
+            run_profiles(codes, load, workers=profile_workers, before_start=before_start)
+        )
+    for code, digest, market, name, stock in observations:
+        registrations = candidates[code]
+        calls += 1
+        hashes.append((code, digest))
         if market == "E":
             excluded.append(code)
         else:
@@ -174,7 +200,7 @@ def collect_universe(
                     name,
                     market,
                     stock,
-                    tuple(sorted(stocks)),
+                    tuple(sorted(stock for stock, _ in registrations)),
                     tuple(sorted({modified for _, modified in registrations})),
                 )
             )
@@ -200,12 +226,19 @@ def collect_listed_filings(
     max_requests: int,
     fetch: Fetch,
     clock: Clock = _now,
+    profile_workers: int = 1,
 ) -> ListedFilings:
     if not isinstance(search, ListRequest):
         raise ValueError("invalid_listed_search")
     if search.end > _execution_day(executed_at) or search.corp_code or search.corp_cls:
         raise ValueError("invalid_listed_search_scope")
-    universe = collect_universe(executed_at, max_requests=max_requests, fetch=fetch, clock=clock)
+    universe = collect_universe(
+        executed_at,
+        max_requests=max_requests,
+        fetch=fetch,
+        clock=clock,
+        profile_workers=profile_workers,
+    )
     remaining = max_requests - universe.requests
     if remaining < 1:
         raise CollectionError("listing_request_budget")

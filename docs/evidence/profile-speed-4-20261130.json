@@ -1,0 +1,831 @@
+{
+  "status": "completed_probe",
+  "started_at": "2026-11-30T01:15:29.415675+00:00",
+  "elapsed_seconds": 36.500148034999995,
+  "api_requests": 80,
+  "sample_size": 20,
+  "max_api_requests": 80,
+  "max_in_flight": 4,
+  "configured_workers": 4,
+  "minimum_start_interval_seconds": 0.25,
+  "attempts": [
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00118804",
+      "stock_code": "005290",
+      "start_offset_seconds": 2.0102000000576936e-05,
+      "status": "validated",
+      "bytes": 466,
+      "sha256": "b4a2d24742c0930b8267a89633b9951669f993fcfb1eedb9bfd5abffd5f6db1c",
+      "elapsed_seconds": 0.8884459380000003
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "01205842",
+      "stock_code": "267270",
+      "start_offset_seconds": 0.8889301399999994,
+      "status": "validated",
+      "bytes": 541,
+      "sha256": "6171dcff5b5b735dc3b9e5eaa2ee101ae756a9dc625926bcf5b496e201e56ff2",
+      "elapsed_seconds": 0.775773871000002
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00126380",
+      "stock_code": "005930",
+      "start_offset_seconds": 1.6671635070000015,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "d37caf0b34db38d362d08a7af09a38db177e79700072ca96309e12bf79f00790",
+      "elapsed_seconds": 0.7405727869999978
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00164779",
+      "stock_code": "000660",
+      "start_offset_seconds": 2.408265125,
+      "status": "validated",
+      "bytes": 473,
+      "sha256": "8f46069250abe56790aa1d6d3b3999b7b1f31aeffc7cee987128c8ee8fe395ee",
+      "elapsed_seconds": 0.588754490000003
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00164742",
+      "stock_code": "005380",
+      "start_offset_seconds": 2.9975815830000023,
+      "status": "validated",
+      "bytes": 536,
+      "sha256": "0c568bb22eb5596f2936b8cc94a2ccb23ffe97324729e94c7fd2276f80346997",
+      "elapsed_seconds": 0.7413592039999983
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00106641",
+      "stock_code": "000270",
+      "start_offset_seconds": 3.7394674539999997,
+      "status": "validated",
+      "bytes": 486,
+      "sha256": "4a956a8094eb5c2561b092209cf6221fd6c15ebe70f93933a34e384937a021c6",
+      "elapsed_seconds": 0.5795336610000028
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00155319",
+      "stock_code": "005490",
+      "start_offset_seconds": 4.319640308,
+      "status": "validated",
+      "bytes": 530,
+      "sha256": "1b268d507540b6cfe18ea857791d12b44602608316446aa7522ed44cd4bfb925",
+      "elapsed_seconds": 0.8804239690000024
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00120021",
+      "stock_code": "003550",
+      "start_offset_seconds": 5.200789243000003,
+      "status": "validated",
+      "bytes": 453,
+      "sha256": "4aee961c8cae36ca941be42f0449698673fa2f89cc43e9ae98dec20f0bc89f75",
+      "elapsed_seconds": 0.7323134389999986
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00181712",
+      "stock_code": "034730",
+      "start_offset_seconds": 5.933653295000003,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "b1b8af8925164e08e17b6c25ff7486efe030c0d541e7daaa5b78e9927372d54c",
+      "elapsed_seconds": 0.6057082949999995
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00160588",
+      "stock_code": "000880",
+      "start_offset_seconds": 6.544092656,
+      "status": "validated",
+      "bytes": 490,
+      "sha256": "490ff7c44099fcee7616d9a91530cf0dc5fd326b857599775e7f3c11c5f641e2",
+      "elapsed_seconds": 0.6100452030000021
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00266961",
+      "stock_code": "035420",
+      "start_offset_seconds": 7.154763912,
+      "status": "validated",
+      "bytes": 501,
+      "sha256": "68e8215cdf2d2e754715efcf168ede61f7ed24e9b08acbea26d10bbfeacb33d8",
+      "elapsed_seconds": 0.7817447030000011
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00258801",
+      "stock_code": "035720",
+      "start_offset_seconds": 7.937162656000002,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "488f287bea17bdf11caed92fb3162f3ded3a110eb2170377a54f96d52864c5ff",
+      "elapsed_seconds": 0.7146046820000009
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00356361",
+      "stock_code": "051910",
+      "start_offset_seconds": 8.652360836,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "9ec2c57f6a5e3e4861a2d2fe8f122922cd87d9ec0f740b993515ba0ef26940a5",
+      "elapsed_seconds": 0.594618178000001
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00401731",
+      "stock_code": "066570",
+      "start_offset_seconds": 9.247626395000001,
+      "status": "validated",
+      "bytes": 518,
+      "sha256": "bedde87fb72308f5906b4684029072c966a05be0bc1a83ed31518e186778bd6a",
+      "elapsed_seconds": 0.583751190000001
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00164788",
+      "stock_code": "012330",
+      "start_offset_seconds": 9.832072100000001,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "ea4492ded727ccfda62ab9a42e626b1f81b3bd973957d3d9b714048c93ae9cae",
+      "elapsed_seconds": 0.5902108390000009
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00149655",
+      "stock_code": "028260",
+      "start_offset_seconds": 10.422976636000001,
+      "status": "validated",
+      "bytes": 477,
+      "sha256": "48d8d8901d917f025b74cd2035dcfa3d4f25c579ad26812203b40b5b357539b5",
+      "elapsed_seconds": 0.5953485500000006
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00159193",
+      "stock_code": "015760",
+      "start_offset_seconds": 11.019023488000002,
+      "status": "validated",
+      "bytes": 480,
+      "sha256": "199dcb320f07352247c05e5cb90c358196663ad7e77cf456acc9e881a2ff3cb0",
+      "elapsed_seconds": 0.5688516289999974
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00126256",
+      "stock_code": "032830",
+      "start_offset_seconds": 11.588553137000002,
+      "status": "validated",
+      "bytes": 528,
+      "sha256": "1836b9ddef8a265bf89723a04c15cbcd8a7d0c803fefbf3f99b3985ab5e85e72",
+      "elapsed_seconds": 0.5851798389999985
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00138279",
+      "stock_code": "010950",
+      "start_offset_seconds": 12.174442575,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "d3d39f290b93a5f7f61de17bfbd1b64d1661edb1fd6cd30968463f2ca8e17fcd",
+      "elapsed_seconds": 0.5763246110000004
+    },
+    {
+      "phase": "round-1-workers-1",
+      "corp_code": "00547583",
+      "stock_code": "086790",
+      "start_offset_seconds": 12.751462463000003,
+      "status": "validated",
+      "bytes": 497,
+      "sha256": "39ad6c9ceb2528445c267fdd338b936447c178276f030a13adc6d17fb336ace1",
+      "elapsed_seconds": 0.5661302239999983
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00118804",
+      "stock_code": "005290",
+      "start_offset_seconds": 13.318639834000003,
+      "status": "validated",
+      "bytes": 466,
+      "sha256": "b4a2d24742c0930b8267a89633b9951669f993fcfb1eedb9bfd5abffd5f6db1c",
+      "elapsed_seconds": 0.5699911369999988
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "01205842",
+      "stock_code": "267270",
+      "start_offset_seconds": 13.568802678,
+      "status": "validated",
+      "bytes": 541,
+      "sha256": "6171dcff5b5b735dc3b9e5eaa2ee101ae756a9dc625926bcf5b496e201e56ff2",
+      "elapsed_seconds": 0.5773133010000038
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00126380",
+      "stock_code": "005930",
+      "start_offset_seconds": 13.818949448000001,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "d37caf0b34db38d362d08a7af09a38db177e79700072ca96309e12bf79f00790",
+      "elapsed_seconds": 1.1979818630000025
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00164779",
+      "stock_code": "000660",
+      "start_offset_seconds": 14.069070348,
+      "status": "validated",
+      "bytes": 473,
+      "sha256": "8f46069250abe56790aa1d6d3b3999b7b1f31aeffc7cee987128c8ee8fe395ee",
+      "elapsed_seconds": 0.5577249649999985
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00164742",
+      "stock_code": "005380",
+      "start_offset_seconds": 14.319182397000002,
+      "status": "validated",
+      "bytes": 536,
+      "sha256": "0c568bb22eb5596f2936b8cc94a2ccb23ffe97324729e94c7fd2276f80346997",
+      "elapsed_seconds": 0.5814128969999999
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00106641",
+      "stock_code": "000270",
+      "start_offset_seconds": 14.569294209999999,
+      "status": "validated",
+      "bytes": 486,
+      "sha256": "4a956a8094eb5c2561b092209cf6221fd6c15ebe70f93933a34e384937a021c6",
+      "elapsed_seconds": 0.5731915450000002
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00155319",
+      "stock_code": "005490",
+      "start_offset_seconds": 14.819392557000004,
+      "status": "validated",
+      "bytes": 530,
+      "sha256": "1b268d507540b6cfe18ea857791d12b44602608316446aa7522ed44cd4bfb925",
+      "elapsed_seconds": 0.5652976869999975
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00120021",
+      "stock_code": "003550",
+      "start_offset_seconds": 15.069556970000004,
+      "status": "validated",
+      "bytes": 453,
+      "sha256": "4aee961c8cae36ca941be42f0449698673fa2f89cc43e9ae98dec20f0bc89f75",
+      "elapsed_seconds": 0.6258808649999992
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00181712",
+      "stock_code": "034730",
+      "start_offset_seconds": 15.319675284999999,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "b1b8af8925164e08e17b6c25ff7486efe030c0d541e7daaa5b78e9927372d54c",
+      "elapsed_seconds": 0.7382359120000004
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00160588",
+      "stock_code": "000880",
+      "start_offset_seconds": 15.569809670999998,
+      "status": "validated",
+      "bytes": 490,
+      "sha256": "490ff7c44099fcee7616d9a91530cf0dc5fd326b857599775e7f3c11c5f641e2",
+      "elapsed_seconds": 0.565024796000003
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00266961",
+      "stock_code": "035420",
+      "start_offset_seconds": 15.819923011000004,
+      "status": "validated",
+      "bytes": 501,
+      "sha256": "68e8215cdf2d2e754715efcf168ede61f7ed24e9b08acbea26d10bbfeacb33d8",
+      "elapsed_seconds": 0.5767114129999982
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00258801",
+      "stock_code": "035720",
+      "start_offset_seconds": 16.070085123000002,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "488f287bea17bdf11caed92fb3162f3ded3a110eb2170377a54f96d52864c5ff",
+      "elapsed_seconds": 0.561585252999997
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00356361",
+      "stock_code": "051910",
+      "start_offset_seconds": 16.320215694999998,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "9ec2c57f6a5e3e4861a2d2fe8f122922cd87d9ec0f740b993515ba0ef26940a5",
+      "elapsed_seconds": 0.571481771000002
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00401731",
+      "stock_code": "066570",
+      "start_offset_seconds": 16.570363052999998,
+      "status": "validated",
+      "bytes": 518,
+      "sha256": "bedde87fb72308f5906b4684029072c966a05be0bc1a83ed31518e186778bd6a",
+      "elapsed_seconds": 0.5736019250000055
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00164788",
+      "stock_code": "012330",
+      "start_offset_seconds": 16.820499283,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "ea4492ded727ccfda62ab9a42e626b1f81b3bd973957d3d9b714048c93ae9cae",
+      "elapsed_seconds": 0.5659257340000039
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00149655",
+      "stock_code": "028260",
+      "start_offset_seconds": 17.070611503,
+      "status": "validated",
+      "bytes": 477,
+      "sha256": "48d8d8901d917f025b74cd2035dcfa3d4f25c579ad26812203b40b5b357539b5",
+      "elapsed_seconds": 0.7486141610000061
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00159193",
+      "stock_code": "015760",
+      "start_offset_seconds": 17.320752102000004,
+      "status": "validated",
+      "bytes": 480,
+      "sha256": "199dcb320f07352247c05e5cb90c358196663ad7e77cf456acc9e881a2ff3cb0",
+      "elapsed_seconds": 0.5985842599999955
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00126256",
+      "stock_code": "032830",
+      "start_offset_seconds": 17.570926535,
+      "status": "validated",
+      "bytes": 528,
+      "sha256": "1836b9ddef8a265bf89723a04c15cbcd8a7d0c803fefbf3f99b3985ab5e85e72",
+      "elapsed_seconds": 0.575776998000002
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00138279",
+      "stock_code": "010950",
+      "start_offset_seconds": 17.821000419000004,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "d3d39f290b93a5f7f61de17bfbd1b64d1661edb1fd6cd30968463f2ca8e17fcd",
+      "elapsed_seconds": 0.5626632859999958
+    },
+    {
+      "phase": "round-1-workers-4",
+      "corp_code": "00547583",
+      "stock_code": "086790",
+      "start_offset_seconds": 18.071116162,
+      "status": "validated",
+      "bytes": 497,
+      "sha256": "39ad6c9ceb2528445c267fdd338b936447c178276f030a13adc6d17fb336ace1",
+      "elapsed_seconds": 0.5804894959999984
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00118804",
+      "stock_code": "005290",
+      "start_offset_seconds": 18.653085473,
+      "status": "validated",
+      "bytes": 466,
+      "sha256": "b4a2d24742c0930b8267a89633b9951669f993fcfb1eedb9bfd5abffd5f6db1c",
+      "elapsed_seconds": 0.5821166269999978
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "01205842",
+      "stock_code": "267270",
+      "start_offset_seconds": 18.903226730000004,
+      "status": "validated",
+      "bytes": 541,
+      "sha256": "6171dcff5b5b735dc3b9e5eaa2ee101ae756a9dc625926bcf5b496e201e56ff2",
+      "elapsed_seconds": 0.6031916929999994
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00126380",
+      "stock_code": "005930",
+      "start_offset_seconds": 19.153349917000003,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "d37caf0b34db38d362d08a7af09a38db177e79700072ca96309e12bf79f00790",
+      "elapsed_seconds": 0.5803859409999959
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00164779",
+      "stock_code": "000660",
+      "start_offset_seconds": 19.403486757,
+      "status": "validated",
+      "bytes": 473,
+      "sha256": "8f46069250abe56790aa1d6d3b3999b7b1f31aeffc7cee987128c8ee8fe395ee",
+      "elapsed_seconds": 0.5867501180000048
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00164742",
+      "stock_code": "005380",
+      "start_offset_seconds": 19.653623132000003,
+      "status": "validated",
+      "bytes": 536,
+      "sha256": "0c568bb22eb5596f2936b8cc94a2ccb23ffe97324729e94c7fd2276f80346997",
+      "elapsed_seconds": 0.6179993840000009
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00106641",
+      "stock_code": "000270",
+      "start_offset_seconds": 19.903785754999998,
+      "status": "validated",
+      "bytes": 486,
+      "sha256": "4a956a8094eb5c2561b092209cf6221fd6c15ebe70f93933a34e384937a021c6",
+      "elapsed_seconds": 0.6147744610000032
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00155319",
+      "stock_code": "005490",
+      "start_offset_seconds": 20.153900733000004,
+      "status": "validated",
+      "bytes": 530,
+      "sha256": "1b268d507540b6cfe18ea857791d12b44602608316446aa7522ed44cd4bfb925",
+      "elapsed_seconds": 0.5862723559999949
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00120021",
+      "stock_code": "003550",
+      "start_offset_seconds": 20.404044335,
+      "status": "validated",
+      "bytes": 453,
+      "sha256": "4aee961c8cae36ca941be42f0449698673fa2f89cc43e9ae98dec20f0bc89f75",
+      "elapsed_seconds": 0.5800787800000009
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00181712",
+      "stock_code": "034730",
+      "start_offset_seconds": 20.654150013000002,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "b1b8af8925164e08e17b6c25ff7486efe030c0d541e7daaa5b78e9927372d54c",
+      "elapsed_seconds": 0.5826640120000022
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00160588",
+      "stock_code": "000880",
+      "start_offset_seconds": 20.904297163,
+      "status": "validated",
+      "bytes": 490,
+      "sha256": "490ff7c44099fcee7616d9a91530cf0dc5fd326b857599775e7f3c11c5f641e2",
+      "elapsed_seconds": 0.6156275869999988
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00266961",
+      "stock_code": "035420",
+      "start_offset_seconds": 21.154425995,
+      "status": "validated",
+      "bytes": 501,
+      "sha256": "68e8215cdf2d2e754715efcf168ede61f7ed24e9b08acbea26d10bbfeacb33d8",
+      "elapsed_seconds": 0.575682104000002
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00258801",
+      "stock_code": "035720",
+      "start_offset_seconds": 21.404561668000003,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "488f287bea17bdf11caed92fb3162f3ded3a110eb2170377a54f96d52864c5ff",
+      "elapsed_seconds": 0.5707290459999967
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00356361",
+      "stock_code": "051910",
+      "start_offset_seconds": 21.654695652000004,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "9ec2c57f6a5e3e4861a2d2fe8f122922cd87d9ec0f740b993515ba0ef26940a5",
+      "elapsed_seconds": 0.5656930039999963
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00401731",
+      "stock_code": "066570",
+      "start_offset_seconds": 21.904796298000004,
+      "status": "validated",
+      "bytes": 518,
+      "sha256": "bedde87fb72308f5906b4684029072c966a05be0bc1a83ed31518e186778bd6a",
+      "elapsed_seconds": 0.5929012249999985
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00164788",
+      "stock_code": "012330",
+      "start_offset_seconds": 22.154958602000004,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "ea4492ded727ccfda62ab9a42e626b1f81b3bd973957d3d9b714048c93ae9cae",
+      "elapsed_seconds": 0.5751163359999936
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00149655",
+      "stock_code": "028260",
+      "start_offset_seconds": 22.405067546,
+      "status": "validated",
+      "bytes": 477,
+      "sha256": "48d8d8901d917f025b74cd2035dcfa3d4f25c579ad26812203b40b5b357539b5",
+      "elapsed_seconds": 0.5613123349999967
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00159193",
+      "stock_code": "015760",
+      "start_offset_seconds": 22.655406842999998,
+      "status": "validated",
+      "bytes": 480,
+      "sha256": "199dcb320f07352247c05e5cb90c358196663ad7e77cf456acc9e881a2ff3cb0",
+      "elapsed_seconds": 0.6007270939999998
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00126256",
+      "stock_code": "032830",
+      "start_offset_seconds": 22.905446959,
+      "status": "validated",
+      "bytes": 528,
+      "sha256": "1836b9ddef8a265bf89723a04c15cbcd8a7d0c803fefbf3f99b3985ab5e85e72",
+      "elapsed_seconds": 0.5687827230000053
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00138279",
+      "stock_code": "010950",
+      "start_offset_seconds": 23.155568043,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "d3d39f290b93a5f7f61de17bfbd1b64d1661edb1fd6cd30968463f2ca8e17fcd",
+      "elapsed_seconds": 0.5760359040000012
+    },
+    {
+      "phase": "round-2-workers-4",
+      "corp_code": "00547583",
+      "stock_code": "086790",
+      "start_offset_seconds": 23.405671691,
+      "status": "validated",
+      "bytes": 497,
+      "sha256": "39ad6c9ceb2528445c267fdd338b936447c178276f030a13adc6d17fb336ace1",
+      "elapsed_seconds": 0.5696464769999992
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00118804",
+      "stock_code": "005290",
+      "start_offset_seconds": 23.976877759,
+      "status": "validated",
+      "bytes": 466,
+      "sha256": "b4a2d24742c0930b8267a89633b9951669f993fcfb1eedb9bfd5abffd5f6db1c",
+      "elapsed_seconds": 1.351842290999997
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "01205842",
+      "stock_code": "267270",
+      "start_offset_seconds": 25.329871219999998,
+      "status": "validated",
+      "bytes": 541,
+      "sha256": "6171dcff5b5b735dc3b9e5eaa2ee101ae756a9dc625926bcf5b496e201e56ff2",
+      "elapsed_seconds": 0.5670632180000013
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00126380",
+      "stock_code": "005930",
+      "start_offset_seconds": 25.898042892000003,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "d37caf0b34db38d362d08a7af09a38db177e79700072ca96309e12bf79f00790",
+      "elapsed_seconds": 0.5662234249999969
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00164779",
+      "stock_code": "000660",
+      "start_offset_seconds": 26.465320891,
+      "status": "validated",
+      "bytes": 473,
+      "sha256": "8f46069250abe56790aa1d6d3b3999b7b1f31aeffc7cee987128c8ee8fe395ee",
+      "elapsed_seconds": 0.5820512940000029
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00164742",
+      "stock_code": "005380",
+      "start_offset_seconds": 27.048604612000002,
+      "status": "validated",
+      "bytes": 536,
+      "sha256": "0c568bb22eb5596f2936b8cc94a2ccb23ffe97324729e94c7fd2276f80346997",
+      "elapsed_seconds": 0.6098871860000017
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00106641",
+      "stock_code": "000270",
+      "start_offset_seconds": 27.659648324,
+      "status": "validated",
+      "bytes": 486,
+      "sha256": "4a956a8094eb5c2561b092209cf6221fd6c15ebe70f93933a34e384937a021c6",
+      "elapsed_seconds": 0.5930282200000008
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00155319",
+      "stock_code": "005490",
+      "start_offset_seconds": 28.253913877,
+      "status": "validated",
+      "bytes": 530,
+      "sha256": "1b268d507540b6cfe18ea857791d12b44602608316446aa7522ed44cd4bfb925",
+      "elapsed_seconds": 0.5919965570000016
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00120021",
+      "stock_code": "003550",
+      "start_offset_seconds": 28.847095104,
+      "status": "validated",
+      "bytes": 453,
+      "sha256": "4aee961c8cae36ca941be42f0449698673fa2f89cc43e9ae98dec20f0bc89f75",
+      "elapsed_seconds": 0.5903246120000034
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00181712",
+      "stock_code": "034730",
+      "start_offset_seconds": 29.439629678,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "b1b8af8925164e08e17b6c25ff7486efe030c0d541e7daaa5b78e9927372d54c",
+      "elapsed_seconds": 0.5996915460000025
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00160588",
+      "stock_code": "000880",
+      "start_offset_seconds": 30.040451595000004,
+      "status": "validated",
+      "bytes": 490,
+      "sha256": "490ff7c44099fcee7616d9a91530cf0dc5fd326b857599775e7f3c11c5f641e2",
+      "elapsed_seconds": 0.584856331999994
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00266961",
+      "stock_code": "035420",
+      "start_offset_seconds": 30.626566358999998,
+      "status": "validated",
+      "bytes": 501,
+      "sha256": "68e8215cdf2d2e754715efcf168ede61f7ed24e9b08acbea26d10bbfeacb33d8",
+      "elapsed_seconds": 0.6081614090000045
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00258801",
+      "stock_code": "035720",
+      "start_offset_seconds": 31.235829970999998,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "488f287bea17bdf11caed92fb3162f3ded3a110eb2170377a54f96d52864c5ff",
+      "elapsed_seconds": 0.6180517950000066
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00356361",
+      "stock_code": "051910",
+      "start_offset_seconds": 31.859625276,
+      "status": "validated",
+      "bytes": 447,
+      "sha256": "9ec2c57f6a5e3e4861a2d2fe8f122922cd87d9ec0f740b993515ba0ef26940a5",
+      "elapsed_seconds": 0.583607188000002
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00401731",
+      "stock_code": "066570",
+      "start_offset_seconds": 32.444512644,
+      "status": "validated",
+      "bytes": 518,
+      "sha256": "bedde87fb72308f5906b4684029072c966a05be0bc1a83ed31518e186778bd6a",
+      "elapsed_seconds": 0.579340117000001
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00164788",
+      "stock_code": "012330",
+      "start_offset_seconds": 33.025105053000004,
+      "status": "validated",
+      "bytes": 495,
+      "sha256": "ea4492ded727ccfda62ab9a42e626b1f81b3bd973957d3d9b714048c93ae9cae",
+      "elapsed_seconds": 0.6051849520000019
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00149655",
+      "stock_code": "028260",
+      "start_offset_seconds": 33.631626960999995,
+      "status": "validated",
+      "bytes": 477,
+      "sha256": "48d8d8901d917f025b74cd2035dcfa3d4f25c579ad26812203b40b5b357539b5",
+      "elapsed_seconds": 0.5753253380000061
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00159193",
+      "stock_code": "015760",
+      "start_offset_seconds": 34.208173118000005,
+      "status": "validated",
+      "bytes": 480,
+      "sha256": "199dcb320f07352247c05e5cb90c358196663ad7e77cf456acc9e881a2ff3cb0",
+      "elapsed_seconds": 0.5640054489999997
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00126256",
+      "stock_code": "032830",
+      "start_offset_seconds": 34.773510044000005,
+      "status": "validated",
+      "bytes": 528,
+      "sha256": "1836b9ddef8a265bf89723a04c15cbcd8a7d0c803fefbf3f99b3985ab5e85e72",
+      "elapsed_seconds": 0.5675043749999986
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00138279",
+      "stock_code": "010950",
+      "start_offset_seconds": 35.342233905,
+      "status": "validated",
+      "bytes": 484,
+      "sha256": "d3d39f290b93a5f7f61de17bfbd1b64d1661edb1fd6cd30968463f2ca8e17fcd",
+      "elapsed_seconds": 0.5785037119999998
+    },
+    {
+      "phase": "round-2-workers-1",
+      "corp_code": "00547583",
+      "stock_code": "086790",
+      "start_offset_seconds": 35.926424721000004,
+      "status": "validated",
+      "bytes": 497,
+      "sha256": "39ad6c9ceb2528445c267fdd338b936447c178276f030a13adc6d17fb336ace1",
+      "elapsed_seconds": 0.5724043060000028
+    }
+  ],
+  "phases": [
+    {
+      "name": "round-1-workers-1",
+      "elapsed_seconds": 13.318282405000001
+    },
+    {
+      "name": "round-1-workers-4",
+      "elapsed_seconds": 5.334603319999996
+    },
+    {
+      "name": "round-2-workers-4",
+      "elapsed_seconds": 5.323954934
+    },
+    {
+      "name": "round-2-workers-1",
+      "elapsed_seconds": 12.523280576999994
+    }
+  ]
+}

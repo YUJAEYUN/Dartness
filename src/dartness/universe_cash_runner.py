@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import threading
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -37,7 +38,7 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
         "basis_by_corp",
         "target_codes",
     }
-    if not required <= set(data) or set(data) - required - {"as_of"}:
+    if not required <= set(data) or set(data) - required - {"as_of", "profile_workers"}:
         raise ValueError("explicit_evaluation_fields_required")
     mode, scope = data["mode"], data["scope"]
     if mode not in ("latest", "as_of") or scope not in ("standalone", "consolidated"):
@@ -93,6 +94,7 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
         data["max_reports_per_company"],
         tuple((code, cast(CashBasis, basis)) for code, basis in bases.items()),
         tuple(targets),
+        profile_workers=data.get("profile_workers", 1),
     )
 
 
@@ -106,6 +108,7 @@ def main() -> int:
         print("Universe cash failed: unused_output_directory_required")
         return 1
     calls: list[dict[str, object]] = []
+    record_lock = threading.RLock()
 
     def save(name: str, payload: bytes) -> None:
         ensure_no_credential("", {name: payload}, key)
@@ -116,29 +119,37 @@ def main() -> int:
         temp.replace(path)
 
     def progress(status: str) -> None:
-        save(
-            "progress.json",
-            json.dumps({"status": status, "requests": calls}, ensure_ascii=False).encode(),
-        )
+        with record_lock:
+            save(
+                "progress.json",
+                json.dumps(
+                    {"status": status, "profile_workers": plan.profile_workers, "requests": calls},
+                    ensure_ascii=False,
+                ).encode(),
+            )
 
     def api(endpoint: str, params: dict[str, str]) -> bytes:
         record: dict[str, object] = {"endpoint": endpoint, "parameters": dict(params)}
-        calls.append(record)
+        with record_lock:
+            calls.append(record)
+            request_number = len(calls)
         try:
             payload = fetch_bytes(endpoint, params, key)
-            record.update(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
+            with record_lock:
+                record.update(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
             # Full company profiles contain fields outside this evaluation's retained scope.
             if endpoint != "company.json":
                 suffix = ".zip" if endpoint in ("corpCode.xml", "document.xml") else ""
-                name = f"raw/api-{len(calls):05}-{endpoint}{suffix}"
+                name = f"raw/api-{request_number:05}-{endpoint}{suffix}"
                 save(name, payload)
                 record["file"] = name
             return payload
         except CollectionError as error:
-            record["failure"] = str(error)
+            with record_lock:
+                record["failure"] = str(error)
             raise
         finally:
-            if endpoint != "company.json" or len(calls) % 50 == 0 or "failure" in record:
+            if endpoint != "company.json" or request_number % 50 == 0 or "failure" in record:
                 progress("collecting")
 
     def web(url: str) -> bytes:

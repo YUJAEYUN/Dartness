@@ -162,3 +162,19 @@ def test_cli_rejects_unknown_sample_mode_before_creating_output(
     monkeypatch.setenv("OUTPUT_DIR", str(output))
     assert main() == 1
     assert not output.exists()
+
+
+def test_fast_probe_remains_bounded_and_stops_on_first_error() -> None:
+    calls = 0
+
+    def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        nonlocal calls
+        calls += 1
+        raise CollectionError("rate_limit")
+
+    result = run_probe(fetch, checkpoint=lambda report: None, fast=True)
+    assert result["status"] == "failed"
+    assert result["sample_size"] == 20
+    assert result["max_api_requests"] == 80
+    assert result["minimum_start_interval_seconds"] == 0.25
+    assert result["api_requests"] == calls == 1
