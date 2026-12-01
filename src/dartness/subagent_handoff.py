@@ -1,6 +1,7 @@
 """Native host handoff only: this module never starts agents, tools or model API calls."""
 
 import argparse
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +13,9 @@ from dartness.interpretation import (
     InterpretationTask,
     review_interpretation,
 )
+
+
+_CHUNK_CHARACTERS = 4096
 
 
 def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -62,6 +66,38 @@ def load_task(raw: str) -> InterpretationTask:
     )
 
 
+def _chunks(task: InterpretationTask) -> list[str]:
+    return [
+        task.source_text[i : i + _CHUNK_CHARACTERS]
+        for i in range(0, len(task.source_text), _CHUNK_CHARACTERS)
+    ]
+
+
+def _role_index(task: InterpretationTask, role: AgentRole) -> str:
+    metadata = task.to_dict()
+    del metadata["source_text"]
+    prompt: dict[str, object] = json.loads(task.prompt(role))
+    prompt["task"] = metadata
+    prompt["source_transport"] = {
+        "format": "source-chunks-v1",
+        "instructions": (
+            "task.source_text is the ordered concatenation of all listed UTF-8 chunks. "
+            "Load every chunk during input delivery, at most two chunks per tool output. "
+            "If any input is truncated or missing, abstain. Character offsets remain global."
+        ),
+        "chunks": [
+            {
+                "file": f"source/{i:04}.txt",
+                "start": i * _CHUNK_CHARACTERS,
+                "end": i * _CHUNK_CHARACTERS + len(text),
+                "sha256": hashlib.sha256(text.encode()).hexdigest(),
+            }
+            for i, text in enumerate(_chunks(task))
+        ],
+    }
+    return json.dumps(prompt, ensure_ascii=False, indent=2) + "\n"
+
+
 def prepare_handoff(task: InterpretationTask, directory: Path) -> None:
     """Create a new packet, never overwrite a previous task or expose an answer."""
     directory.mkdir()
@@ -70,6 +106,29 @@ def prepare_handoff(task: InterpretationTask, directory: Path) -> None:
     )
     for role in ("proposer", "reviewer"):
         (directory / f"{role}.json").write_text(task.prompt(role) + "\n", encoding="utf-8")
+        (directory / f"{role}-index.json").write_text(_role_index(task, role), encoding="utf-8")
+    (directory / "source").mkdir()
+    for i, text in enumerate(_chunks(task)):
+        (directory / "source" / f"{i:04}.txt").write_text(text, encoding="utf-8")
+    verify_packet(directory, task.fingerprint)
+
+
+def verify_packet(directory: Path, expected_task_sha256: str) -> InterpretationTask:
+    """Check delivery against the parent's pre-run binding, not a self-approved manifest."""
+    if directory.is_symlink() or (directory / "source").is_symlink():
+        raise ValueError("packet_directory_symlink")
+    task = load_task(_read(directory / "task.json", 2 * 1024 * 1024))
+    if task.fingerprint != expected_task_sha256:
+        raise ValueError("packet_task_binding_mismatch")
+    for role in ("proposer", "reviewer"):
+        if _read(directory / f"{role}-index.json", 65536) != _role_index(task, role):
+            raise ValueError("packet_role_index_mismatch")
+    reconstructed = "".join(
+        _read(directory / "source" / f"{i:04}.txt", 16384) for i in range(len(_chunks(task)))
+    )
+    if reconstructed != task.source_text:
+        raise ValueError("packet_source_mismatch")
+    return task
 
 
 @dataclass(frozen=True)
@@ -87,7 +146,7 @@ class RecordedSubagents:
 
 
 def _read(path: Path, maximum: int) -> str:
-    if not path.is_file():
+    if path.is_symlink() or not path.is_file():
         raise ValueError("regular_handoff_file_required")
     with path.open("rb") as stream:
         raw = stream.read(maximum + 1)
@@ -103,7 +162,10 @@ def main() -> int:
     prepare.add_argument("--task", type=Path, required=True)
     prepare.add_argument("--output", type=Path, required=True)
     review = commands.add_parser("review")
-    review.add_argument("--task", type=Path, required=True)
+    source = review.add_mutually_exclusive_group(required=True)
+    source.add_argument("--task", type=Path)
+    source.add_argument("--packet", type=Path)
+    review.add_argument("--expected-task-sha256")
     for role in ("proposer", "reviewer"):
         review.add_argument(f"--{role}-response", type=Path, required=True)
         review.add_argument(f"--{role}-session", required=True)
@@ -111,10 +173,19 @@ def main() -> int:
     review.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        task = load_task(_read(args.task, 2 * 1024 * 1024))
         if args.command == "prepare":
+            task = load_task(_read(args.task, 2 * 1024 * 1024))
             prepare_handoff(task, args.output)
+            print(task.fingerprint)
             return 0
+        if args.packet is not None:
+            if not args.expected_task_sha256:
+                raise ValueError("parent_task_binding_required")
+            task = verify_packet(args.packet, args.expected_task_sha256)
+        else:
+            task = load_task(_read(args.task, 2 * 1024 * 1024))
+            if args.expected_task_sha256 and task.fingerprint != args.expected_task_sha256:
+                raise ValueError("parent_task_binding_mismatch")
         runs = RecordedSubagents(
             task.fingerprint,
             AgentRun(args.proposer_session, _read(args.proposer_response, 65536), args.host),
@@ -126,6 +197,7 @@ def main() -> int:
             "session_identity_origin": "recorded_by_parent_not_authenticated_by_file",
             "tool_permission_isolation": "not_attested",
             "financial_validation": "not_performed_by_handoff",
+            "input_delivery": "chunk_packet_verified" if args.packet else "task_file_only",
         }
         with args.output.open("x", encoding="utf-8") as stream:
             stream.write(json.dumps(result, ensure_ascii=False, indent=2) + "\n")

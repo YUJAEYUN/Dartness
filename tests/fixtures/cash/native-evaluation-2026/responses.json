@@ -1,0 +1,22 @@
+{
+  "runs": [
+    {
+      "case": "003460-separate",
+      "phase": "baseline-e6",
+      "role": "proposer",
+      "session_id": "/root/source_b_proposer",
+      "provider": "codex",
+      "response": "{\"task_sha256\":\"23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b\",\"decision\":\"abstain\",\"start\":null,\"end\":null,\"anchor\":null,\"reason\":\"입력 전달 도구 출력이 잘려 원문 전체를 충분히 읽지 못했습니다. 완전한 문맥과 잔액표 구간 및 정확한 문자 오프셋을 확인할 수 없습니다.\"}\n",
+      "response_sha256": "168bb1d7ed50a49d02e18efaed507837ca7d57c96bcf5d961eebbe88c1ebe36e"
+    },
+    {
+      "case": "003460-separate",
+      "phase": "baseline-e6",
+      "role": "reviewer",
+      "session_id": "/root/source_b_reviewer",
+      "provider": "codex",
+      "response": "{\"task_sha256\":\"23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b\",\"decision\":\"abstain\",\"start\":null,\"end\":null,\"anchor\":null,\"reason\":\"입력 전달 출력이 잘려 원문 전체를 충분히 읽지 못했으므로 완전한 문맥과 재무상태표 구간을 독립적으로 확정할 수 없습니다.\"}\n",
+      "response_sha256": "f998762236db766cfca17e3c4f63c86f6779e133aa0d23707b00b03763f0c1aa"
+    }
+  ]
+}

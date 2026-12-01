@@ -28,6 +28,34 @@
         "do_not_use_other_account_amount": true
       },
       "source_review": "parent read original context and every first-column row label before running extractor/model"
+    },
+    {
+      "id": "066570-separate",
+      "stock_code": "066570",
+      "corp_code": "00401731",
+      "corp_name": "LG전자",
+      "receipt": "20260313000662",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260313000662",
+      "data_ref": "data/dart-filings-46548609127",
+      "data_commit": "8e1ecae34b79b5d527ea80b6c98967a3689d4183",
+      "archive_path": "066570/document.zip",
+      "archive_sha256": "eef1f09996e83bdbf3bfb2c7bc2e613ee314adc1bae4f0adbb5d32df766f91ff",
+      "document_sha256": "55819dcbbffaab400b4f50cadeb79da61dab0173d1d405b8ef0a3b3eaeeca847",
+      "section_file": "066570-separate.xml",
+      "section_sha256": "1365ddb0ff7a6a1f8bd202cfa96b8c34eaec41dc8962966f5df4a42bbfd0ac04",
+      "basis": "separate",
+      "as_of": "2025-12-31",
+      "exposure": "new company/source for this project native evaluation; no tuning from responses before first run",
+      "expected": {
+        "status": "cash_value",
+        "raw_amount": "1,035,432",
+        "unit": "백만원",
+        "amount_krw": "1035432000000",
+        "previous_raw_amount": "1,204,080",
+        "minimum_krw": "50000000000",
+        "matches": true
+      },
+      "source_review": "parent read 2025/2024/2023 headers, million-KRW unit and CashAndCashEquivalents row before extractor/model execution"
     }
   ]
 }
