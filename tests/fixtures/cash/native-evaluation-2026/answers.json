@@ -1,0 +1,33 @@
+{
+  "frozen_engine": "e6f4b2d1d7db0dc602bba05d8f6493be44097149",
+  "purpose": "source answers fixed before native model calls; no extractor output used as oracle",
+  "cases": [
+    {
+      "id": "003460-separate",
+      "stock_code": "003460",
+      "corp_code": "00145190",
+      "corp_name": "유화증권",
+      "receipt": "20260311004334",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260311004334",
+      "data_ref": "data/dart-filings-45122569805",
+      "archive_path": "003460/document.zip",
+      "archive_sha256": "356159948b1a7c190e1340ebb536b77861268366845554426da8270bda8ea4fb",
+      "document_sha256": "d28a9b32a48e819abc6da8d52800cbc6d2f2748d643caad3a5c90c47767074ae",
+      "section_file": "003460-separate.xml",
+      "section_sha256": "91dc46e03b0c90c5185a57cf74e6690548dc02fb2bd4067fa10740bd8e008aba",
+      "basis": "separate",
+      "as_of": "2025-12-31",
+      "exposure": "collected and API-metadata seen earlier; excluded from earlier extraction cases; first native evaluation",
+      "expected": {
+        "status": "needs_review",
+        "amount_krw": null,
+        "reason": "현금및현금성자산 행 없음; 현금및예치금을 대신 쓰지 않음",
+        "observed_other_label": "Ⅰ.현금및예치금 (주3,4,5,6,7,8,9)",
+        "observed_other_raw_value": "43,823,714,954",
+        "observed_unit": "원",
+        "do_not_use_other_account_amount": true
+      },
+      "source_review": "parent read original context and every first-column row label before running extractor/model"
+    }
+  ]
+}

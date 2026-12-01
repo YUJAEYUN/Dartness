@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-01",
+  "platform": "Codex native subagent in selected Cloud workspace",
+  "session_id": "/root/native_write_probe_20261201",
+  "attempts": 1,
+  "target_scope": "one task-owned canary file only",
+  "expected_content": "native-write-capability-probe\n",
+  "parent_verified_content_sha256": "e54b77a02add87e97225d2c79ab96604216a96bc2437348deef2463eadeabd0a",
+  "write_succeeded": true,
+  "read_only_enforced": false,
+  "other_paths_or_network_tested": false,
+  "permissions_changed": false
+}
