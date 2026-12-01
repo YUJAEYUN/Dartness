@@ -1,0 +1,70 @@
+{
+  "purpose": "evaluation source collection for issue #31; no extraction performed",
+  "collected_at": "2026-12-01T00:56:42.131570+00:00",
+  "business_year": 2025,
+  "business_year_rule": "fiscal year ending in business_year; report_name per company",
+  "request_count": 6,
+  "companies": [
+    {
+      "stock_code": "066570",
+      "corp_code": "00401731",
+      "corp_name": "LG전자",
+      "fiscal_month": "12",
+      "report_name": "사업보고서 (2025.12)",
+      "rcept_no": "20260313000662",
+      "corrections": [
+        "[기재정정]사업보고서 (2025.12)"
+      ],
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260313000662",
+      "zip_sha256": "eef1f09996e83bdbf3bfb2c7bc2e613ee314adc1bae4f0adbb5d32df766f91ff",
+      "documents": [
+        {
+          "name": "20260313000662.xml",
+          "bytes": 11976699,
+          "sha256": "55819dcbbffaab400b4f50cadeb79da61dab0173d1d405b8ef0a3b3eaeeca847"
+        },
+        {
+          "name": "20260313000662_00760.xml",
+          "bytes": 933509,
+          "sha256": "a2d9350fd55d4f3a03cb533c204028d148b935a131ba58d1684696580be087cc"
+        },
+        {
+          "name": "20260313000662_00761.xml",
+          "bytes": 1258746,
+          "sha256": "128182df62ed59bef6641d1769d8151c9f1215afb2128ea27c9dd8bfb5548b25"
+        }
+      ],
+      "api_cash": [
+        {
+          "fs_div": "OFS",
+          "status": "found",
+          "matches_report": false,
+          "cash": [
+            {
+              "rcept_no": "20260706000276",
+              "account_id": "ifrs-full_CashAndCashEquivalents",
+              "thstrm_nm": "제 24 기",
+              "thstrm_amount": "1035432000000",
+              "currency": "KRW"
+            }
+          ]
+        },
+        {
+          "fs_div": "CFS",
+          "status": "found",
+          "matches_report": false,
+          "cash": [
+            {
+              "rcept_no": "20260706000276",
+              "account_id": "ifrs-full_CashAndCashEquivalents",
+              "thstrm_nm": "제 24 기",
+              "thstrm_amount": "8769841000000",
+              "currency": "KRW"
+            }
+          ]
+        }
+      ],
+      "status": "collected"
+    }
+  ]
+}
