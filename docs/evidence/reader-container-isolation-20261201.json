@@ -50,7 +50,8 @@
   "source_sha256": {
     "scripts/reader_sandbox/reader.c": "c5cb0b837f150fb5d7e636d1a230f7258b3756d0170fa20cc6279985ae98318a",
     "scripts/reader_sandbox/probe.c": "2d8ce22bd783bec4a889afdf2c4534e64ef52178dbe7f0f1b6605e31dc5ea6bd",
-    "src/dartness/reader_sandbox.py": "f0dc3600e135916fe78dc85c1eb0fa86dfdeb30180592046e5731003bfa13b26"
+    "src/dartness/reader_sandbox.py": "0f599ab4c65500bd24bd14c949d0e3721b1d0587b5585c16bf0f252f496127c8",
+    "scripts/check_reader_isolation.py": "03eb5858efd4103925be19b13a5d645c7a12d730a3bc1fa9d212003314188e12"
   },
   "independent_runtime_replay": {
     "session_id": "/root/independent_boundary_review",

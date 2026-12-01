@@ -32,7 +32,7 @@ docker --host=unix:///var/run/docker.sock build --network=none --pull=false -t d
 
 ## 검증 범위와 미완료
 
-컨테이너 프로세스에서 허용 파일 읽기 성공과 입력/루트 쓰기 거절, 연결하지 않은 호스트 시험 파일 미노출, 외부 연결 실패를 실제로 시험합니다. 단위 테스트는 옵션·경로·반환 내용·실패 시 대체 금지를 검사하고 실제 Docker 격리 증명과 구분합니다. scripts/check_reader_isolation.py는 설치된 Docker/GCC로 진단·읽기 이미지를 만들고 같은 실행 정책으로 실제 검사를 수행하며 기존 code-quality CI에서도 실행합니다. PYTHONPATH=src python -m scripts.check_reader_isolation으로 재현할 수 있습니다. 진단은 합성 공개 시험 자료이며 실제 금융 해석 평가가 아닙니다.
+컨테이너 프로세스에서 허용 파일 읽기 성공과 입력/루트 쓰기 거절, 연결하지 않은 호스트 시험 파일 미노출, 외부 연결 실패를 실제로 시험합니다. 단위 테스트는 옵션·경로·반환 내용·실패 시 대체 금지를 검사하고 실제 Docker 격리 증명과 구분합니다. scripts/check_reader_isolation.py는 설치된 Docker/GCC로 진단·읽기 이미지를 만들고 같은 실행 정책으로 실제 검사를 수행하며 기존 code-quality CI에서도 실행합니다. PYTHONPATH=src python -m scripts.check_reader_isolation으로 재현할 수 있습니다. 진단은 합성 공개 시험 자료이며 실제 금융 해석 평가가 아닙니다. 실행마다 고유 이미지 라벨을 붙이고 실행 전 존재한 이미지는 정리에서 제외합니다. 새 자원의 정리 실패도 검사 실패로 보고합니다.
 
 현재 Work 서브에이전트는 여전히 부모의 도구를 상속합니다. 이 도구 하나를 격리했다고 전체 해석 세션을 격리했다고 표시하지 않습니다. 에이전트에게 이 도구만 노출하는 호스트 연결과 실제 두 세션 검증은 미완료입니다. 기존 handoff 감사의 not_attested는 유지합니다. 컨테이너도 커널 취약점까지 막는 절대적 보안 경계로 보장하지 않습니다.
 

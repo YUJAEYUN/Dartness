@@ -28,6 +28,10 @@ def _run(command: list[str]) -> bytes:
 def main() -> None:
     images: list[str] = []
     containers: list[str] = []
+    existing_images = set(
+        _run([*_DOCKER, "image", "ls", "--all", "--no-trunc", "--quiet"]).decode().splitlines()
+    )
+    run_id = uuid.uuid4().hex
     source = Path("scripts/reader_sandbox")
     try:
         with tempfile.TemporaryDirectory(prefix="dartness-isolation-check-") as temporary:
@@ -48,7 +52,16 @@ def main() -> None:
                 shutil.copyfile(source / dockerfile, root / "Dockerfile")
                 image = (
                     _run(
-                        [*_DOCKER, "build", "--quiet", "--network=none", "--pull=false", str(root)]
+                        [
+                            *_DOCKER,
+                            "build",
+                            "--quiet",
+                            "--network=none",
+                            "--pull=false",
+                            "--label",
+                            f"dartness.probe-run={run_id}",
+                            str(root),
+                        ]
                     )
                     .decode()
                     .strip()
@@ -90,8 +103,10 @@ def main() -> None:
             except ReaderIsolationError:
                 cleanup_failed = True
         for image in images:
+            if image in existing_images:
+                continue
             try:
-                subprocess.run(
+                removed = subprocess.run(
                     [*_DOCKER, "image", "rm", image],
                     env=docker_environment(),
                     stdout=subprocess.DEVNULL,
@@ -99,6 +114,8 @@ def main() -> None:
                     timeout=10,
                     check=False,
                 )
+                if removed.returncode != 0:
+                    cleanup_failed = True
             except (OSError, subprocess.TimeoutExpired):
                 cleanup_failed = True
         if cleanup_failed:
