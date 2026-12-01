@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "091801981e539115df3776189aac17d4b9d2f5dc5ea87aa8d0850d50e2b4af81",
+  "sha256": "7deed106e7258791c474e256d3d5cb7b678626c9522d238341d348adfe00b26e",
   "groups": [
+    {
+      "pr": 131,
+      "issue": 126,
+      "title": "공시 읽기 에이전트의 도구 제한",
+      "records": [
+        {
+          "pr": 131,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "Claude Code 읽기 도구 허용 목록·확장 방지 검사·독립 리뷰",
+          "result": "확인됨",
+          "evidence": {
+            "label": "설정과 검토",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/131"
+          }
+        },
+        {
+          "pr": 131,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "Claude Code 실제 도구 제한·새 두 세션 연결·경로 격리",
+          "result": "미확인",
+          "evidence": {
+            "label": "실행 환경 제약",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 131,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "사람의 개입",
+          "content": "승인한 권한 제한 개선 범위에서 수행, 추가 제품 결정 없음",
+          "result": "없음",
+          "evidence": {
+            "label": "변경 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/131"
+          }
+        },
+        {
+          "pr": 131,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "병합 후 문제",
+          "content": "병합 전 기록이며 이후 문제는 아직 미기록",
+          "result": "미기록",
+          "evidence": {
+            "label": "진행 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/131"
+          }
+        }
+      ]
+    },
     {
       "pr": 129,
       "issue": 126,

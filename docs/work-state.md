@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-- 이슈 #126 후속: [Claude Code 읽기 도구 제한](guides/native-subagents.md#claude-code용-읽기-도구-제한)을 .claude/agents/dart-reader.md에 추가하고 기존 CI에 허용 목록 검사로 연결합니다. 현재 ChatGPT Work 권한을 바꾸는 설정은 아닙니다. Codex CLI는 초기화 실패로 차단 검증에 실패했고 Claude Code는 실행 파일이 없어 실제 적용 미검증입니다. 다음 확인은 Claude Code가 설치된 환경에서 프로필 로드·실제 도구 제한·새 두 세션의 packet 응답 검사입니다. [실행 조사 근거](evidence/native-reader-permissions-20261201.json)를 보존하며 이슈를 닫지 않습니다.
+- 이슈 #126 / PR #131: [Claude Code 읽기 도구 제한](guides/native-subagents.md#claude-reader)을 .claude/agents/dart-reader.md에 추가하고 기존 CI에 허용 목록 검사로 연결합니다. 현재 ChatGPT Work 권한을 바꾸는 설정은 아닙니다. Codex CLI는 초기화 실패로 차단 검증에 실패했고 Claude Code는 실행 파일이 없어 실제 적용 미검증입니다. 다음 확인은 Claude Code가 설치된 환경에서 프로필 로드·실제 도구 제한·새 두 세션의 packet 응답 검사입니다. [실행 조사 근거](evidence/native-reader-permissions-20261201.json)를 보존하며 이슈를 닫지 않습니다.
 
 - 이슈 #126 / PR #129는 [새 원문·분할 전달·권한 반례 평가](evaluations/native-source-evaluation-2026.md)입니다. 첫 원문 잘림 실패를 보존하고 조각별 검증·부모 해시 고정을 추가했습니다. LG전자 첫 원문은 사전 금액 정답과 일치했고 재사용 유화증권은 다른 계정을 대신 쓰지 않고 보류했습니다. artifact와 격리 작업 코드 폴더에 새 파일 쓰기가 가능했으므로 현재 네이티브 환경을 강제 읽기 전용이라고 보고하지 않습니다. PR #129의 병합·main CI·Vercel 배포와 새 브리핑 반영을 확인했습니다. 권한 격리 구현·더 많은 신규/어려운 원문 평가·자동 전수 연결은 남아 있습니다.
 

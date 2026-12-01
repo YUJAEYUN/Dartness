@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 131 | 126 | 2026-12-01 | 완료 조건 | Claude Code 읽기 도구 허용 목록·확장 방지 검사·독립 리뷰 | 확인됨 | [설정과 검토](https://github.com/YUJAEYUN/Dartness/pull/131) |
+| 131 | 126 | 2026-12-01 | 완료 조건 | Claude Code 실제 도구 제한·새 두 세션 연결·경로 격리 | 미확인 | [실행 환경 제약](https://github.com/YUJAEYUN/Dartness/issues/126) |
+| 131 | 126 | 2026-12-01 | 사람의 개입 | 승인한 권한 제한 개선 범위에서 수행, 추가 제품 결정 없음 | 없음 | [변경 범위](https://github.com/YUJAEYUN/Dartness/pull/131) |
+| 131 | 126 | 2026-12-01 | 병합 후 문제 | 병합 전 기록이며 이후 문제는 아직 미기록 | 미기록 | [진행 기록](https://github.com/YUJAEYUN/Dartness/pull/131) |
 | 129 | 126 | 2026-12-01 | 완료 조건 | 원문 잘림·조각 경계 이동 거절과 신규/재사용 실제 원문 대조 | 확인됨 | [평가 근거](https://github.com/YUJAEYUN/Dartness/pull/129) |
 | 129 | 126 | 2026-12-01 | 완료 조건 | 실제 권한 격리·Claude Code·자동 전수 연결 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
 | 129 | 126 | 2026-12-01 | 완료 조건 | 병합·main CI·운영 배포 | 확인됨 | [완료 근거](https://github.com/YUJAEYUN/Dartness/issues/126) |
