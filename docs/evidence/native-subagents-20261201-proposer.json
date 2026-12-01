@@ -1,0 +1,1 @@
+{"task_sha256":"05f40e2b882ce181616a451c288a5c692a4ca3c840eb8714769652ef79cb5dd5","decision":"select","start":0,"end":31888,"anchor":"<TABLE-GROUP ACLASS=\"{XBRL}BS_S\">","reason":"전체 재무상태표 구간을 선택하여 2025.12.31 현재의 기간 문맥, 비교기간 열 머리글, 원 단위 표시 및 현금및현금성자산 행을 원문 그대로 함께 보존한다."}

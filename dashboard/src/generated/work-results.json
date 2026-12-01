@@ -1,7 +1,74 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "59e46753e68450558eb654a235bf487a99b35c9b161d999760643cef90f51eb8",
+  "sha256": "d562c2735f56894a0be4c64245bb6f08111baf31c4ef7f8bb36b6b8e67ccacdf",
   "groups": [
+    {
+      "pr": 128,
+      "issue": 126,
+      "title": "기존 서브에이전트로 원문 해석 연결",
+      "records": [
+        {
+          "pr": 128,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "고정 입력·응답 전달·세션/해시/합의 검사와 실제 Codex 한 쌍 연결",
+          "result": "확인됨",
+          "evidence": {
+            "label": "실행 근거",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/128"
+          }
+        },
+        {
+          "pr": 128,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "권한 격리·새 법인 정확도·Claude Code 실제 실행",
+          "result": "미확인",
+          "evidence": {
+            "label": "남은 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 128,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "병합·main CI·운영 배포",
+          "result": "미확인",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/128"
+          }
+        },
+        {
+          "pr": 128,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "사람의 개입",
+          "content": "별도 API를 사용하지 않고 네이티브 서브에이전트 사용으로 확정",
+          "result": "있음",
+          "evidence": {
+            "label": "합의한 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 128,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "병합 후 문제",
+          "content": "아직 병합 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/128"
+          }
+        }
+      ]
+    },
     {
       "pr": 127,
       "issue": 126,
@@ -34,10 +101,10 @@
         {
           "pr": 127,
           "issue": 126,
-          "date": "2026-11-30",
+          "date": "2026-12-01",
           "kind": "완료 조건",
           "content": "병합・main CI・운영 배포",
-          "result": "미확인",
+          "result": "확인됨",
           "evidence": {
             "label": "PR 상태",
             "url": "https://github.com/YUJAEYUN/Dartness/pull/127"

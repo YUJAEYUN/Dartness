@@ -24,9 +24,14 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 128 | 126 | 2026-12-01 | 완료 조건 | 고정 입력·응답 전달·세션/해시/합의 검사와 실제 Codex 한 쌍 연결 | 확인됨 | [실행 근거](https://github.com/YUJAEYUN/Dartness/pull/128) |
+| 128 | 126 | 2026-12-01 | 완료 조건 | 권한 격리·새 법인 정확도·Claude Code 실제 실행 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
+| 128 | 126 | 2026-12-01 | 완료 조건 | 병합·main CI·운영 배포 | 미확인 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/128) |
+| 128 | 126 | 2026-12-01 | 사람의 개입 | 별도 API를 사용하지 않고 네이티브 서브에이전트 사용으로 확정 | 있음 | [합의한 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
+| 128 | 126 | 2026-12-01 | 병합 후 문제 | 아직 병합 전 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/128) |
 | 127 | 126 | 2026-11-30 | 완료 조건 | 원문 선택 계약·기존 현금 검증 연결·합성 실패 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/127) |
 | 127 | 126 | 2026-11-30 | 완료 조건 | 실제 모델 실행기 격리·원문 의미 해석 정확도 평가 | 미확인 | [미완료 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
-| 127 | 126 | 2026-11-30 | 완료 조건 | 병합・main CI・운영 배포 | 미확인 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/127) |
+| 127 | 126 | 2026-12-01 | 완료 조건 | 병합・main CI・운영 배포 | 확인됨 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/127) |
 | 127 | 126 | 2026-11-30 | 사람의 개입 | KRX 제외와 API/원문/해석 책임을 사용자와 확정 | 있음 | [합의한 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
 | 127 | 126 | 2026-11-30 | 병합 후 문제 | 아직 병합 전 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/127) |
 | 125 | 121 | 2026-11-30 | 완료 조건 | 현재 전체 명부 2,770곳·선택 두 법인 원문/기간/단위/현금/엑셀 대조 | 확인됨 | [실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/46335338691) |

@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0128-native-subagents.md",
+      "sha256": "a5f035c00699b9ab652705327428aac2f349df48f4be047fb8b4a65e38477c49",
+      "pr": 128,
+      "issue": 126,
+      "date": "2026-12-01",
+      "stages": [
+        "D"
+      ],
+      "title": "기존 서브에이전트로 원문 해석 연결",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "별도 API 없이 고정된 공시를 기존 서브에이전트 둘에 전달하고 응답을 코드로 검사합니다. 실제 Codex 두 세션의 개발용 원문 연결을 확인했으며 권한 격리·새 법인 정확도는 미검증입니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "부모가 역할별 고정 작업만 새 문맥에 전달하고, 플랫폼 세션 식별자를 모델 응답과 별도로 기록할 수 있게 했습니다. 전달 파일 생성과 응답 검증 명령이 있으며 Python은 모델 API·CLI·서브에이전트를 실행하지 않습니다. 같은 세션·다른 작업·인용 오류·금액 주입은 기존 경계에서 거절합니다. 최종 엑셀 형식은 유지합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 별도 모델 API를 연결하지 않고 현재 플랫폼의 서브에이전트를 사용하도록 정했습니다. 구현에서는 실제 플랫폼이 반환하는 슬래시 경로 세션 ID를 허용하고 부모가 확인한 실행 기록과 파일의 출처 미인증을 구분했습니다. 전 대화를 넘기지 않는 새 문맥, 검토자에게 제안 답을 전달하지 않는 방식을 사용했습니다. 읽기 전용 권한을 강제하는 인자가 없어 행동 지침과 구조적 격리를 구분합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "없음. 합의한 방식의 연결과 기존 기준 검사를 진행하며 새 비용·API 키·의존성·위임 정책 변경을 요구하지 않습니다. 실제 실행 기록이 권한 격리까지 입증하는 것은 아닙니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "실제 대한약품 개발용 원문에서 두 Codex 세션이 같은 31,888자 구간을 선택했고 기존 코드가 기간·개별·원 단위·43,972,786,132원을 재검증했습니다. 코드가 시범 500억원 조건 미충족을 판정했습니다. 이 원문은 기존 코드로도 읽히므로 어려운 신규 공시 해결 사례가 아닙니다. Claude Code 실제 실행·권한 격리·새 법인/서식 정확도·자동 전수 연결은 미완료입니다. 테스트·독립 코드 리뷰·최종 CI 근거는 PR에서 확인합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[사용 절차와 권한 한계](../guides/native-subagents.md)",
+              "[실제 연결과 근거](../evaluations/native-subagents-2026.md)",
+              "[해석 경계 계약](../specs/interpretation-boundary.md)",
+              "[이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)",
+              "[PR #128](https://github.com/YUJAEYUN/Dartness/pull/128)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0127-interpretation-boundary.md",
       "sha256": "3a1cedf9e060211762ab0e5e9e6a79f898ac9425d6e34d04affa41124fa82dc0",
       "pr": 127,
