@@ -68,6 +68,10 @@ jobs:
           path: coverage-reports/
           if-no-files-found: warn
           retention-days: 7
+      - name: Verify isolated reader filesystem and network boundaries
+        env:
+          PYTHONPATH: src
+        run: python -m scripts.check_reader_isolation
       - uses: actions/setup-node@v4
         with:
           node-version: '24'

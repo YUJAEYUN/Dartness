@@ -4,6 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
+| 컨테이너 읽기 도구 | [실행 경계·시각적 흐름](../guides/reader-isolation.md). src/dartness/reader_sandbox.py, scripts/reader_sandbox/reader.c. 도구 프로세스 격리와 전체 에이전트 격리를 구분 |
 | 공시 읽기 에이전트 도구 제한 | [현재 Codex의 적용 가능 범위](../guides/native-subagents.md#reader-permissions), [실행 조사 근거](../evidence/native-reader-permissions-20261201.json). 현재 Work 개별 권한 인자 없음·CLI 초기화 실패. 실제 격리 미완료, 사용하지 않는 Claude 설정은 추가하지 않음 |
 | 긴 원문·신규 사례·권한 반례 | [확대 평가](../evaluations/native-source-evaluation-2026.md), [분할 전달](../guides/native-subagents.md). src/dartness/subagent_handoff.py, tests/test_native_source_evaluation.py. 새 법인 한 건/재사용 한 건/쓰기 가능 반례이며 일반 정확도·격리 완료가 아님 |
 | 네이티브 서브에이전트 연결 | [전달·응답 검증 절차](../guides/native-subagents.md), [실제 Codex 한 쌍](../evaluations/native-subagents-2026.md). src/dartness/subagent_handoff.py, tests/test_subagent_handoff.py. 별도 API 없음, 파일 출처/권한 자동 인증 없음 |
