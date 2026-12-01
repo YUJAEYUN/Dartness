@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-01",
+  "runtime": "local Docker 29.9.2; installed GCC static binaries; FROM scratch; no pulls",
+  "image_id": "sha256:4f782ac9ca740b651eb19d67d13cf43038d19579057fc27e9971d79e40447fc0",
+  "diagnostic_image_id": "sha256:7a895d5e8534b958472ac49307ec6c01dd254850a8ef73c5ed7f2625328b3812",
+  "first_probe_start_failed": "generated executable was not executable by uid65534; corrected only new test-file permissions and retried",
+  "probe": {
+    "read_bytes": 19,
+    "input_write_errno": 30,
+    "root_write_errno": 30,
+    "host_read_errno": 2,
+    "network_errno": 101
+  },
+  "role_scoped_tool_reads": [
+    {
+      "role": "proposer",
+      "source_exact": true,
+      "index_role_exact": true
+    },
+    {
+      "role": "reviewer",
+      "source_exact": true,
+      "index_role_exact": true
+    }
+  ],
+  "reader_rejections": [
+    {
+      "file": "source/0000.txt",
+      "exit_code": 2,
+      "stdout_bytes": 0
+    },
+    {
+      "file": "source/0001.txt",
+      "exit_code": 2,
+      "stdout_bytes": 0
+    },
+    {
+      "file": "source/0002.txt",
+      "exit_code": 2,
+      "stdout_bytes": 0
+    }
+  ],
+  "host_canary_exists": true,
+  "input_canary_absent": true,
+  "model_calls": 0,
+  "entire_work_agent_isolated": false,
+  "handoff_permission_attestation_changed": false,
+  "independent_review": "code review only; actual container checks run by implementation agent",
+  "edge_case_controls": "symlink points to an existing readable index; FIFO is readable by uid65534; oversized file is readable",
+  "source_sha256": {
+    "scripts/reader_sandbox/reader.c": "c5cb0b837f150fb5d7e636d1a230f7258b3756d0170fa20cc6279985ae98318a",
+    "scripts/reader_sandbox/probe.c": "2d8ce22bd783bec4a889afdf2c4534e64ef52178dbe7f0f1b6605e31dc5ea6bd",
+    "src/dartness/reader_sandbox.py": "f0dc3600e135916fe78dc85c1eb0fa86dfdeb30180592046e5731003bfa13b26"
+  },
+  "independent_runtime_replay": {
+    "session_id": "/root/independent_boundary_review",
+    "exit_code": 0,
+    "read_bytes": 19,
+    "input_write_errno": 30,
+    "root_write_errno": 30,
+    "host_read_errno": 2,
+    "network_errno": 101,
+    "container_absence_confirmed": true
+  },
+  "ci_smoke": "scripts.check_reader_isolation passed locally after fixture context and public directory permissions were corrected; actual GitHub run pending"
+}

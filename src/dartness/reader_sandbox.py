@@ -67,7 +67,7 @@ def sandbox_command(image_id: str, directory: Path, name: str, filename: str) ->
     ]
 
 
-def _docker_environment() -> dict[str, str]:
+def docker_environment() -> dict[str, str]:
     # A saved remote Docker context must not redirect source mounts to another daemon.
     return {
         key: value
@@ -105,7 +105,7 @@ def read_isolated(task: InterpretationTask, role: AgentRole, filename: str, imag
         for path in packet.rglob("*"):
             if path.is_file():
                 path.chmod(0o444)
-        environment = _docker_environment()
+        environment = docker_environment()
         try:
             completed = subprocess.run(
                 command,
@@ -121,15 +121,33 @@ def read_isolated(task: InterpretationTask, role: AgentRole, filename: str, imag
         except (OSError, subprocess.TimeoutExpired, UnicodeError) as error:
             raise ReaderIsolationError("isolated_reader_failed") from error
         finally:
-            # Killing a timed-out Docker client alone does not stop its container.
-            try:
-                subprocess.run(
-                    [*_DOCKER, "rm", "--force", name],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    env=environment,
-                    timeout=5,
-                    check=False,
-                )
-            except (OSError, subprocess.TimeoutExpired) as error:
-                raise ReaderIsolationError("isolated_reader_cleanup_failed") from error
+            remove_container(name)
+
+
+def remove_container(name: str) -> None:
+    """Confirm absence when removal fails; a killed client is not container cleanup."""
+    if re.fullmatch(r"dartness-reader-[a-f0-9]{32}", name) is None:
+        raise ValueError("invalid_container_name")
+    environment = docker_environment()
+    try:
+        removed = subprocess.run(
+            [*_DOCKER, "rm", "--force", name],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            env=environment,
+            timeout=5,
+            check=False,
+        )
+        if removed.returncode != 0:
+            remaining = subprocess.run(
+                [*_DOCKER, "ps", "--all", "--quiet", "--filter", f"name=^{name}$"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                env=environment,
+                timeout=5,
+                check=False,
+            )
+            if remaining.returncode != 0 or remaining.stdout.strip():
+                raise ReaderIsolationError("isolated_reader_cleanup_failed")
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ReaderIsolationError("isolated_reader_cleanup_failed") from error

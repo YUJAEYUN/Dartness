@@ -96,3 +96,7 @@ code-quality의 PR 검사에서 Node·기존 대시보드 의존성 설치 뒤 `
 ## Python 분기 커버리지
 
 code-quality의 전체 pytest 실행에 커버리지 측정을 연결합니다. 대상은 src/dartness 전체이며 테스트가 가져오지 않은 모듈도 포함합니다. 기존 테스트 실패는 계속 작업 실패로 처리합니다. HTML·XML·JSON을 python-coverage 아티팩트로 7일 보관하고 테스트 실패 시에도 생성된 보고서 업로드를 시도합니다. 외부 서비스·권한 확대·점수 합격선·추가 제외는 없습니다. 실행과 해석은 [테스트 가이드](testing.md#coverage)를 따릅니다.
+
+## 공시 읽기 도구 격리 검사
+
+code-quality는 [컨테이너 읽기 도구](reader-isolation.md)의 scripts/check_reader_isolation.py도 실행합니다. Ubuntu 실행기에 설치된 Docker/GCC로 FROM scratch 이미지를 만들어 실제 루트/입력 쓰기 거절·호스트 시험 파일 미노출·외부 연결 실패와 역할별 원문 반환을 확인합니다. 외부 이미지 다운로드·DART·모델 API 호출은 없습니다. 기존 단위/타입/문서/화면 검사를 대체하지 않으며 전체 에이전트 권한 격리 인증은 아닙니다.

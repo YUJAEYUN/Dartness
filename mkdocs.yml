@@ -64,6 +64,7 @@ nav:
       - 원본·정정공시 조사: design/correction-linking.md
       - 에이전트 개발 원칙: design/engineering-principles.md
       - 구조와 판단 경계: design/architecture.md
+      - 공시 읽기 도구 격리: guides/reader-isolation.md
       - 네이티브 서브에이전트 사용: guides/native-subagents.md
       - 새 공시·분할 전달 평가: evaluations/native-source-evaluation-2026.md
       - 네이티브 서브에이전트 실제 연결: evaluations/native-subagents-2026.md
@@ -89,6 +90,7 @@ nav:
       - 기업개황 소수 속도 비교: briefings/0122-profile-speed-probe.md
       - 기업개황 20개 표본 비교: briefings/0123-profile-speed-sample.md
       - 명부 동시 처리 연결: briefings/0124-universe-profile-pool.md
+      - 공시 읽기 도구의 실제 격리: briefings/0132-reader-isolation.md
       - 현재 환경의 읽기 전용 적용 가능 범위: briefings/0131-native-reader-permissions.md
       - 긴 공시 분할 전달과 새 원문 검증: briefings/0129-native-source-evaluation.md
       - 기존 서브에이전트 원문 해석: briefings/0128-native-subagents.md

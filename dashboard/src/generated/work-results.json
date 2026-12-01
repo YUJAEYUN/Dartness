@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "484e2243b7866f0ef3db2607e12cfd5d603ab09fc2d1a8d4690fad57b2b55462",
+  "sha256": "98aca730ce24a2c5cfb5fe9b9ec4e94ce10fb1022d1e85626aa5282e16499150",
   "groups": [
+    {
+      "pr": 132,
+      "issue": 126,
+      "title": "공시 읽기 도구의 실제 격리",
+      "records": [
+        {
+          "pr": 132,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "실제 읽기 도구와 루트/입력 쓰기·호스트 시험 자료·외부 연결 차단, 독립 진단 재현",
+          "result": "확인됨",
+          "evidence": {
+            "label": "실행 근거",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/132"
+          }
+        },
+        {
+          "pr": 132,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "전체 Work 에이전트 도구 격리와 자동 전수 연결",
+          "result": "미확인",
+          "evidence": {
+            "label": "남은 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 132,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "사람의 개입",
+          "content": "Mermaid 설명 및 대시보드 개편 검토 요청을 반영, 화면 개편 구현은 후속",
+          "result": "있음",
+          "evidence": {
+            "label": "요청과 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/132"
+          }
+        },
+        {
+          "pr": 132,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "병합 후 문제",
+          "content": "병합 전 기록으로 이후 문제는 아직 미기록",
+          "result": "미기록",
+          "evidence": {
+            "label": "진행 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/132"
+          }
+        }
+      ]
+    },
     {
       "pr": 131,
       "issue": 126,
