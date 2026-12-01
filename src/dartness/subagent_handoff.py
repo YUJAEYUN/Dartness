@@ -122,10 +122,11 @@ def verify_packet(directory: Path, expected_task_sha256: str) -> InterpretationT
     for role in ("proposer", "reviewer"):
         if _read(directory / f"{role}-index.json", 65536) != _role_index(task, role):
             raise ValueError("packet_role_index_mismatch")
-    reconstructed = "".join(
-        _read(directory / "source" / f"{i:04}.txt", 16384) for i in range(len(_chunks(task)))
-    )
-    if reconstructed != task.source_text:
+    expected_chunks = _chunks(task)
+    delivered_chunks = [
+        _read(directory / "source" / f"{i:04}.txt", 16384) for i in range(len(expected_chunks))
+    ]
+    if delivered_chunks != expected_chunks or "".join(delivered_chunks) != task.source_text:
         raise ValueError("packet_source_mismatch")
     return task
 

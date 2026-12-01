@@ -274,3 +274,20 @@ def test_packet_cli_requires_parent_pin_and_verifies_delivery_before_results(
     with pytest.raises(SystemExit) as error:
         main()
     assert error.value.code == 2
+
+
+def test_moving_chunk_boundary_is_rejected_even_when_total_source_is_unchanged(
+    tmp_path: Path,
+) -> None:
+    from dartness.subagent_handoff import verify_packet
+
+    t = replace(task(), source_text="a" * 4096 + "b" * 1000)
+    packet = tmp_path / "packet"
+    prepare_handoff(t, packet)
+    first, second = packet / "source/0000.txt", packet / "source/0001.txt"
+    a, b = first.read_text(), second.read_text()
+    first.write_text(a + b[0])
+    second.write_text(b[1:])
+    assert first.read_text() + second.read_text() == t.source_text
+    with pytest.raises(ValueError, match="source|chunk"):
+        verify_packet(packet, t.fingerprint)
