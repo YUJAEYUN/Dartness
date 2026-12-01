@@ -20,8 +20,9 @@
     "global_configuration_changed": false
   },
   "claude_code": {
-    "profile": ".claude/agents/dart-reader.md",
-    "configured_tools": ["Read"],
+    "user_currently_uses_claude_code": false,
+    "native_tools_allowlist_documented": true,
+    "profile_installed": false,
     "binary_available_in_selected_cloud": false,
     "runtime_tool_restriction_verified": false,
     "filesystem_path_isolation_verified": false

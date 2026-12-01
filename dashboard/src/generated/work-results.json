@@ -1,18 +1,18 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "7deed106e7258791c474e256d3d5cb7b678626c9522d238341d348adfe00b26e",
+  "sha256": "484e2243b7866f0ef3db2607e12cfd5d603ab09fc2d1a8d4690fad57b2b55462",
   "groups": [
     {
       "pr": 131,
       "issue": 126,
-      "title": "공시 읽기 에이전트의 도구 제한",
+      "title": "현재 환경의 읽기 전용 적용 가능 범위",
       "records": [
         {
           "pr": 131,
           "issue": 126,
           "date": "2026-12-01",
           "kind": "완료 조건",
-          "content": "Claude Code 읽기 도구 허용 목록·확장 방지 검사·독립 리뷰",
+          "content": "현재 Work 도구 설정·별도 Codex CLI 초기화 실패와 근거 대조",
           "result": "확인됨",
           "evidence": {
             "label": "설정과 검토",
@@ -24,7 +24,7 @@
           "issue": 126,
           "date": "2026-12-01",
           "kind": "완료 조건",
-          "content": "Claude Code 실제 도구 제한·새 두 세션 연결·경로 격리",
+          "content": "현재 Codex의 실제 쓰기 차단·제한 상태의 새 두 세션·경로 격리",
           "result": "미확인",
           "evidence": {
             "label": "실행 환경 제약",
@@ -36,8 +36,8 @@
           "issue": 126,
           "date": "2026-12-01",
           "kind": "사람의 개입",
-          "content": "승인한 권한 제한 개선 범위에서 수행, 추가 제품 결정 없음",
-          "result": "없음",
+          "content": "사용자가 현재 Claude Code 미사용을 확인해 전용 설정 제외",
+          "result": "있음",
           "evidence": {
             "label": "변경 범위",
             "url": "https://github.com/YUJAEYUN/Dartness/pull/131"

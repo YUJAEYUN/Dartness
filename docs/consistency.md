@@ -1,6 +1,6 @@
 # 문서·위키·코드 정합성 검토
 
-2026-12-01 이슈 #126 후속: [읽기 도구 제한](guides/native-subagents.md#claude-reader)의 .claude/agents/dart-reader.md는 Read만 명시하며 tests/test_native_reader_profile.py가 설정 확장을 검사합니다. 위키에 같은 적용 범위를 연결했습니다. 프로필·검사·안내의 설정 범위는 검토상 일치하지만 Claude Code 실제 실행은 미검증입니다. 현재 ChatGPT Work 권한 상속, Codex CLI 초기화 실패, canary 미변경과 쓰기 차단의 차이를 [근거](evidence/native-reader-permissions-20261201.json)와 대조했습니다. 금융 코드·기존 정답·handoff 감사의 미인증 상태는 변경하지 않았습니다.
+2026-12-01 이슈 #126 후속: [현재 권한 제한 범위](guides/native-subagents.md#reader-permissions)를 실제 도구·CLI 실행 [근거](evidence/native-reader-permissions-20261201.json)와 대조했습니다. Work의 개별 권한 인자 부재와 Codex CLI 두 번의 초기화 실패를 확인했고, 실제 쓰기 거절은 미검증입니다. 사용자가 현재 Claude Code를 사용하지 않아 제안한 전용 프로필·정적 검사는 반영하지 않았습니다. 금융 코드·기존 정답·handoff 감사의 미인증 상태는 그대로입니다. 위키·작업 상태도 실제 격리 미완료를 안내하며 문서만으로 강제 권한이 생겼다고 주장하지 않습니다.
 
 상태: 검토 절차의 첫 버전. 의미 비교를 자동 수행하는 프로그램은 아직 없습니다.
 
