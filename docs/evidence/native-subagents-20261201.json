@@ -1,0 +1,54 @@
+{
+  "classification": "real-development; not-held-out; native-session handoff check",
+  "date": "2026-12-01",
+  "corp_code": "00113128",
+  "receipt": "20260318001361",
+  "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001361",
+  "document_sha256": "d380a256bdba8102033106f427e4a43f5657ac6afe100563d169eaad669a589b",
+  "source_characters": 31888,
+  "task_sha256": "05f40e2b882ce181616a451c288a5c692a4ca3c840eb8714769652ef79cb5dd5",
+  "native_sessions": [
+    "/root/native_cash_proposer",
+    "/root/native_cash_reviewer"
+  ],
+  "parent_history_forwarded": false,
+  "proposer_answer_forwarded_to_reviewer": false,
+  "native_session_pairs": 1,
+  "separate_paid_api_calls": 0,
+  "new_dart_calls": 0,
+  "tool_permission_isolation": "not_attested",
+  "financial_validation": "existing_extract_cash_table",
+  "raw_amount": "43,972,786,132",
+  "unit": "원",
+  "actual_as_of": "2025-12-31",
+  "basis": "individual",
+  "amount_krw": "43972786132",
+  "minimum_krw": "50000000000",
+  "matches": false,
+  "audit": {
+    "status": "grounded_selection",
+    "task_sha256": "05f40e2b882ce181616a451c288a5c692a4ca3c840eb8714769652ef79cb5dd5",
+    "selection": [
+      0,
+      31888
+    ],
+    "reason": "source_selection_agreed",
+    "runs": [
+      {
+        "role": "proposer",
+        "session_id": "/root/native_cash_proposer",
+        "provider": "codex",
+        "response_sha256": "6dfca1d0e243b50633958acf6eafd5762e3a29cfe82fe83a4f087a6119806971",
+        "outcome": "selected"
+      },
+      {
+        "role": "reviewer",
+        "session_id": "/root/native_cash_reviewer",
+        "provider": "codex",
+        "response_sha256": "6c3d4b93f67cbbb3dbe08de9637dbc174623e1eb51cfcb43128a0fada413c79a",
+        "outcome": "selected"
+      }
+    ],
+    "semantic_truth_guaranteed": false
+  }
+}

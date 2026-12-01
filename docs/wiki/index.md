@@ -4,6 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
+| 네이티브 서브에이전트 연결 | [전달·응답 검증 절차](../guides/native-subagents.md), [실제 Codex 한 쌍](../evaluations/native-subagents-2026.md). src/dartness/subagent_handoff.py, tests/test_subagent_handoff.py. 별도 API 없음, 파일 출처/권한 자동 인증 없음 |
 | 코드·에이전트 해석 경계 | [입력·응답·실행 권한·신뢰 범위](../specs/interpretation-boundary.md). src/dartness/interpretation.py, src/dartness/cash_interpretation.py. 기본 모델 호출 없음, 선택형 현금 연결이며 실제 모델 평가는 미완료 |
 | 전체 명부와 두 법인의 실제 실행 평가 | [사전 기준·원문·단위·엑셀 대조](../evaluations/universe-cash-live-2026.md). 실행 46335338691은 고정 코드의 승인한 예산으로 수행하며 부분 검증과 전수/독립 평가를 구분 |
 | 명부 동시 처리·공유 기록 | [명부 계약](../specs/listed-universe.md), [현금 실행](../specs/universe-cash-run.md), [속도 실험](../design/universe-speed-options.md). src/dartness/profile_pool.py, tests/test_profile_pool.py, tests/test_universe_parallel_runner.py. 기본 순차/선택 2·4개, 전수 실행은 별도 |

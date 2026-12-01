@@ -241,9 +241,9 @@ def review_interpretation(task: InterpretationTask, execute: AgentExecutor) -> I
             return InterpretationAudit(
                 task.fingerprint, None, "invalid_execution_response", tuple(receipts)
             )
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", run.session_id) or not re.fullmatch(
-            r"[A-Za-z0-9._-]{1,80}", run.provider
-        ):
+        if not re.fullmatch(
+            r"(?:[A-Za-z0-9_-]{1,128}|(?:/[A-Za-z0-9_-]+){1,8})", run.session_id
+        ) or not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", run.provider):
             return InterpretationAudit(
                 task.fingerprint, None, "invalid_execution_identity", tuple(receipts)
             )

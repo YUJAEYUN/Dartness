@@ -1,0 +1,1 @@
+{"task_sha256":"05f40e2b882ce181616a451c288a5c692a4ca3c840eb8714769652ef79cb5dd5","decision":"select","start":0,"end":31888,"anchor":"<TABLE-GROUP ACLASS=\"{XBRL}BS_S\">","reason":"선택 구간은 별도 재무상태표 전체로, 2025.12.31 현재를 포함한 기간 표제, 원 단위, 각 기간 열 머리글과 현금및현금성자산 행을 원문 그대로 포함한다."}
