@@ -3,7 +3,6 @@
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
 from test_interpretation import task
@@ -57,7 +56,7 @@ def test_runtime_is_immutable_and_not_an_option(tmp_path: Path) -> None:
 def _fake_run(
     output: bytes, *, timeout: bool = False, cleanup: str = "removed"
 ) -> Callable[..., subprocess.CompletedProcess[bytes]]:
-    def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+    def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
         if command[2] == "rm":
             return subprocess.CompletedProcess(command, 0 if cleanup == "removed" else 1, b"")
         if command[2] == "ps":
@@ -70,7 +69,9 @@ def _fake_run(
         assert '"role": "reviewer"' in (directory / "index.json").read_text()
         assert directory.stat().st_mode & 0o777 == 0o755
         assert (directory / "source/0000.txt").stat().st_mode & 0o777 == 0o444
-        assert "DOCKER_CONTEXT" not in kwargs["env"]
+        environment = kwargs["env"]
+        assert isinstance(environment, dict)
+        assert "DOCKER_CONTEXT" not in environment
         assert kwargs["timeout"] == 10
         if timeout:
             raise subprocess.TimeoutExpired(command, 10)
