@@ -175,3 +175,119 @@ def test_saved_native_responses_replay_against_original_development_source() -> 
     assert isinstance(value, CashValue)
     # Existing source answer; recorded model responses are not the financial oracle.
     assert value.amount_krw == Decimal("43972786132")
+
+
+def test_chunk_packet_is_complete_unicode_bound_and_pinned_to_parent(tmp_path: Path) -> None:
+    from dartness.subagent_handoff import verify_packet
+
+    t = replace(task(), source_text=("공시 원문\U0001f4c4\n" * 2000))
+    packet = tmp_path / "packet"
+    prepare_handoff(t, packet)
+    restored = verify_packet(packet, t.fingerprint)
+    assert restored.fingerprint == t.fingerprint
+    index = json.loads((packet / "reviewer-index.json").read_text())
+    assert "source_text" not in index["task"]
+    chunks = index["source_transport"]["chunks"]
+    assert len(chunks) > 1
+    pieces = [(packet / chunk["file"]).read_text() for chunk in chunks]
+    assert "".join(pieces) == t.source_text
+    assert all(len(piece) <= 4096 for piece in pieces)
+    assert chunks[0]["start"] == 0 and chunks[-1]["end"] == len(t.source_text)
+    with pytest.raises(ValueError, match="binding"):
+        verify_packet(packet, "b" * 64)
+
+
+@pytest.mark.parametrize("change", ["missing", "truncated", "reordered", "index", "symlink"])
+def test_chunk_packet_corruption_is_rejected(tmp_path: Path, change: str) -> None:
+    from dartness.subagent_handoff import verify_packet
+
+    t = replace(task(), source_text="가" * 4096 + "나" * 4096 + "다")
+    packet = tmp_path / "packet"
+    prepare_handoff(t, packet)
+    first, second = packet / "source/0000.txt", packet / "source/0001.txt"
+    if change == "missing":
+        first.unlink()
+    elif change == "truncated":
+        first.write_text("가" * 10)
+    elif change == "reordered":
+        a, b = first.read_text(), second.read_text()
+        first.write_text(b)
+        second.write_text(a)
+    elif change == "symlink":
+        first.unlink()
+        first.symlink_to(second)
+    else:
+        index = packet / "reviewer-index.json"
+        index.write_text(index.read_text().replace("source/0000.txt", "../outside.txt"))
+    with pytest.raises(ValueError):
+        verify_packet(packet, t.fingerprint)
+
+
+def test_coherent_packet_replacement_cannot_authorize_itself(tmp_path: Path) -> None:
+    from dartness.subagent_handoff import verify_packet
+
+    original = task()
+    replacement = replace(original, question="different condition")
+    packet = tmp_path / "packet"
+    prepare_handoff(replacement, packet)
+    with pytest.raises(ValueError, match="binding"):
+        verify_packet(packet, original.fingerprint)
+
+
+def test_packet_cli_requires_parent_pin_and_verifies_delivery_before_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    t = task()
+    packet = tmp_path / "packet"
+    prepare_handoff(t, packet)
+    raw = tmp_path / "response.json"
+    raw.write_text(response(t))
+    command = [
+        "handoff",
+        "review",
+        "--packet",
+        str(packet),
+        "--proposer-response",
+        str(raw),
+        "--proposer-session",
+        "/root/a",
+        "--reviewer-response",
+        str(raw),
+        "--reviewer-session",
+        "/root/b",
+        "--host",
+        "codex",
+        "--output",
+        str(tmp_path / "audit.json"),
+    ]
+    monkeypatch.setattr("sys.argv", command)
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
+    command += ["--expected-task-sha256", t.fingerprint]
+    assert main() == 0
+    assert (
+        json.loads((tmp_path / "audit.json").read_text())["input_delivery"]
+        == "chunk_packet_verified"
+    )
+    (packet / "source/0000.txt").write_text("truncated")
+    with pytest.raises(SystemExit) as error:
+        main()
+    assert error.value.code == 2
+
+
+def test_moving_chunk_boundary_is_rejected_even_when_total_source_is_unchanged(
+    tmp_path: Path,
+) -> None:
+    from dartness.subagent_handoff import verify_packet
+
+    t = replace(task(), source_text="a" * 4096 + "b" * 1000)
+    packet = tmp_path / "packet"
+    prepare_handoff(t, packet)
+    first, second = packet / "source/0000.txt", packet / "source/0001.txt"
+    a, b = first.read_text(), second.read_text()
+    first.write_text(a + b[0])
+    second.write_text(b[1:])
+    assert first.read_text() + second.read_text() == t.source_text
+    with pytest.raises(ValueError, match="source|chunk"):
+        verify_packet(packet, t.fingerprint)

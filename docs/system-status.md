@@ -51,6 +51,7 @@ flowchart LR
 <!-- system-status: next -->
 | 구분 | 작업 | 상태 |
 |---|---|---|
+| 지금 | [분할 전달·새 사례 평가](evaluations/native-source-evaluation-2026.md) | 원문 잘림 후 분할/외부 해시·조각별 검사를 추가. LG 신규 한 건 금액 일치·재사용 유화 다른 계정 확정 거절. 현재 쓰기 가능 확인, 격리 구현은 미완료 |
 | 지금 | [네이티브 서브에이전트 연결](guides/native-subagents.md) | 고정 입력·응답 검사와 실제 Codex 개발용 한 쌍 확인. 별도 API 없음. 권한 격리·신규 원문 정확도·자동 실행은 미검증/미구현 |
 | 지금 | [코드·에이전트 해석 경계](specs/interpretation-boundary.md) | 선택형 현금 원문 연결·원문 선택/세션/기간/단위 거절 검사. 기본 자동 모델 호출 없음. 실제 모델 격리·정확도 평가 미완료 |
 | 지금 | M1 상장법인 현금 조건 조회와 근거 포함 엑셀 | 사용자 입력 금액·세 시장 전수·기존 정책 유지. [첫 실행 계약](specs/cash-report-slice.md)에 상위 Milestone 연결 |

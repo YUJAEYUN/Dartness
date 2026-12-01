@@ -65,6 +65,7 @@ nav:
       - 에이전트 개발 원칙: design/engineering-principles.md
       - 구조와 판단 경계: design/architecture.md
       - 네이티브 서브에이전트 사용: guides/native-subagents.md
+      - 새 공시·분할 전달 평가: evaluations/native-source-evaluation-2026.md
       - 네이티브 서브에이전트 실제 연결: evaluations/native-subagents-2026.md
       - 코드와 에이전트 해석 계약: specs/interpretation-boundary.md
       - 문서 운영과 메모리: design/documentation.md
@@ -88,6 +89,7 @@ nav:
       - 기업개황 소수 속도 비교: briefings/0122-profile-speed-probe.md
       - 기업개황 20개 표본 비교: briefings/0123-profile-speed-sample.md
       - 명부 동시 처리 연결: briefings/0124-universe-profile-pool.md
+      - 긴 공시 분할 전달과 새 원문 검증: briefings/0129-native-source-evaluation.md
       - 기존 서브에이전트 원문 해석: briefings/0128-native-subagents.md
       - 공시 해석과 코드 검증의 경계: briefings/0127-interpretation-boundary.md
       - 전체 명부와 두 법인 실제 대조: briefings/0125-universe-cash-live.md

@@ -1,7 +1,74 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "d562c2735f56894a0be4c64245bb6f08111baf31c4ef7f8bb36b6b8e67ccacdf",
+  "sha256": "6b112fa5289e997f31b1b74a047c4ba28c8ea348b2377377701552edc4b1ea44",
   "groups": [
+    {
+      "pr": 129,
+      "issue": 126,
+      "title": "긴 공시 분할 전달과 새 원문 검증",
+      "records": [
+        {
+          "pr": 129,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "원문 잘림·조각 경계 이동 거절과 신규/재사용 실제 원문 대조",
+          "result": "확인됨",
+          "evidence": {
+            "label": "평가 근거",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/129"
+          }
+        },
+        {
+          "pr": 129,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "실제 권한 격리·Claude Code·자동 전수 연결",
+          "result": "미확인",
+          "evidence": {
+            "label": "남은 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 129,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "완료 조건",
+          "content": "병합·main CI·운영 배포",
+          "result": "미확인",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/129"
+          }
+        },
+        {
+          "pr": 129,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "사람의 개입",
+          "content": "새 공시·권한 검증 진행 승인. 추가 금융 기준 결정 없음",
+          "result": "있음",
+          "evidence": {
+            "label": "합의한 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 129,
+          "issue": 126,
+          "date": "2026-12-01",
+          "kind": "병합 후 문제",
+          "content": "아직 병합 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/129"
+          }
+        }
+      ]
+    },
     {
       "pr": 128,
       "issue": 126,
@@ -37,7 +104,7 @@
           "date": "2026-12-01",
           "kind": "완료 조건",
           "content": "병합·main CI·운영 배포",
-          "result": "미확인",
+          "result": "확인됨",
           "evidence": {
             "label": "PR 상태",
             "url": "https://github.com/YUJAEYUN/Dartness/pull/128"

@@ -24,9 +24,14 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 129 | 126 | 2026-12-01 | 완료 조건 | 원문 잘림·조각 경계 이동 거절과 신규/재사용 실제 원문 대조 | 확인됨 | [평가 근거](https://github.com/YUJAEYUN/Dartness/pull/129) |
+| 129 | 126 | 2026-12-01 | 완료 조건 | 실제 권한 격리·Claude Code·자동 전수 연결 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
+| 129 | 126 | 2026-12-01 | 완료 조건 | 병합·main CI·운영 배포 | 미확인 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/129) |
+| 129 | 126 | 2026-12-01 | 사람의 개입 | 새 공시·권한 검증 진행 승인. 추가 금융 기준 결정 없음 | 있음 | [합의한 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
+| 129 | 126 | 2026-12-01 | 병합 후 문제 | 아직 병합 전 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/129) |
 | 128 | 126 | 2026-12-01 | 완료 조건 | 고정 입력·응답 전달·세션/해시/합의 검사와 실제 Codex 한 쌍 연결 | 확인됨 | [실행 근거](https://github.com/YUJAEYUN/Dartness/pull/128) |
 | 128 | 126 | 2026-12-01 | 완료 조건 | 권한 격리·새 법인 정확도·Claude Code 실제 실행 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
-| 128 | 126 | 2026-12-01 | 완료 조건 | 병합·main CI·운영 배포 | 미확인 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/128) |
+| 128 | 126 | 2026-12-01 | 완료 조건 | 병합·main CI·운영 배포 | 확인됨 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/128) |
 | 128 | 126 | 2026-12-01 | 사람의 개입 | 별도 API를 사용하지 않고 네이티브 서브에이전트 사용으로 확정 | 있음 | [합의한 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
 | 128 | 126 | 2026-12-01 | 병합 후 문제 | 아직 병합 전 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/128) |
 | 127 | 126 | 2026-11-30 | 완료 조건 | 원문 선택 계약·기존 현금 검증 연결·합성 실패 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/127) |

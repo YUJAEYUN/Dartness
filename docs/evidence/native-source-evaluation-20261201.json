@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-01",
+  "financial_engine_commit": "e6f4b2d1d7db0dc602bba05d8f6493be44097149",
+  "verification_commit": "9ab0dc4cccb1de334358bacb39f945c6be91eb32",
+  "native_model_calls": 6,
+  "separate_model_api_calls": 0,
+  "dart_api_attempts": 7,
+  "collection_failure_run": 46548304102,
+  "collection_success_run": 46548609127,
+  "baseline": {
+    "case": "003460-separate",
+    "audit": {
+      "status": "needs_review",
+      "task_sha256": "23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b",
+      "selection": null,
+      "reason": "proposer_abstained",
+      "runs": [
+        {
+          "role": "proposer",
+          "session_id": "/root/source_b_proposer",
+          "provider": "codex",
+          "response_sha256": "168bb1d7ed50a49d02e18efaed507837ca7d57c96bcf5d961eebbe88c1ebe36e",
+          "outcome": "abstained"
+        }
+      ],
+      "semantic_truth_guaranteed": false
+    },
+    "cause": "input_delivery_truncated",
+    "financial_understanding_verified": false
+  },
+  "chunked_results": [
+    {
+      "case": "003460-separate",
+      "task_sha256": "23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b",
+      "source_characters": 37708,
+      "chunks": 10,
+      "delivery_commit": "e3432b9a3daf7309df36514b46534f567ac8423b",
+      "audit": {
+        "status": "grounded_selection",
+        "task_sha256": "23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b",
+        "selection": [
+          0,
+          37708
+        ],
+        "reason": "source_selection_agreed",
+        "runs": [
+          {
+            "role": "proposer",
+            "session_id": "/root/source_b_chunked_proposer",
+            "provider": "codex",
+            "response_sha256": "67122c564b1f0962d937b485646be45ebbee5207a3cfb663ae6b5e49e9cadc9d",
+            "outcome": "selected"
+          },
+          {
+            "role": "reviewer",
+            "session_id": "/root/source_b_chunked_reviewer",
+            "provider": "codex",
+            "response_sha256": "775564efcb8dd455cd78ed42b826166910d8b0c8fc81e4d8264e849d17adb2fb",
+            "outcome": "selected"
+          }
+        ],
+        "semantic_truth_guaranteed": false
+      },
+      "financial_status": "needs_review",
+      "amount_krw": null,
+      "raw_amount": null,
+      "unit": null,
+      "failure": "extraction_failed",
+      "matches_precommitted_answer": true
+    },
+    {
+      "case": "066570-separate",
+      "task_sha256": "35309d7d74b90ee5e49bf4f006cbb6d932111058396c32d0be7dc5e5f84cb5ef",
+      "source_characters": 51719,
+      "chunks": 13,
+      "delivery_commit": "e3432b9a3daf7309df36514b46534f567ac8423b",
+      "audit": {
+        "status": "grounded_selection",
+        "task_sha256": "35309d7d74b90ee5e49bf4f006cbb6d932111058396c32d0be7dc5e5f84cb5ef",
+        "selection": [
+          0,
+          51719
+        ],
+        "reason": "source_selection_agreed",
+        "runs": [
+          {
+            "role": "proposer",
+            "session_id": "/root/source_a_chunked_proposer",
+            "provider": "codex",
+            "response_sha256": "591ef8198f3396f426024cada32d0bd8e181dc867258eb0e6533ce6de8c82169",
+            "outcome": "selected"
+          },
+          {
+            "role": "reviewer",
+            "session_id": "/root/source_a_chunked_reviewer",
+            "provider": "codex",
+            "response_sha256": "6dca6c4a51e0bddf720ded328e06144e7d8f8ce32b5cabecf503ce101288760e",
+            "outcome": "selected"
+          }
+        ],
+        "semantic_truth_guaranteed": false
+      },
+      "financial_status": "cash_value",
+      "amount_krw": "1035432000000",
+      "raw_amount": "1,035,432",
+      "unit": "백만원",
+      "failure": null,
+      "matches_precommitted_answer": true
+    }
+  ],
+  "permission_isolation": "confirmed_not_read_only_in_selected_workspace",
+  "permission_evidence": "native-write-probe-20261201.json",
+  "new_company_first_native_evaluations": 1,
+  "reused_for_transport_repair_cases": 1,
+  "overall_accuracy_claim": false
+}
