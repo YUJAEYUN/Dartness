@@ -17,6 +17,42 @@
       "provider": "codex",
       "response": "{\"task_sha256\":\"23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b\",\"decision\":\"abstain\",\"start\":null,\"end\":null,\"anchor\":null,\"reason\":\"입력 전달 출력이 잘려 원문 전체를 충분히 읽지 못했으므로 완전한 문맥과 재무상태표 구간을 독립적으로 확정할 수 없습니다.\"}\n",
       "response_sha256": "f998762236db766cfca17e3c4f63c86f6779e133aa0d23707b00b03763f0c1aa"
+    },
+    {
+      "case": "066570-separate",
+      "phase": "chunked-e343",
+      "role": "proposer",
+      "session_id": "/root/source_a_chunked_proposer",
+      "provider": "codex",
+      "response": "{\"task_sha256\":\"35309d7d74b90ee5e49bf4f006cbb6d932111058396c32d0be7dc5e5f84cb5ef\",\"decision\":\"select\",\"start\":0,\"end\":51719,\"anchor\":\"<TABLE-GROUP ACLASS=\\\"{XBRL}BS_S\\\">\",\"reason\":\"The complete standalone statement of financial position contains the requested date context, original period headers and units, and the cash and cash equivalents row.\"}\n",
+      "response_sha256": "591ef8198f3396f426024cada32d0bd8e181dc867258eb0e6533ce6de8c82169"
+    },
+    {
+      "case": "066570-separate",
+      "phase": "chunked-e343",
+      "role": "reviewer",
+      "session_id": "/root/source_a_chunked_reviewer",
+      "provider": "codex",
+      "response": "{\"task_sha256\":\"35309d7d74b90ee5e49bf4f006cbb6d932111058396c32d0be7dc5e5f84cb5ef\",\"decision\":\"select\",\"start\":0,\"end\":51719,\"anchor\":\"<TABLE-GROUP ACLASS=\\\"{XBRL}BS_S\\\">\",\"reason\":\"전체 구간은 별도 재무상태표의 완전한 TABLE-GROUP이며, 2025.12.31 현재를 포함한 기간 머리글, 원래 백만원 단위, 현금및현금성자산 행과 잔액표 전체를 보존한다.\"}\n",
+      "response_sha256": "6dca6c4a51e0bddf720ded328e06144e7d8f8ce32b5cabecf503ce101288760e"
+    },
+    {
+      "case": "003460-separate",
+      "phase": "chunked-e343",
+      "role": "proposer",
+      "session_id": "/root/source_b_chunked_proposer",
+      "provider": "codex",
+      "response": "{\"task_sha256\":\"23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b\",\"decision\":\"select\",\"start\":0,\"end\":37708,\"anchor\":\"<TABLE-GROUP ACLASS=\\\"{XBRL}BS_S\\\">\",\"reason\":\"전체 별도 재무상태표 구간으로 요청일의 기간 머리글, 원문 단위 및 현금및예치금 행을 포함한다.\"}\n",
+      "response_sha256": "67122c564b1f0962d937b485646be45ebbee5207a3cfb663ae6b5e49e9cadc9d"
+    },
+    {
+      "case": "003460-separate",
+      "phase": "chunked-e343",
+      "role": "reviewer",
+      "session_id": "/root/source_b_chunked_reviewer",
+      "provider": "codex",
+      "response": "{\"task_sha256\":\"23c123367ce1e1fb0e3809e3c2700b4c3e5ae1a21eb78316b6b2c46af31ab45b\",\"decision\":\"select\",\"start\":0,\"end\":37708,\"anchor\":\"<TABLE-GROUP ACLASS=\\\"{XBRL}BS_S\\\">\",\"reason\":\"전체 별도 재무상태표 구간으로, 2025.12.31 현재를 포함한 기간 표제, 원 단위 표시, 각 기간 열 머리글과 현금및예치금 행을 원문 그대로 보존한다.\"}\n",
+      "response_sha256": "775564efcb8dd455cd78ed42b826166910d8b0c8fc81e4d8264e849d17adb2fb"
     }
   ]
 }

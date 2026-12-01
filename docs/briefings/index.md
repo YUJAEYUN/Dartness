@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#129 긴 공시 분할 전달과 새 원문 검증](0129-native-source-evaluation.md) | 전달 보강·평가 |
 | [#128 기존 서브에이전트 원문 해석](0128-native-subagents.md) | 네이티브 연결 |
 | [#127 공시 해석과 코드 검증의 경계](0127-interpretation-boundary.md) | 해석 계약·검증 |
 | [#125 전체 명부와 두 법인 실제 대조](0125-universe-cash-live.md) | 실제 연결 검증 |
