@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#131 현재 환경의 읽기 전용 적용 가능 범위](0131-native-reader-permissions.md) | 실행 환경 조사 |
 | [#129 긴 공시 분할 전달과 새 원문 검증](0129-native-source-evaluation.md) | 전달 보강·평가 |
 | [#128 기존 서브에이전트 원문 해석](0128-native-subagents.md) | 네이티브 연결 |
 | [#127 공시 해석과 코드 검증의 경계](0127-interpretation-boundary.md) | 해석 계약·검증 |
