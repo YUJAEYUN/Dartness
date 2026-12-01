@@ -14,7 +14,6 @@ from dartness.interpretation import (
     review_interpretation,
 )
 
-
 _CHUNK_CHARACTERS = 4096
 
 
