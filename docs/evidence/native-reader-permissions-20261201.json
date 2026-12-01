@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-01",
+  "scope": "reader permission capability investigation; not financial evaluation",
+  "chatgpt_work": {
+    "per_agent_permission_parameter_available": false,
+    "read_only_enforced": false,
+    "previous_write_probe": "native-write-probe-20261201.json"
+  },
+  "codex_cli": {
+    "version": "0.167.0-alpha.4",
+    "login_type": "ChatGPT",
+    "sandbox_requested": "read-only",
+    "exec_attempts": 2,
+    "second_attempt": "supported log_dir and sqlite_home overrides to owned task directories",
+    "exit_code_each": 1,
+    "failure": "failed to initialize in-process app-server client: Read-only file system (os error 30)",
+    "model_started": false,
+    "write_denial_verified": false,
+    "canaries_unchanged": true,
+    "global_configuration_changed": false
+  },
+  "claude_code": {
+    "profile": ".claude/agents/dart-reader.md",
+    "configured_tools": ["Read"],
+    "binary_available_in_selected_cloud": false,
+    "runtime_tool_restriction_verified": false,
+    "filesystem_path_isolation_verified": false
+  },
+  "separate_model_api_calls": 0,
+  "sources": [
+    "https://developers.openai.com/codex/subagents/",
+    "https://learn.chatgpt.com/docs/agent-configuration/subagents",
+    "https://code.claude.com/docs/en/sub-agents.md"
+  ]
+}
