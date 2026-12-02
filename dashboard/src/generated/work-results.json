@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "1751aad4ccab7e327e56a6e7c2c66df38236ba1b3927c68eedda0e478c46c50e",
+  "sha256": "553c7c947fb7f1fb567eb951fa48a37c638d3e7bbc0f4c3b9ff6721ed86c9b93",
   "groups": [
+    {
+      "pr": 144,
+      "issue": 142,
+      "title": "API·공시 금액 충돌을 확인 필요로 보류",
+      "records": [
+        {
+          "pr": 144,
+          "issue": 142,
+          "date": "2026-12-02",
+          "kind": "완료 조건",
+          "content": "API/원문·뷰어 금액 충돌 보류·정확한 차이 보존·엑셀 미출력",
+          "result": "확인됨",
+          "evidence": {
+            "label": "구현과 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/144"
+          }
+        },
+        {
+          "pr": 144,
+          "issue": 142,
+          "date": "2026-12-02",
+          "kind": "사람의 개입",
+          "content": "기존 금액 차이 합의를 적용하는 수정. 추가 기준 변경 없음",
+          "result": "없음",
+          "evidence": {
+            "label": "기존 요구사항",
+            "url": "https://github.com/YUJAEYUN/Dartness/blob/main/docs/specs/requirements.md"
+          }
+        },
+        {
+          "pr": 144,
+          "issue": 142,
+          "date": "2026-12-02",
+          "kind": "병합 후 문제",
+          "content": "장기 관찰은 아직 수행하지 않음",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/144"
+          }
+        }
+      ]
+    },
     {
       "pr": 143,
       "issue": 142,
@@ -48,8 +91,8 @@
           "issue": 142,
           "date": "2026-12-02",
           "kind": "병합 후 문제",
-          "content": "장기 관찰은 아직 수행하지 않음",
-          "result": "미기록",
+          "content": "API 금액 충돌의 원문 대체가 기존 보류 기준과 다름. PR144로 정정",
+          "result": "있음",
           "evidence": {
             "label": "PR 상태",
             "url": "https://github.com/YUJAEYUN/Dartness/pull/143"

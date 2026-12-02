@@ -47,6 +47,10 @@ class FinancialCashResult:
             context.prec = (
                 max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
             )
+            context.Emax = max(
+                context.Emax, api_amount.adjusted() + 1, document_amount.adjusted() + 1
+            )
+            context.Emin = min(context.Emin, left.exponent, right.exponent)
             difference = str(api_amount - document_amount)
         return replace(
             self,

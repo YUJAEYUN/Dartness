@@ -2,8 +2,71 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0144-api-conflict-review.md",
+      "sha256": "7dcf8626f0d7f95e99dfd24c88117bc45dff02886d2ab068c78f5d0627e538fa",
+      "pr": 144,
+      "issue": 142,
+      "date": "2026-12-02",
+      "stages": [
+        "D"
+      ],
+      "title": "API·공시 금액 충돌을 확인 필요로 보류",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "서로 다른 현금 금액 중 하나를 임의로 채택하지 않고 기존 합의에 따라 확인 필요로 남깁니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "API와 원문 또는 유효한 뷰어 금액이 충돌하면 금액을 확정하거나 고객 엑셀에 법인을 내보내지 않습니다. 양쪽 금액·정확한 차이·확인 필요 사유는 내부 기록에 남깁니다. API는 충족·미충족 모두 같은 뷰어 대조를 적용합니다. API 자료 없음/지원 밖 응답의 기존 원문 fallback은 유지합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "기존 사용자 합의는 조건 충족 여부를 바꾸거나 설명하지 못하는 차이를 확인 필요로 남기는 것입니다. 부모 에이전트의 마지막 대조에서 PR143의 원문 우선 대체가 이 기준보다 느슨함을 발견했습니다. 독립 리뷰와 함께 수정했습니다. 금융 금액 정답·원문/응답 fixture·의존성·호출 한도·권한·CI는 변경하지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 정책 결정은 없습니다. 신규 API 충돌 반례의 기대상태2개를 원문 대체에서 기존 합의의 보류로 수정했습니다. 다른 금융 정답을 바꿔 검사를 통과시킨 것이 아닙니다. 이전 PR과 증거는 당시 구현 기록으로 보존합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "API 값을 아주 작게·크게 변조한 반례, 원문 금액을 읽지 못했지만 뷰어와 충돌하는 충족/미충족 반례, JSON과 엑셀에 금액/법인이 남지 않는 것을 검사합니다. 높은 정밀도의 차이는 Decimal 문맥을 확보해 기록합니다. 독립 리뷰와 기존 회귀 검사를 수행합니다. 실제 신규 DART·새 법인 정확도·최신/전수 조회·전체 권한 격리는 별도입니다. 최종 CI·병합·운영 근거는 PR에 기록합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[실제 CLI 충돌 보류 재생](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evidence/cash-api-conflict-20261202.json)"
+            ]
+          },
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[기존 금액 원칙](../specs/requirements.md)",
+              "[수정한 API 계약](../specs/cash-financial-api.md)",
+              "[이슈 #142](https://github.com/YUJAEYUN/Dartness/issues/142)",
+              "[PR #144](https://github.com/YUJAEYUN/Dartness/pull/144)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0143-cash-financial-api.md",
-      "sha256": "82119a5447de19b4aaab463dcf0893af1a4da23effcc82c077781ad78de19014",
+      "sha256": "89c86ff262984aff5036c57a15a44b7d34edb63c6e773a7c9878b8264323bd56",
       "pr": 143,
       "issue": 142,
       "date": "2026-12-02",
@@ -41,6 +104,10 @@
           {
             "type": "paragraph",
             "text": "보관 실제 API/원문과 기존 대한약품 정답을 재사용합니다. 실패·다른 계정/기간/통화/접수번호·중복·금액 충돌·원문 fallback·오프라인·엑셀 링크를 검사합니다. 독립 리뷰가 발견한 금액 충돌 처리, JSON과 엑셀의 링크 상태, 재생과 실제 호출 수 의미를 수정하고 회귀 검사로 연결했습니다. 분기 연결은 합성 사례이며 새 실제 정확도 평가로 세지 않습니다. 새 DART/모델 호출·새 법인 평가·전체 격리는 수행하지 않았습니다. 최종 CI·리뷰·병합·배포 근거는 PR에 기록합니다."
+          },
+          {
+            "type": "paragraph",
+            "text": "후속 [PR #144 브리핑](../briefings/0144-api-conflict-review.md)에서 금액 충돌 시 원문으로 대체하던 부분을 기존 요구사항의 확인 필요 처리로 바로잡았습니다. 이 문단 위의 충돌 fallback 설명은 PR #143 당시 구현 기록입니다."
           }
         ],
         "evidence": [

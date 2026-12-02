@@ -326,3 +326,53 @@ def test_shortened_period_with_same_month_count_does_not_spend_api_request() -> 
     assert calls == []
     assert result.fallback_reason == "api_native_report_duration_mismatch"
     assert result.report.status == "document_match"
+
+
+@pytest.mark.parametrize("minimum", ["0", "40000000000"])
+def test_api_viewer_conflict_holds_matches_and_nonmatches_in_json_and_excel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, minimum: str
+) -> None:
+    args = cli_args(tmp_path, tmp_path / "result.json")
+    # Explicitly modified source: the native parser cannot identify the cash row.
+    (tmp_path / "source.zip").write_bytes(
+        packed(main_bytes().replace("현금및현금성자산".encode(), "미지원현금".encode()))
+    )
+    data = json.loads(RAW)
+    cash_row(data)["thstrm_amount"] = "1"
+    api = tmp_path / "api.json"
+    api.write_text(json.dumps(data))
+    args[args.index("--minimum-krw") + 1] = minimum
+    args += ["--financial-api-json", str(api), "--business-year", "2025"]
+    monkeypatch.setattr(sys, "argv", args)
+    assert main() == 2
+    output = json.loads((tmp_path / "result.json").read_text())
+    assert output["status"] == "needs_review" and output["amount_krw"] is None
+    assert output["financial_api"]["review_reason"] == "api_viewer_amount_mismatch"
+    assert output["financial_api"]["path"] == "needs_review"
+    assert output["financial_api"]["difference_krw"] == "-43972786131"
+    sheet = load_workbook(tmp_path / "result.xlsx").worksheets[0]
+    assert sheet["B3"].value is None
+    assert "대한약품" not in [cell.value for row in sheet for cell in row]
+
+
+def test_api_native_conflict_is_not_exported_as_a_lead(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    args = cli_args(tmp_path, tmp_path / "result.json")
+    data = json.loads(RAW)
+    cash_row(data)["thstrm_amount"] = "1"
+    api = tmp_path / "api.json"
+    api.write_text(json.dumps(data))
+    args += ["--financial-api-json", str(api), "--business-year", "2025"]
+    monkeypatch.setattr(sys, "argv", args)
+    assert main() == 2
+    output = json.loads((tmp_path / "result.json").read_text())
+    assert output["status"] == "needs_review" and output["amount_krw"] is None
+    assert output["financial_api"]["path"] == "needs_review"
+    assert output["financial_api"]["conflicting_amounts_krw"] == {
+        "api": "1",
+        "document": "43972786132",
+    }
+    sheet = load_workbook(tmp_path / "result.xlsx").worksheets[0]
+    assert sheet["B3"].value is None
+    assert "대한약품" not in [cell.value for row in sheet for cell in row]

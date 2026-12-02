@@ -24,10 +24,13 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 144 | 142 | 2026-12-02 | 완료 조건 | API/원문·뷰어 금액 충돌 보류·정확한 차이 보존·엑셀 미출력 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/144) |
+| 144 | 142 | 2026-12-02 | 사람의 개입 | 기존 금액 차이 합의를 적용하는 수정. 추가 기준 변경 없음 | 없음 | [기존 요구사항](https://github.com/YUJAEYUN/Dartness/blob/main/docs/specs/requirements.md) |
+| 144 | 142 | 2026-12-02 | 병합 후 문제 | 장기 관찰은 아직 수행하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/144) |
 | 143 | 142 | 2026-12-02 | 완료 조건 | 공식 API 현금·같은 원문 검사·fallback·기존 명령/엑셀 연결 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/143) |
 | 143 | 142 | 2026-12-02 | 완료 조건 | 신규 실제 DART·최신/전수 조회·새 법인 정확도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 143 | 142 | 2026-12-02 | 사람의 개입 | 공식 재무 API 현금 구현을 선택 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/142) |
-| 143 | 142 | 2026-12-02 | 병합 후 문제 | 장기 관찰은 아직 수행하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/143) |
+| 143 | 142 | 2026-12-02 | 병합 후 문제 | API 금액 충돌의 원문 대체가 기존 보류 기준과 다름. PR144로 정정 | 있음 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/143) |
 | 141 | 140 | 2026-12-02 | 완료 조건 | 공시·법인 패키지·처리 분리·기존 CLI/공개 함수/로직 유지 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/141) |
 | 141 | 140 | 2026-12-02 | 사람의 개입 | 다음 구조 정리 진행 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/140) |
 | 141 | 140 | 2026-12-02 | 병합 후 문제 | 장기 관찰은 아직 수행하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/141) |

@@ -120,7 +120,14 @@ def main() -> int:
         )
     viewer_main: Path | None = args.viewer_main
     viewer_section: Path | None = args.viewer_section
-    if result.status == "document_match" and isinstance(result.value, CashValue):
+    verify_api_value = (
+        api_result is not None
+        and api_result.fallback_reason is None
+        and api_result.review_reason is None
+    )
+    if isinstance(result.value, CashValue) and (
+        result.status == "document_match" or verify_api_value
+    ):
         cash_value = result.value
         if (recorded is not None or args.financial_api_json is not None) and viewer_main is None:
             result = replace(result, viewer_link_failure="offline_viewer_inputs_unavailable")
