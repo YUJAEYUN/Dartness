@@ -316,3 +316,12 @@ def test_invalid_archive_holds_without_spending_an_api_request() -> None:
     result, calls = query(archive=b"not a ZIP")
     assert calls == [] and result.report.status == "needs_review"
     assert result.fallback_reason is not None and result.fallback_reason.startswith("api_document_")
+
+
+def test_shortened_period_with_same_month_count_does_not_spend_api_request() -> None:
+    raw = main_bytes().replace(b'AUNITVALUE="20250101"', b'AUNITVALUE="20250131"')
+    raw = raw.replace("2025년 01월 01일".encode(), "2025년 01월 31일".encode())
+    result, calls = query(archive=packed(raw))
+    assert calls == []
+    assert result.fallback_reason == "api_native_report_duration_mismatch"
+    assert result.report.status == "document_match"

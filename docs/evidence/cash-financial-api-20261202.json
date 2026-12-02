@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-02",
+  "classification": "reused actual API and report development inputs; saved-response CLI replay, not new or held-out accuracy",
+  "answer_source": "pre-existing dart-2025-eval-2/cases.json / 023910-separate; unchanged 43972786132 KRW",
+  "minimum_krw": "40000000000",
+  "status": "document_match",
+  "amount_krw": "43972786132",
+  "basis": "standalone",
+  "financial_api": {
+    "endpoint": "fnlttSinglAcntAll.json",
+    "parameters": {
+      "corp_code": "00113128",
+      "bsns_year": "2025",
+      "reprt_code": "11011",
+      "fs_div": "OFS"
+    },
+    "path": "financial_api",
+    "fallback_reason": null,
+    "response_sha256": "ad97ee2f815968624701c4f5f7cd54ff91bbe2be3f36fd004819f8a759de1a8e",
+    "document_amount_check": "matched",
+    "date_origin": "same_receipt_native_report",
+    "responses_received": 1,
+    "scope_origin": "request_fs_div_and_native_balance_group"
+  },
+  "execution": {
+    "mode": "saved_response_replay",
+    "network_api_calls": 0,
+    "saved_response_origin": "supplied_not_authenticated"
+  },
+  "workbook_columns": 3,
+  "viewer_link": "verified_table_section",
+  "logical_clock": "fixed fixture 2026-11-25; process executed 2026-12-02; not a fresh remote observation",
+  "source_sha256": {
+    "src/dartness/cash/financial_api.py": "c4f165c56ab8944c745863e4ec86543b7740dec13d7ae89599f488c55e0bc9f3",
+    "src/dartness/cash/viewer.py": "903ef0690263def523c18227238500a20a2f0f243a4ae27a2e9627300fef90ef",
+    "src/dartness/cash_report.py": "030de3b7e766dffbb7526c84ed60f4bc7603751eb01a14241c5e9a2d287a07c5"
+  },
+  "output_sha256": {
+    "result.json": "addb6f4d91fa94c6b8ff7f982c332848675f0f4f72635377828779f84fcfa106",
+    "result.xlsx": "e41785ccc22a7063aa6d0e95d17579f705f4494e20db2eec5133997fe2c96c46"
+  }
+}

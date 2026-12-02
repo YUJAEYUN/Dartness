@@ -3,7 +3,7 @@
   "briefings": [
     {
       "file": "docs/briefings/0143-cash-financial-api.md",
-      "sha256": "0876b543b4cb65d6a38fdc58db1691b974c2a477dc9098425c3070e9364b2768",
+      "sha256": "82119a5447de19b4aaab463dcf0893af1a4da23effcc82c077781ad78de19014",
       "pr": 143,
       "issue": 142,
       "date": "2026-12-02",
@@ -48,6 +48,7 @@
             "type": "list",
             "ordered": false,
             "items": [
+              "[실제 저장 응답 CLI 재생 근거](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evidence/cash-financial-api-20261202.json)",
               "[API 현금 실행 계약](../specs/cash-financial-api.md)",
               "[이슈 #142](https://github.com/YUJAEYUN/Dartness/issues/142)",
               "[PR #143](https://github.com/YUJAEYUN/Dartness/pull/143)"

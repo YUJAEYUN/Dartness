@@ -41,6 +41,7 @@ fnlttSinglAcntAll.json을 기존 공식 통신 함수로 한 번 호출하고 �
 
 ## 근거
 
+- [실제 저장 응답 CLI 재생 근거](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evidence/cash-financial-api-20261202.json)
 - [API 현금 실행 계약](../specs/cash-financial-api.md)
 - [이슈 #142](https://github.com/YUJAEYUN/Dartness/issues/142)
 - [PR #143](https://github.com/YUJAEYUN/Dartness/pull/143)

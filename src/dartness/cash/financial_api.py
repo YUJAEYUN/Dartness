@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -177,7 +178,15 @@ def query_cash_financial_api(
             - metadata.period_start.month
             + 1
         )
-        if months != {"11011": 12, "11012": 6, "11013": 3, "11014": 9}[report_code]:
+        full_months = (
+            metadata.period_start.day == 1
+            and metadata.period_end.day
+            == monthrange(metadata.period_end.year, metadata.period_end.month)[1]
+        )
+        if (
+            not full_months
+            or months != {"11011": 12, "11012": 6, "11013": 3, "11014": 9}[report_code]
+        ):
             raise ValueError("api_native_report_duration_mismatch")
         section = find_balance_section(
             document, query.corp_code, basis, report_code=_NATIVE[report_code]
