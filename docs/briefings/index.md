@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#134 목표·결정·검증 중심의 관리 홈](0134-dashboard-home.md) | 관리 화면 개편 |
 | [#132 공시 읽기 도구의 실제 격리](0132-reader-isolation.md) | 컨테이너 실행 경계 |
 | [#131 현재 환경의 읽기 전용 적용 가능 범위](0131-native-reader-permissions.md) | 실행 환경 조사 |
 | [#129 긴 공시 분할 전달과 새 원문 검증](0129-native-source-evaluation.md) | 전달 보강·평가 |

@@ -31,9 +31,6 @@ function SourceText({ text }: { text: string }) {
 }
 
 export function ProjectStatus() {
-  const [selected, setSelected] = useState(status.stages[0].id);
-  const stage =
-    status.stages.find((item) => item.id === selected) ?? status.stages[0];
   return (
     <>
       <section id="query-policy" className="panel">
@@ -107,7 +104,89 @@ export function ProjectStatus() {
         </small>
       </section>
 
-      <section id="system" className="panel system-panel">
+      <section id="decisions" className="panel">
+        <div className="section-title">
+          <h2>
+            <CircleHelp size={21} />
+            현금 조회에서 아직 정하지 않은 것
+          </h2>
+          <span className="badge amber">{status.decisions.length}개 미결</span>
+        </div>
+        <p className="muted">
+          다음 항목은 기준을 확정하기 전에 함께 정할 질문입니다. 모두 지금
+          답해야 하는 승인 요청은 아닙니다.
+        </p>
+        <ul className="rows">
+          {status.decisions.map((item) => (
+            <li key={item.question}>
+              <div>
+                <strong>{item.question}</strong>
+                <small>
+                  영향받는 단계:{" "}
+                  {item.affected
+                    .split(",")
+                    .map(
+                      (id) =>
+                        status.stages.find((s) => s.id === id.trim())?.name ??
+                        id,
+                    )
+                    .join(" · ")}
+                </small>
+              </div>
+              <a href={`${sourceBase}/${status.source}#답을-기다리는-결정`}>
+                근거
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section id="next" className="panel">
+        <div className="section-title">
+          <h2>
+            <BookOpen size={21} />
+            도달한 구현 범위와 후속 계획
+          </h2>
+          <span className="muted">‘지금’은 도달한 구현 범위입니다. 진행 작업은 홈의 열린 PR에서 확인하세요.</span>
+        </div>
+        <ul className="rows">
+          {status.next.map((item) => (
+            <li key={item.task}>
+              <div>
+                <span className="badge">{item.group}</span>
+                <p className="next-task">{item.task}</p>
+                <small>{item.status}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <details className="panel">
+        <summary>규칙별 검사 근거 확인</summary>
+        <ul className="rows">
+          {status.rules.map((item) => (
+            <li key={item.id}>
+              <div>
+                <strong>
+                  {item.id} · {item.description}
+                </strong>
+                <p className="source-evidence">
+                  <SourceText text={item.evidence} />
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </>
+  );
+}
+
+export function ProductFlow() {
+  const [selected, setSelected] = useState(status.stages[0].id);
+  const stage =
+    status.stages.find((item) => item.id === selected) ?? status.stages[0];
+  return (
+<section id="system" className="panel system-panel">
         <div className="section-title">
           <h2>
             <GitBranch size={21} />
@@ -158,79 +237,5 @@ export function ProjectStatus() {
           배포 코드와 함께 생성
         </small>
       </section>
-      <section id="decisions" className="panel">
-        <div className="section-title">
-          <h2>
-            <CircleHelp size={21} />
-            현금 조회에서 아직 정하지 않은 것
-          </h2>
-          <span className="badge amber">{status.decisions.length}개 미결</span>
-        </div>
-        <p className="muted">
-          다음 항목은 기준을 확정하기 전에 함께 정할 질문입니다. 모두 지금
-          답해야 하는 승인 요청은 아닙니다.
-        </p>
-        <ul className="rows">
-          {status.decisions.map((item) => (
-            <li key={item.question}>
-              <div>
-                <strong>{item.question}</strong>
-                <small>
-                  영향받는 단계:{" "}
-                  {item.affected
-                    .split(",")
-                    .map(
-                      (id) =>
-                        status.stages.find((s) => s.id === id.trim())?.name ??
-                        id,
-                    )
-                    .join(" · ")}
-                </small>
-              </div>
-              <a href={`${sourceBase}/${status.source}#답을-기다리는-결정`}>
-                근거
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section id="next" className="panel">
-        <div className="section-title">
-          <h2>
-            <BookOpen size={21} />
-            지금과 다음 작업
-          </h2>
-          <span className="muted">제안은 아직 확정한 작업이 아닙니다</span>
-        </div>
-        <ul className="rows">
-          {status.next.map((item) => (
-            <li key={item.task}>
-              <div>
-                <span className="badge">{item.group}</span>
-                <p className="next-task">{item.task}</p>
-                <small>{item.status}</small>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <details className="panel">
-        <summary>규칙별 검사 근거 확인</summary>
-        <ul className="rows">
-          {status.rules.map((item) => (
-            <li key={item.id}>
-              <div>
-                <strong>
-                  {item.id} · {item.description}
-                </strong>
-                <p className="source-evidence">
-                  <SourceText text={item.evidence} />
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </details>
-    </>
   );
 }

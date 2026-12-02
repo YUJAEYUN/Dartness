@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "98aca730ce24a2c5cfb5fe9b9ec4e94ce10fb1022d1e85626aa5282e16499150",
+  "sha256": "2194fb36c3c021b5fe4057c85378aeb72815b227af441f95c87ef839ffc9d57b",
   "groups": [
+    {
+      "pr": 134,
+      "issue": 133,
+      "title": "목표·결정·검증 중심의 관리 홈",
+      "records": [
+        {
+          "pr": 134,
+          "issue": 133,
+          "date": "2026-12-02",
+          "kind": "완료 조건",
+          "content": "목표·결정·흐름도·범위별 검증·진행 PR과 접힌 상세, 원본 연결 및 기본 데스크톱 이동",
+          "result": "확인됨",
+          "evidence": {
+            "label": "변경과 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/134"
+          }
+        },
+        {
+          "pr": 134,
+          "issue": 133,
+          "date": "2026-12-02",
+          "kind": "사람의 개입",
+          "content": "실행 환경 정보 요청에 사용자가 현재 Codex Cloud로 개발 중이라고 답변, 화면 정책 추가 승인은 요청하지 않음",
+          "result": "있음",
+          "evidence": {
+            "label": "진행과 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/134"
+          }
+        },
+        {
+          "pr": 134,
+          "issue": 133,
+          "date": "2026-12-02",
+          "kind": "병합 후 문제",
+          "content": "병합 전 기록으로 이후 문제는 아직 미기록",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/134"
+          }
+        }
+      ]
+    },
     {
       "pr": 132,
       "issue": 126,

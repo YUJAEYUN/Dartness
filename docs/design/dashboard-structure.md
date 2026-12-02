@@ -4,10 +4,13 @@
 
 ## 파일을 둘 위치
 
+2026-12-02 홈 개편에서도 아래 참조 방향을 유지합니다. 홈은 원본 요약과 GitHub 상태를 표시하고 App이 제품 흐름도를 조합합니다.
+
 | 위치 | 책임 |
 |---|---|
 | dashboard/src/app | App과 화면 전체 스타일. 기능을 조립하고 화면 수준 상태를 관리 |
 | dashboard/src/features/github-status | 공개 GitHub 상태 로딩·실패·시점·검사 결과 처리와 테스트 |
+| dashboard/src/features/home | 목표·등록된 요청·범위별 검증·진행 PR·다음 작업의 홈 요약과 표시 테스트 |
 | dashboard/src/features/project-status | docs에서 생성한 시스템 상태 화면 |
 | dashboard/src/features/briefings | 브리핑 화면·자료 처리·테스트 |
 | dashboard/src/features/work-results | 작업 결과 화면 |

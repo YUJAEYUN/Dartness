@@ -16,9 +16,10 @@ import { repository, sourceBase } from "../shared/repository";
 import type { Item } from "../shared/snapshot";
 import { loadSnapshot, type SnapshotState } from "../features/github-status/snapshot-loader";
 import "./App.css";
-import { ProjectStatus } from "../features/project-status/ProjectStatus";
+import { ProjectStatus, ProductFlow } from "../features/project-status/ProjectStatus";
 import { Briefings } from "../features/briefings/Briefings";
 import { WorkResults } from "../features/work-results/WorkResults";
+import { Home } from "../features/home/Home";
 const docs = [
   ["시스템 상태", "system-status.md", "처리 흐름의 구현 상태와 다음 작업"],
   ["요구사항", "specs/requirements.md", "조회·출력에서 지켜야 할 기준"],
@@ -75,6 +76,20 @@ function Rows({ items, empty }: { items: Item[]; empty: string }) {
   );
 }
 export default function App() {
+  useEffect(() => {
+    // A fresh fragment URL can arrive before React has created its target.
+    function revealHashTarget() {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!target) return;
+      for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
+      target.scrollIntoView({ block: "start" });
+    }
+    revealHashTarget();
+    window.addEventListener("hashchange", revealHashTarget);
+    return () => window.removeEventListener("hashchange", revealHashTarget);
+  }, []);
   const [view, setView] = useState<SnapshotState>({
     snapshot: null,
     source: null,
@@ -129,47 +144,12 @@ export default function App() {
             <LayoutDashboard size={18} />
             한눈에 보기
           </a>
-          <a href="#query-policy">
-            <BookOpen size={18} />
-            공통 조회 조건
-          </a>
-          <a href="#query-types">
-            <BookOpen size={18} />
-            올인원 조회 범위
-          </a>
-          <a href="#system">
-            <GitBranch size={18} />
-            현금 조회 경로
-          </a>
-          <a href="#next">
-            <BookOpen size={18} />
-            다음 작업
-          </a>
-          <a href="#decisions">
-            <CircleHelp size={18} />
-            아직 정하지 않은 것
-          </a>
-          <a href="#work-results"><ClipboardList size={18} />작업 결과</a>
-          <a href="#briefings">
-            <ClipboardList size={18} />
-            작업 브리핑
-          </a>
-          <a href="#progress">
-            <GitBranch size={18} />
-            열린 작업
-          </a>
-          <a href="#completed">
-            <CheckCheck size={18} />
-            완료한 일
-          </a>
-          <a href="#exceptions">
-            <ShieldAlert size={18} />
-            문제와 예외
-          </a>
-          <a href="#docs">
-            <BookOpen size={18} />
-            기준 문서
-          </a>
+          <a href="#action-needed"><CircleHelp size={18} />내가 결정할 일</a>
+          <a href="#system"><GitBranch size={18} />제품 구현 현황</a>
+          <a href="#active-work"><GitBranch size={18} />진행 작업</a>
+          <a href="#home-verification"><ShieldAlert size={18} />검증과 남은 범위</a>
+          <a href="#briefings"><ClipboardList size={18} />작업 브리핑</a>
+          <a href="#docs"><BookOpen size={18} />기준 문서</a>
         </nav>
         <div className="sidebar-bottom">
           <span className="badge">조회 전용</span>
@@ -187,9 +167,9 @@ export default function App() {
         <header>
           <div>
             <p className="eyebrow">DARTNESS / WORKSPACE</p>
-            <h1>프로젝트 한눈에 보기</h1>
+            <h1>목표와 현재 진행 상황</h1>
             <p className="muted">
-              결정할 일과 작업 결과를 한곳에서 확인하세요.
+              목표·결정·검증 결과를 먼저 보고, 필요한 근거를 펼쳐보세요.
             </p>
           </div>
           <Button variant="outline" onClick={load} disabled={loading}>
@@ -237,9 +217,11 @@ export default function App() {
             최근 100건까지만 조회했습니다. 전체 작업은 GitHub에서 확인하세요.
           </div>
         )}
-        <ProjectStatus />
-        <WorkResults />
-        <Briefings />
+        <Home snapshot={snapshot}><ProductFlow /></Home>
+        <details className="archive-panel"><summary>제품 지원 범위와 기준 자세히 보기</summary><ProjectStatus /></details>
+        <details className="archive-panel"><summary>작업별 검증 기록 보기</summary><WorkResults /></details>
+        <details className="archive-panel"><summary>설계 선택과 작업 브리핑 보기</summary><Briefings /></details>
+        <details className="archive-panel"><summary>GitHub 작업·검사 이력과 기준 문서 보기</summary>
         <div className="search">
           <label htmlFor="search">작업 찾기</label>
           <input
@@ -358,6 +340,7 @@ export default function App() {
             ))}
           </div>
         </section>
+        </details>
         <div className="page-footer">
           Dartness · 공개 저장소 자료만 표시 · 승인과 병합은 GitHub에서
         </div>
