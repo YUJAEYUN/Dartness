@@ -20,12 +20,12 @@ from dartness.cash.survey import (
     query_cash_survey,
 )
 from dartness.cash.viewer import balance_viewer_url
-from dartness.collection_bundle import load_history
-from dartness.dart_history import collect_history
-from dartness.dart_receipts import collect_receipts
-from dartness.dart_smoke import CollectionError, Fetch
-from dartness.disclosure_list import ListRequest
-from dartness.listed_universe import Clock, ListedCompany, collect_universe
+from dartness.companies.universe import Clock, ListedCompany, collect_universe
+from dartness.disclosures.bundle import load_history
+from dartness.disclosures.client import CollectionError, Fetch
+from dartness.disclosures.collection import collect_history
+from dartness.disclosures.listing import ListRequest
+from dartness.disclosures.receipts import collect_receipts
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 

@@ -122,7 +122,7 @@ COVER = (
 
 
 def test_synthetic_cover_requires_visible_and_attribute_dates_to_agree() -> None:
-    from dartness.native_report import read_native_metadata
+    from dartness.disclosures.document import read_native_metadata
 
     meta = read_native_metadata(small_native(COVER))
     assert meta.period_start == date(2025, 1, 1) and meta.correction is None

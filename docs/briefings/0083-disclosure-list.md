@@ -58,4 +58,4 @@ B 법인·공시 찾기의 공시 목록 수집 부분입니다. 현재 상장�
 
 - PR: [#83](https://github.com/YUJAEYUN/Dartness/pull/83) · 이슈: [#82](https://github.com/YUJAEYUN/Dartness/issues/82)
 - 기준: [공통 공시 목록](../specs/disclosure-list.md), [공통 시점 계약](../specs/common-query-contract.md)
-- 구현: src/dartness/disclosure_list.py · 검사: tests/test_disclosure_list.py
+- 구현: src/dartness/disclosures/listing.py · 검사: tests/test_disclosure_list.py

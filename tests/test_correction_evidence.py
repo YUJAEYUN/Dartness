@@ -15,7 +15,7 @@ from dartness.correction_evidence import (
     assess_correction,
 )
 from dartness.disclosure_candidate import select_candidate
-from dartness.disclosure_list import Disclosure
+from dartness.disclosures.listing import Disclosure
 
 RESEARCH = json.loads(Path("docs/research/hd-construction-correction.json").read_text())
 

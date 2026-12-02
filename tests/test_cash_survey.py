@@ -22,8 +22,8 @@ from dartness.cash.survey import (
     query_cash_survey,
     write_cash_survey_workbook,
 )
-from dartness.filing_history import HistoryResponse
-from dartness.listed_universe import ListedCompany, UniverseSnapshot
+from dartness.companies.universe import ListedCompany, UniverseSnapshot
+from dartness.disclosures.history import HistoryResponse
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 

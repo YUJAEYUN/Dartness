@@ -15,7 +15,7 @@ from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashValue
 from dartness.cash.snapshot import query_cash_reports
 from dartness.cash.workbook import write_cash_report_workbook
-from dartness.disclosure_list import Disclosure
+from dartness.disclosures.listing import Disclosure
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 

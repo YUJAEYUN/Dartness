@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 from dartness.dart_smoke import CollectionError
-from dartness.disclosure_list import ListRequest, collect_list, month_windows
+from dartness.disclosures.listing import ListRequest, collect_list, month_windows
 
 
 def row(index: int = 1, *, filed: str = "20260115") -> dict[str, object]:

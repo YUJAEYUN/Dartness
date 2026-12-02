@@ -44,4 +44,4 @@ COVER의 속성·표시 날짜를 함께 읽고 CORRECTION 안의 최초 제출�
 
 - [PR #104](https://github.com/YUJAEYUN/Dartness/pull/104), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)
 - [전체 원문 연결 기준](../specs/correction-evidence.md#native-binding), [기존 정답](../cases/hd-construction-correction.md)
-- src/dartness/native_report.py · src/dartness/correction_binding.py · tests/test_native_correction.py
+- src/dartness/disclosures/document.py · src/dartness/correction_binding.py · tests/test_native_correction.py

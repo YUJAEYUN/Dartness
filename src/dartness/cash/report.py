@@ -1,0 +1,86 @@
+"""Inspect a specified report using existing source and financial checks; no CLI."""
+
+import hashlib
+import re
+from datetime import date, datetime
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from dartness.cash.contract import (
+    CashBasis,
+    CashEvidence,
+    CashNeedsReview,
+    CashQuery,
+)
+from dartness.cash.interpretation import interpret_cash_section
+from dartness.cash.result import CashReportResult
+from dartness.cash.table import extract_cash_table
+from dartness.disclosures.client import CollectionError, read_archive
+from dartness.disclosures.listing import Disclosure
+from dartness.disclosures.section import find_balance_section
+from dartness.interpretation import AgentExecutor
+
+
+def inspect_cash_report(
+    disclosure: Disclosure,
+    query: CashQuery,
+    basis: CashBasis,
+    minimum_krw: Decimal,
+    archive: bytes,
+    checked_at: datetime,
+    *,
+    report_code: str = "11011",
+    interpreter: AgentExecutor | None = None,
+) -> CashReportResult:
+    if not isinstance(disclosure, Disclosure) or not isinstance(query, CashQuery):
+        raise ValueError("disclosure_and_cash_query_required")
+    if disclosure.corp_code != query.corp_code:
+        raise ValueError("request_company_mismatch")
+    if not isinstance(checked_at, datetime) or checked_at.utcoffset() is None:
+        raise ValueError("aware_check_time_required")
+    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
+        raise ValueError("nonnegative_exact_minimum_required")
+    if not isinstance(disclosure.receipt, str) or not re.fullmatch(
+        r"[0-9]{14}", disclosure.receipt
+    ):
+        raise ValueError("fourteen_digit_receipt_required")
+    if type(disclosure.filed_on) is not date:
+        raise ValueError("publication_date_required")
+    cutoff = checked_at.astimezone(ZoneInfo("Asia/Seoul")).date()
+    if max(disclosure.filed_on, query.as_of) > cutoff:
+        raise ValueError("future_publication_or_financial_date")
+    section, value, digest, failure, interpretation = None, None, None, None, None
+    try:
+        files = read_archive(archive)
+        main_name = f"{disclosure.receipt}.xml"
+        if main_name not in files:
+            raise CollectionError("main_document_missing")
+        document = files[main_name]
+        digest = hashlib.sha256(document).hexdigest()
+        section = find_balance_section(document, query.corp_code, basis, report_code=report_code)
+        evidence = CashEvidence(
+            disclosure.source_url,
+            digest,
+            section.locator,
+            "지정 공시 본문의 명시적 재무상태표 구역",
+            disclosure.receipt,
+        )
+        value = extract_cash_table(query, section.text, basis, evidence, checked_at)
+        if isinstance(value, CashNeedsReview) and interpreter is not None:
+            value, section, interpretation = interpret_cash_section(
+                query, basis, evidence, section, value, checked_at, interpreter
+            )
+    except (CollectionError, ValueError) as error:
+        failure = str(error)
+    return CashReportResult(
+        disclosure,
+        query,
+        basis,
+        minimum_krw,
+        checked_at,
+        digest,
+        section,
+        value,
+        failure,
+        interpretation_audit=interpretation,
+    )

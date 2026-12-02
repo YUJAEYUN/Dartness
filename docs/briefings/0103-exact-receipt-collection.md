@@ -43,4 +43,4 @@ flowchart LR
 
 - [PR #103](https://github.com/YUJAEYUN/Dartness/pull/103), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)
 - [수집 범위와 실행](../guides/dart-live-check.md#exact-receipts)
-- src/dartness/dart_receipts.py · src/dartness/dart_collect.py · tests/test_dart_receipts.py
+- src/dartness/disclosures/receipts.py · src/dartness/dart_collect.py · tests/test_dart_receipts.py

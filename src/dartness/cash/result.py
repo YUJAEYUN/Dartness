@@ -7,10 +7,10 @@ from typing import Literal
 
 from dartness.cash.contract import CashBasis, CashNeedsReview, CashQuery, CashResult, CashValue
 from dartness.cash.viewer import CashViewerLink
-from dartness.disclosure_list import Disclosure
+from dartness.disclosures.listing import Disclosure
+from dartness.disclosures.section import ReportSection
 from dartness.interpretation import InterpretationAudit
 from dartness.query_contract import QueryRun
-from dartness.report_section import ReportSection
 
 
 @dataclass(frozen=True)

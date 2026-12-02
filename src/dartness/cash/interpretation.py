@@ -6,13 +6,13 @@ from datetime import datetime
 
 from dartness.cash.contract import CashBasis, CashEvidence, CashNeedsReview, CashQuery, CashResult
 from dartness.cash.table import extract_cash_table
+from dartness.disclosures.section import ReportSection
 from dartness.interpretation import (
     AgentExecutor,
     InterpretationAudit,
     InterpretationTask,
     review_interpretation,
 )
-from dartness.report_section import ReportSection
 
 
 def cash_interpretation_task(

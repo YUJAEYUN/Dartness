@@ -11,8 +11,8 @@ from test_native_correction import INPUTS
 
 from dartness import cash_bundle_runner
 from dartness.cash.candidates import StoredCashReport
-from dartness.collection_bundle import load_correction_pair, load_history, load_reports
-from dartness.dart_receipts import collect_receipts
+from dartness.disclosures.bundle import load_correction_pair, load_history, load_reports
+from dartness.disclosures.receipts import collect_receipts
 
 
 def bundle(root: Path) -> tuple[Path, Path, Path, StoredCashReport]:

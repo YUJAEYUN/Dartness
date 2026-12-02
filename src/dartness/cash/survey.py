@@ -19,8 +19,8 @@ from dartness.cash.latest import (
 )
 from dartness.cash.viewer import verify_cash_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
-from dartness.filing_history import FilingHistory
-from dartness.listed_universe import ListedCompany, UniverseSnapshot
+from dartness.companies.universe import ListedCompany, UniverseSnapshot
+from dartness.disclosures.history import FilingHistory
 from dartness.query_contract import SEOUL, QueryRun
 
 

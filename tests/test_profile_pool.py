@@ -7,9 +7,9 @@ from datetime import timedelta
 import pytest
 from test_listed_universe import EXECUTED, NOW, FakeDart
 
+from dartness.companies.profile_pool import run_profiles
+from dartness.companies.universe import collect_universe
 from dartness.dart_smoke import CollectionError
-from dartness.listed_universe import collect_universe
-from dartness.profile_pool import run_profiles
 
 
 def test_parallel_results_equal_sequential_even_when_completion_order_changes() -> None:

@@ -16,9 +16,9 @@ from test_native_correction import INPUTS, A, B
 from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashValue
 from dartness.cash.latest import BodyObservation, CorrectionPair, query_latest_cash
-from dartness.dart_history import collect_history
-from dartness.disclosure_list import Disclosure, ListRequest
-from dartness.filing_history import FilingHistory, HistoryResponse
+from dartness.disclosures.collection import collect_history
+from dartness.disclosures.history import FilingHistory, HistoryResponse
+from dartness.disclosures.listing import Disclosure, ListRequest
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 NOW = datetime(2026, 11, 26, 2, tzinfo=UTC)

@@ -189,7 +189,7 @@ def test_agreement_cannot_fill_missing_unit_or_requested_period(
     from test_cash_interpretation import EXTRA
     from test_cash_report import main_bytes, packed
 
-    from dartness.report_section import find_balance_section
+    from dartness.disclosures.section import find_balance_section
 
     archive = modified_archive()
     query = QUERY

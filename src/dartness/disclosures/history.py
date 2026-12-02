@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from dartness.disclosure_list import ListRequest, ListResult, collect_list
+from dartness.disclosures.listing import ListRequest, ListResult, collect_list
 
 
 @dataclass(frozen=True)

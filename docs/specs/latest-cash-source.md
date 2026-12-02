@@ -22,7 +22,7 @@
 
 ## 코드·결과와 한계
 
-실행은 src/dartness/cash/latest.py의 query_latest_cash입니다. FilingHistory는 src/dartness/filing_history.py에 있으며 받은 실제 응답을 기존 collect_list로 재검사합니다. 기존 select_candidate와 query_cash_reports는 준비된 입력만으로 최신 유효성을 판단하지 못하는 이전 경로로 유지합니다. 기존 기대 정답은 바꾸지 않습니다.
+실행은 src/dartness/cash/latest.py의 query_latest_cash입니다. FilingHistory는 src/dartness/disclosures/history.py에 있으며 받은 실제 응답을 기존 collect_list로 재검사합니다. 기존 select_candidate와 query_cash_reports는 준비된 입력만으로 최신 유효성을 판단하지 못하는 이전 경로로 유지합니다. 기존 기대 정답은 바꾸지 않습니다.
 
 지원 코드는 11011 사업보고서, 11012 반기보고서, 11013 분기보고서입니다. 원문 코드·서류명·공시 제목·표지 기간을 함께 확인합니다. 기존 단일 공시 실행은 기본 사업보고서 프로필을 유지하며 새 실행만 명시적 서류 코드를 전달합니다. 별도/개별/연결 범위는 기존처럼 상위 입력이고 자동 분류하지 않습니다.
 

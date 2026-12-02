@@ -10,8 +10,8 @@ from test_interpretation import response
 
 from dartness.cash.contract import CashValue
 from dartness.cash_report import inspect_cash_report
+from dartness.disclosures.section import find_balance_section
 from dartness.interpretation import AgentRole, AgentRun, InterpretationTask
-from dartness.report_section import find_balance_section
 
 EXTRA = "<TABLE><TR><TD>irrelevant extra table</TD></TR></TABLE>"
 

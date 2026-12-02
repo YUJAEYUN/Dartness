@@ -10,9 +10,9 @@ from pathlib import Path
 from dartness.cash.candidates import StoredCashReport
 from dartness.cash.latest import BodyObservation, CorrectionPair
 from dartness.correction_binding import CorrectionWebInputs
-from dartness.dart_smoke import read_archive
-from dartness.disclosure_list import Disclosure, ListRequest
-from dartness.filing_history import FilingHistory, HistoryResponse
+from dartness.disclosures.client import read_archive
+from dartness.disclosures.history import FilingHistory, HistoryResponse
+from dartness.disclosures.listing import Disclosure, ListRequest
 
 
 def _object(value: object) -> dict[str, object]:
