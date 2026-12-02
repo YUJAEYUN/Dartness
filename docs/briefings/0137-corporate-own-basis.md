@@ -21,7 +21,7 @@ flowchart TD
     C -->|연결만 있음·불명| E[금액 보류]
     D --> F[법인명·금액·조회 기준]
     classDef changed fill:#dbeafe,stroke:#2563eb,stroke-width:3px
-    class A,F changed
+    class D changed
 ```
 
 ## 무엇이 달라졌나
