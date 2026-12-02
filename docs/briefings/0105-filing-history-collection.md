@@ -43,7 +43,7 @@ flowchart LR
 
 - [PR #105](https://github.com/YUJAEYUN/Dartness/pull/105), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)
 - [수집 계약](../guides/dart-live-check.md#filing-history), [기존 목록 완전성](../specs/disclosure-list.md)
-- src/dartness/dart_history.py · tests/test_dart_history.py
+- src/dartness/disclosures/collection.py · tests/test_dart_history.py
 
 [수동 수집 45731893084](https://github.com/YUJAEYUN/Dartness/actions/runs/45731893084)은 2026-11-26 한국 시각에 성공했습니다. HD건설기계(01205842)의 2026-03-18~2026-11-26 전체 유형 50건을 요청 9회로 받았습니다. 데이터 브랜치 data/dart-filings-45731893084의 고정 커밋은 37ff5a1658c4935472aac67f9a6fd021b7cdfe90입니다. 모든 저장 응답의 파라미터·해시를 확인하고 기존 목록 검사기에 재입력해 같은 50건임을 대조했습니다.
 

@@ -58,4 +58,4 @@ B 단계에서 실행일 모집단과 목록을 연결했습니다. 보고서 �
 
 - PR: [#85](https://github.com/YUJAEYUN/Dartness/pull/85) · 이슈: [#84](https://github.com/YUJAEYUN/Dartness/issues/84)
 - 기준: [실행일 상장법인 연결](../specs/listed-universe.md), [공통 목록 수집](../specs/disclosure-list.md)
-- 구현: src/dartness/listed_universe.py · 검사: tests/test_listed_universe.py
+- 구현: src/dartness/companies/universe.py · 검사: tests/test_listed_universe.py

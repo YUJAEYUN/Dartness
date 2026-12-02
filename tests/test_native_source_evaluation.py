@@ -11,8 +11,8 @@ import pytest
 from dartness.cash.contract import CashEvidence, CashNeedsReview, CashQuery, CashValue
 from dartness.cash.interpretation import cash_interpretation_task
 from dartness.cash.table import extract_cash_table
+from dartness.disclosures.section import ReportSection
 from dartness.interpretation import AgentRun, review_interpretation
-from dartness.report_section import ReportSection
 from dartness.subagent_handoff import RecordedSubagents, prepare_handoff, verify_packet
 
 ROOT = Path("tests/fixtures/cash/native-evaluation-2026")

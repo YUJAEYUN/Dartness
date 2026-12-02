@@ -60,4 +60,4 @@ C·D·H·I의 지정 공시 경로를 연결합니다. 제품 전수·최신본 
 
 - [M1](https://github.com/YUJAEYUN/Dartness/milestone/1), [이슈 #92](https://github.com/YUJAEYUN/Dartness/issues/92), [PR #93](https://github.com/YUJAEYUN/Dartness/pull/93)
 - [실행 계약](../specs/cash-report-slice.md), [기존 현금 추출](../specs/cash-table-extraction.md)
-- 구현: src/dartness/report_section.py, src/dartness/cash_report.py · 검사: tests/test_cash_report.py
+- 구현: src/dartness/disclosures/section.py, src/dartness/cash_report.py · 검사: tests/test_cash_report.py

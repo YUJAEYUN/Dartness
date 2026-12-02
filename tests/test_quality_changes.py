@@ -147,4 +147,4 @@ def test_briefing_checker_change_is_reported_as_quality_configuration() -> None:
     from scripts.check_quality_changes import settings_changed
 
     assert settings_changed("scripts/check_briefing_required.py")
-    assert not settings_changed("src/dartness/disclosure_list.py")
+    assert not settings_changed("src/dartness/disclosures/listing.py")

@@ -9,8 +9,8 @@ from zoneinfo import ZoneInfo
 
 from dartness.correction_evidence import ViewerRelation
 from dartness.correction_html import BodyEntry, ErrataObservation, read_body_history, read_errata
-from dartness.dart_viewer import viewer_section_url
-from dartness.disclosure_list import Disclosure
+from dartness.disclosures.listing import Disclosure
+from dartness.disclosures.viewer import viewer_section_url
 
 
 @dataclass(frozen=True)

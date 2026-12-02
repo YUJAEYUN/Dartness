@@ -12,9 +12,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from dartness.dart_smoke import CollectionError, Fetch, fetch_bytes
-from dartness.disclosure_list import ListRequest, _page, _row
-from dartness.listed_universe import (
+from dartness.companies.universe import (
     Clock,
     ListedFilings,
     _execution_day,
@@ -23,6 +21,8 @@ from dartness.listed_universe import (
     _registry,
     collect_listed_filings,
 )
+from dartness.disclosures.client import CollectionError, Fetch, fetch_bytes
+from dartness.disclosures.listing import ListRequest, _page, _row
 
 MAX_REQUESTS = 5000
 MAX_SECONDS = 3000

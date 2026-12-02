@@ -9,8 +9,8 @@ from zoneinfo import ZoneInfo
 
 from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashBasis, CashQuery, CashScope, CashValue
+from dartness.cash.report import inspect_cash_report
 from dartness.cash.result import CashReportResult
-from dartness.cash_report import inspect_cash_report
 from dartness.correction_cash import CorrectionCashComparison
 from dartness.correction_evidence import (
     CorrectionAssessment,
@@ -20,14 +20,14 @@ from dartness.correction_evidence import (
 )
 from dartness.correction_html import read_errata
 from dartness.correction_observation import CorrectionWebObservation, observe_correction_web
-from dartness.dart_smoke import CollectionError, read_archive
 from dartness.disclosure_candidate import (
     CandidateKey,
     CandidateRequest,
     CandidateSource,
     DisclosureCandidate,
 )
-from dartness.native_report import NativeReportMetadata, read_native_metadata
+from dartness.disclosures.client import CollectionError, read_archive
+from dartness.disclosures.document import NativeReportMetadata, read_native_metadata
 from dartness.query_contract import SelectedDate
 
 

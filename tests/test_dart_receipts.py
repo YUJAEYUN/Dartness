@@ -9,8 +9,8 @@ import pytest
 from test_dart_collect import KEY, archive
 
 from dartness import dart_collect
-from dartness.dart_receipts import collect_receipts, ensure_no_credential, parse_receipts
 from dartness.dart_smoke import CollectionError
+from dartness.disclosures.receipts import collect_receipts, ensure_no_credential, parse_receipts
 
 A, B = "20260318001192", "20260602000456"
 

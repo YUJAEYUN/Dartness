@@ -29,7 +29,7 @@
 
 실행은 src/dartness/correction_observation.py의 observe_correction_web(저장 응답 대조) 또는 collect_correction_web(양쪽 본문·정정표 최대 3회 순차 요청)입니다. 수집 함수는 전달받은 공식 웹 전송 함수를 사용하며 API 키·추가 권한·무제한 재시도는 없습니다. 요청/전송 실패를 정상 빈 결과로 바꾸지 않습니다. 일반 PR CI는 저장 응답을 사용하고 실시간 DART를 호출하지 않습니다.
 
-정정표 주소는 정정 본문의 실제 목차에서 구합니다. 받은 정정표의 출처 URL이 이 주소와 같아야 하며, 다른 구간의 HTML을 이 정정표로 연결하지 않습니다. 공통 목차 읽기는 src/dartness/dart_viewer.py에서 재사용하며 기존 현금 표 바로가기도 같은 위치 검사를 사용합니다. 재무상태표 URL·기존 기대값은 유지합니다.
+정정표 주소는 정정 본문의 실제 목차에서 구합니다. 받은 정정표의 출처 URL이 이 주소와 같아야 하며, 다른 구간의 HTML을 이 정정표로 연결하지 않습니다. 공통 목차 읽기는 src/dartness/disclosures/viewer.py에서 재사용하며 기존 현금 표 바로가기도 같은 위치 검사를 사용합니다. 재무상태표 URL·기존 기대값은 유지합니다.
 
 관측 결과는 web_evidence_observed입니다. 원래/정정 뷰어의 전체 본문 목록·정정일·최초 제출일·변경 문구·응답 해시·관측 시각·원문 링크를 보존합니다. 추가 버전이 있어도 조용히 삭제하지 않고 모든 본문 항목을 남기며 선택한 접수번호는 없습니다. 양쪽 목록의 내용이 다르거나 중복 본문·법인/날짜 충돌·바뀐 정정표 구조는 오류입니다. 출력의 full_document_binding_verified, cash_impact_verified, latest_correction_verified는 모두 false입니다.
 
@@ -47,6 +47,6 @@ HD건설기계의 기존 공식 저장 응답(2026-11-23 관측)을 tests/fixtur
 결과는 지원된 두 본문의 근거/금액 대조이며 전체 이력·철회·첨부/다중 정정의 최신 유효성 판정은 아닙니다. 비교 결과·두 원문·원화 값·실패와 원래 입력 근거를 보존하되 최종 선택 접수번호는 없고 latest_correction_verified=false를 유지합니다. 기존 단순 후보 선택의 동률 보류와 원문 정답은 바꾸지 않습니다.
 
 
-실행은 src/dartness/correction_binding.py의 bind_native_correction이며 입력은 기존 CandidateRequest, 실제 날짜, 두 StoredCashReport, 세 웹 원문/주소/관측 시각입니다. 원문·웹은 다시 읽고 날짜/식별자를 검증하며 성공 상태 문자열이나 준비된 금액을 입력받지 않습니다. 사업기간/정정 구역 읽기는 src/dartness/native_report.py, 정정표 셀 읽기는 기존 correction_html.py의 명시적 native 프로필입니다. 일반 HTML 프로필과 기존 실패 기대값은 유지합니다.
+실행은 src/dartness/correction_binding.py의 bind_native_correction이며 입력은 기존 CandidateRequest, 실제 날짜, 두 StoredCashReport, 세 웹 원문/주소/관측 시각입니다. 원문·웹은 다시 읽고 날짜/식별자를 검증하며 성공 상태 문자열이나 준비된 금액을 입력받지 않습니다. 사업기간/정정 구역 읽기는 src/dartness/disclosures/document.py, 정정표 셀 읽기는 기존 correction_html.py의 명시적 native 프로필입니다. 일반 HTML 프로필과 기존 실패 기대값은 유지합니다.
 
 실제 전체 제출서류 ZIP은 수동 실행 [45727866485](https://github.com/YUJAEYUN/Dartness/actions/runs/45727866485)의 데이터 커밋 [500f2157](https://github.com/YUJAEYUN/Dartness/tree/500f2157362841b54b5d3a921dd99761c60e971f)에 보존했습니다. 지정 요청 2회·정확한 두 본문·모든 멤버 해시를 대조했습니다. tests/fixtures/corrections/hd-native-2025의 두 ZIP은 그 바이트 그대로이며 전체 문서 식별/구역 선정을 검사하기 위해 사용합니다. 기존 PDF/XBRL 자료는 다른 형식의 근거로 그대로 유지합니다. tests/test_native_correction.py는 실제 개발용과 합성/변형 실패를 구분합니다.

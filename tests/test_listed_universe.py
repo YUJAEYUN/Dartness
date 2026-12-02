@@ -8,9 +8,9 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from dartness.companies.universe import collect_listed_filings, collect_universe
 from dartness.dart_smoke import CollectionError
-from dartness.disclosure_list import ListRequest
-from dartness.listed_universe import collect_listed_filings, collect_universe
+from dartness.disclosures.listing import ListRequest
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 EXECUTED = datetime(2026, 11, 25, 0, tzinfo=UTC)

@@ -25,7 +25,7 @@
 
 ## 개발자 명령
 
-실행 진입점은 src/dartness/cash_bundle_runner.py이고 파일 검증은 src/dartness/collection_bundle.py입니다. 아래는 이미 받은 동진쎄미켐 자료의 **고정 시점 재현 예시**입니다. 입력 폴더는 [추가 법인 평가](../evaluations/latest-cash-dongjin-2026.md)의 수집 산출물 구조를 그대로 사용하며 최종 사용자에게 이 명령을 입력하도록 정한 것은 아닙니다.
+실행 진입점은 src/dartness/cash_bundle_runner.py이고 파일 검증은 src/dartness/disclosures/bundle.py입니다. 아래는 이미 받은 동진쎄미켐 자료의 **고정 시점 재현 예시**입니다. 입력 폴더는 [추가 법인 평가](../evaluations/latest-cash-dongjin-2026.md)의 수집 산출물 구조를 그대로 사용하며 최종 사용자에게 이 명령을 입력하도록 정한 것은 아닙니다.
 
 ```bash
 PYTHONPATH=src python -m dartness.cash_bundle_runner \

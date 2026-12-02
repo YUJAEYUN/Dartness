@@ -115,7 +115,7 @@ Python·린트·타입 검사·테스트·문서 사이트 등 범용 도구까�
 
 접수번호는 서로 다른 14자리 숫자여야 하며 수집 전에 개수/형식을 검증합니다. API 요청은 최대 2회, 기존 요청당 30초·32MiB와 ZIP 제한을 그대로 사용합니다. 원문 ZIP에 정확히 접수번호.xml 본문이 있어야 합니다. 첨부를 대신 쓰지 않으며 한 건이라도 실패하면 전체 지정 묶음은 완료 결과로 반환/저장하지 않습니다. 인증키는 기존 저장소 비밀값과 같은 전송 경로만 사용하고, 압축 출력 내부에도 키가 없는지 검사합니다.
 
-결과는 기존처럼 main에 병합하지 않는 data/dart-filings-실행번호 브랜치의 manifest.json과 원문 ZIP입니다. manifest의 complete는 지정한 접수번호 묶음 수집만 뜻하며 전체 공시 이력·정정 관계·최신 유효성·금액 추출을 뜻하지 않습니다. 전체 ZIP과 본문/XML 멤버 해시를 구분해 기록합니다. 실행 코드: src/dartness/dart_receipts.py, 기존 진입점: src/dartness/dart_collect.py. 고정 응답 검사는 tests/test_dart_receipts.py이고 일반 PR CI에서 실제 API를 호출하지 않습니다. 새 시크릿·권한·의존성·상시 실행은 추가하지 않습니다.
+결과는 기존처럼 main에 병합하지 않는 data/dart-filings-실행번호 브랜치의 manifest.json과 원문 ZIP입니다. manifest의 complete는 지정한 접수번호 묶음 수집만 뜻하며 전체 공시 이력·정정 관계·최신 유효성·금액 추출을 뜻하지 않습니다. 전체 ZIP과 본문/XML 멤버 해시를 구분해 기록합니다. 실행 코드: src/dartness/disclosures/receipts.py, 기존 진입점: src/dartness/dart_collect.py. 고정 응답 검사는 tests/test_dart_receipts.py이고 일반 PR CI에서 실제 API를 호출하지 않습니다. 새 시크릿·권한·의존성·상시 실행은 추가하지 않습니다.
 
 <a id="filing-history"></a>
 ## 한 법인의 전체 유형 공시 이력 수집

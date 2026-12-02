@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from dartness.dart_smoke import CollectionError, Fetch, _api_status
+from dartness.disclosures.client import CollectionError, Fetch, _api_status
 
 
 @dataclass(frozen=True)

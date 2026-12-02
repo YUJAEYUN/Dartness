@@ -41,4 +41,4 @@ flowchart LR
 
 - [PR #109](https://github.com/YUJAEYUN/Dartness/pull/109), [이슈 #108](https://github.com/YUJAEYUN/Dartness/issues/108)
 - [명령·입출력·실패·한계](../specs/cash-bundle-runner.md), [추가 법인 평가](../evaluations/latest-cash-dongjin-2026.md)
-- src/dartness/collection_bundle.py, src/dartness/cash_bundle_runner.py, tests/test_collection_bundle.py
+- src/dartness/disclosures/bundle.py, src/dartness/cash_bundle_runner.py, tests/test_collection_bundle.py

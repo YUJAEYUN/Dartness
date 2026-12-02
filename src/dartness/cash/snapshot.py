@@ -10,8 +10,8 @@ from dartness.cash.candidates import (
     read_cash_candidates,
 )
 from dartness.cash.contract import CashBasis, CashQuery, CashScope
+from dartness.cash.report import inspect_cash_report
 from dartness.cash.result import CashReportResult
-from dartness.cash_report import inspect_cash_report
 from dartness.disclosure_candidate import (
     CandidateKey,
     CandidateRequest,

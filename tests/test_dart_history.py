@@ -9,9 +9,9 @@ import pytest
 from test_dart_collect import KEY
 
 from dartness import dart_collect
-from dartness.dart_history import collect_history, parse_history_request
 from dartness.dart_smoke import CollectionError
-from dartness.disclosure_list import ListRequest
+from dartness.disclosures.collection import collect_history, parse_history_request
+from dartness.disclosures.listing import ListRequest
 
 EMPTY = b'{"status":"013","message":"no data"}'
 

@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from dartness.cash.contract import CashBasis, CashValue
 from dartness.cash.table import extract_cash_table
-from dartness.dart_viewer import viewer_section_url
+from dartness.disclosures.viewer import viewer_section_url
 
 _MAX_PAGE = 2 * 1024 * 1024
 _FIELDS = ("rcpNo", "dcmNo", "eleId", "offset", "length", "dtd")

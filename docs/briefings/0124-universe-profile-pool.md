@@ -42,4 +42,4 @@ flowchart LR
 
 - [속도 실험](../design/universe-speed-options.md), [공통 명부 계약](../specs/listed-universe.md), [현금 실행 연결](../specs/universe-cash-run.md)
 - [PR #124](https://github.com/YUJAEYUN/Dartness/pull/124), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)
-- src/dartness/profile_pool.py, src/dartness/listed_universe.py, tests/test_profile_pool.py, tests/test_universe_parallel_runner.py
+- src/dartness/companies/profile_pool.py, src/dartness/companies/universe.py, tests/test_profile_pool.py, tests/test_universe_parallel_runner.py

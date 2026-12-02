@@ -94,6 +94,7 @@ nav:
       - 저장된 해석 응답의 현금 검증·엑셀 연결: briefings/0135-recorded-cash-replay.md
       - 법인 자체 범위로 현금 조회: briefings/0137-corporate-own-basis.md
       - 현금 내부 패키지 정리: briefings/0139-cash-package.md
+      - 공시·법인과 실행 명령 분리: briefings/0141-collection-packages.md
       - 목표·결정·검증 중심의 관리 홈: briefings/0134-dashboard-home.md
       - 공시 읽기 도구의 실제 격리: briefings/0132-reader-isolation.md
       - 현재 환경의 읽기 전용 적용 가능 범위: briefings/0131-native-reader-permissions.md

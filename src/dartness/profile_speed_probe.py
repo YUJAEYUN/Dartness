@@ -11,8 +11,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from dartness.dart_smoke import CollectionError, Fetch, _api_status, fetch_bytes
-from dartness.profile_pool import run_profiles
+from dartness.companies.profile_pool import run_profiles
+from dartness.disclosures.client import CollectionError, Fetch, _api_status, fetch_bytes
 
 _SAMPLES = (("00118804", "005290"), ("01205842", "267270"))
 # Public registry evidence and selection limitations: docs/design/universe-speed-options.md.
