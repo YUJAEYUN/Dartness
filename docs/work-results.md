@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 139 | 138 | 2026-12-02 | 완료 조건 | 현금 내부 패키지·기존 명령·로직/금액/출력 보존 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/139) |
+| 139 | 138 | 2026-12-02 | 사람의 개입 | Python 폴더 구조 정리 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/138) |
+| 139 | 138 | 2026-12-02 | 병합 후 문제 | 장기 관찰은 아직 수행하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/139) |
 | 137 | 136 | 2026-12-02 | 완료 조건 | 법인 자체 일반 기준·원문 확인·기존 금융/출력 보존 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/137) |
 | 137 | 136 | 2026-12-02 | 완료 조건 | 새 실제 전수 조회·전체 에이전트 격리 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 137 | 136 | 2026-12-02 | 사람의 개입 | 별도/개별 미확인 시 법인 자체 표시 승인 | 있음 | [선택 기록](https://github.com/YUJAEYUN/Dartness/issues/136) |

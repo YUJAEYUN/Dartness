@@ -4,6 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
+| Python 파일 위치 | [현재 구조·기존 실행 명령·후속](../design/python-layout.md). 현금 내부는 src/dartness/cash/, 공통 수집·해석·CLI는 기존 위치. 모든 의존성 경계의 자동 강제는 아님 |
 | 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/cash/universe.py, src/dartness/report_section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |
 | 저장 해석 응답의 현금 실행 | [명시적 재생·오프라인 계약](../specs/cash-report-slice.md). src/dartness/subagent_handoff.py, src/dartness/cash_report.py, tests/test_recorded_cash_replay.py. 코드 우선·작업 결합·금융 재검증, 실제 모델/권한 인증 아님 |
 | 관리 홈과 상태 의미 | [홈 구성·원본·검사](../design/management-screen.md). dashboard/src/features/home/Home.tsx, dashboard/scripts/system-status.mjs. 제품 구현/열린 PR/등록된 결정/범위별 검증을 구분 |
