@@ -18,13 +18,13 @@
 <!-- system-status: requests -->
 | ID | 상태 | 요청 | 근거 |
 |---|---|---|---|
-| codex-runtime | 대기 | 별도 모델 API 없이 전체 에이전트 권한 제한을 이어갈 수 있도록, PC 터미널에서 codex 명령으로 실행하는 Codex CLI를 사용 중인지 확인이 필요합니다. | docs/guides/native-subagents.md |
+| none | 없음 | 현재 개발 환경이 Codex Cloud임을 확인했습니다. 지금 답해야 할 추가 요청은 등록되어 있지 않습니다. 미결 기준이 모두 확정됐다는 뜻은 아닙니다. | docs/work-state.md |
 
 <!-- system-status: assurance -->
 | ID | 구분 | 상태 | 확인 범위 | 근거 |
 |---|---|---|---|---|
 | read-tool | 읽기 도구 격리 | 확인됨 | 컨테이너 원문 읽기·루트/입력 쓰기 차단·호스트 시험 자료 미노출·외부 연결 실패를 확인했습니다. | docs/guides/reader-isolation.md |
-| agent-tools | 전체 해석 에이전트 권한 | 막힘 | 현재 Work 도구는 하위 에이전트별 권한 인자가 없습니다. 읽기 도구 외의 도구를 막는 호스트 연결은 미완료입니다. | docs/guides/native-subagents.md |
+| agent-tools | 전체 해석 에이전트 권한 | 막힘 | 현재 Cloud 세션의 호출 도구에는 하위 에이전트별 권한 인자가 없습니다. 읽기 도구 외의 도구를 막는 호스트 연결은 미완료입니다. | docs/guides/native-subagents.md |
 | cash-e2e | 전수 현금 조회 | 일부 확인 | 전체 명부와 소수 법인 연결을 확인했습니다. 전수 금액·누락·보류·최종 엑셀 검증은 남아 있습니다. | docs/evaluations/universe-cash-live-2026.md |
 
 ## 처리 흐름 지도

@@ -1,6 +1,6 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "b6a9907c8a8a15c2fc69cc51f97caa36ffae420d4936035a10f65011d7959134",
+  "sha256": "2194fb36c3c021b5fe4057c85378aeb72815b227af441f95c87ef839ffc9d57b",
   "groups": [
     {
       "pr": 134,
@@ -24,7 +24,7 @@
           "issue": 133,
           "date": "2026-12-02",
           "kind": "사람의 개입",
-          "content": "다음 격리 단계에 필요한 Codex CLI 실행 환경을 질문함, 화면 정책 추가 승인은 요청하지 않음",
+          "content": "실행 환경 정보 요청에 사용자가 현재 Codex Cloud로 개발 중이라고 답변, 화면 정책 추가 승인은 요청하지 않음",
           "result": "있음",
           "evidence": {
             "label": "진행과 범위",
