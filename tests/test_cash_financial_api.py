@@ -376,3 +376,41 @@ def test_api_native_conflict_is_not_exported_as_a_lead(
     sheet = load_workbook(tmp_path / "result.xlsx").worksheets[0]
     assert sheet["B3"].value is None
     assert "대한약품" not in [cell.value for row in sheet for cell in row]
+
+
+@pytest.mark.parametrize("minimum", ["0", "999999999999999999"])
+def test_saved_api_without_numeric_scope_proof_is_not_exported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, minimum: str
+) -> None:
+    args = cli_args(tmp_path, tmp_path / "result.json")
+    (tmp_path / "source.zip").write_bytes(
+        packed(main_bytes().replace("현금및현금성자산".encode(), "미지원현금".encode()))
+    )
+    for option in ("--viewer-main", "--viewer-section"):
+        i = args.index(option)
+        del args[i : i + 2]
+    args[args.index("--minimum-krw") + 1] = minimum
+    args += ["--financial-api-json", str(FIXTURE / "023910-OFS.json"), "--business-year", "2025"]
+    monkeypatch.setattr(sys, "argv", args)
+    assert main() == 2
+    output = json.loads((tmp_path / "result.json").read_text())
+    assert output["amount_krw"] is None
+    assert output["financial_api"]["review_reason"] == "saved_api_scope_not_verified"
+    assert output["financial_api"]["path"] == "needs_review"
+    assert load_workbook(tmp_path / "result.xlsx").worksheets[0]["B3"].value is None
+
+
+def test_saved_api_viewer_can_supply_missing_numeric_scope_proof(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    args = cli_args(tmp_path, tmp_path / "result.json")
+    (tmp_path / "source.zip").write_bytes(
+        packed(main_bytes().replace("현금및현금성자산".encode(), "미지원현금".encode()))
+    )
+    args += ["--financial-api-json", str(FIXTURE / "023910-OFS.json"), "--business-year", "2025"]
+    monkeypatch.setattr(sys, "argv", args)
+    assert main() == 0
+    output = json.loads((tmp_path / "result.json").read_text())
+    assert output["amount_krw"] == "43972786132"
+    assert output["table_link"]["status"] == "verified_table_section"
+    assert output["financial_api"]["document_amount_check"] == "unavailable"

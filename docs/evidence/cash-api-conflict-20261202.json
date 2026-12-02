@@ -36,11 +36,11 @@
   "source_sha256": {
     "src/dartness/cash/financial_api.py": "8eefe87a1761bc7f659c3b6f23c82e863b5add76dba2ce55f1ab2eae0a5f711f",
     "src/dartness/cash/viewer.py": "34a389aca15caf63df8c5433e6b8592d88e96009bbadb24ff45a8c8101eb714e",
-    "src/dartness/cash_report.py": "8ab1944eba9b2a97abd3a3119151afbd7463c37f6f6cd381b76609c9e49d2021"
+    "src/dartness/cash_report.py": "b26fb7fd371efed47c85d0742569e1b634f61c14c8faa967df0ba4070dad507a"
   },
   "output_sha256": {
     "result.json": "66565d77df14fdf4f3407b3d75a6c6a0a8d0a5b0d251853d8feb97e0ec94ebf0",
-    "result.xlsx": "bb166ebced3d95bede9d65dd47c30557f227418154166c51c51bdbf885e09329"
+    "result.xlsx": "ad414b3bff5f49955edbc25347fca8da997ea74945ebe2a456e5a7b4feae1ab4"
   },
   "logical_clock": "fixture checked_at2026-11-25; process2026-12-02; no new remote observation"
 }

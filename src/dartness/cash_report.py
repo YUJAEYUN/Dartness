@@ -159,6 +159,19 @@ def main() -> int:
                     )
                     result = api_result.report
                 result = replace(result, viewer_link_failure=failure)
+    if (
+        args.financial_api_json is not None
+        and api_result is not None
+        and api_result.fallback_reason is None
+        and api_result.review_reason is None
+        and isinstance(result.value, CashValue)
+        and api_result.document_amount_check != "matched"
+        and result.viewer_link is None
+    ):
+        # Raw API JSON has no fs_div: an unverified file cannot attest its own scope.
+        reason = "saved_api_scope_not_verified"
+        result = replace(result, value=None, failure=reason)
+        api_result = replace(api_result, report=result, review_reason=reason)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if api_result is not None:
         api_result = replace(api_result, report=result)
