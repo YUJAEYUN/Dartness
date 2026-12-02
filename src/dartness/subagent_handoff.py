@@ -139,10 +139,70 @@ class RecordedSubagents:
     proposer: AgentRun
     reviewer: AgentRun
 
+    def to_dict(self) -> dict[str, object]:
+        """Transport records, never attest that these sessions actually executed."""
+        return {
+            "format": "recorded-subagents-v1",
+            "task_sha256": self.task_sha256,
+            "proposer": {
+                "session_id": self.proposer.session_id,
+                "provider": self.proposer.provider,
+                "response": self.proposer.response,
+            },
+            "reviewer": {
+                "session_id": self.reviewer.session_id,
+                "provider": self.reviewer.provider,
+                "response": self.reviewer.response,
+            },
+        }
+
     def __call__(self, task: InterpretationTask, role: AgentRole) -> AgentRun:
         if task.fingerprint != self.task_sha256:
             raise AgentExecutionError("output_invalid")
         return self.proposer if role == "proposer" else self.reviewer
+
+
+def load_recorded_subagents(raw: str) -> RecordedSubagents:
+    """Validate a bounded replay envelope; grounding still happens against the real task."""
+    if len(raw.encode()) > 1024 * 1024:
+        raise ValueError("bounded_recorded_runs_required")
+    try:
+        data: object = json.loads(raw, object_pairs_hook=_unique_fields)
+    except (ValueError, RecursionError):
+        raise ValueError("invalid_recorded_runs_json") from None
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"format", "task_sha256", "proposer", "reviewer"}
+        or data["format"] != "recorded-subagents-v1"
+    ):
+        raise ValueError("invalid_recorded_runs_fields")
+    pin = data["task_sha256"]
+    if not isinstance(pin, str) or len(pin) != 64 or any(c not in "0123456789abcdef" for c in pin):
+        raise ValueError("recorded_task_hash_required")
+
+    def read_role(value: object) -> AgentRun:
+        if not isinstance(value, dict) or set(value) != {"session_id", "provider", "response"}:
+            raise ValueError("invalid_recorded_role_fields")
+        session, provider, response = value["session_id"], value["provider"], value["response"]
+        if (
+            not isinstance(session, str)
+            or not isinstance(provider, str)
+            or not isinstance(response, str)
+        ):
+            raise ValueError("recorded_role_text_required")
+        if (
+            not 1 <= len(session) <= 1024
+            or not 1 <= len(provider) <= 80
+            or not 1 <= len(response) <= 65536
+        ):
+            raise ValueError("bounded_recorded_role_required")
+        return AgentRun(session, response, provider)
+
+    return RecordedSubagents(pin, read_role(data["proposer"]), read_role(data["reviewer"]))
+
+
+def read_recorded_subagents(path: Path) -> RecordedSubagents:
+    return load_recorded_subagents(_read(path, 1024 * 1024))
 
 
 def _read(path: Path, maximum: int) -> str:
