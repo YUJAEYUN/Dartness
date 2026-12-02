@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 
 type CashScope = Literal["standalone", "consolidated"]
-type CashBasis = Literal["separate", "individual", "consolidated"]
+type CashBasis = Literal["separate", "individual", "standalone", "consolidated"]
 type ReviewReason = Literal[
     "api_missing",
     "no_financial_statements",
@@ -99,7 +99,9 @@ class CashValue:
         if type(self.as_of) is not date or self.as_of != self.query.as_of:
             raise ValueError("financial date must match the request")
         allowed = (
-            ("separate", "individual") if self.query.scope == "standalone" else ("consolidated",)
+            ("separate", "individual", "standalone")
+            if self.query.scope == "standalone"
+            else ("consolidated",)
         )
         if self.basis not in allowed:
             raise ValueError("financial basis must match the request")

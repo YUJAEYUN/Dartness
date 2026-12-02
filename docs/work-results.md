@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 137 | 136 | 2026-12-02 | 완료 조건 | 법인 자체 일반 기준·원문 확인·기존 금융/출력 보존 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/137) |
+| 137 | 136 | 2026-12-02 | 완료 조건 | 새 실제 전수 조회·전체 에이전트 격리 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 137 | 136 | 2026-12-02 | 사람의 개입 | 별도/개별 미확인 시 법인 자체 표시 승인 | 있음 | [선택 기록](https://github.com/YUJAEYUN/Dartness/issues/136) |
+| 137 | 136 | 2026-12-02 | 병합 후 문제 | 장기 관찰은 아직 수행하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/137) |
 | 135 | 126 | 2026-12-02 | 완료 조건 | 명시적 저장 응답 CLI 재생·코드 우선·금융 보류·세 열 엑셀·모델/네트워크0 검사 | 확인됨 | [연결 검사와 범위](https://github.com/YUJAEYUN/Dartness/pull/135) |
 | 135 | 126 | 2026-12-02 | 완료 조건 | 실제 제한된 모델 실행·추가 신규 원문 평가·최신/전수 실행 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/126) |
 | 135 | 126 | 2026-12-02 | 사람의 개입 | 이 재생 연결은 기존 Codex Cloud와 승인한 범위로 수행. 이후 전수 제약의 선택은 별도 이슈136 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/pull/135) |

@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0137-corporate-own-basis.md",
+      "sha256": "be1916e251e08d29976c7133c3fc9f996a7bea644c91c7e39f555297650051f6",
+      "pr": 137,
+      "issue": 136,
+      "date": "2026-12-02",
+      "stages": [
+        "D"
+      ],
+      "title": "법인 자체 범위로 현금 조회",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "원문에서 법인 자체 범위를 확인하면 별도/개별 명칭이 없어도 조회하고 “법인 자체”로 표시합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "standalone 기준을 추가했습니다. 법인 자체 조회의 법인별 세부 명칭이 생략되면 원문 수집을 진행하고 실제 그룹을 확인합니다. 명시한 별도/개별은 보존하며 연결 조회는 기존 입력 확인을 유지합니다. 단순 요청만으로 값을 확정하지 않습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 이슈 #136의 “법인 자체로 표시하고 조회”를 승인했습니다. 에이전트는 기존 수집·BS_S 검사·금융 검증·세 열 엑셀을 재사용했습니다. 개발용 최대 10개/API5000/웹100/법인당8건·기존 금융 정답·권한·의존성·CI는 유지합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "이 변경에 추가 제품 결정은 없습니다. 전체 전수 수집의 호출 예산은 아직 확대하지 않았습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "기존 대한약품 원문 정답 43,972,786,132원과 정확한 엑셀 값을 재사용해 비교합니다. 변형 원문의 연결만 있음·그룹 불명·다른 법인·단위·기간 실패와 수집 연결을 검사합니다. 기존 누락 기준 테스트는 연결 범위 누락 검사로 변경했습니다. 이 테스트 변경은 사용자 승인에 따른 입력 정책 변경이며 기존 금액 정답 수정이 아닙니다. 새 실제 공시 수집·전수 누락 평가·모델 정확도·전체 도구 권한 격리는 수행하지 않았습니다. 최종 검사와 병합/배포 근거는 PR에 연결합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[현금 조회 계약](../specs/cash-query-contract.md)",
+              "[명부·원문 연결 계약](../specs/universe-cash-run.md)",
+              "[이슈 #136](https://github.com/YUJAEYUN/Dartness/issues/136)",
+              "[PR #137](https://github.com/YUJAEYUN/Dartness/pull/137)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0135-recorded-cash-replay.md",
       "sha256": "9d8005d4e55f213e2508de4e556df65aa2f37a1331894f1b6076bb152ed01c10",
       "pr": 135,

@@ -179,7 +179,9 @@ class CashSurveyResult:
                 or entry.result.minimum_krw != self.minimum_krw
                 or entry.result.request.key.basis
                 not in (
-                    ("separate", "individual") if self.scope == "standalone" else ("consolidated",)
+                    ("separate", "individual", "standalone")
+                    if self.scope == "standalone"
+                    else ("consolidated",)
                 )
             ):
                 raise ValueError("survey_result_request_mismatch")
@@ -279,7 +281,9 @@ def query_cash_survey(
     _validate_universe(run, universe)
     if set(sources) - {company.corp_code for company in universe.companies}:
         raise ValueError("unexpected_company_sources")
-    allowed = ("separate", "individual") if scope == "standalone" else ("consolidated",)
+    allowed = (
+        ("separate", "individual", "standalone") if scope == "standalone" else ("consolidated",)
+    )
     entries, attempted = [], 0
     for company in sorted(universe.companies, key=lambda c: c.corp_code):
         source = sources.get(company.corp_code)

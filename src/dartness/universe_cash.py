@@ -76,7 +76,7 @@ class UniverseCashPlan:
         bases = dict(self.basis_by_corp)
         if len(bases) != len(self.basis_by_corp) or any(
             not re.fullmatch(r"[0-9]{8}", code)
-            or basis not in ("separate", "individual", "consolidated")
+            or basis not in ("separate", "individual", "standalone", "consolidated")
             for code, basis in self.basis_by_corp
         ):
             raise ValueError("invalid_confirmed_bases")
@@ -211,13 +211,19 @@ def collect_universe_cash(
         if plan.target_codes
         else tuple(sorted(codes)[: plan.max_companies])
     )
-    allowed = ("separate", "individual") if plan.scope == "standalone" else ("consolidated",)
+    allowed = (
+        ("separate", "individual", "standalone")
+        if plan.scope == "standalone"
+        else ("consolidated",)
+    )
     sources: dict[str, CashSurveySources | CashSourceFailure] = {}
     table_failures: list[tuple[str, str]] = []
     for company in sorted(universe.companies, key=lambda c: c.corp_code):
         if company.corp_code not in selected:
             continue
-        basis = bases.get(company.corp_code)
+        # A requested own-company scope is not evidence: the report's BS_S group
+        # and company identity must still be verified before extracting any amount.
+        basis = bases.get(company.corp_code, "standalone" if plan.scope == "standalone" else None)
         if basis is None or basis not in allowed:
             sources[company.corp_code] = CashSourceFailure(
                 "basis_not_confirmed_for_requested_scope"

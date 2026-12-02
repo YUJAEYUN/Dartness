@@ -97,10 +97,12 @@ def test_full_membership_is_preserved_while_only_one_source_is_collected(tmp_pat
     assert len(exported["companies"]) == 3
 
 
-def test_unconfirmed_scope_uses_no_source_requests_and_never_guesses_separate() -> None:
+def test_unconfirmed_consolidated_scope_uses_no_source_requests() -> None:
     source = Sources()
     result = collect_universe_cash(
-        replace(source.plan(), basis_by_corp=()), fetch=source.fetch, web=source.web
+        replace(source.plan(), scope="consolidated", basis_by_corp=()),
+        fetch=source.fetch,
+        web=source.web,
     )
     assert result.api_requests == 4 and result.web_requests == 0
     assert result.survey.entries[0].reason == "basis_not_confirmed_for_requested_scope"

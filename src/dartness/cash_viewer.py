@@ -60,7 +60,7 @@ def _decode(payload: bytes) -> str:
 def balance_viewer_url(main: bytes, receipt: str, corp_code: str, basis: CashBasis) -> str:
     if not re.fullmatch(r"[0-9]{14}", receipt) or not re.fullmatch(r"[0-9]{8}", corp_code):
         raise ValueError("viewer_identity_required")
-    if basis not in ("separate", "individual", "consolidated"):
+    if basis not in ("separate", "individual", "standalone", "consolidated"):
         raise ValueError("viewer_basis_required")
     title = "연결재무상태표" if basis == "consolidated" else "재무상태표"
     url = viewer_section_url(main, receipt, corp_code, title)

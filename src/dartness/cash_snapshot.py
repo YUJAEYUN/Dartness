@@ -87,7 +87,7 @@ def query_cash_reports(
     """Do not replace ambiguous/corrupt/newer inputs with a convenient older report."""
     if not isinstance(run, QueryRun) or run.request.query_type != "cash":
         raise ValueError("cash_query_run_required")
-    if basis not in ("separate", "individual", "consolidated"):
+    if basis not in ("separate", "individual", "standalone", "consolidated"):
         raise ValueError("explicit_cash_basis_required")
     if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
         raise ValueError("nonnegative_exact_minimum_required")

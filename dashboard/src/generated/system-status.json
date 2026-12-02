@@ -12,15 +12,15 @@
     },
     {
       "id": "next",
-      "text": "전수 확대의 세부 명칭 미확인 처리 기준을 먼저 결정한 뒤 원문 수집 범위와 호출 예산을 정리합니다. 아직 해당 기준이나 실행 한도는 바꾸지 않았습니다.",
+      "text": "승인한 법인 자체 표시 기준을 구현·검증한 뒤, 제한된 실제 원문 평가와 전수 수집 예산을 준비합니다. 실행 상한은 유지합니다.",
       "source": "docs/work-state.md"
     }
   ],
   "requests": [
     {
-      "id": "standalone-label",
-      "state": "대기",
-      "text": "법인 자체 범위는 확인되지만 별도/개별 세부 명칭만 구분되지 않을 때, 법인 자체로 표시하고 조회할지 또는 보류할지 선택이 필요합니다.",
+      "id": "none",
+      "state": "없음",
+      "text": "현재 추가 결정 요청은 없습니다. 승인한 법인 자체 표시 기준을 반영 중입니다.",
       "source": "docs/work-state.md"
     }
   ],
@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "19d1442de2c7d00a4ba82c75fd92de9ccc86d7514e84f70bee85235ad3ee7532",
+  "sourceSha256": "a9ebf8b8aed2125eaabd383f288790394663518ffab1de80bde60f7cb7b5b624",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "stages": [
     {

@@ -137,7 +137,11 @@ def extract_cash_table(
 
     if not isinstance(checked_at, datetime) or checked_at.utcoffset() is None:
         raise ValueError("timezone-aware check time required")
-    allowed = ("separate", "individual") if query.scope == "standalone" else ("consolidated",)
+    allowed = (
+        ("separate", "individual", "standalone")
+        if query.scope == "standalone"
+        else ("consolidated",)
+    )
     if basis not in allowed:
         return review("basis_unavailable", "선정 구간의 재무 범위가 요청과 다릅니다")
     try:

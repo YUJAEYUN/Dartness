@@ -127,6 +127,7 @@ def _write_match_row(
     basis = {
         "separate": "법인 자체(별도)",
         "individual": "법인 자체(개별)",
+        "standalone": "법인 자체",
         "consolidated": "그룹 전체(연결)",
     }[value.basis]
     prior = (

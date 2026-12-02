@@ -13,12 +13,12 @@
 |---|---|---|
 | vision | 전자공시 기반 올인원 법인 조회 | docs/specs/query-types.md |
 | milestone | 상장법인의 현금 조건 조회와 근거 포함 엑셀 | docs/specs/requirements.md |
-| next | 전수 확대의 세부 명칭 미확인 처리 기준을 먼저 결정한 뒤 원문 수집 범위와 호출 예산을 정리합니다. 아직 해당 기준이나 실행 한도는 바꾸지 않았습니다. | docs/work-state.md |
+| next | 승인한 법인 자체 표시 기준을 구현·검증한 뒤, 제한된 실제 원문 평가와 전수 수집 예산을 준비합니다. 실행 상한은 유지합니다. | docs/work-state.md |
 
 <!-- system-status: requests -->
 | ID | 상태 | 요청 | 근거 |
 |---|---|---|---|
-| standalone-label | 대기 | 법인 자체 범위는 확인되지만 별도/개별 세부 명칭만 구분되지 않을 때, 법인 자체로 표시하고 조회할지 또는 보류할지 선택이 필요합니다. | docs/work-state.md |
+| none | 없음 | 현재 추가 결정 요청은 없습니다. 승인한 법인 자체 표시 기준을 반영 중입니다. | docs/work-state.md |
 
 <!-- system-status: assurance -->
 | ID | 구분 | 상태 | 확인 범위 | 근거 |
