@@ -8,7 +8,7 @@ import pytest
 from test_cash_report import ARCHIVE, NOW, QUERY, D, main_bytes, packed
 from test_interpretation import response
 
-from dartness.cash_contract import CashValue
+from dartness.cash.contract import CashValue
 from dartness.cash_report import inspect_cash_report
 from dartness.interpretation import AgentRole, AgentRun, InterpretationTask
 from dartness.report_section import find_balance_section

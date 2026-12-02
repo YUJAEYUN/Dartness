@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 
 from dartness.account_label import core_account_name
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
-from dartness.cash_contract import (
+from dartness.cash.contract import (
     CashBasis,
     CashEvidence,
     CashNeedsReview,

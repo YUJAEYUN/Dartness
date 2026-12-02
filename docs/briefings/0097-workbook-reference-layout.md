@@ -42,4 +42,4 @@ I의 서식 변경이며 전수·최신 정정 적용 지원 범위를 바꾸지
 
 - [PR #97](https://github.com/YUJAEYUN/Dartness/pull/97), [이슈 #95](https://github.com/YUJAEYUN/Dartness/issues/95)
 - [출력 양식](../specs/output-example.md), [지정 공시 실행](../specs/cash-report-slice.md)
-- 구현: src/dartness/cash_workbook.py · 기존 검사: tests/test_cash_workbook.py
+- 구현: src/dartness/cash/workbook.py · 기존 검사: tests/test_cash_workbook.py

@@ -28,7 +28,7 @@
 
 ## 실행 API와 확인 내역 옵션
 
-src/dartness/cash_survey.py의 query_cash_survey는 같은 실행일의 UniverseSnapshot, QueryRun, CashScope, 최소 금액, 법인코드별 CashSurveySources 또는 CashSourceFailure와 최대 처리 수를 받습니다. SourceFailure는 읽기 실패 사유만 담으며 금액/성공 상태를 대신 입력하지 않습니다. 자료가 없는 법인과 읽기를 시도했으나 실패한 법인을 구분합니다.
+src/dartness/cash/survey.py의 query_cash_survey는 같은 실행일의 UniverseSnapshot, QueryRun, CashScope, 최소 금액, 법인코드별 CashSurveySources 또는 CashSourceFailure와 최대 처리 수를 받습니다. SourceFailure는 읽기 실패 사유만 담으며 금액/성공 상태를 대신 입력하지 않습니다. 자료가 없는 법인과 읽기를 시도했으나 실패한 법인을 구분합니다.
 
 CashSurveySources의 basis는 별도/개별/연결의 명시적 확인 입력이고 history/reports/bodies/pairs는 기존 최신 선택 계약을 그대로 사용합니다. table_section이 있으면 저장한 표 HTML을 기존 대조기에 넣고 직접 링크를 확인합니다. 표 대조 실패는 일반 공시 링크와 미확인 메모로 남기며 확인된 금융 금액을 미충족으로 바꾸지 않습니다. API/웹 요청은 발생하지 않습니다.
 

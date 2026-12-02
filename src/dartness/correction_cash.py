@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-from dartness.cash_contract import CashValue
+from dartness.cash.contract import CashValue
 from dartness.correction_evidence import CorrectionAssessment, assess_correction
 
 

@@ -9,7 +9,7 @@ from test_correction_case import CASE, candidate, request
 from test_correction_evidence import evidence, version
 
 from dartness.amounts import AmountInput
-from dartness.cash_contract import CashBasis, CashEvidence, CashQuery, CashValue
+from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
 from dartness.correction_cash import CorrectionCashComparison
 from dartness.correction_evidence import CorrectionAssessment, assess_correction
 from dartness.disclosure_candidate import select_candidate

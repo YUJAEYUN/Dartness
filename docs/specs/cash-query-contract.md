@@ -33,7 +33,7 @@
 
 ## 계약 v1 — Python 경계
 
-구현은 src/dartness/cash_contract.py입니다. Python dataclass 생성자가 값의 형태와 불변조건을 검사합니다. API 요청이나 후보 추출은 하지 않으며, 타입 검사만으로 런타임 입력을 믿지 않습니다.
+구현은 src/dartness/cash/contract.py입니다. Python dataclass 생성자가 값의 형태와 불변조건을 검사합니다. API 요청이나 후보 추출은 하지 않으며, 타입 검사만으로 런타임 입력을 믿지 않습니다.
 
 | 타입 | 필드와 제약 |
 |---|---|

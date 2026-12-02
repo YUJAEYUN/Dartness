@@ -14,8 +14,8 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.worksheet import Worksheet
 
-from dartness.cash_contract import CashValue
-from dartness.cash_report_result import CashReportResult
+from dartness.cash.contract import CashValue
+from dartness.cash.result import CashReportResult
 from dartness.query_contract import QueryRun
 
 

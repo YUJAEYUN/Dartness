@@ -100,7 +100,7 @@ engineering-principles.md는 기존 검사·위임·탐색 구조에 원칙을 �
 
 ## 이슈 #17: 현금 계약 v1 실행 평가
 
-- 기준: requirements.md의 현금 범위와 cash-query-contract.md의 Python 계약 v1. src/dartness/cash_contract.py와 tests/test_cash_contract.py를 연결했습니다.
+- 기준: requirements.md의 현금 범위와 cash-query-contract.md의 Python 계약 v1. src/dartness/cash/contract.py와 tests/test_cash_contract.py를 연결했습니다.
 - 원문: KIND 1건을 제한된 단일 요청으로 재확인했고 전체 SHA-256은 기존 기록과 같았습니다. 기존 연결 정답은 수정하지 않고 별도 재무상태표 금액과 주변 문맥·발췌 해시를 추가했습니다. 두 값은 같은 회사의 개발용이며 별도 검증용 집합이 아닙니다.
 - 실행: 기존 Python 43개와 신규 계약 33개가 통과했습니다. Ruff 린트·포맷, mypy, MkDocs strict도 통과했습니다. 기존 필수 CI가 전체 Python·UI 검사를 다시 수행합니다. 실제 API 키·LLM 호출·환율·자동 합계 판단은 사용하지 않았습니다.
 - 수정: 첫 타입 검사에서 의도적으로 잘못된 타입을 넣는 음성 테스트도 정적 오류로 잡혔습니다. 해당 테스트의 의도를 명시한 cast로 런타임 검증 경계를 검사하도록 수정했습니다. 검사 제외·ignore·기존 정답 변경은 없었습니다.
@@ -115,7 +115,7 @@ engineering-principles.md는 기존 검사·위임·탐색 구조에 원칙을 �
 
 ## 이슈 #19: 선정된 재무상태표 구간 추출
 
-기준은 [추출 입력·지원 범위](specs/cash-table-extraction.md)와 기존 AMOUNT-001·CASH-001·CASH-002·CASH-003입니다. src/dartness/cash_table.py는 명시된 날짜와 기간 이름을 대응해 현금 행의 열을 고르고 기존 변환·계약에 연결합니다. 상위 단계가 선정한 구간과 범위 메타데이터를 받으며 전체 보고서에서 절을 찾거나 다른 회사·개별 범위를 판정하지 않습니다. 출력 위치는 선정 구간 안의 표·행·열입니다.
+기준은 [추출 입력·지원 범위](specs/cash-table-extraction.md)와 기존 AMOUNT-001·CASH-001·CASH-002·CASH-003입니다. src/dartness/cash/table.py는 명시된 날짜와 기간 이름을 대응해 현금 행의 열을 고르고 기존 변환·계약에 연결합니다. 상위 단계가 선정한 구간과 범위 메타데이터를 받으며 전체 보고서에서 절을 찾거나 다른 회사·개별 범위를 판정하지 않습니다. 출력 위치는 선정 구간 안의 표·행·열입니다.
 
 원문 전체 해시를 확인해 보관한 헬릭스미스 KIND 자료에서 기간·단위 표와 금액 표를 그대로 발췌하고 해시·문자 위치를 기록했습니다. 별도·연결 당기와 연결 전기 값의 추출을 원문 정답으로 대조했습니다. 단위 제거·중복·병합 셀 등은 테스트에서 생성한 변형이며 실제 공시 오류라고 주장하지 않습니다. 기존 정답을 수정하지 않았고 범용 추출 정확도나 별도 검증용 성능을 측정하지 않았습니다.
 

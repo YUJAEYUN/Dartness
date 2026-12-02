@@ -7,12 +7,12 @@ from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
 
-from dartness.cash_report_candidates import StoredCashReport
+from dartness.cash.candidates import StoredCashReport
+from dartness.cash.latest import BodyObservation, CorrectionPair
 from dartness.correction_binding import CorrectionWebInputs
 from dartness.dart_smoke import read_archive
 from dartness.disclosure_list import Disclosure, ListRequest
 from dartness.filing_history import FilingHistory, HistoryResponse
-from dartness.latest_cash import BodyObservation, CorrectionPair
 
 
 def _object(value: object) -> dict[str, object]:

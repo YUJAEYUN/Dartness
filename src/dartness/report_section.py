@@ -4,7 +4,7 @@ import hashlib
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
-from dartness.cash_contract import CashBasis
+from dartness.cash.contract import CashBasis
 
 
 @dataclass(frozen=True)
