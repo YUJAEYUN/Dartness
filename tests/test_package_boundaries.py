@@ -1,6 +1,7 @@
 """Reusable processing must not regain dependencies on command entrypoints."""
 
 import ast
+from importlib.util import resolve_name
 from pathlib import Path
 
 
@@ -20,8 +21,12 @@ def test_reusable_packages_do_not_import_execution_commands() -> None:
         for source in (root / package).rglob("*.py"):
             for node in ast.walk(ast.parse(source.read_text())):
                 if isinstance(node, ast.ImportFrom):
-                    imports = {node.module}
-                    if node.module == "dartness":
+                    module = node.module or ""
+                    if node.level:
+                        package_name = ".".join(source.parent.relative_to(root.parent).parts)
+                        module = resolve_name("." * node.level + module, package_name)
+                    imports = {module}
+                    if module == "dartness":
                         imports.update(f"dartness.{alias.name}" for alias in node.names)
                 elif isinstance(node, ast.Import):
                     imports = {alias.name for alias in node.names}

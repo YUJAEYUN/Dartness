@@ -61,7 +61,7 @@ flowchart TD
 
 ## 자동으로 지키는 경계
 
-재사용 cash/disclosures/companies 패키지에서 기존 실행 명령을 직접 import하는 회귀를 tests/test_package_boundaries.py로 차단합니다. 일반 import와 from dartness import 형식을 검사하며, 모든 동적 import나 런타임 도구 권한을 통제하는 보안 경계는 아닙니다. 기존 해석 응답 검사와 원문 전달의 아키텍처 검사도 그대로 유지합니다.
+재사용 cash/disclosures/companies 패키지에서 기존 실행 명령을 직접 import하는 회귀를 tests/test_package_boundaries.py로 차단합니다. 일반 import·상대 import와 from dartness import 형식을 검사하며, 모든 동적 import나 런타임 도구 권한을 통제하는 보안 경계는 아닙니다. 기존 해석 응답 검사와 원문 전달의 아키텍처 검사도 그대로 유지합니다.
 
 ## 함께 맞추는 경로
 
