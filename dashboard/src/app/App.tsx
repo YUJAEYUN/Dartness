@@ -76,6 +76,20 @@ function Rows({ items, empty }: { items: Item[]; empty: string }) {
   );
 }
 export default function App() {
+  useEffect(() => {
+    // A fresh fragment URL can arrive before React has created its target.
+    function revealHashTarget() {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (!target) return;
+      for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
+      target.scrollIntoView({ block: "start" });
+    }
+    revealHashTarget();
+    window.addEventListener("hashchange", revealHashTarget);
+    return () => window.removeEventListener("hashchange", revealHashTarget);
+  }, []);
   const [view, setView] = useState<SnapshotState>({
     snapshot: null,
     source: null,

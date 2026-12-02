@@ -79,18 +79,30 @@ export function readHome(text, fileExists = existsSync) {
       throw new Error("홈에는 존재하는 docs 근거가 필요합니다");
     return path;
   }
-  const home = table(text, "home", 3).map(([id, text, source]) => ({ id, text, source: reference(source) }));
+  const home = table(text, "home", 3).map(([id, text, source]) => ({
+    id, text, source: reference(source),
+  }));
   if (home.map((r) => r.id).sort().join(",") !== "milestone,next,vision")
     throw new Error("홈 목표·다음 작업 ID를 확인하세요");
   const requests = table(text, "requests", 4).map(([id, state, text, source]) => {
-    if (!/^[a-z][a-z0-9-]*$/.test(id) || !["없음", "대기", "보류"].includes(state) || ((id === "none") !== (state === "없음")))
+    if (
+      !/^[a-z][a-z0-9-]*$/.test(id) ||
+      !["없음", "대기", "보류"].includes(state) ||
+      ((id === "none") !== (state === "없음"))
+    )
       throw new Error("결정 요청 상태를 확인하세요");
     return { id, state, text, source: reference(source) };
   });
-  if (new Set(requests.map((r) => r.id)).size !== requests.length || (requests.length > 1 && requests.some((r) => r.state === "없음")))
+  if (
+    new Set(requests.map((r) => r.id)).size !== requests.length ||
+    (requests.length > 1 && requests.some((r) => r.state === "없음"))
+  )
     throw new Error("결정 없음과 대기 요청을 함께 표시할 수 없습니다");
   const assurance = table(text, "assurance", 5).map(([id, label, state, text, source]) => {
-    if (!/^[a-z][a-z0-9-]*$/.test(id) || !["확인됨", "일부 확인", "미확인", "막힘"].includes(state))
+    if (
+      !/^[a-z][a-z0-9-]*$/.test(id) ||
+      !["확인됨", "일부 확인", "미확인", "막힘"].includes(state)
+    )
       throw new Error("검증 범위 상태를 확인하세요");
     return { id, label, state, text, source: reference(source) };
   });

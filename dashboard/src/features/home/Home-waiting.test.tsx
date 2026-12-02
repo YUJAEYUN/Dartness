@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { Home } from "./Home";
 
 vi.mock("../../generated/system-status.json", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../../generated/system-status.json")>();
+  const original = await importOriginal<{ default: typeof import("../../generated/system-status.json") }>();
   return {
     default: {
       ...original.default,

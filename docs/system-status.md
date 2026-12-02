@@ -18,7 +18,7 @@
 <!-- system-status: requests -->
 | ID | 상태 | 요청 | 근거 |
 |---|---|---|---|
-| none | 없음 | 지금 답해야 할 결정 요청은 등록되어 있지 않습니다. 미결 기준이 모두 확정됐다는 뜻은 아닙니다. | docs/work-state.md |
+| codex-runtime | 대기 | 별도 모델 API 없이 전체 에이전트 권한 제한을 이어갈 수 있도록, PC 터미널에서 codex 명령으로 실행하는 Codex CLI를 사용 중인지 확인이 필요합니다. | docs/guides/native-subagents.md |
 
 <!-- system-status: assurance -->
 | ID | 구분 | 상태 | 확인 범위 | 근거 |

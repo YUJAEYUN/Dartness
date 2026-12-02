@@ -48,7 +48,7 @@ export function Home({
     <div className="home">
       <section className="home-goal" aria-labelledby="goal-title">
         <div>
-          <p className="eyebrow">PRODUCT VISION</p>
+          <p className="eyebrow">최종 제품 목표</p>
           <p>{vision.text}</p>
         </div>
         <span className="badge">현재 목표</span>
@@ -102,7 +102,7 @@ export function Home({
       <div className="home-work-grid">
         <OpenWork snapshot={snapshot} />
         <section className="panel home-next">
-          <p className="eyebrow">NEXT STEP</p>
+          <p className="eyebrow">다음 순서</p>
           <h2>다음 작업</h2>
           <p>{next.text}</p>
           <a href={`${sourceBase}/${next.source}`}>작업 상태와 남은 범위 →</a>

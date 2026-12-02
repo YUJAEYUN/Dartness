@@ -175,16 +175,21 @@ describe("합의한 공통 조회 정책", () => {
   });
 });
 
+const noRequestsSource = source.replace(
+  /(<!-- system-status: requests -->\n)(?:\|[^\n]*\n)+/,
+  "$1| ID | 상태 | 요청 | 근거 |\n|---|---|---|---|\n| none | 없음 | 등록된 요청 없음 | docs/work-state.md |\n",
+);
+
 describe("홈의 상태 의미와 근거", () => {
   it("홈 목표·대기 요청·검증 범위를 각각 읽는다", () => {
     const result = generateSystemStatus(source);
     expect(result.home.map((r) => r.id)).toEqual(["vision", "milestone", "next"]);
-    expect(result.requests[0].state).toBe("없음");
+    expect(result.requests.every((r) => ["없음", "대기", "보류"].includes(r.state))).toBe(true);
     expect(result.assurance.find((r) => r.id === "read-tool").state).toBe("확인됨");
     expect(result.assurance.find((r) => r.id === "agent-tools").state).toBe("막힘");
   });
   it("결정 없음과 대기를 함께 등록하면 거절한다", () => {
-    const tableInvalid = source.replace(
+    const tableInvalid = noRequestsSource.replace(
       /(\| none \|[^\n]+\n)/,
       "$1| choose | 대기 | 호스트 선택 | docs/work-state.md |\n",
     );
@@ -200,7 +205,7 @@ describe("홈의 상태 의미와 근거", () => {
 });
 
 it("홈은 중복 결정·검증 ID와 없는 근거를 거절한다", () => {
-  expect(() => readHome(source.replace(/(\| none \|[^\n]+\n)/, "$1$1"))).toThrow("결정 없음");
+  expect(() => readHome(noRequestsSource.replace(/(\| none \|[^\n]+\n)/, "$1$1"))).toThrow("결정 없음");
   expect(() => readHome(source.replace(/(\| read-tool \|[^\n]+\n)/, "$1$1"))).toThrow("검증 범위 ID");
   expect(() => readHome(source, () => false)).toThrow("존재하는 docs");
 });
