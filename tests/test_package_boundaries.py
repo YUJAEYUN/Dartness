@@ -1,4 +1,4 @@
-"""Reusable processing must not regain dependencies on command entrypoints."""
+"""Keep reusable packages independent of the listed collection/query commands."""
 
 import ast
 from importlib.util import resolve_name
