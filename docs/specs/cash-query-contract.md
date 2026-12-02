@@ -7,7 +7,7 @@
 | 구분 | 필요한 정보 |
 |---|---|
 | 입력 | 법인 식별자, 요청한 기준일, 법인 자체 또는 연결 범위, 금액 조건 |
-| 확인된 값 | 원문 금액·통화·적용 단위, 정확히 변환한 금액, 재무 기준일, 실제 별도·개별·연결 구분 |
+| 확인된 값 | 원문 금액·통화·적용 단위, 정확히 변환한 금액, 재무 기준일, 확인된 법인 자체·별도·개별·연결 구분 |
 | 근거 | 공시 접수번호·원문 URL, 절·표·행·열 또는 위치, 사용한 원문 버전 |
 | 확인 불가 | 이유, 확인한 경로·시각·원문 위치, 남은 확인 사항. 금액은 미확정이며 0원이 아님 |
 
@@ -39,10 +39,10 @@
 |---|---|
 | CashQuery | contract_version=cash-v1, corp_code=8자리 DART 법인 코드, as_of=명시한 날짜, scope=standalone 기본 또는 consolidated |
 | CashEvidence | 공식 DART/KIND HTTPS URL, 전체 문서 SHA-256, 표·행·열 위치, 단위·시점·범위를 확인할 주변 문맥, 선택적 14자리 receipt_number |
-| CashValue | query, basis=separate/individual/consolidated, as_of, raw_amount, 정확한 Decimal amount_krw, currency=KRW, evidence, status=value |
+| CashValue | query, basis=standalone/separate/individual/consolidated, as_of, raw_amount, 정확한 Decimal amount_krw, currency=KRW, evidence, status=value |
 | CashNeedsReview | query, reason, 시간대 있는 checked_at, checked_path, detail, next_action, 선택적 evidence, status=needs_review. 금액 필드 없음 |
 
-standalone은 separate·individual만, consolidated는 consolidated만 허용합니다. 결과 기준일은 해당 추출 요청(CashQuery.as_of)의 선정 기준일과 정확히 같아야 합니다. 원래 사용자 기준일과 이전 자료 선택 기록은 상위 계약에서 별도로 보존합니다. 잘못된 타입·시점·범위·금액을 전달하면 ValueError로 거절합니다. 지원 단위와 변환은 기존 금액 모듈을 사용합니다. 금액 조건과 환율·외화는 이번 계약에 포함하지 않습니다. 조건 비교 방식을 정하거나 금액 필터를 실행하지 않습니다.
+standalone 요청은 standalone·separate·individual을, consolidated 요청은 consolidated만 허용합니다. 결과 기준일은 해당 추출 요청(CashQuery.as_of)의 선정 기준일과 정확히 같아야 합니다. 원래 사용자 기준일과 이전 자료 선택 기록은 상위 계약에서 별도로 보존합니다. 잘못된 타입·시점·범위·금액을 전달하면 ValueError로 거절합니다. 지원 단위와 변환은 기존 금액 모듈을 사용합니다. 금액 조건과 환율·외화는 이번 계약에 포함하지 않습니다. 조건 비교 방식을 정하거나 금액 필터를 실행하지 않습니다.
 
 확인 필요의 reason은 api_missing(API 누락, 원문 추가 확인), no_financial_statements(해당 문서에 재무제표 없음), period_unavailable(요청 시점 미확인), extraction_failed(해석·추출 실패), basis_unavailable(요청 범위 미확인), transport_error(통신 실패)입니다. 통신 실패와 자료 부재를 같은 이유로 기록하지 않습니다. 이런 결과는 금액이 없어 0원이나 조건 미충족으로 대신 표현할 수 없습니다.
 
@@ -102,3 +102,10 @@ tests/test_cash_contract.py는 기존 연결 재무상태표와 새 별도 재�
 이 검사는 원문에서 추출한 후보를 이후 코드가 잘못 바꾸거나 범위·시점이 다른 값을 결과로 확정하는 것을 막기 위한 첫 경계입니다. 원문 수집부터 추출까지의 정확도를 검증한 것은 아닙니다.
 
 receipt_number는 확인한 DART 접수번호만 기록합니다. KIND 문서와 DART 문서의 버전 관계를 확인하지 못한 경우 번호를 추정해 넣지 않고 비워 둡니다. 관련 DART 접수번호가 있다는 것과 두 문서의 전체 내용이 같다는 것은 별개입니다.
+
+
+<a id="own-basis"></a>
+
+## 법인 자체 일반 기준
+
+CashBasis의 standalone은 법인 자체 범위이며 별도/개별 세부 명칭을 주장하지 않습니다. separate/individual은 기존 명칭을 보존하며 consolidated는 그룹 전체입니다. standalone 요청에서 세 종류를 허용하고 consolidated 요청에서는 consolidated만 허용합니다. 범위 확인 책임은 원문 실행기의 BS_S·법인 검사에 있으며 CashValue 생성 자체는 원문 의미 검증이 아닙니다. 계산·기준일·단위·공시 근거 검사는 동일합니다. 승인 근거는 [요구사항](requirements.md#own-basis)입니다.

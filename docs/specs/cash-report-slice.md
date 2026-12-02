@@ -101,3 +101,8 @@ if snapshot.report is not None:
 파일은 RecordedSubagents.to_dict()의 recorded-subagents-v1 형식이며 작업 해시와 proposer/reviewer의 session_id·provider·response 문자열만 받습니다. 중복/추가 필드·잘못된 타입·과도한 크기·심볼릭 링크를 거절합니다. 파일이나 모델이 자칭한 세션 정보로 실행 출처·독립성·권한 격리를 인증하지 않습니다. 부모가 실제 플랫폼 기록을 별도로 보존해야 합니다.
 
 이 옵션은 모델·CLI·도구를 시작하지 않으며 네트워크도 사용하지 않습니다. 저장한 목차/구간 HTML이 있으면 기존 표 링크 검증을 재사용하고, 없으면 원래 공시 링크와 offline_viewer_inputs_unavailable 상태를 남깁니다. JSON의 interpretation_execution에 저장 응답 재생·검토 시도 여부·모델 호출0·권한 미인증을 명시합니다. 엑셀 세 열·금액·서식은 유지하며 이 경로도 지정 공시 체크포인트입니다. 실제 격리된 모델 실행·최신 유효본 선택·전수 조회 완료로 세지 않습니다.
+
+
+## 세부 명칭 없는 법인 자체 실행
+
+--basis standalone은 별도/개별을 추정하지 않고 법인 자체 범위를 요청합니다. 기존 BS_S 그룹·법인·보고서 종류·날짜·단위·금액 검증을 그대로 적용합니다. 검증 후 엑셀 기준은 “법인 자체”이며 다른 세 열·왼쪽 정렬·10포인트·근거 링크는 유지합니다. 기존 --basis separate/individual/consolidated도 유지합니다. 구체적인 명칭은 명시적으로 받은 기존 입력을 보존하며 이 변경은 명칭 자동 판독 기능이 아닙니다.

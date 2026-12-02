@@ -4,6 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
+| 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/universe_cash.py, src/dartness/report_section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |
 | 저장 해석 응답의 현금 실행 | [명시적 재생·오프라인 계약](../specs/cash-report-slice.md). src/dartness/subagent_handoff.py, src/dartness/cash_report.py, tests/test_recorded_cash_replay.py. 코드 우선·작업 결합·금융 재검증, 실제 모델/권한 인증 아님 |
 | 관리 홈과 상태 의미 | [홈 구성·원본·검사](../design/management-screen.md). dashboard/src/features/home/Home.tsx, dashboard/scripts/system-status.mjs. 제품 구현/열린 PR/등록된 결정/범위별 검증을 구분 |
 | 컨테이너 읽기 도구 | [실행 경계·시각적 흐름](../guides/reader-isolation.md). src/dartness/reader_sandbox.py, scripts/reader_sandbox/reader.c. 도구 프로세스 격리와 전체 에이전트 격리를 구분 |
