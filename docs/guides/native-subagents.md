@@ -53,3 +53,7 @@ Claude Code에는 실제 도구 허용 목록 설정이 있지만, 사용자가 
 근거: [Codex 커스텀 에이전트 설정](https://developers.openai.com/codex/subagents/), [ChatGPT Work 서브에이전트](https://learn.chatgpt.com/docs/agent-configuration/subagents), [Claude Code 도구 허용 목록](https://code.claude.com/docs/en/sub-agents.md). 2026-12-01 확인했습니다.
 
 [안전한 쓰기 검사](../evidence/native-write-probe-20261201.json)에서 네이티브 서브에이전트가 artifact 경로와 격리 작업 브랜치의 코드 폴더에 새 canary를 각각 만들 수 있었습니다. 코드 canary는 부모가 확인 후 삭제했고 기존 파일은 덮어쓰지 않았습니다. 따라서 현재 선택된 Cloud 환경을 강제 읽기 전용이라고 보고하지 않습니다. 다른 경로·비밀값·네트워크·Claude Code 환경의 권한은 검사하지 않았으며, 권한 격리 구현 완료가 아닙니다. 일반 handoff 감사의 not_attested와 이 환경에서의 실제 쓰기 반례를 구분합니다.
+
+## 저장 응답을 지정 공시 실행에 재생
+
+부모가 준비한 RecordedSubagents의 to_dict()를 새 JSON 파일로 저장한 뒤 기존 cash_report 명령에 --recorded-interpretation 파일경로를 추가합니다. [재생 계약](../specs/cash-report-slice.md)을 따르며 코드가 읽을 수 없는 경우에만 응답을 검토합니다. 실제 세션 ID를 부모가 기록해도 파일만으로 출처를 인증하지 못합니다. 이 경로는 모델·CLI·네트워크를 호출하지 않는 재생입니다. 저장 뷰어 HTML이 없으면 원 공시 링크로 남기며, 새로운 모델 정확도/권한 격리 평가가 아닙니다.

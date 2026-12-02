@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "2194fb36c3c021b5fe4057c85378aeb72815b227af441f95c87ef839ffc9d57b",
+  "sha256": "73a5f85d2a7675661d813afa64f2eeb065ea006ecbb7e5d837f9eae1c0c96cf6",
   "groups": [
+    {
+      "pr": 135,
+      "issue": 126,
+      "title": "저장된 해석 응답의 현금 검증·엑셀 연결",
+      "records": [
+        {
+          "pr": 135,
+          "issue": 126,
+          "date": "2026-12-02",
+          "kind": "완료 조건",
+          "content": "명시적 저장 응답 CLI 재생·코드 우선·금융 보류·세 열 엑셀·모델/네트워크0 검사",
+          "result": "확인됨",
+          "evidence": {
+            "label": "연결 검사와 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/135"
+          }
+        },
+        {
+          "pr": 135,
+          "issue": 126,
+          "date": "2026-12-02",
+          "kind": "완료 조건",
+          "content": "실제 제한된 모델 실행·추가 신규 원문 평가·최신/전수 실행",
+          "result": "미확인",
+          "evidence": {
+            "label": "남은 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/126"
+          }
+        },
+        {
+          "pr": 135,
+          "issue": 126,
+          "date": "2026-12-02",
+          "kind": "사람의 개입",
+          "content": "이 재생 연결은 기존 Codex Cloud와 승인한 범위로 수행. 이후 전수 제약의 선택은 별도 이슈136",
+          "result": "없음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/135"
+          }
+        },
+        {
+          "pr": 135,
+          "issue": 126,
+          "date": "2026-12-02",
+          "kind": "병합 후 문제",
+          "content": "병합 전 기록으로 이후 문제는 아직 미기록",
+          "result": "미기록",
+          "evidence": {
+            "label": "진행 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/135"
+          }
+        }
+      ]
+    },
     {
       "pr": 134,
       "issue": 133,
