@@ -187,16 +187,17 @@ def test_cli_replay_keeps_three_columns_and_verified_table_link(
     assert sheet["A3"].hyperlink is not None
 
 
-@pytest.mark.parametrize("wrong", ["1", "999999999999999999"])
-def test_api_document_conflict_uses_document_even_if_api_changes_condition(wrong: str) -> None:
+@pytest.mark.parametrize("wrong", ["1", "999999999999999999999999999999999999999999"])
+def test_api_document_conflict_holds_even_if_api_changes_condition(wrong: str) -> None:
     data = json.loads(RAW)
     cash_row(data)["thstrm_amount"] = wrong
     result, _ = query(json.dumps(data).encode())
-    assert result.fallback_reason == "api_document_amount_mismatch"
+    assert result.review_reason == "api_document_amount_mismatch"
+    assert result.fallback_reason is None
     assert result.document_amount_check == "mismatch"
-    assert result.report.status == "document_match"
-    assert isinstance(result.report.value, CashValue)
-    assert result.report.value.amount_krw == Decimal("43972786132")
+    assert result.report.status == "needs_review" and result.report.value is None
+    assert result.conflicting_amounts == (wrong, "43972786132")
+    assert result.difference_krw == str(int(wrong) - 43972786132)
 
 
 def test_cli_saved_api_without_viewers_stays_offline(

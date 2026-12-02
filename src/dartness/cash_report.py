@@ -16,7 +16,12 @@ from dartness.cash.contract import (
 )
 from dartness.cash.financial_api import query_cash_financial_api
 from dartness.cash.report import inspect_cash_report as inspect_cash_report
-from dartness.cash.viewer import fetch_dart_viewer, verify_cash_viewer, verify_financial_api_viewer
+from dartness.cash.viewer import (
+    FinancialApiViewerConflict,
+    fetch_dart_viewer,
+    verify_cash_viewer,
+    verify_financial_api_viewer,
+)
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.disclosures.client import CollectionError, fetch_bytes
 from dartness.disclosures.listing import Disclosure
@@ -140,8 +145,12 @@ def main() -> int:
                 link = verify(cash_value, main_page, fetch_section, args.checked_at)
                 result = replace(result, viewer_link=link)
             except (ValueError, OSError) as error:
-                # Link failure never changes the cash value/condition; explicitly mark the fallback.
                 failure = str(error) if isinstance(error, ValueError) else "viewer_file_error"
+                if isinstance(error, FinancialApiViewerConflict) and api_result is not None:
+                    api_result = api_result.with_conflict(
+                        "api_viewer_amount_mismatch", error.api_amount, error.document_amount
+                    )
+                    result = api_result.report
                 result = replace(result, viewer_link_failure=failure)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if api_result is not None:

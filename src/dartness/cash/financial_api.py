@@ -4,9 +4,10 @@ import hashlib
 import json
 import re
 from calendar import monthrange
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, localcontext
+from typing import Self
 from zoneinfo import ZoneInfo
 
 from dartness.account_label import core_account_name
@@ -35,6 +36,26 @@ class FinancialCashResult:
     response_sha256: str | None
     fallback_reason: str | None
     document_amount_check: str
+    review_reason: str | None = None
+    conflicting_amounts: tuple[str, str] | None = None
+    difference_krw: str | None = None
+
+    def with_conflict(self, reason: str, api_amount: Decimal, document_amount: Decimal) -> Self:
+        left, right = api_amount.as_tuple(), document_amount.as_tuple()
+        assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
+        with localcontext() as context:
+            context.prec = (
+                max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
+            )
+            difference = str(api_amount - document_amount)
+        return replace(
+            self,
+            report=replace(self.report, value=None, failure=reason, viewer_link=None),
+            review_reason=reason,
+            document_amount_check="mismatch",
+            conflicting_amounts=(str(api_amount), str(document_amount)),
+            difference_krw=difference,
+        )
 
     def to_dict(self) -> dict[str, object]:
         result = self.report.to_dict()
@@ -46,7 +67,16 @@ class FinancialCashResult:
                 "reprt_code": self.report_code,
                 "fs_div": self.fs_div,
             },
-            "path": "document_fallback" if self.fallback_reason else "financial_api",
+            "path": "needs_review"
+            if self.review_reason
+            else ("document_fallback" if self.fallback_reason else "financial_api"),
+            "review_reason": self.review_reason,
+            "conflicting_amounts_krw": (
+                {"api": self.conflicting_amounts[0], "document": self.conflicting_amounts[1]}
+                if self.conflicting_amounts
+                else None
+            ),
+            "difference_krw": self.difference_krw,
             "fallback_reason": self.fallback_reason,
             "response_sha256": self.response_sha256,
             "document_amount_check": self.document_amount_check,
@@ -223,8 +253,28 @@ def query_cash_financial_api(
         if isinstance(native_value, CashValue):
             document_check = "matched"
             if native_value.amount_krw != normalized.amount_krw:
-                document_check = "mismatch"
-                raise ValueError("api_document_amount_mismatch")
+                conflict_report = CashReportResult(
+                    disclosure,
+                    query,
+                    basis,
+                    minimum_krw,
+                    checked_at,
+                    hashlib.sha256(document).hexdigest(),
+                    section,
+                    None,
+                    "api_document_amount_mismatch",
+                )
+                return FinancialCashResult(
+                    conflict_report,
+                    business_year,
+                    report_code,
+                    fs_div,
+                    response_hash,
+                    None,
+                    "mismatch",
+                ).with_conflict(
+                    "api_document_amount_mismatch", normalized.amount_krw, native_value.amount_krw
+                )
         value = CashValue(query, basis, query.as_of, amount, normalized.amount_krw, evidence)
         report = CashReportResult(
             disclosure,

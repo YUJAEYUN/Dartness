@@ -7,6 +7,7 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
+from decimal import Decimal
 from html.parser import HTMLParser
 from typing import NoReturn
 from urllib.parse import parse_qs, urlsplit
@@ -119,6 +120,13 @@ class _Tables(HTMLParser):
         self.handle_data(f"&#{name};")
 
 
+class FinancialApiViewerConflict(ValueError):
+    def __init__(self, api_amount: Decimal, document_amount: Decimal) -> None:
+        super().__init__("api_viewer_amount_mismatch")
+        self.api_amount = api_amount
+        self.document_amount = document_amount
+
+
 def _verify_cash_viewer(
     value: CashValue,
     main: bytes,
@@ -147,6 +155,12 @@ def _verify_cash_viewer(
     rendered = extract_cash_table(
         value.query, "\n".join(tables.tables), value.basis, evidence, checked_at
     )
+    if (
+        not compare_raw
+        and isinstance(rendered, CashValue)
+        and rendered.amount_krw != value.amount_krw
+    ):
+        raise FinancialApiViewerConflict(value.amount_krw, rendered.amount_krw)
     if not isinstance(rendered, CashValue) or (
         rendered.amount_krw != value.amount_krw
         or (compare_raw and rendered.raw_amount != value.raw_amount)
