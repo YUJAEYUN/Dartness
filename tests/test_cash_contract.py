@@ -13,7 +13,7 @@ import pytest
 from doc_examples import DocExample, check_example, load_examples
 
 from dartness.amounts import AmountInput
-from dartness.cash_contract import (
+from dartness.cash.contract import (
     CashBasis,
     CashEvidence,
     CashNeedsReview,

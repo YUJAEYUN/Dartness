@@ -10,8 +10,8 @@ from test_universe_cash import Sources
 from test_universe_cash_runner import config
 
 from dartness import universe_cash_runner as runner
+from dartness.cash.universe import _Budget
 from dartness.dart_smoke import CollectionError
-from dartness.universe_cash import _Budget
 
 
 def test_shared_budget_counts_actual_attempts_and_keeps_limit() -> None:

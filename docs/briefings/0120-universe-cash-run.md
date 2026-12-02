@@ -42,4 +42,4 @@ flowchart LR
 
 - [PR #120](https://github.com/YUJAEYUN/Dartness/pull/120), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121), [M1](https://github.com/YUJAEYUN/Dartness/milestone/1)
 - [입력·순서·한도·미구현](../specs/universe-cash-run.md), [기존 실제 명부 비용](../guides/listed-live-check.md)
-- src/dartness/universe_cash.py, tests/test_universe_cash.py
+- src/dartness/cash/universe.py, tests/test_universe_cash.py

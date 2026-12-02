@@ -11,8 +11,8 @@ from html.parser import HTMLParser
 from typing import NoReturn
 from urllib.parse import parse_qs, urlsplit
 
-from dartness.cash_contract import CashBasis, CashValue
-from dartness.cash_table import extract_cash_table
+from dartness.cash.contract import CashBasis, CashValue
+from dartness.cash.table import extract_cash_table
 from dartness.dart_viewer import viewer_section_url
 
 _MAX_PAGE = 2 * 1024 * 1024

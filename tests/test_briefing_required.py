@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize(
     "changed",
     [
-        ["src/dartness/cash_table.py"],
+        ["src/dartness/cash/table.py"],
         ["docs/specs/query-types.md"],
         ["README.md", "docs/specs/amounts.md"],
     ],

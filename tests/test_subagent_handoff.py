@@ -146,9 +146,9 @@ def test_saved_native_responses_replay_against_original_development_source() -> 
 
     from test_cash_report import NOW, QUERY, D, main_bytes
 
-    from dartness.cash_contract import CashEvidence, CashValue
-    from dartness.cash_interpretation import cash_interpretation_task
-    from dartness.cash_table import extract_cash_table
+    from dartness.cash.contract import CashEvidence, CashValue
+    from dartness.cash.interpretation import cash_interpretation_task
+    from dartness.cash.table import extract_cash_table
     from dartness.report_section import find_balance_section
 
     document = main_bytes()

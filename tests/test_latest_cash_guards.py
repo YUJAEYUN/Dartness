@@ -9,8 +9,8 @@ from decimal import Decimal
 import pytest
 from test_latest_cash import CORP, body, history_for, request, synthetic
 
-from dartness.cash_report_candidates import StoredCashReport
-from dartness.latest_cash import BodyObservation, query_latest_cash
+from dartness.cash.candidates import StoredCashReport
+from dartness.cash.latest import BodyObservation, query_latest_cash
 
 
 def archive_with(source: StoredCashReport, before: bytes, after: bytes) -> StoredCashReport:

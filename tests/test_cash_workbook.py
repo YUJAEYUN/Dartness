@@ -14,10 +14,10 @@ from openpyxl import load_workbook
 from test_cash_report import ARCHIVE, NOW, QUERY, D
 
 from dartness.amounts import AmountInput
-from dartness.cash_contract import CashValue
+from dartness.cash.contract import CashValue
+from dartness.cash.result import CashReportResult
+from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash_report import inspect_cash_report, main
-from dartness.cash_report_result import CashReportResult
-from dartness.cash_workbook import write_cash_report_workbook
 
 
 @pytest.fixture(scope="module")

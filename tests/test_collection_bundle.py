@@ -10,7 +10,7 @@ from test_latest_cash import NOW, body, history_for, synthetic
 from test_native_correction import INPUTS
 
 from dartness import cash_bundle_runner
-from dartness.cash_report_candidates import StoredCashReport
+from dartness.cash.candidates import StoredCashReport
 from dartness.collection_bundle import load_correction_pair, load_history, load_reports
 from dartness.dart_receipts import collect_receipts
 

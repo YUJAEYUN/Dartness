@@ -211,7 +211,7 @@ def test_unrepresentable_korean_execution_date_is_input_error() -> None:
 
 def test_selected_date_can_feed_cash_contract_without_rewriting_original_request() -> None:
     # CASH-003: selected extraction date is separate from the original reference.
-    from dartness.cash_contract import CashQuery
+    from dartness.cash.contract import CashQuery
 
     run = QueryRun(SnapshotRequest("cash", "as_of", 6, date(2026, 9, 30)), EXECUTED)
     selected = select_date(run, [date(2026, 6, 30)])

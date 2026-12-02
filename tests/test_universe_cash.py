@@ -13,10 +13,10 @@ from openpyxl import load_workbook
 from test_listed_universe import REGISTRATIONS, archive, profile
 from test_small_cash_e2e import fixture
 
-from dartness.cash_survey import write_cash_survey_workbook
+from dartness.cash.survey import write_cash_survey_workbook
+from dartness.cash.universe import UniverseCashPlan, collect_universe_cash
 from dartness.dart_smoke import CollectionError
 from dartness.query_contract import SnapshotRequest
-from dartness.universe_cash import UniverseCashPlan, collect_universe_cash
 
 
 class Sources:

@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from doc_examples import DocExample, check_example, load_examples
 
-from dartness.cash_contract import (
+from dartness.cash.contract import (
     CashBasis,
     CashEvidence,
     CashNeedsReview,
@@ -20,7 +20,7 @@ from dartness.cash_contract import (
     CashScope,
     CashValue,
 )
-from dartness.cash_table import extract_cash_table
+from dartness.cash.table import extract_cash_table
 
 FOLDER = Path(__file__).parent / "fixtures/cash/helixmith-2025"
 MANIFEST = json.loads((FOLDER / "balance-sections.json").read_text())

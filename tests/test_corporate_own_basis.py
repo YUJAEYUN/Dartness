@@ -11,10 +11,10 @@ from test_cash_report import ARCHIVE, NOW, QUERY, D, main_bytes, packed
 from test_universe_cash import Sources
 from test_universe_cash_runner import config
 
-from dartness.cash_contract import CashQuery, CashValue
+from dartness.cash.contract import CashQuery, CashValue
+from dartness.cash.universe import collect_universe_cash
+from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash_report import inspect_cash_report
-from dartness.cash_workbook import write_cash_report_workbook
-from dartness.universe_cash import collect_universe_cash
 from dartness.universe_cash_runner import parse_plan
 
 

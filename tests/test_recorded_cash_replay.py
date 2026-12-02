@@ -12,7 +12,7 @@ from test_cash_interpretation import choose_original_tables, modified_archive
 from test_cash_report import ARCHIVE, NOW, QUERY, D
 from test_cash_workbook import cli_args
 
-from dartness.cash_contract import CashQuery
+from dartness.cash.contract import CashQuery
 from dartness.cash_report import inspect_cash_report, main
 from dartness.interpretation import AgentRole, AgentRun, InterpretationTask
 from dartness.subagent_handoff import (

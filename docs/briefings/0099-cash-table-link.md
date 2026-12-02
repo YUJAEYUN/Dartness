@@ -43,4 +43,4 @@ I의 근거 접근 개선이며 전수·최신 정정 선택은 기존 미완료
 
 - [PR #99](https://github.com/YUJAEYUN/Dartness/pull/99), [이슈 #98](https://github.com/YUJAEYUN/Dartness/issues/98)
 - [구간 연결 기준](../specs/cash-report-slice.md#table-link), [출력](../specs/output-example.md)
-- src/dartness/cash_viewer.py · tests/test_cash_viewer.py · tests/fixtures/cash/report-viewer/origin.json
+- src/dartness/cash/viewer.py · tests/test_cash_viewer.py · tests/fixtures/cash/report-viewer/origin.json

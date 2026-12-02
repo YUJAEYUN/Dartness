@@ -64,6 +64,7 @@ nav:
       - 원본·정정공시 조사: design/correction-linking.md
       - 에이전트 개발 원칙: design/engineering-principles.md
       - 구조와 판단 경계: design/architecture.md
+      - Python 코드 구조: design/python-layout.md
       - 공시 읽기 도구 격리: guides/reader-isolation.md
       - 네이티브 서브에이전트 사용: guides/native-subagents.md
       - 새 공시·분할 전달 평가: evaluations/native-source-evaluation-2026.md
@@ -92,6 +93,7 @@ nav:
       - 명부 동시 처리 연결: briefings/0124-universe-profile-pool.md
       - 저장된 해석 응답의 현금 검증·엑셀 연결: briefings/0135-recorded-cash-replay.md
       - 법인 자체 범위로 현금 조회: briefings/0137-corporate-own-basis.md
+      - 현금 내부 패키지 정리: briefings/0139-cash-package.md
       - 목표·결정·검증 중심의 관리 홈: briefings/0134-dashboard-home.md
       - 공시 읽기 도구의 실제 격리: briefings/0132-reader-isolation.md
       - 현재 환경의 읽기 전용 적용 가능 범위: briefings/0131-native-reader-permissions.md

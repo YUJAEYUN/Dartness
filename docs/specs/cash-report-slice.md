@@ -44,7 +44,7 @@ PYTHONPATH=src python -m dartness.cash_report --archive tests/fixtures/cash/repo
 
 억 단위 표시는 소수 둘째 자리이며 저장 숫자와 메모의 원화 값은 보존합니다. 표시 반올림은 금액 조건 판정이나 공시의 오차 허용 기준에 사용하지 않습니다. Excel 숫자 셀의 15자리 정밀도 등을 넘으면 원문을 조용히 바꾸지 않고 작성 오류를 반환하며 먼저 저장한 JSON은 남깁니다. 텍스트는 수식으로 실행되지 않도록 명시적으로 기록합니다. 실제 Excel 데스크톱 표시·원문 사실의 진실성을 파일 작성 성공만으로 증명하지 않습니다.
 
-실행 책임은 src/dartness/cash_report.py, 결과 기록은 src/dartness/cash_report_result.py, 파일 작성은 src/dartness/cash_workbook.py로 나눠 순환 참조를 만들지 않습니다. 출력 테스트는 tests/test_cash_workbook.py입니다. 설치는 python -m pip install -r requirements-dev.txt로 기존 검사까지, 실행만 필요하면 requirements.txt를 사용합니다.
+실행 책임은 src/dartness/cash_report.py, 결과 기록은 src/dartness/cash/result.py, 파일 작성은 src/dartness/cash/workbook.py로 나눠 순환 참조를 만들지 않습니다. 출력 테스트는 tests/test_cash_workbook.py입니다. 설치는 python -m pip install -r requirements-dev.txt로 기존 검사까지, 실행만 필요하면 requirements.txt를 사용합니다.
 
 2026-11-25 사용자 서식 요청: 제목·머리글·본문·링크를 모두 왼쪽 정렬·10포인트로 통일하고 Excel 눈금선을 표시합니다. 셀 내용·금액·근거 링크·메모를 삭제하지 않습니다.
 
@@ -61,7 +61,7 @@ PYTHONPATH=src python -m dartness.cash_report --archive tests/fixtures/cash/repo
 
 저장 응답으로 재현하려면 `--viewer-main 목차.html --viewer-section 재무상태표.html`을 함께 지정합니다. 일반 실행은 두 인자를 생략하고 공식 뷰어를 조회합니다. 일반 PR 테스트는 저장한 공개 응답을 사용하며 실제 DART 네트워크 호출을 추가하지 않습니다.
 
-구현은 src/dartness/cash_viewer.py이며 tests/test_cash_viewer.py의 대한약품 개발용 웹 응답과 변형 실패 사례로 검사합니다. tests/fixtures/cash/report-viewer/origin.json의 관측 주소·응답 해시를 보존하며 기존 원문 금액 정답을 유지합니다. 한 보고서의 확인이며 다른 모든 서식·법인의 바로가기를 검증한 것은 아닙니다.
+구현은 src/dartness/cash/viewer.py이며 tests/test_cash_viewer.py의 대한약품 개발용 웹 응답과 변형 실패 사례로 검사합니다. tests/fixtures/cash/report-viewer/origin.json의 관측 주소·응답 해시를 보존하며 기존 원문 금액 정답을 유지합니다. 한 보고서의 확인이며 다른 모든 서식·법인의 바로가기를 검증한 것은 아닙니다.
 
 <a id="report-candidates"></a>
 ## 저장 공시의 기간 후보와 공통 요청 연결
@@ -77,7 +77,7 @@ PYTHONPATH=src python -m dartness.cash_report --archive tests/fixtures/cash/repo
 
 ### 실행 경로와 확인 범위
 
-src/dartness/cash_report_candidates.py의 StoredCashReport는 공시 목록 메타데이터와 원문 ZIP입니다. read_cash_candidates는 명시적 구역·기간·현금 셀을 확인해 날짜별 근거를 만듭니다. src/dartness/cash_snapshot.py의 query_cash_reports는 기존 QueryRun을 받아 그 후보들을 공통 선택기에 전달하고 선택한 실제 날짜를 기존 inspect_cash_report에 연결합니다. 다른 조회 유형을 현금으로 대신 실행하지 않습니다.
+src/dartness/cash/candidates.py의 StoredCashReport는 공시 목록 메타데이터와 원문 ZIP입니다. read_cash_candidates는 명시적 구역·기간·현금 셀을 확인해 날짜별 근거를 만듭니다. src/dartness/cash/snapshot.py의 query_cash_reports는 기존 QueryRun을 받아 그 후보들을 공통 선택기에 전달하고 선택한 실제 날짜를 기존 inspect_cash_report에 연결합니다. 다른 조회 유형을 현금으로 대신 실행하지 않습니다.
 
 CashSnapshotResult는 전체 후보·입력 출처·제외·실패·선택 결과를 JSON으로 제공합니다. `run_scope=provided_reports_only`이며 공시 목록 메타데이터와 별도/개별 판정은 상위 단계가 제공했다는 사실을 표시합니다. 최종 제품의 법인 선정 자격을 증명하지 않습니다. 읽기 실패는 `source_incomplete`, 선택할 날짜가 없으면 `period_unavailable`, 동률은 `ambiguous_candidate`, 단일 정정 표시의 관계/유효성 미확인은 `correction_unresolved`입니다. 금액을 선택할 수 없으면 selected_report가 없고 엑셀 법인 행으로 출력하지 않습니다.
 

@@ -4,7 +4,9 @@
 
 ## 현재 상태
 
-- 이슈 [#136](https://github.com/YUJAEYUN/Dartness/issues/136) / PR #137: 사용자가 법인 자체 범위가 확인되면 별도/개별 세부 명칭 미확인 시 “법인 자체”로 표시해 조회하도록 승인했습니다. standalone 기준과 생략 입력의 원문 수집 연결을 구현하고 반례·기존 정답·출력을 검증합니다. BS_S/법인·날짜·단위·금액 확인은 유지하며 연결만 있는 자료는 대체하지 않습니다. 현재 최대 10개/API5000/웹100/법인당8건 상한은 그대로입니다. 다음은 제한된 실제 원문 평가와 전수 원문 수집 예산 준비이며, 이번 변경으로 전수 조회 완료를 주장하지 않습니다.
+- 이슈 #138 / PR #139: 사용자 승인에 따라 현금 내부 11개 모듈을 cash 패키지에 묶고 기존 세 실행 명령을 유지합니다. [구조 지도](design/python-layout.md), import·테스트·뮤테이션 경로·현재 문서 참조를 함께 맞춥니다. 기능·정답·한도·권한·의존성·검사 강도는 유지합니다. 다음 정리는 공통 수집·법인·실행 명령의 실제 의존성을 확인해 나눕니다.
+
+- 이슈 [#136](https://github.com/YUJAEYUN/Dartness/issues/136) / PR #137은 병합·main CI·운영 확인 후 종료했습니다. 사용자가 법인 자체 범위가 확인되면 별도/개별 세부 명칭 미확인 시 “법인 자체”로 표시해 조회하도록 승인했습니다. standalone 기준과 생략 입력의 원문 수집 연결을 구현하고 반례·기존 정답·출력을 검증합니다. BS_S/법인·날짜·단위·금액 확인은 유지하며 연결만 있는 자료는 대체하지 않습니다. 현재 최대 10개/API5000/웹100/법인당8건 상한은 그대로입니다. 다음은 제한된 실제 원문 평가와 전수 원문 수집 예산 준비이며, 이번 변경으로 전수 조회 완료를 주장하지 않습니다.
 
 - 이슈 #126 / PR #135는 병합·main CI·운영 반영을 확인한 저장 해석 응답의 지정 공시 CLI 연결입니다. 코드 성공 시 응답을 쓰지 않고, 보류 구역에서만 해시·인용·세션·합의와 기존 금융 검증을 적용합니다. 재생 모드의 새 모델/웹 호출은 없고 내부 JSON에 재생/권한 미인증을 남깁니다. 실제 모델·최신 유효본·전수 조회는 별개입니다. 다음은 전수 원문 수집의 남은 범위와 호출 예산을 정리하는 작업입니다.
 
@@ -54,7 +56,7 @@
 
 - [지정 공시 실행](specs/cash-report-slice.md)의 원문 구역 선정·현금 검증·조건 비교·세 열 엑셀/근거 JSON 구현과 검사를 마쳤습니다(이슈 #92 / PR #93). 최종 병합·배포 근거는 이슈에서 확인하며 전수·최신 유효 정정 완료와 구분합니다.
 - 법인명 근거 링크는 [문서별 재무상태표 구간 대조](specs/cash-report-slice.md#table-link)를 지원합니다. 대한약품 개발용 사례를 확인했고, 모든 법인 서식의 호환성은 미검증입니다. 확인 실패는 원래 공시 링크와 미확인 상태를 유지합니다.
-- 코드 경로는 src/dartness/report_section.py, src/dartness/cash_report.py, src/dartness/cash_report_result.py, src/dartness/cash_workbook.py이고 검사는 tests/test_cash_report.py, tests/test_cash_workbook.py입니다. 사용자 승인으로 openpyxl·타입 스텁을 추가했고 기존 정답·엄격한 타입/CI 검사는 유지합니다.
+- 코드 경로는 src/dartness/report_section.py, src/dartness/cash_report.py, src/dartness/cash/result.py, src/dartness/cash/workbook.py이고 검사는 tests/test_cash_report.py, tests/test_cash_workbook.py입니다. 사용자 승인으로 openpyxl·타입 스텁을 추가했고 기존 정답·엄격한 타입/CI 검사는 유지합니다.
 
 ## 진행 중인 작업
 

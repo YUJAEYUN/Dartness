@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from test_correction_evidence import version
 
-from dartness.cash_contract import CashBasis
-from dartness.cash_report_candidates import StoredCashReport
+from dartness.cash.candidates import StoredCashReport
+from dartness.cash.contract import CashBasis
 from dartness.correction_binding import CorrectionWebInputs, bind_native_correction
 from dartness.disclosure_candidate import CandidateKey, CandidateRequest, select_candidate
 from dartness.query_contract import QueryRun, SnapshotRequest
