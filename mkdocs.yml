@@ -47,6 +47,7 @@ nav:
       - 공통 조회·출력 계약: specs/common-query-contract.md
       - 공통 공시 목록 수집: specs/disclosure-list.md
       - 지정 공시 현금 조건 실행: specs/cash-report-slice.md
+      - 공식 재무 API 현금 조회: specs/cash-financial-api.md
       - 정정 전후 현금 비교: specs/correction-cash-comparison.md
       - 원본·정정 근거 계약: specs/correction-evidence.md
       - 최신 유효 현금 자료 선택: specs/latest-cash-source.md
@@ -95,6 +96,7 @@ nav:
       - 법인 자체 범위로 현금 조회: briefings/0137-corporate-own-basis.md
       - 현금 내부 패키지 정리: briefings/0139-cash-package.md
       - 공시·법인과 실행 명령 분리: briefings/0141-collection-packages.md
+      - 공식 재무 API 현금 조회: briefings/0143-cash-financial-api.md
       - 목표·결정·검증 중심의 관리 홈: briefings/0134-dashboard-home.md
       - 공시 읽기 도구의 실제 격리: briefings/0132-reader-isolation.md
       - 현재 환경의 읽기 전용 적용 가능 범위: briefings/0131-native-reader-permissions.md

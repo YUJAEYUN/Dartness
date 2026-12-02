@@ -7,6 +7,7 @@
 ```text
 src/dartness/
 ├── cash/                 # 현금 계약·추출·선택·엑셀
+│   ├── financial_api.py  # 공식 API 현금 추출·원문 fallback
 │   ├── report.py         # 지정 공시 처리 함수
 │   ├── contract.py
 │   ├── table.py

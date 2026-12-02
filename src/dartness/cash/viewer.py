@@ -119,11 +119,13 @@ class _Tables(HTMLParser):
         self.handle_data(f"&#{name};")
 
 
-def verify_cash_viewer(
+def _verify_cash_viewer(
     value: CashValue,
     main: bytes,
     fetch: Callable[[str], bytes],
     checked_at: datetime,
+    *,
+    compare_raw: bool,
 ) -> CashViewerLink:
     receipt = value.evidence.receipt_number
     if receipt is None:
@@ -147,13 +149,26 @@ def verify_cash_viewer(
     )
     if not isinstance(rendered, CashValue) or (
         rendered.amount_krw != value.amount_krw
-        or rendered.raw_amount != value.raw_amount
+        or (compare_raw and rendered.raw_amount != value.raw_amount)
         or rendered.as_of != value.as_of
     ):
         raise ValueError("viewer_cash_value_mismatch")
     return CashViewerLink(
         url, value, hashlib.sha256(main).hexdigest(), hashlib.sha256(payload).hexdigest()
     )
+
+
+def verify_cash_viewer(
+    value: CashValue, main: bytes, fetch: Callable[[str], bytes], checked_at: datetime
+) -> CashViewerLink:
+    return _verify_cash_viewer(value, main, fetch, checked_at, compare_raw=True)
+
+
+def verify_financial_api_viewer(
+    value: CashValue, main: bytes, fetch: Callable[[str], bytes], checked_at: datetime
+) -> CashViewerLink:
+    """API KRW and a displayed scaled amount must have the same exact normalized value."""
+    return _verify_cash_viewer(value, main, fetch, checked_at, compare_raw=False)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

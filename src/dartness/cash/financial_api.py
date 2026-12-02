@@ -13,6 +13,7 @@ from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
 from dartness.cash.report import inspect_cash_report
 from dartness.cash.result import CashReportResult
+from dartness.cash.table import extract_cash_table
 from dartness.disclosures.client import CollectionError, Fetch, _api_status, read_archive
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.listing import Disclosure
@@ -32,6 +33,7 @@ class FinancialCashResult:
     fs_div: str
     response_sha256: str | None
     fallback_reason: str | None
+    document_amount_check: str
 
     def to_dict(self) -> dict[str, object]:
         result = self.report.to_dict()
@@ -46,10 +48,11 @@ class FinancialCashResult:
             "path": "document_fallback" if self.fallback_reason else "financial_api",
             "fallback_reason": self.fallback_reason,
             "response_sha256": self.response_sha256,
+            "document_amount_check": self.document_amount_check,
             "date_origin": "document_extraction"
             if self.fallback_reason
             else "same_receipt_native_report",
-            "api_requests": int(self.response_sha256 is not None),
+            "responses_received": int(self.response_sha256 is not None),
             "scope_origin": "request_fs_div_and_native_balance_group",
         }
         return result
@@ -158,6 +161,8 @@ def query_cash_financial_api(
     }
     response_hash = None
     reason = None
+    document_check = "not_run"
+    fetch_started = False
     try:
         files = read_archive(archive)
         document = files.get(f"{disclosure.receipt}.xml")
@@ -166,9 +171,18 @@ def query_cash_financial_api(
         metadata = read_native_metadata(document, periodic=True)
         if metadata.period_end != query.as_of or metadata.report_code != _NATIVE[report_code]:
             raise ValueError("api_native_period_mismatch")
+        months = (
+            (metadata.period_end.year - metadata.period_start.year) * 12
+            + metadata.period_end.month
+            - metadata.period_start.month
+            + 1
+        )
+        if months != {"11011": 12, "11012": 6, "11013": 3, "11014": 9}[report_code]:
+            raise ValueError("api_native_report_duration_mismatch")
         section = find_balance_section(
             document, query.corp_code, basis, report_code=_NATIVE[report_code]
         )
+        fetch_started = True
         payload = fetch(_ENDPOINT, parameters)
         response_hash = hashlib.sha256(payload).hexdigest()
         index, raw = _cash_row(payload, disclosure, business_year, report_code, fs_div)
@@ -188,6 +202,20 @@ def query_cash_financial_api(
             ),
             disclosure.receipt,
         )
+        native_evidence = CashEvidence(
+            disclosure.source_url,
+            hashlib.sha256(document).hexdigest(),
+            section.locator,
+            "공시 현금 표와 API 금액 대조",
+            disclosure.receipt,
+        )
+        native_value = extract_cash_table(query, section.text, basis, native_evidence, checked_at)
+        document_check = "unavailable"
+        if isinstance(native_value, CashValue):
+            document_check = "matched"
+            if native_value.amount_krw != normalized.amount_krw:
+                document_check = "mismatch"
+                raise ValueError("api_document_amount_mismatch")
         value = CashValue(query, basis, query.as_of, amount, normalized.amount_krw, evidence)
         report = CashReportResult(
             disclosure,
@@ -201,9 +229,12 @@ def query_cash_financial_api(
             None,
         )
     except CollectionError as error:
-        if str(error) != "no_data":
+        if not fetch_started:
+            reason = "api_document_" + str(error)
+        elif str(error) == "no_data":
+            reason = "api_no_data"
+        else:
             raise  # Authentication, rate limits and transport failures must stop the caller.
-        reason = "api_no_data"
     except ValueError as error:
         reason = str(error)
     if reason is not None:
@@ -217,4 +248,6 @@ def query_cash_financial_api(
             report_code=_NATIVE[report_code],
             interpreter=interpreter,
         )
-    return FinancialCashResult(report, business_year, report_code, fs_div, response_hash, reason)
+    return FinancialCashResult(
+        report, business_year, report_code, fs_div, response_hash, reason, document_check
+    )

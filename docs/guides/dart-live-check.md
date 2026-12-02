@@ -59,7 +59,7 @@ tests/test_dart_smoke.py에서 가짜 응답으로 회사·보고서 일치, 페
 | corpCode.xml | crtfc_key, ZIP의 list/corp_code·corp_name·stock_code |
 | list.json | corp_code·bgn_de·end_de·pblntf_detail_ty·last_reprt_at·page_count, status·total_page·list |
 | document.xml | rcept_no, 성공 시 ZIP·실패 시 XML 상태 응답 |
-| fnlttSinglAcntAll.json | corp_code·bsns_year·reprt_code(11011 사업보고서)·fs_div(OFS 별도, CFS 연결), status(013 자료 없음)·list의 sj_div·account_nm·thstrm_nm·thstrm_amount·currency. 평가용 수집에서만 사용 |
+| fnlttSinglAcntAll.json | corp_code·bsns_year·reprt_code(11011 사업보고서)·fs_div(OFS 별도, CFS 연결), status(013 자료 없음)·list의 sj_div·account_nm·thstrm_nm·thstrm_amount·currency. 평가 수집 및 명시적 지정 공시 현금 API 실행에서 사용 |
 
 API 키의 값은 문서·테스트에 적지 않습니다. 계약·응답이 달라지면 공식 문서를 다시 확인하고 문서·코드·테스트를 함께 고칩니다. 저장한 규격을 최신이라고 영구 가정하지 않습니다.
 
@@ -125,3 +125,6 @@ Python·린트·타입 검사·테스트·문서 사이트 등 범용 도구까�
 이 모드는 list.json만 최대 10회 호출합니다. 기간 분할 자체가 예산을 넘거나 어느 구간/페이지라도 실패하면 완료된 이력을 저장하지 않습니다. 기간은 공시 제출일 범위이며 사용자가 정한 재무 자료 경과 기간과 다릅니다. 이력이 짧아지는 숨은 기본값이나 재시도는 없습니다.
 
 검증된 목록과 실제 응답별 요청 파라미터·바이트 해시·수집 시작/종료 시각을 기존 데이터 브랜치에 보존합니다. complete는 해당 요청 범위의 API 응답 수집을 뜻하며 관련 공시 분류·최신 유효성·재무 금액을 확정하지 않습니다. source 문서/ZIP과 목록 응답 해시는 구분하고 키는 출력에서 제거가 아니라 발견 시 실패로 처리합니다. 실제 조회는 별도 수동 실행이고 일반 PR CI는 고정 응답입니다.
+
+
+2026-12-02 공식 전체 재무제표 규격을 다시 확인하고 [현금 API 계약](../specs/cash-financial-api.md)에 연결했습니다. 응답에 실제 날짜/fs_div 필드가 없다는 한계와 당기금액·통화·정정/최신성의 책임을 구분합니다.
