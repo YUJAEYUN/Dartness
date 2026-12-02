@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-02",
+  "classification": "mutated saved API (cash=1) with unchanged real-development report; not a real DART disagreement",
+  "cli_exit_code": 2,
+  "status": "needs_review",
+  "amount_krw": null,
+  "audit": {
+    "endpoint": "fnlttSinglAcntAll.json",
+    "parameters": {
+      "corp_code": "00113128",
+      "bsns_year": "2025",
+      "reprt_code": "11011",
+      "fs_div": "OFS"
+    },
+    "path": "needs_review",
+    "review_reason": "api_document_amount_mismatch",
+    "conflicting_amounts_krw": {
+      "api": "1",
+      "document": "43972786132"
+    },
+    "difference_krw": "-43972786131",
+    "fallback_reason": null,
+    "response_sha256": "9c4830803b71db6ac801647f348bbee559a03bb7948b1c750d4bd49b78b0fac3",
+    "document_amount_check": "mismatch",
+    "date_origin": "same_receipt_native_report",
+    "responses_received": 1,
+    "scope_origin": "request_fs_div_and_native_balance_group"
+  },
+  "execution": {
+    "mode": "saved_response_replay",
+    "network_api_calls": 0,
+    "saved_response_origin": "supplied_not_authenticated"
+  },
+  "customer_company_exported": false,
+  "answer_origin": "unchanged pre-existing source gold43972786132; API1 deliberately synthetic",
+  "source_sha256": {
+    "src/dartness/cash/financial_api.py": "8eefe87a1761bc7f659c3b6f23c82e863b5add76dba2ce55f1ab2eae0a5f711f",
+    "src/dartness/cash/viewer.py": "34a389aca15caf63df8c5433e6b8592d88e96009bbadb24ff45a8c8101eb714e",
+    "src/dartness/cash_report.py": "b26fb7fd371efed47c85d0742569e1b634f61c14c8faa967df0ba4070dad507a"
+  },
+  "output_sha256": {
+    "result.json": "66565d77df14fdf4f3407b3d75a6c6a0a8d0a5b0d251853d8feb97e0ec94ebf0",
+    "result.xlsx": "ad414b3bff5f49955edbc25347fca8da997ea74945ebe2a456e5a7b4feae1ab4"
+  },
+  "logical_clock": "fixture checked_at2026-11-25; process2026-12-02; no new remote observation"
+}

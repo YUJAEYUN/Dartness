@@ -39,6 +39,8 @@ fnlttSinglAcntAll.json을 기존 공식 통신 함수로 한 번 호출하고 �
 
 보관 실제 API/원문과 기존 대한약품 정답을 재사용합니다. 실패·다른 계정/기간/통화/접수번호·중복·금액 충돌·원문 fallback·오프라인·엑셀 링크를 검사합니다. 독립 리뷰가 발견한 금액 충돌 처리, JSON과 엑셀의 링크 상태, 재생과 실제 호출 수 의미를 수정하고 회귀 검사로 연결했습니다. 분기 연결은 합성 사례이며 새 실제 정확도 평가로 세지 않습니다. 새 DART/모델 호출·새 법인 평가·전체 격리는 수행하지 않았습니다. 최종 CI·리뷰·병합·배포 근거는 PR에 기록합니다.
 
+후속 [PR #144 브리핑](../briefings/0144-api-conflict-review.md)에서 금액 충돌 시 원문으로 대체하던 부분을 기존 요구사항의 확인 필요 처리로 바로잡았습니다. 이 문단 위의 충돌 fallback 설명은 PR #143 당시 구현 기록입니다.
+
 ## 근거
 
 - [실제 저장 응답 CLI 재생 근거](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evidence/cash-financial-api-20261202.json)

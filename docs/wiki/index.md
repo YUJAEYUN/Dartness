@@ -4,7 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
-| 공식 재무 API 현금 조회 | [공식 규격·동일 원문·당기·범위·fallback](../specs/cash-financial-api.md). src/dartness/cash/financial_api.py, tests/test_cash_financial_api.py. 지정 공시·명시적 모드이며 최신/전수 자동분기는 미완료 |
+| 공식 재무 API 현금 조회 | [공식 규격·동일 원문·당기·범위·fallback](../specs/cash-financial-api.md). src/dartness/cash/financial_api.py, tests/test_cash_financial_api.py. 지정 공시·명시적 모드이며 API/원문 금액 충돌은 보류. 최신/전수 자동분기는 미완료 |
 | 공통 통신과 현금 처리 | [처리/실행 분리와 호환 경로](../design/python-layout.md). src/dartness/disclosures/client.py, src/dartness/cash/report.py, tests/test_package_boundaries.py |
 | Python 파일 위치 | [현재 구조·기존 실행 명령·후속](../design/python-layout.md). src/dartness/cash/, src/dartness/disclosures/, src/dartness/companies/. 기존CLI 유지·실행명령 역참조 검사, 모든 동적 의존성/권한 강제는 아님 |
 | 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/cash/universe.py, src/dartness/disclosures/section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |

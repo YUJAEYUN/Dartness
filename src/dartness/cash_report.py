@@ -16,7 +16,12 @@ from dartness.cash.contract import (
 )
 from dartness.cash.financial_api import query_cash_financial_api
 from dartness.cash.report import inspect_cash_report as inspect_cash_report
-from dartness.cash.viewer import fetch_dart_viewer, verify_cash_viewer, verify_financial_api_viewer
+from dartness.cash.viewer import (
+    FinancialApiViewerConflict,
+    fetch_dart_viewer,
+    verify_cash_viewer,
+    verify_financial_api_viewer,
+)
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.disclosures.client import CollectionError, fetch_bytes
 from dartness.disclosures.listing import Disclosure
@@ -115,7 +120,14 @@ def main() -> int:
         )
     viewer_main: Path | None = args.viewer_main
     viewer_section: Path | None = args.viewer_section
-    if result.status == "document_match" and isinstance(result.value, CashValue):
+    verify_api_value = (
+        api_result is not None
+        and api_result.fallback_reason is None
+        and api_result.review_reason is None
+    )
+    if isinstance(result.value, CashValue) and (
+        result.status == "document_match" or verify_api_value
+    ):
         cash_value = result.value
         if (recorded is not None or args.financial_api_json is not None) and viewer_main is None:
             result = replace(result, viewer_link_failure="offline_viewer_inputs_unavailable")
@@ -140,9 +152,26 @@ def main() -> int:
                 link = verify(cash_value, main_page, fetch_section, args.checked_at)
                 result = replace(result, viewer_link=link)
             except (ValueError, OSError) as error:
-                # Link failure never changes the cash value/condition; explicitly mark the fallback.
                 failure = str(error) if isinstance(error, ValueError) else "viewer_file_error"
+                if isinstance(error, FinancialApiViewerConflict) and api_result is not None:
+                    api_result = api_result.with_conflict(
+                        "api_viewer_amount_mismatch", error.api_amount, error.document_amount
+                    )
+                    result = api_result.report
                 result = replace(result, viewer_link_failure=failure)
+    if (
+        args.financial_api_json is not None
+        and api_result is not None
+        and api_result.fallback_reason is None
+        and api_result.review_reason is None
+        and isinstance(result.value, CashValue)
+        and api_result.document_amount_check != "matched"
+        and result.viewer_link is None
+    ):
+        # Raw API JSON has no fs_div: an unverified file cannot attest its own scope.
+        reason = "saved_api_scope_not_verified"
+        result = replace(result, value=None, failure=reason)
+        api_result = replace(api_result, report=result, review_reason=reason)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if api_result is not None:
         api_result = replace(api_result, report=result)
