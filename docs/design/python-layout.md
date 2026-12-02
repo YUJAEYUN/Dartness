@@ -1,52 +1,74 @@
 # Python 코드 구조
 
-상태: 사용자 승인에 따라 현금 내부 모듈을 먼저 묶었습니다. 프레임워크·새 의존성·플러그인 엔진을 추가하지 않습니다. 폴더 위치는 탐색을 돕는 것이며 모든 의존성 경계를 자동으로 강제한다는 뜻은 아닙니다.
+상태: 사용자 승인에 따라 현금·공시·법인 코드를 패키지로 묶고 재사용 처리와 실행 명령을 분리했습니다. 프레임워크·새 의존성·플러그인 엔진을 추가하지 않습니다.
 
 ## 현재 위치
 
 ```text
 src/dartness/
-├── cash/
-│   ├── contract.py        # 현금 요청·값·보류 계약
-│   ├── table.py           # 선택한 현금 표 추출
-│   ├── interpretation.py  # 원문 선택을 현금 검사에 연결
-│   ├── candidates.py      # 보고서별 재무 기준일 후보
-│   ├── result.py          # 지정 공시 결과
-│   ├── snapshot.py        # 요청 시점에 맞는 후보 선택
-│   ├── latest.py          # 수집 이력의 유효 공시 선택
-│   ├── survey.py          # 여러 법인 결과 통합
-│   ├── universe.py        # 전체 명부와 제한 원문 수집 연결
-│   ├── viewer.py          # 현금 표의 직접 링크 확인
-│   └── workbook.py        # 고정 양식 엑셀
-├── cash_report.py         # 기존 지정 공시 실행 명령·처리 연결
-├── cash_bundle_runner.py  # 기존 저장 자료 실행 명령
+├── cash/                 # 현금 계약·추출·선택·엑셀
+│   ├── report.py         # 지정 공시 처리 함수
+│   ├── contract.py
+│   ├── table.py
+│   ├── interpretation.py
+│   ├── candidates.py
+│   ├── result.py
+│   ├── snapshot.py
+│   ├── latest.py
+│   ├── survey.py
+│   ├── universe.py
+│   ├── viewer.py
+│   └── workbook.py
+├── disclosures/          # 공시 통신·목록·이력·원문
+│   ├── client.py         # 제한된 공식 API 통신·XML/ZIP 검사
+│   ├── listing.py
+│   ├── history.py
+│   ├── collection.py     # 공시 이력 수집
+│   ├── receipts.py       # 지정 접수번호 원문 수집
+│   ├── bundle.py         # 저장 수집 자료 읽기
+│   ├── document.py       # 전체 원문 메타데이터
+│   ├── section.py        # 원문 재무 구역 확인
+│   └── viewer.py         # 공통 목차 위치 읽기
+├── companies/            # 법인 명부·기업개황 동시 처리
+│   ├── universe.py
+│   └── profile_pool.py
+├── cash_report.py        # 기존 지정 공시 실행 명령
+├── cash_bundle_runner.py # 기존 저장 자료 실행 명령
 ├── universe_cash_runner.py # 기존 제한 모집단 실행 명령
-└── ...                    # 공통 수집·법인·정정·해석 지원
+├── dart_smoke.py         # 기존 수집 확인 실행 명령
+└── ...                   # 정정 처리·공통 해석 지원·기타 실행 명령
 ```
 
-기존 cash_ 접두사를 폴더로 표현하며 파일 이름을 줄였습니다. 예를 들어 cash_table은 cash.table, latest_cash는 cash.latest입니다. 내부 import는 새 경로를 사용합니다. cash/__init__.py는 모듈을 한꺼번에 가져오지 않습니다.
+현금 내부의 cash_ 접두사를 폴더로 표현하며 파일 이름을 줄였습니다. 공통 공시·법인 기능도 같은 방식으로 묶었습니다. 각 __init__.py는 모듈을 한꺼번에 가져오지 않습니다.
 
 ## 유지하는 실행 방법
 
-기존 python -m dartness.cash_report, python -m dartness.cash_bundle_runner, python -m dartness.universe_cash_runner 명령은 유지합니다. 입력·JSON·엑셀·실패 처리·예산도 유지합니다. 이 첫 정리는 내부 import 경로를 바꾸며 옛 내부 모듈 경로를 호환 별칭으로 남기지는 않습니다.
+기존 python -m dartness.cash_report, python -m dartness.cash_bundle_runner, python -m dartness.universe_cash_runner, python -m dartness.dart_smoke와 나머지 수집/검사 명령은 유지합니다. 입력·JSON·엑셀·실패 처리·예산도 유지합니다.
+
+현금 처리 함수는 cash.report.inspect_cash_report에, 공통 통신과 ZIP/XML 검사는 disclosures.client에 있습니다. 재사용 코드는 실행 명령 모듈을 거치지 않고 이 위치에서 가져옵니다. 기존 cash_report.inspect_cash_report와 dart_smoke의 CollectionError/Fetch/fetch_bytes/read_archive는 명시적 재노출로 유지합니다. 이동한 다른 내부 모듈은 새 import 경로를 사용하며 옛 내부 모듈 전체에 호환 별칭을 만들지는 않습니다.
 
 ```mermaid
 flowchart TD
-    A[기존 실행 명령] --> B[cash 패키지]
-    B --> C[공통 공시·법인·정정 처리]
-    B --> D[공통 해석 입력·응답 검사]
-    B --> E[금액·조회 계약]
+    A[기존 실행 명령] --> B[cash 처리]
+    A --> C[disclosures 공통 수집]
+    B --> C
+    B --> D[companies 법인 명부]
+    D --> C
+    B --> E[공통 정정·해석·금액 검사]
 ```
 
-그림은 주요 사용 관계이며 완전한 의존성 그래프가 아닙니다. cash.latest와 cash.universe는 기존 cash_report 처리 연결을 재사용합니다. 따라서 현재 cash 패키지가 모든 상위 실행 코드로부터 독립됐다고 주장하지 않습니다. cash_report의 명령행과 처리 함수 분리는 후속으로 검토합니다.
+그림은 주요 사용 관계이며 완전한 의존성 그래프가 아닙니다. 원문 재무 구역은 현금 범위 타입을, 저장 묶음은 기존 정정 관측 코드를 참조하는 등 공통 패키지와 업무 타입의 결합은 남아 있습니다. 이 변경으로 완전한 계층 분리를 주장하지 않습니다.
+
+## 자동으로 지키는 경계
+
+재사용 cash/disclosures/companies 패키지에서 기존 실행 명령을 직접 import하는 회귀를 tests/test_package_boundaries.py로 차단합니다. 일반 import와 from dartness import 형식을 검사하며, 모든 동적 import나 런타임 도구 권한을 통제하는 보안 경계는 아닙니다. 기존 해석 응답 검사와 원문 전달의 아키텍처 검사도 그대로 유지합니다.
 
 ## 함께 맞추는 경로
 
-- 테스트 import와 monkeypatch 대상은 이동한 모듈을 가리킵니다. 테스트·fixture 파일과 기존 정답은 이동하거나 변경하지 않습니다.
-- 뮤테이션 대상은 같은 추출기의 새 위치 src/dartness/cash/table.py입니다. 대상 범위나 성공 기준을 줄이지 않습니다.
-- 기존 해석 아키텍처 검사는 그대로 유지합니다. 이번 이동만을 위해 검사 허용 범위를 늘리지 않습니다.
+- 테스트 import와 monkeypatch 대상은 해당 코드의 실제 위치를 가리킵니다. 테스트/fixture 위치와 기존 정답은 변경하지 않습니다.
+- 뮤테이션 대상은 같은 추출기 src/dartness/cash/table.py입니다. 대상 범위나 성공 기준을 줄이지 않습니다.
 - 현재 문서·위키 참조와 생성 화면 자료를 갱신합니다. 과거 평가의 실행 시점 경로는 당시 커밋 링크로 보존합니다. 원문·실행 증거 JSON의 경로/해시는 당시 관측 기록이므로 소급 변경하지 않습니다.
 
 ## 다음 정리
 
-공통 수집·법인 처리·해석 지원은 실제 의존성을 확인해 별도 변경으로 묶습니다. 기존 실행 명령을 정리할 때는 사용 경로와 호환성을 먼저 확인합니다. TRY·미국채권·주식보상 등의 빈 패키지를 미리 만들지 않습니다. 새 업무의 구현이 생길 때 필요한 패키지만 추가합니다.
+공통 정정·해석 지원은 실제 의존성을 확인해 별도 변경으로 묶습니다. 미래 기능을 위한 빈 폴더나 만능 utils는 만들지 않습니다. 새 업무의 구현이 생길 때 필요한 패키지만 추가합니다. 구조 정리가 전수 조회·모델 정확도·전체 에이전트 권한 격리 완료를 의미하지 않습니다.
