@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   generateSystemStatus,
+  readHome,
   readQueryTypes,
   readQueryPolicy,
   serializeStatus,
@@ -172,4 +173,34 @@ describe("합의한 공통 조회 정책", () => {
     expect(revised.policySha256).not.toBe(original.policySha256);
     expect(revised.queryPolicy).not.toEqual(original.queryPolicy);
   });
+});
+
+describe("홈의 상태 의미와 근거", () => {
+  it("홈 목표·대기 요청·검증 범위를 각각 읽는다", () => {
+    const result = generateSystemStatus(source);
+    expect(result.home.map((r) => r.id)).toEqual(["vision", "milestone", "next"]);
+    expect(result.requests[0].state).toBe("없음");
+    expect(result.assurance.find((r) => r.id === "read-tool").state).toBe("확인됨");
+    expect(result.assurance.find((r) => r.id === "agent-tools").state).toBe("막힘");
+  });
+  it("결정 없음과 대기를 함께 등록하면 거절한다", () => {
+    const tableInvalid = source.replace(
+      /(\| none \|[^\n]+\n)/,
+      "$1| choose | 대기 | 호스트 선택 | docs/work-state.md |\n",
+    );
+    expect(() => generateSystemStatus(tableInvalid)).toThrow("결정 없음");
+  });
+  it("목표 누락·검증 상태 오타·외부 근거를 거절한다", () => {
+    for (const changed of [
+      source.replace("| vision |", "| other |"),
+      source.replace("| read-tool | 읽기 도구 격리 | 확인됨 |", "| read-tool | 읽기 도구 격리 | 성공 |"),
+      source.replace("docs/guides/reader-isolation.md |", "https://example.com/proof |"),
+    ]) expect(() => generateSystemStatus(changed)).toThrow();
+  });
+});
+
+it("홈은 중복 결정·검증 ID와 없는 근거를 거절한다", () => {
+  expect(() => readHome(source.replace(/(\| none \|[^\n]+\n)/, "$1$1"))).toThrow("결정 없음");
+  expect(() => readHome(source.replace(/(\| read-tool \|[^\n]+\n)/, "$1$1"))).toThrow("검증 범위 ID");
+  expect(() => readHome(source, () => false)).toThrow("존재하는 docs");
 });

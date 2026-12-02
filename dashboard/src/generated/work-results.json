@@ -3,6 +3,12 @@
   "sha256": "98aca730ce24a2c5cfb5fe9b9ec4e94ce10fb1022d1e85626aa5282e16499150",
   "groups": [
     {
+      "pr": 134,
+      "issue": 133,
+      "title": "목표·결정·검증 중심의 관리 홈",
+      "records": []
+    },
+    {
       "pr": 132,
       "issue": 126,
       "title": "공시 읽기 도구의 실제 격리",

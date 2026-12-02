@@ -90,6 +90,7 @@ nav:
       - 기업개황 소수 속도 비교: briefings/0122-profile-speed-probe.md
       - 기업개황 20개 표본 비교: briefings/0123-profile-speed-sample.md
       - 명부 동시 처리 연결: briefings/0124-universe-profile-pool.md
+      - 목표·결정·검증 중심의 관리 홈: briefings/0134-dashboard-home.md
       - 공시 읽기 도구의 실제 격리: briefings/0132-reader-isolation.md
       - 현재 환경의 읽기 전용 적용 가능 범위: briefings/0131-native-reader-permissions.md
       - 긴 공시 분할 전달과 새 원문 검증: briefings/0129-native-source-evaluation.md
