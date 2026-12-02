@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-02",
+  "source_kind": "modified real-development archive; synthetic proposer/reviewer sessions",
+  "scope": "specified report replay plumbing; not actual model accuracy, permission isolation, latest source or full survey evaluation",
+  "source_answer_origin": "pre-existing report-slice fixture 43972786132 KRW; financial expected answer unchanged",
+  "minimum_krw": "40000000000",
+  "cli_exit_code": 0,
+  "status": "document_match",
+  "amount_krw": "43972786132",
+  "interpretation_status": "grounded_selection",
+  "table_link": "verified_table_section",
+  "workbook_columns": 3,
+  "company_cell": "대한약품",
+  "amount_cell_100m_krw": 439.72786132,
+  "interpretation_execution": {
+    "mode": "recorded_response_replay",
+    "attempted": true,
+    "model_calls": 0,
+    "session_identity_origin": "supplied_not_authenticated",
+    "tool_permission_isolation": "not_attested"
+  },
+  "financial_or_api_policy_changed": false,
+  "source_sha256": {
+    "src/dartness/subagent_handoff.py": "d7de48abf8ac1ea118a0cb6651770c845ae10627a42f8332990c5ed65f22ffd3",
+    "src/dartness/cash_report.py": "f5d6a1dfd839335681d1cbde5e4ff08cca27def7636858c110a316a5199490f2"
+  },
+  "output_sha256": {
+    "replay.json": "ad50a59bba397b2b92786d1610f43072e6c7428be0b6322fc6980dab72feb437",
+    "replay.xlsx": "6058956eb3e501bb4cb1d0345ebe4c7d2fbe044b507278590946a67fbec96679"
+  },
+  "logical_clock": "fixed fixture checked_at=2026-11-25T00:00:00+00:00; CLI process executed 2026-12-02; not a fresh remote observation"
+}

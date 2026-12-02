@@ -4,6 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
+| 저장 해석 응답의 현금 실행 | [명시적 재생·오프라인 계약](../specs/cash-report-slice.md). src/dartness/subagent_handoff.py, src/dartness/cash_report.py, tests/test_recorded_cash_replay.py. 코드 우선·작업 결합·금융 재검증, 실제 모델/권한 인증 아님 |
 | 관리 홈과 상태 의미 | [홈 구성·원본·검사](../design/management-screen.md). dashboard/src/features/home/Home.tsx, dashboard/scripts/system-status.mjs. 제품 구현/열린 PR/등록된 결정/범위별 검증을 구분 |
 | 컨테이너 읽기 도구 | [실행 경계·시각적 흐름](../guides/reader-isolation.md). src/dartness/reader_sandbox.py, scripts/reader_sandbox/reader.c. 도구 프로세스 격리와 전체 에이전트 격리를 구분 |
 | 공시 읽기 에이전트 도구 제한 | [현재 Codex의 적용 가능 범위](../guides/native-subagents.md#reader-permissions), [실행 조사 근거](../evidence/native-reader-permissions-20261201.json). 현재 Work 개별 권한 인자 없음·CLI 초기화 실패. 실제 격리 미완료, 사용하지 않는 Claude 설정은 추가하지 않음 |

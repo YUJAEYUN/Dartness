@@ -141,6 +141,7 @@ def main() -> int:
     viewer_main: Path | None = args.viewer_main
     viewer_section: Path | None = args.viewer_section
     if result.status == "document_match" and isinstance(result.value, CashValue):
+        cash_value = result.value
         if recorded is not None and viewer_main is None:
             result = replace(result, viewer_link_failure="offline_viewer_inputs_unavailable")
         else:
@@ -156,7 +157,7 @@ def main() -> int:
                         return viewer_section.read_bytes()
                     return fetch_dart_viewer(url)
 
-                link = verify_cash_viewer(result.value, main_page, fetch_section, args.checked_at)
+                link = verify_cash_viewer(cash_value, main_page, fetch_section, args.checked_at)
                 result = replace(result, viewer_link=link)
             except (ValueError, OSError) as error:
                 # Link failure never changes the cash value/condition; explicitly mark the fallback.
