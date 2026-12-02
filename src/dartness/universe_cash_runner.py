@@ -61,15 +61,18 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
         or not isinstance(targets, list)
         or any(not isinstance(code, str) for code in targets)
         or any(
-            not isinstance(code, str) or basis not in ("separate", "individual", "consolidated")
+            not isinstance(code, str)
+            or basis not in ("separate", "individual", "standalone", "consolidated")
             for code, basis in bases.items()
         )
     ):
         raise ValueError("explicit_evaluation_targets_and_bases_required")
-    if not targets or any(code not in bases for code in targets):
+    if not targets or (scope == "consolidated" and any(code not in bases for code in targets)):
         raise ValueError("confirmed_public_pilot_targets_required")
-    allowed = ("separate", "individual") if scope == "standalone" else ("consolidated",)
-    if any(bases[code] not in allowed for code in targets):
+    allowed = (
+        ("separate", "individual", "standalone") if scope == "standalone" else ("consolidated",)
+    )
+    if any(bases.get(code, "standalone") not in allowed for code in targets):
         raise ValueError("confirmed_scope_mismatch")
     try:
         minimum = Decimal(amount)

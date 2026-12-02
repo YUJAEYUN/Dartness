@@ -135,7 +135,7 @@ def bind_native_correction(
         source.disclosure.corp_code != request.key.corp_code for source in (original, correction)
     ):
         raise ValueError("request_company_mismatch")
-    if request.key.basis not in ("separate", "individual", "consolidated"):
+    if request.key.basis not in ("separate", "individual", "standalone", "consolidated"):
         raise ValueError("supported_native_basis_required")
     SelectedDate(request.run, actual_date)
     a = b = None

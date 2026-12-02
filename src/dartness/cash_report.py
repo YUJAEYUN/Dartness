@@ -104,7 +104,7 @@ def main() -> int:
     parser.add_argument("--published-on", type=date.fromisoformat, required=True)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True)
     parser.add_argument(
-        "--basis", choices=["separate", "individual", "consolidated"], required=True
+        "--basis", choices=["separate", "individual", "standalone", "consolidated"], required=True
     )
     parser.add_argument("--minimum-krw", type=Decimal, required=True)
     parser.add_argument("--checked-at", type=datetime.fromisoformat, required=True)

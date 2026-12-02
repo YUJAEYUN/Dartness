@@ -202,7 +202,12 @@ def query_latest_cash(
     bodies: tuple[BodyObservation, ...],
     pairs: tuple[CorrectionPair, ...] = (),
 ) -> LatestCashResult:
-    if run.request.query_type != "cash" or basis not in ("separate", "individual", "consolidated"):
+    if run.request.query_type != "cash" or basis not in (
+        "separate",
+        "individual",
+        "standalone",
+        "consolidated",
+    ):
         raise ValueError("explicit_cash_run_and_basis_required")
     if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
         raise ValueError("nonnegative_exact_minimum_required")

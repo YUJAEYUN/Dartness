@@ -85,7 +85,7 @@ def find_balance_section(
     """Explicit BS_S/BS_C groups for the requested periodic code; annual is the legacy default."""
     if report_code not in ("11011", "11012", "11013"):
         raise ValueError("unsupported_report_kind")
-    if basis not in ("separate", "individual", "consolidated"):
+    if basis not in ("separate", "individual", "standalone", "consolidated"):
         raise ValueError("unsupported_basis")
     if len(document) > 32 * 1024 * 1024:
         raise ValueError("document_too_large")
