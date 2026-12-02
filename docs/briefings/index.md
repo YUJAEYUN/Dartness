@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#143 공식 재무 API 현금 조회](0143-cash-financial-api.md) | API 현금 실행 |
 | [#141 공시·법인과 실행 명령 분리](0141-collection-packages.md) | 코드 구조 |
 | [#139 현금 내부 패키지 정리](0139-cash-package.md) | 코드 구조 |
 | [#137 법인 자체 범위로 현금 조회](0137-corporate-own-basis.md) | 현금 조회 |

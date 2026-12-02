@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import re
 from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -12,9 +14,11 @@ from dartness.cash.contract import (
     CashScope,
     CashValue,
 )
+from dartness.cash.financial_api import query_cash_financial_api
 from dartness.cash.report import inspect_cash_report as inspect_cash_report
-from dartness.cash.viewer import fetch_dart_viewer, verify_cash_viewer
+from dartness.cash.viewer import fetch_dart_viewer, verify_cash_viewer, verify_financial_api_viewer
 from dartness.cash.workbook import write_cash_report_workbook
+from dartness.disclosures.client import CollectionError, fetch_bytes
 from dartness.disclosures.listing import Disclosure
 from dartness.subagent_handoff import read_recorded_subagents
 
@@ -36,7 +40,21 @@ def main() -> int:
     parser.add_argument("--recorded-interpretation", type=Path)
     parser.add_argument("--viewer-main", type=Path)
     parser.add_argument("--viewer-section", type=Path)
+    api_mode = parser.add_mutually_exclusive_group()
+    api_mode.add_argument("--financial-api", action="store_true")
+    api_mode.add_argument("--financial-api-json", type=Path)
+    parser.add_argument("--business-year")
+    parser.add_argument(
+        "--report-code", choices=("11011", "11012", "11013", "11014"), default="11011"
+    )
     args = parser.parse_args()
+    api_enabled = args.financial_api or args.financial_api_json is not None
+    if api_enabled != (args.business_year is not None):
+        parser.error("financial API mode requires --business-year, and vice versa")
+    if not api_enabled and args.report_code != "11011":
+        parser.error("--report-code requires financial API mode")
+    if args.financial_api and args.recorded_interpretation is not None:
+        parser.error("recorded interpretation replay cannot make live financial API calls")
     if (args.viewer_main is None) != (args.viewer_section is None):
         parser.error("--viewer-main and --viewer-section must be supplied together")
     if args.output.suffix.lower() != ".json":
@@ -53,20 +71,53 @@ def main() -> int:
     disclosure = Disclosure(
         args.receipt, args.corp_code, args.company_name, "", "", "", args.published_on, "", ""
     )
-    result = inspect_cash_report(
-        disclosure,
-        CashQuery(args.corp_code, args.as_of, scope),
-        args.basis,
-        args.minimum_krw,
-        args.archive.read_bytes(),
-        args.checked_at,
-        interpreter=recorded,
-    )
+    api_result = None
+    if api_enabled:
+        saved_api: bytes | None = None
+        if args.financial_api_json is not None:
+            try:
+                with args.financial_api_json.open("rb") as api_file:
+                    saved_api = api_file.read(4 * 1024 * 1024 + 1)
+            except OSError:
+                parser.error("financial_api_file_error")
+        key = os.environ.get("DART_API_KEY", "") if args.financial_api else ""
+        if args.financial_api and re.fullmatch(r"[A-Za-z0-9]{40}", key) is None:
+            parser.error("valid_DART_API_KEY_required")
+
+        def financial_fetch(endpoint: str, parameters: dict[str, str]) -> bytes:
+            return saved_api if saved_api is not None else fetch_bytes(endpoint, parameters, key)
+
+        try:
+            api_result = query_cash_financial_api(
+                disclosure,
+                CashQuery(args.corp_code, args.as_of, scope),
+                args.basis,
+                args.minimum_krw,
+                args.business_year,
+                args.archive.read_bytes(),
+                args.checked_at,
+                fetch=financial_fetch,
+                report_code=args.report_code,
+                interpreter=recorded,
+            )
+        except (CollectionError, ValueError) as error:
+            parser.error(f"financial_api_failed: {error}")
+        result = api_result.report
+    else:
+        result = inspect_cash_report(
+            disclosure,
+            CashQuery(args.corp_code, args.as_of, scope),
+            args.basis,
+            args.minimum_krw,
+            args.archive.read_bytes(),
+            args.checked_at,
+            interpreter=recorded,
+        )
     viewer_main: Path | None = args.viewer_main
     viewer_section: Path | None = args.viewer_section
     if result.status == "document_match" and isinstance(result.value, CashValue):
         cash_value = result.value
-        if recorded is not None and viewer_main is None:
+        if (recorded is not None or args.financial_api_json is not None) and viewer_main is None:
             result = replace(result, viewer_link_failure="offline_viewer_inputs_unavailable")
         else:
             try:
@@ -81,14 +132,33 @@ def main() -> int:
                         return viewer_section.read_bytes()
                     return fetch_dart_viewer(url)
 
-                link = verify_cash_viewer(cash_value, main_page, fetch_section, args.checked_at)
+                verify = (
+                    verify_financial_api_viewer
+                    if api_result is not None and api_result.fallback_reason is None
+                    else verify_cash_viewer
+                )
+                link = verify(cash_value, main_page, fetch_section, args.checked_at)
                 result = replace(result, viewer_link=link)
             except (ValueError, OSError) as error:
                 # Link failure never changes the cash value/condition; explicitly mark the fallback.
                 failure = str(error) if isinstance(error, ValueError) else "viewer_file_error"
                 result = replace(result, viewer_link_failure=failure)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    data = result.to_dict()
+    if api_result is not None:
+        api_result = replace(api_result, report=result)
+    data = api_result.to_dict() if api_result is not None else result.to_dict()
+    if api_result is not None:
+        data["financial_api_execution"] = {
+            "mode": "saved_response_replay"
+            if args.financial_api_json is not None
+            else "official_request",
+            "network_api_calls": 0
+            if args.financial_api_json is not None
+            else int(api_result.response_sha256 is not None),
+            "saved_response_origin": "supplied_not_authenticated"
+            if args.financial_api_json is not None
+            else None,
+        }
     if recorded is not None:
         data["interpretation_execution"] = {
             "mode": "recorded_response_replay",

@@ -1,0 +1,10 @@
+{
+  "classification": "reused real-development API response; not new/held-out accuracy evaluation",
+  "source_commit": "29fedba13ceeb32066f3f3258a5f8632806f854a",
+  "source_path": "023910/fnltt-OFS.json",
+  "sha256": "ad97ee2f815968624701c4f5f7cd54ff91bbe2be3f36fd004819f8a759de1a8e",
+  "scope": "OFS",
+  "business_year": "2025",
+  "answer_source": "tests/fixtures/cash/dart-2025-eval-2/cases.json / 023910-separate; answer fixed before API implementation",
+  "amount_krw": "43972786132"
+}
