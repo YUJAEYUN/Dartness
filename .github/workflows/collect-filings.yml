@@ -13,6 +13,10 @@ on:
         description: 'universe_cash 전용: 명시적 조건·예산 JSON (공개 평가 자료만)'
         required: false
         default: ''
+      financial_api_business_year:
+        description: 'small_cash_e2e 전용: 공식 재무 API 사업연도, 비우면 기존 원문 실행'
+        required: false
+        default: ''
       reuse_run_id:
         description: 'small_cash_e2e 전용: 같은 날짜에 수집한 원천의 실행번호, 비우면 새 수집'
         required: false
@@ -74,6 +78,7 @@ jobs:
           HISTORY_START: ${{ inputs.history_start }}
           HISTORY_END: ${{ inputs.history_end }}
           OUTPUT_DIR: ${{ runner.temp }}/filings
+          FINANCIAL_API_BUSINESS_YEAR: ${{ inputs.financial_api_business_year }}
           REUSE_DIR: ${{ inputs.reuse_run_id != '' && format('{0}/reuse-sources', runner.temp) || '' }}
           PYTHONPATH: src
         run: timeout --signal=TERM --kill-after=5s 360s python -m dartness.small_cash_e2e

@@ -15,9 +15,11 @@ from pathlib import Path
 
 from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashValue
+from dartness.cash.financial_api import FinancialApiConfig, validate_business_year
 from dartness.cash.latest import BodyObservation, query_latest_cash
 from dartness.cash.result import CashReportResult
-from dartness.cash.viewer import fetch_dart_viewer, verify_cash_viewer
+from dartness.cash.survey import attach_cash_table
+from dartness.cash.viewer import balance_viewer_url, fetch_dart_viewer, verify_cash_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.dart_collect import corp_codes
 from dartness.disclosures.bundle import load_history
@@ -120,6 +122,7 @@ def run_sample(
     reuse: Path | None = None,
     output: Path | None = None,
     validator: Callable[[str, bytes], None] | None = None,
+    financial_api_business_year: str | None = None,
 ) -> tuple[dict[str, object], dict[str, bytes]]:
     if (
         not 1 <= len(stocks) <= 2
@@ -127,6 +130,8 @@ def run_sample(
         or any(not re.fullmatch(r"[0-9]{6}", stock) for stock in stocks)
     ):
         raise ValueError("one_or_two_explicit_stocks_required")
+    if financial_api_business_year is not None:
+        validate_business_year(financial_api_business_year)
     started = datetime.now(UTC)
     if end != started.astimezone(SEOUL).date() or start > end:
         raise ValueError("explicit_history_through_execution_day_required")
@@ -207,29 +212,69 @@ def run_sample(
             except (ValueError, CollectionError) as error:
                 entry["reason"] = str(error)
         run = QueryRun(SnapshotRequest("cash", "latest", 12), datetime.now(UTC))
+
+        def financial_fetch(endpoint: str, params: dict[str, str]) -> bytes:
+            if datetime.now(UTC).astimezone(SEOUL).date() != run.execution_date:
+                raise CollectionError("financial_api_execution_day_changed")
+            payload = cap.api(endpoint, params)
+            if datetime.now(UTC).astimezone(SEOUL).date() != run.execution_date:
+                raise CollectionError("financial_api_execution_day_changed")
+            return payload
+
+        financial_api = (
+            FinancialApiConfig(financial_api_business_year, financial_fetch)
+            if financial_api_business_year is not None
+            else None
+        )
         rows: list[tuple[str, CashReportResult]] = []
         for stock, name, folder, reports, bodies in ready:
             entry = next(e for e in entries if e["stock_code"] == stock)
             try:
                 history, _ = load_history(folder, run.executed_at)
                 result = query_latest_cash(
-                    run, str(entry["corp_code"]), "separate", minimum, history, reports, bodies
+                    run,
+                    str(entry["corp_code"]),
+                    "separate",
+                    minimum,
+                    history,
+                    reports,
+                    bodies,
+                    financial_api=financial_api,
                 )
                 report = result.report
                 if report is not None and isinstance(report.value, CashValue):
+                    value = report.value
                     main = next(b.payload for b in bodies if b.receipt == report.disclosure.receipt)
                     try:
-                        link = verify_cash_viewer(report.value, main, cap.page, datetime.now(UTC))
-                        report = replace(report, viewer_link=link)
+                        if financial_api is not None:
+                            payload = cap.page(
+                                balance_viewer_url(
+                                    main,
+                                    report.disclosure.receipt,
+                                    report.disclosure.corp_code,
+                                    "separate",
+                                )
+                            )
+                            result = attach_cash_table(result, bodies, payload)
+                            if result.report is None:
+                                raise ValueError("selected_report_required")
+                            report = result.report
+                        else:
+                            link = verify_cash_viewer(value, main, cap.page, datetime.now(UTC))
+                            report = replace(report, viewer_link=link)
                     except ValueError as error:
                         report = replace(report, viewer_link_failure=str(error))
-                    result = replace(result, report=report)
+                    result = result.with_report(report)
                     if report.status == "document_match":
                         rows.append((name, report))
                 entry.update(
                     status=result.status, reason=result.reason, query_result=result.to_dict()
                 )
-            except (ValueError, CollectionError) as error:
+            except CollectionError as error:
+                if financial_api is not None:
+                    raise
+                entry["reason"] = str(error)
+            except ValueError as error:
                 entry["reason"] = str(error)
         counts = dict(Counter(str(e["status"]) for e in entries))
         output = root / "matches.xlsx"
@@ -274,6 +319,8 @@ def run_sample(
             e["status"] in ("document_match", "document_non_match") for e in entries
         ),
     }
+    if financial_api_business_year is not None:
+        audit["financial_api_business_year"] = financial_api_business_year
     return audit, cap.files
 
 
@@ -295,6 +342,7 @@ def main() -> int:
             date.fromisoformat(os.environ.get("HISTORY_END", "")),
             reuse=Path(os.environ["REUSE_DIR"]) if os.environ.get("REUSE_DIR") else None,
             output=target,
+            financial_api_business_year=os.environ.get("FINANCIAL_API_BUSINESS_YEAR") or None,
             validator=lambda name, data: ensure_no_credential("", {name: data}, key),
         )
         rendered = json.dumps(audit, ensure_ascii=False, indent=2)

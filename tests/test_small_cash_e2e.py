@@ -199,3 +199,73 @@ def test_sample_writes_a_confirmed_match_in_the_existing_workbook() -> None:
     assert sheet["A3"].value == "시험법인" and sheet["B3"].value == 600
     assert sheet["A3"].hyperlink is not None
     assert sheet["B3"].alignment.horizontal == "left" and sheet["B3"].font.sz == 10
+
+
+@pytest.mark.parametrize("amount,status", [("700", "document_non_match"), ("1", "needs_review")])
+def test_optional_financial_api_preserves_budget_audit_and_conflict(
+    amount: str,
+    status: str,
+) -> None:
+    today, payloads = fixture()
+    receipt = json.loads(payloads["list.json"])["list"][0]["rcept_no"]
+    calls: list[str] = []
+
+    def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        calls.append(endpoint)
+        if endpoint == "fnlttSinglAcntAll.json":
+            return json.dumps(
+                {
+                    "status": "000",
+                    "list": [
+                        {
+                            "corp_code": CORP,
+                            "rcept_no": receipt,
+                            "bsns_year": str(today.year - 1),
+                            "reprt_code": "11011",
+                            "sj_div": "BS",
+                            "account_id": "ifrs-full_CashAndCashEquivalents",
+                            "account_nm": "현금및현금성자산",
+                            "currency": "KRW",
+                            "thstrm_amount": amount,
+                        }
+                    ],
+                }
+            ).encode()
+        return payloads[endpoint]
+
+    audit, files = run_sample(
+        fetch,
+        lambda u: payloads["body"],
+        ("267270",),
+        today.replace(day=1),
+        today,
+        financial_api_business_year=str(today.year - 1),
+    )
+    assert calls.count("fnlttSinglAcntAll.json") == 1
+    assert audit["api_requests"] == 5 and audit["api_limit"] == 20
+    assert audit["counts"] == {status: 1}
+    entries = audit["companies"]
+    assert isinstance(entries, list)
+    result = entries[0]["query_result"]
+    assert result["financial_api"]["responses_received"] == 1
+    assert result["selected_report"]["amount_krw"] == ("700" if amount == "700" else None)
+    assert any("fnlttSinglAcntAll.json" in name for name in files)
+
+
+def test_sample_operational_financial_api_error_stops_completed_report() -> None:
+    today, payloads = fixture()
+
+    def failed(endpoint: str, params: dict[str, str]) -> bytes:
+        if endpoint == "fnlttSinglAcntAll.json":
+            raise CollectionError("rate_limit")
+        return payloads[endpoint]
+
+    with pytest.raises(CollectionError, match="rate_limit"):
+        run_sample(
+            failed,
+            lambda u: payloads["body"],
+            ("267270",),
+            today.replace(day=1),
+            today,
+            financial_api_business_year=str(today.year - 1),
+        )
