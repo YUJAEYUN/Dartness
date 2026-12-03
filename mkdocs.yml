@@ -99,6 +99,7 @@ nav:
       - 공식 재무 API 현금 조회: briefings/0143-cash-financial-api.md
       - API 금액 충돌 보류: briefings/0144-api-conflict-review.md
       - 최신·일괄 API 연결: briefings/0146-survey-financial-api.md
+      - 소수 법인 실제 API 검증: briefings/0148-live-sample-api.md
       - 목표·결정·검증 중심의 관리 홈: briefings/0134-dashboard-home.md
       - 공시 읽기 도구의 실제 격리: briefings/0132-reader-isolation.md
       - 현재 환경의 읽기 전용 적용 가능 범위: briefings/0131-native-reader-permissions.md
@@ -166,4 +167,5 @@ nav:
       - 설계 결정: record-forms/decision.md
       - 정합성 검토: record-forms/consistency-review.md
   - LLM 위키: wiki/index.md
+  - 소수 법인 실제 API 연결 검증: evaluations/sample-financial-api-2026.md
   - 다음 작업: work-state.md

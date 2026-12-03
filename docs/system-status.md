@@ -13,7 +13,7 @@
 |---|---|---|
 | vision | 전자공시 기반 올인원 법인 조회 | docs/specs/query-types.md |
 | milestone | 상장법인의 현금 조건 조회와 근거 포함 엑셀 | docs/specs/requirements.md |
-| next | 최신 선택·일괄 조회에 공식 재무 API를 선택 연결하고 기존 예산·충돌 보류를 검사합니다. 이후 제한 실제 평가가 남습니다. | docs/work-state.md |
+| next | 소수 공개 두 법인의 실제 API·원문·표 링크·엑셀 일치를 확인했습니다. 다음은 전수 원문 수집과 독립 정확도 평가의 남은 범위를 정리하는 일입니다. | docs/work-state.md |
 
 <!-- system-status: requests -->
 | ID | 상태 | 요청 | 근거 |

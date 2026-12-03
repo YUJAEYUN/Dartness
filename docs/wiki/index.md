@@ -90,3 +90,5 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 - 명부 수집 속도 조사: [공식 제약과 소수 비교](../design/universe-speed-options.md). PR #123은 공개 20개 법인·80회 확대 비교입니다. 운영 수집 기준 변경과 구분합니다.
 
 최신·일괄 API 연결은 [공식 재무 API 계약](../specs/cash-financial-api.md)의 FinancialApiConfig와 명시적 사업연도 옵션에서 찾습니다. 기본 원문 실행과 실제 전수 검증을 구분합니다.
+
+소수 공개 법인의 실제 API 연결 범위·사전 대조값·호출 한도는 [표본 API 평가](../evaluations/sample-financial-api-2026.md)를 봅니다. 전체 명부 수집 없이 기존 small_cash_e2e 경로를 재사용합니다.

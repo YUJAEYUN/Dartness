@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 148 | 147 | 2026-12-03 | 완료 조건 | 기존 공개 두 법인 실제 API11/웹4·원문/표/엑셀 금액 일치·15응답 해시 대조 | 확인됨 | [실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47037792946) |
+| 148 | 147 | 2026-12-03 | 완료 조건 | 전수·신규 독립 정확도·Excel 데스크톱 렌더링은 별도 | 미확인 | [평가 범위](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evaluations/sample-financial-api-2026.md) |
+| 148 | 147 | 2026-12-03 | 사람의 개입 | 소수 법인 실제 API 연결 검증 진행 요청 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/147) |
+| 148 | 147 | 2026-12-03 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/148) |
 | 146 | 145 | 2026-12-03 | 완료 조건 | 최신 선택·API 단일 호출·기존 예산·비교기간·충돌·JSON/엑셀 연결 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/146) |
 | 146 | 145 | 2026-12-03 | 완료 조건 | 신규 실제 DART·전수 금액·배포 후 확인은 별도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 146 | 145 | 2026-12-03 | 사람의 개입 | 공식 재무 API 연결 진행 요청. 추가 기준 변경 없음 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/145) |
