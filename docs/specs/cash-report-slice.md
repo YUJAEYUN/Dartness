@@ -111,3 +111,8 @@ if snapshot.report is not None:
 ## 공식 API 실행 연결
 
 기존 지정 공시 명령의 선택형 [공식 재무 API 경로](cash-financial-api.md)를 추가했습니다. 기본 원문 실행과 기존 출력은 유지하며 실제 API 요청·저장 재생·원문 fallback은 JSON에서 구분합니다. API의 원 단위와 원문의 표시 단위가 달라도 표 링크는 정확한 정규화 금액을 대조합니다. 문서 경로의 기존 원문 숫자/단위 검사와 실패 처리는 유지합니다.
+
+
+## 셀 선택 검수
+
+--prepare-cell-review 새폴더와 --recorded-cell-review 기록.json은 [셀 선택 계약](cash-cell-review.md)의 독립 위치 검수 경로입니다. 기본 추출 성공 시 호출하지 않고 저장 재생에는 새 모델/웹/API 호출이 없습니다. 기존 구간 응답/재무 API 모드와 혼합하지 않습니다. 고객 출력과 기존 금융 정답은 유지합니다.

@@ -13,7 +13,7 @@
 |---|---|---|
 | vision | 전자공시 기반 올인원 법인 조회 | docs/specs/query-types.md |
 | milestone | 상장법인의 현금 조건 조회와 근거 포함 엑셀 | docs/specs/requirements.md |
-| next | 실제 보관 조회 기록의 관측 순서를 확인하는 화면을 연결합니다. 현재 Cloud 실시간 수집·판단 이유·부모 관계와 전수 검증은 남아 있습니다. | docs/work-state.md |
+| next | 원문 셀 선택·코드 검증 경로를 연결하고 변형 원문/실제 보류를 대조했습니다. 다음은 자연어 조건 확인과 최신·일괄 실행의 연결이며 전수 검증은 남습니다. | docs/work-state.md |
 
 <!-- system-status: requests -->
 | ID | 상태 | 요청 | 근거 |

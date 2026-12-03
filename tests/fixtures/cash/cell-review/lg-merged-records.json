@@ -1,0 +1,14 @@
+{
+  "format": "recorded-subagents-v1",
+  "task_sha256": "a690079c600a1f0b21b20a9a5a96534ca8a488c82b12c39c9fd35e7650581a19",
+  "proposer": {
+    "session_id": "/root/cell_lg_chunked_proposer",
+    "provider": "codex-native",
+    "response": "{\"task_sha256\":\"a690079c600a1f0b21b20a9a5a96534ca8a488c82b12c39c9fd35e7650581a19\",\"decision\":\"select\",\"selection\":{\"account\":19,\"header\":8,\"value\":20,\"period\":2,\"unit\":5},\"reason\":\"Cash and cash equivalents row 4 aligns with the FY 2025 column in table 1. The explicit period is 2025.12.31, and the applicable unit states million KRW.\"}"
+  },
+  "reviewer": {
+    "session_id": "/root/cell_lg_chunked_reviewer",
+    "provider": "codex-native",
+    "response": "{\"task_sha256\":\"a690079c600a1f0b21b20a9a5a96534ca8a488c82b12c39c9fd35e7650581a19\",\"decision\":\"select\",\"selection\":{\"account\":19,\"header\":8,\"value\":20,\"period\":2,\"unit\":5},\"reason\":\"Cash and cash equivalents label and value share table 1 row 4; value column 1 matches the 제 24 기 header. The statement explicitly dates 제 24 기 to 2025.12.31 and applies million KRW units. All listed source and node chunks were inspected.\"}"
+  }
+}

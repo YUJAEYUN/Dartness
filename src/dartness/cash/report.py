@@ -6,6 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from dartness.cash.cell_review import CellExecutor, cell_task, review_cells
 from dartness.cash.contract import (
     CashBasis,
     CashEvidence,
@@ -31,7 +32,10 @@ def inspect_cash_report(
     *,
     report_code: str = "11011",
     interpreter: AgentExecutor | None = None,
+    cell_reviewer: CellExecutor | None = None,
 ) -> CashReportResult:
+    if interpreter is not None and cell_reviewer is not None:
+        raise ValueError("choose_one_interpretation_contract")
     if not isinstance(disclosure, Disclosure) or not isinstance(query, CashQuery):
         raise ValueError("disclosure_and_cash_query_required")
     if disclosure.corp_code != query.corp_code:
@@ -50,6 +54,7 @@ def inspect_cash_report(
     if max(disclosure.filed_on, query.as_of) > cutoff:
         raise ValueError("future_publication_or_financial_date")
     section, value, digest, failure, interpretation = None, None, None, None, None
+    cell_audit = None
     try:
         files = read_archive(archive)
         main_name = f"{disclosure.receipt}.xml"
@@ -70,6 +75,13 @@ def inspect_cash_report(
             value, section, interpretation = interpret_cash_section(
                 query, basis, evidence, section, value, checked_at, interpreter
             )
+        if (
+            isinstance(value, CashNeedsReview)
+            and value.reason == "extraction_failed"
+            and cell_reviewer is not None
+        ):
+            task = cell_task(query, basis, evidence, section)
+            value, cell_audit = review_cells(task, query, basis, evidence, value, cell_reviewer)
     except (CollectionError, ValueError) as error:
         failure = str(error)
     return CashReportResult(
@@ -83,4 +95,5 @@ def inspect_cash_report(
         value,
         failure,
         interpretation_audit=interpretation,
+        cell_review_audit=cell_audit,
     )
