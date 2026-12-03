@@ -266,20 +266,20 @@ def test_competing_cash_tables_in_same_verified_group_are_held(pick_second: bool
         refs = selection(task).to_dict()
         if pick_second:
             chosen = next(n for n in task.nodes if n.text == "999")
+            table = chosen.table
+            assert table is not None
             refs["value"] = chosen.id
             refs["account"] = next(
-                n.id for n in task.nodes if n.table == chosen.table and n.text == "현금및현금성자산"
+                n.id for n in task.nodes if n.table == table and n.text == "현금및현금성자산"
             )
             refs["header"] = next(
-                n.id for n in task.nodes if n.table == chosen.table and n.text == "제1기"
+                n.id for n in task.nodes if n.table == table and n.text == "제1기"
             )
             refs["period"] = next(
-                n.id
-                for n in task.nodes
-                if n.table == chosen.table - 1 and n.text == "제1기2025.12.31현재"
+                n.id for n in task.nodes if n.table == table - 1 and n.text == "제1기2025.12.31현재"
             )
             refs["unit"] = next(
-                n.id for n in task.nodes if n.table == chosen.table - 1 and n.text == "(단위:천원)"
+                n.id for n in task.nodes if n.table == table - 1 and n.text == "(단위:천원)"
             )
         return AgentRun(
             role,
