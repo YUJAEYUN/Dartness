@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#152 원문 셀 선택 검수](0152-cash-cell-review.md) | 현금 해석 연결 |
 | [#150 저장 실행 기록 관측](0150-execution-observation.md) | 관측·실행 경로 |
 | [#148 소수 법인 실제 API 검증](0148-live-sample-api.md) | 실제 연결 평가 |
 | [#146 최신·일괄 API 연결](0146-survey-financial-api.md) | API 실행 연결 |

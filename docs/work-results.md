@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 152 | 151 | 2026-12-03 | 완료 조건 | 셀 선택·경쟁 금융 근거 보류·분할 전달·기존 명령/엑셀·네이티브6응답 평가 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/152) |
+| 152 | 151 | 2026-12-03 | 완료 조건 | 신규 실제 서식 정확도·최신/전수 자동 검수·전체 권한 격리는 별도 | 미확인 | [범위](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evaluations/cash-cell-review-2026.md) |
+| 152 | 151 | 2026-12-03 | 사람의 개입 | 기능 우선과 원문 검수의 선택/코드 검증 방향 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/151) |
+| 152 | 151 | 2026-12-03 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/152) |
 | 150 | 149 | 2026-12-03 | 완료 조건 | 저장 실행 형식·실제15요청 예제·관측 순서/상세·입력 검증 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/150) |
 | 150 | 149 | 2026-12-03 | 완료 조건 | Cloud 실시간·실제 Claude 수집·판단 이유/부모 관계는 별도 | 미확인 | [관측 범위](https://github.com/YUJAEYUN/Dartness/blob/main/docs/design/execution-observation.md) |
 | 150 | 149 | 2026-12-03 | 사람의 개입 | 기존 런타임의 실제 경로·근거를 시각적으로 확인하도록 요청 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/149) |

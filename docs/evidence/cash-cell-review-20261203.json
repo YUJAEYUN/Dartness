@@ -1,0 +1,119 @@
+{
+  "cases": [
+    {
+      "case": "lg-first-delivery",
+      "status": "needs_review",
+      "amount_krw": null,
+      "audit": {
+        "task_sha256": "a690079c600a1f0b21b20a9a5a96534ca8a488c82b12c39c9fd35e7650581a19",
+        "selection": null,
+        "reason": "cell_agent_abstained",
+        "runs": [
+          {
+            "role": "proposer",
+            "session_id": "/root/cell_lg_proposer",
+            "provider": "codex-native",
+            "response_sha256": "b7ec602a3504c56128def5ce8db4fe087a6ebc20344a5c6b19de96e599991b5f",
+            "outcome": "abstained"
+          }
+        ],
+        "semantic_truth_guaranteed": false,
+        "session_identity_origin": "executor_supplied_not_authenticated"
+      },
+      "native_response_count": 2,
+      "replay_model_calls": 0,
+      "source_classification": "modified_existing_real_source"
+    },
+    {
+      "case": "lg-chunked",
+      "status": "document_match",
+      "amount_krw": "1.035432E+12",
+      "audit": {
+        "task_sha256": "a690079c600a1f0b21b20a9a5a96534ca8a488c82b12c39c9fd35e7650581a19",
+        "selection": {
+          "account": 19,
+          "header": 8,
+          "value": 20,
+          "period": 2,
+          "unit": 5
+        },
+        "reason": "cell_checks_passed",
+        "runs": [
+          {
+            "role": "proposer",
+            "session_id": "/root/cell_lg_chunked_proposer",
+            "provider": "codex-native",
+            "response_sha256": "e6452ec4e05db5a06750b4ef1b06a0b5c2b52287801af066bafec7ad17b6fe31",
+            "outcome": "selected"
+          },
+          {
+            "role": "reviewer",
+            "session_id": "/root/cell_lg_chunked_reviewer",
+            "provider": "codex-native",
+            "response_sha256": "6be1f8e5595c5a952b63b33388822a377e66afc445d854bb04b6fa76d02bdcf3",
+            "outcome": "selected"
+          }
+        ],
+        "semantic_truth_guaranteed": false,
+        "session_identity_origin": "executor_supplied_not_authenticated"
+      },
+      "native_response_count": 2,
+      "replay_model_calls": 0,
+      "source_classification": "modified_existing_real_source"
+    },
+    {
+      "case": "yuhwa",
+      "status": "needs_review",
+      "amount_krw": null,
+      "audit": {
+        "task_sha256": "3faea3a7f9102fc9dc2ebd9a83a3a9b3d498c93d6f5ea76939bba87752f78e44",
+        "selection": null,
+        "reason": "cell_agent_abstained",
+        "runs": [
+          {
+            "role": "proposer",
+            "session_id": "/root/cell_yuhwa_proposer",
+            "provider": "codex-native",
+            "response_sha256": "8671200bc117e0ae4eac155597eaec0484331d8dbef10d9177e1a54147f0c194",
+            "outcome": "abstained"
+          }
+        ],
+        "semantic_truth_guaranteed": false,
+        "session_identity_origin": "executor_supplied_not_authenticated"
+      },
+      "native_response_count": 2,
+      "replay_model_calls": 0,
+      "source_classification": "reused_real_development_source"
+    }
+  ],
+  "native_responses": 6,
+  "separate_model_api_calls": 0,
+  "new_dart_calls": 0,
+  "final_offline_replay_code_commit": "cd1050a7d2accedc13a738fe83380ee7de63bbd8",
+  "isolation": "not_attested",
+  "native_delivery": "fixed working-tree tasks; platform session paths recorded by parent, not authenticated by files",
+  "source_types": {
+    "lg-original": "reused real development original; existing extractor succeeds, no cell executor",
+    "lg-merged-variant": "modified structure only; not new real disclosure or held-out accuracy",
+    "yuhwa": "reused original real disclosure; no cash/deposit substitution"
+  },
+  "first_delivery_failure": "proposer abstained on truncated tool output; held despite reviewer selection",
+  "recovery": "new independent sessions read bounded source/node chunks; packet verified against parent pin before and after",
+  "workbook_checks": {
+    "columns": 3,
+    "font": 10,
+    "alignment": "left",
+    "lg_exact_krw": "1035432000000",
+    "first_failed_and_yuhwa_no_company_rows": true,
+    "direct_table_link": "not_verified; original disclosure link only"
+  },
+  "file_hashes": {
+    "lg-merged-variant.zip": "4deec065a2b03b30d2a5ebffa62ac89128ed3dd1703bde0fd8bd8ac8a1d34a41",
+    "lg-chunked-responses.json": "df7bde10f6fb969f8e65cf3d77916bf7eb6649c3df2d6370752a82fe8aaf75ab",
+    "lg-first-delivery-responses.json": "14770e4a78bfd2bb40ab2e4af1ffa0668dfec32393053e6fc542275fa49f4f5e",
+    "yuhwa-responses.json": "5224fe5352d5856bde20b3b9443a2724be7b3b649d14c89ca83bccdda0f7b309",
+    "lg-chunked-final.json": "1760051e4ad4a5ce88f32265bb4540201787bc535a0dd2af7830bf7df812f555",
+    "lg-chunked-final.xlsx": "cb97aad4a9c637f94c7537c1cd26051a14be7b5bfa417f06bbe80cd818fe7b41",
+    "yuhwa-final.json": "2fcc5296154bc7cf67bff0cbcb30f8b7de0d690997f785b36bcbc1bf9cc7cc54"
+  }
+}
