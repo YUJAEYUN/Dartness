@@ -12,7 +12,7 @@
     },
     {
       "id": "next",
-      "text": "공식 재무 API의 지정 공시 현금 조회·원문 fallback을 검증하고, 이후 최신 선택·일괄 조회 연결 범위를 검토합니다.",
+      "text": "최신 선택·일괄 조회에 공식 재무 API를 선택 연결하고 기존 예산·충돌 보류를 검사합니다. 이후 제한 실제 평가가 남습니다.",
       "source": "docs/work-state.md"
     }
   ],
@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "7b5b3f17d4299051b42aa60cb6cde173b1dc46d1a4b21c705e97e183d9f26e18",
+  "sourceSha256": "3ea7fc281844571a0b612fc6d23dfaf4add43c9303d689080dc683bf623272b7",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "stages": [
     {

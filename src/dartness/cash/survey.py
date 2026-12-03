@@ -245,7 +245,11 @@ def attach_cash_table(
     report = result.report
     if report is None:
         return result
-    failure: str | None = "table_section_not_supplied"
+    failure: str | None = (
+        "table_section_not_supplied"
+        if isinstance(report.value, CashValue)
+        else "cash_value_not_confirmed"
+    )
     if payload is not None and isinstance(report.value, CashValue):
         try:
             if not isinstance(payload, bytes):

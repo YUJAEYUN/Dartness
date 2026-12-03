@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 146 | 145 | 2026-12-03 | 완료 조건 | 최신 선택·API 단일 호출·기존 예산·비교기간·충돌·JSON/엑셀 연결 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/146) |
+| 146 | 145 | 2026-12-03 | 완료 조건 | 신규 실제 DART·전수 금액·배포 후 확인은 별도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 146 | 145 | 2026-12-03 | 사람의 개입 | 공식 재무 API 연결 진행 요청. 추가 기준 변경 없음 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/145) |
+| 146 | 145 | 2026-12-03 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/146) |
 | 144 | 142 | 2026-12-02 | 완료 조건 | API/원문·뷰어 금액 충돌 보류·정확한 차이 보존·엑셀 미출력 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/144) |
 | 144 | 142 | 2026-12-02 | 사람의 개입 | 기존 금액 차이 합의를 적용하는 수정. 추가 기준 변경 없음 | 없음 | [기존 요구사항](https://github.com/YUJAEYUN/Dartness/blob/main/docs/specs/requirements.md) |
 | 144 | 142 | 2026-12-02 | 병합 후 문제 | 장기 관찰은 아직 수행하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/144) |

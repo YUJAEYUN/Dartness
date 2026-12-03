@@ -1,4 +1,4 @@
-"""Developer replay of collected files; no API key, network, or product input defaults."""
+"""Replay collected files; only the explicit financial API option uses keyed transport."""
 
 import argparse
 import json
@@ -52,10 +52,13 @@ def main() -> int:
         key = os.environ.get("DART_API_KEY", "")
         if re.fullmatch(r"[A-Za-z0-9]{40}", key) is None:
             parser.error("valid_DART_API_KEY_required")
-        financial_api = FinancialApiConfig(
-            args.financial_api_business_year,
-            lambda endpoint, params: fetch_bytes(endpoint, params, key),
-        )
+        try:
+            financial_api = FinancialApiConfig(
+                args.financial_api_business_year,
+                lambda endpoint, params: fetch_bytes(endpoint, params, key),
+            )
+        except ValueError as error:
+            parser.error(str(error))
     if args.output.suffix.lower() != ".json":
         parser.error("output must be .json")
     if args.output.exists() or args.output.with_suffix(".xlsx").exists():

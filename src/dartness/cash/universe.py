@@ -245,6 +245,15 @@ def collect_universe_cash(
     run = QueryRun(plan.request, clock())
     if run.execution_date != initial.execution_date:
         raise ValueError("universe_cash_execution_day_changed")
+
+    def financial_fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
+        payload = budget.api(endpoint, params)
+        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
+        return payload
+
     survey = query_cash_survey(
         run,
         universe,
@@ -253,11 +262,14 @@ def collect_universe_cash(
         sources,
         max_companies=len(selected),
         financial_api=(
-            FinancialApiConfig(plan.financial_api_business_year, budget.api)
+            FinancialApiConfig(plan.financial_api_business_year, financial_fetch)
             if plan.financial_api_business_year is not None
             else None
         ),
     )
+    if plan.financial_api_business_year is not None:
+        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
     survey = replace(
         survey,
         entries=tuple(

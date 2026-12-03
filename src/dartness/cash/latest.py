@@ -88,7 +88,9 @@ class LatestCashResult:
             ],
             "sources": [source.to_dict() for source in self.sources],
             "validity": self.validity,
-            "latest_correction_verified": self.report is not None,
+            "latest_correction_verified": (
+                self.report is not None and self.reason != "financial_api_selected_source_mismatch"
+            ),
             "selected_receipt": self.report.disclosure.receipt if self.report else None,
             "selected_report": self.report.to_dict() if self.report else None,
         }
@@ -321,6 +323,16 @@ def query_latest_cash(
             fetch=financial_api.fetch,
             report_code=api_code,
         )
+        if api_result.fallback_reason == "api_report_identity_mismatch":
+            # A different API version cannot certify the captured latest source.
+            mismatch = "financial_api_selected_source_mismatch"
+            api_result = replace(
+                api_result,
+                review_reason=mismatch,
+                report=replace(api_result.report, value=None, failure=mismatch),
+            )
+            if validity is not None:
+                validity = {**validity, "financial_api_binding": "unverified"}
         report = replace(api_result.report, request_run=run)
         api_result = replace(api_result, report=report)
         reason = report.failure if report.status == "needs_review" else None
