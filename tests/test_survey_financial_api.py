@@ -460,3 +460,34 @@ def test_batch_api_conflict_is_held_in_json_and_excluded_from_workbook(tmp_path:
         for row in workbook.active.iter_rows(min_row=3)
         for cell in row
     )
+
+
+def test_runner_api_response_is_preserved_with_hash_without_credentials(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+
+    from dartness import universe_cash_runner as runner
+
+    source = ApiSources()
+    target = tmp_path / "run"
+    raw = config()
+    raw["financial_api_business_year"] = "2025"
+    monkeypatch.setattr(runner, "fetch_bytes", lambda e, p, key: source.fetch(e, p))
+    monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
+    monkeypatch.setenv("DART_API_KEY", "A" * 40)
+    monkeypatch.setenv("OUTPUT_DIR", str(target))
+    monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(raw))
+    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    assert runner.main() == 0
+    progress = json.loads((target / "progress.json").read_text())
+    records = [r for r in progress["requests"] if r.get("endpoint") == "fnlttSinglAcntAll.json"]
+    assert len(records) == 1
+    record = records[0]
+    payload = (target / record["file"]).read_bytes()
+    assert hashlib.sha256(payload).hexdigest() == record["sha256"]
+    assert b"A" * 40 not in payload
+    report = json.loads((target / "report.json").read_text())
+    assert report["api_requests"] == 7
+    assert report["survey"]["all_values_verified"] is False
