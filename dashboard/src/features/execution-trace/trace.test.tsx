@@ -10,10 +10,10 @@ describe("저장 실행 관측", () => {
   it("실제 저장15요청을 순서·시간과 읽으며 금융 성공으로 인증하지 않는다", () => {
     const result = parseTrace(JSON.stringify(sample));
     expect(result.steps).toHaveLength(15);
-    expect(result.steps.filter(s => s.title === "fnlttSinglAcntAll.json")).toHaveLength(2);
+    expect(result.steps.filter(s => s.title === "현금 재무 API 조회")).toHaveLength(2);
     expect(result.steps.every(s => s.state === "completed")).toBe(true);
     expect(result.steps[0].details).toContain("소요시간: 231.671초");
-    expect(result.steps[0].details).toContain("응답 크기: 3641627");
+    expect(result.steps[0].details).toContain("응답 크기: 3641627바이트");
     expect(result.notes.join()).toContain("정확성 검증 통과와 다릅니다");
   });
   it("중단·실패를 완료로 만들지 않는다", () => {
@@ -96,4 +96,10 @@ it("빈 값·공백·너무 긴 호출 식별자는 거절한다", () => {
     expect(() => parseTrace(stream(event("item.completed", { ...command, id })))).toThrow();
     expect(() => parseTrace(JSON.stringify({ session_id: id, tool_use_id: "u", tool_name: "Read", hook_event_name: "PreToolUse" }))).toThrow();
   }
+});
+it("24단계 이하는 선택 위치와 무관하게 전체 그래프를 유지한다", () => {
+  const trace = parseTrace(JSON.stringify(sample));
+  const diagram = diagramFor(trace.steps, 14);
+  expect(diagram).toContain('s0["1. 법인 코드 목록 받기"]');
+  expect(diagram).toContain("style s14 stroke");
 });

@@ -4,6 +4,7 @@ import { MAX_BYTES, diagramFor, parseTrace, type Trace } from "./trace";
 import sample from "./sample.json";
 import "./trace.css";
 const labels = { running: "종료 미기록", completed: "완료 기록", failed: "실패 기록", unknown: "상태 미확인" };
+const time = (value: string | null) => value ? `${new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour12: false })} (한국 시간)` : "미관측";
 const initial = parseTrace(JSON.stringify(sample));
 export function TraceView({ trace, selected, select }: { trace: Trace; selected: number; select: (index: number) => void }) {
   const step = trace.steps[selected];
@@ -18,9 +19,10 @@ export function TraceView({ trace, selected, select }: { trace: Trace; selected:
       </button>)}
     </div><div className="card trace-detail" aria-live="polite">
       {step && <><h3>{selected + 1}. {step.title}</h3><p>{labels[step.state]} · {step.actor}</p>
-        <p>시작: {step.started ?? "미관측"}<br />종료: {step.ended ?? "미관측"}</p>
-        <ul>{step.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
-        <p className="muted">원본 요청 순번 / 빈 줄을 제외한 마지막 이벤트 순번: {step.sourceOrdinal}</p>
+        <p>시작: {time(step.started)}<br />종료: {time(step.ended)}</p>
+        <ul>{step.details.filter(detail => !detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul>
+        <details><summary>응답 근거 보기</summary><ul>{step.details.filter(detail => detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul></details>
+        <p className="muted">근거 위치 · 원본 요청/이벤트 순번(빈 줄 제외): {step.sourceOrdinal}</p>
       </>}
     </div></div>
     <details><summary>관측하지 못한 것과 기록의 한계</summary><ul>{trace.notes.map(note => <li key={note}>{note}</li>)}

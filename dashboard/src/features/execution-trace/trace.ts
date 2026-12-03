@@ -31,22 +31,25 @@ function integer(value: unknown): value is number {
 function identifier(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 }
-const endpoints = new Set(["corpCode.xml", "company.json", "list.json", "document.xml", "fnlttSinglAcntAll.json"]);
+const endpoints: Record<string, string> = { "corpCode.xml": "법인 코드 목록 받기", "company.json": "법인 기본정보 조회", "list.json": "공시 목록 조회", "document.xml": "공시 원문 받기", "fnlttSinglAcntAll.json": "현금 재무 API 조회" };
 function dart(records: unknown[]): Trace {
   const steps = records.map((value, index): Step => {
     const r = obj(value);
-    const title = typeof r.endpoint === "string" && endpoints.has(r.endpoint) ? r.endpoint : typeof r.url === "string" && /^https:\/\/dart\.fss\.or\.kr\//.test(r.url) ? "DART 뷰어" : "기타 요청";
+    const title = typeof r.endpoint === "string" && Object.hasOwn(endpoints, r.endpoint) ? endpoints[r.endpoint] : typeof r.url === "string" && /^https:\/\/dart\.fss\.or\.kr\//.test(r.url) ? "DART 뷰어" : "기타 요청";
     const started = instant(r.started_at), ended = instant(r.finished_at);
     if (started && ended && Date.parse(ended) < Date.parse(started)) throw Error("종료 시각이 시작보다 빠릅니다.");
     const hasResponse = typeof r.sha256 === "string" && /^[a-f0-9]{64}$/.test(r.sha256) && integer(r.bytes) && r.bytes >= 0;
     const state = r.failure !== undefined ? "failed" : hasResponse && ended ? "completed" : ended ? "unknown" : started ? "running" : "unknown";
-    const details = [`응답 해시: ${hasResponse ? r.sha256 : "미기록"}`, `응답 크기: ${integer(r.bytes) && r.bytes >= 0 ? r.bytes : "미기록"}`];
+    const details = [`응답 해시: ${hasResponse ? r.sha256 : "미기록"}`, `응답 크기: ${integer(r.bytes) && r.bytes >= 0 ? `${r.bytes}바이트` : "미기록"}`];
     if (started && ended) details.push(`소요시간: ${((Date.parse(ended) - Date.parse(started)) / 1000).toFixed(3)}초`);
     if (r.parameters !== undefined) {
       const p = obj(r.parameters);
       for (const [key, pattern] of Object.entries({ corp_code: /^\d{8}$/, bsns_year: /^20\d{2}$/, reprt_code: /^1101[1-4]$/, fs_div: /^(OFS|CFS)$/, rcept_no: /^\d{14}$/ })) {
         const item = p[key];
-        if (typeof item === "string" && pattern.test(item)) details.push(`${key}: ${item}`);
+        if (typeof item === "string" && pattern.test(item)) {
+          const names: Record<string, string> = { corp_code: "법인 코드", bsns_year: "사업연도", reprt_code: "보고서 코드", fs_div: "재무 범위 요청", rcept_no: "공시 접수번호" };
+          details.push(`${names[key]}: ${item}`);
+        }
       }
     }
     return { id: `s${index}`, title, state, started, ended, actor: "조회 도구", details, sourceOrdinal: index + 1 };
@@ -123,13 +126,14 @@ export function parseTrace(text: string): Trace {
   return result;
 }
 export function diagramFor(steps: Step[], selected: number): string {
-  const start = Math.max(0, selected - 8);
+  const start = steps.length <= 24 ? 0 : Math.max(0, Math.min(selected - 8, steps.length - 24));
   const visible = steps.slice(start, start + 24);
   const lines = ["flowchart LR"];
   visible.forEach((step, i) => {
     lines.push(`${step.id}["${start + i + 1}. ${step.title}"]`);
     if (i) lines.push(`${visible[i - 1].id} -.-> ${step.id}`);
     lines.push(`class ${step.id} ${step.state}`);
+    if (start + i === selected) lines.push(`style ${step.id} stroke:#0891b2,stroke-width:3px`);
   });
   lines.push("classDef failed fill:#fee2e2,stroke:#b91c1c", "classDef completed fill:#d1fae5,stroke:#047857", "classDef running fill:#fef3c7,stroke:#b45309", "classDef unknown fill:#f3f4f6,stroke:#64748b");
   return lines.join("\n");
