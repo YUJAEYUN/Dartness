@@ -92,3 +92,5 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 최신·일괄 API 연결은 [공식 재무 API 계약](../specs/cash-financial-api.md)의 FinancialApiConfig와 명시적 사업연도 옵션에서 찾습니다. 기본 원문 실행과 실제 전수 검증을 구분합니다.
 
 소수 공개 법인의 실제 API 연결 범위·사전 대조값·호출 한도는 [표본 API 평가](../evaluations/sample-financial-api-2026.md)를 봅니다. 전체 명부 수집 없이 기존 small_cash_e2e 경로를 재사용합니다.
+
+실행 경로·저장 기록 어댑터·미관측 구간은 [조사 실행 관측](../design/execution-observation.md)을 봅니다. dashboard/src/features/execution-trace에 있으며 Cloud 실시간 연결과 구분합니다.

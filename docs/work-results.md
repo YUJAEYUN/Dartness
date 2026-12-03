@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 150 | 149 | 2026-12-03 | 완료 조건 | 저장 실행 형식·실제15요청 예제·관측 순서/상세·입력 검증 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/150) |
+| 150 | 149 | 2026-12-03 | 완료 조건 | Cloud 실시간·실제 Claude 수집·판단 이유/부모 관계는 별도 | 미확인 | [관측 범위](https://github.com/YUJAEYUN/Dartness/blob/main/docs/design/execution-observation.md) |
+| 150 | 149 | 2026-12-03 | 사람의 개입 | 기존 런타임의 실제 경로·근거를 시각적으로 확인하도록 요청 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/149) |
+| 150 | 149 | 2026-12-03 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/150) |
 | 148 | 147 | 2026-12-03 | 완료 조건 | 기존 공개 두 법인 실제 API11/웹4·원문/표/엑셀 금액 일치·15응답 해시 대조 | 확인됨 | [실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47037792946) |
 | 148 | 147 | 2026-12-03 | 완료 조건 | 전수·신규 독립 정확도·Excel 데스크톱 렌더링은 별도 | 미확인 | [평가 범위](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evaluations/sample-financial-api-2026.md) |
 | 148 | 147 | 2026-12-03 | 사람의 개입 | 소수 법인 실제 API 연결 검증 진행 요청 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/147) |

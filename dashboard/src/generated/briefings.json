@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0150-execution-observation.md",
+      "sha256": "9bade8ff08810404397ba56cd66dbd06af5b718ed3af9a3f723b7c02c575bc13",
+      "pr": 150,
+      "issue": 149,
+      "date": "2026-12-03",
+      "stages": [
+        "D"
+      ],
+      "title": "저장 실행 기록을 그래프와 단계 상세로 확인",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "기존 실제 조회 요청과 저장 런타임 기록을 대시보드에서 읽어 관측 순서·단계별 근거를 봅니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "조사 실행 기록 메뉴와 로컬 파일 가져오기·그래프·단계 상세를 추가합니다. 기존 실제15요청을 예제로 제공하고 Codex exec/Claude 훅의 저장 형식을 읽습니다. 기록에 없는 시각·인과관계·분기 이유는 만들지 않고 미관측 범위를 표시합니다. 원시 명령·출력·프롬프트·추론 내용은 표시하지 않습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 기존 런타임을 유지하면서 실제 실행을 시각적으로 확인하도록 요청했습니다. 기존 React·Mermaid·대시보드를 재사용하며 의존성·모델 API·권한·전역 훅·서버를 추가하지 않습니다. 독립 검토에서 프로토타입 종류 조회·복합키 충돌·잘못된 날짜 입력을 발견해 보강합니다. 금융 코드·정답·fixture·CI 강도는 유지합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정 요청은 없습니다. 현재 Cloud 세션 실시간 전체 수집과 실제 Claude 훅 연결은 미완료입니다. 저장 기록의 진위 인증이나 전체 사고 과정 노출로 해석하지 않습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "설치 CLI 도움말·공식 이벤트/훅 규격을 조사했습니다. 기존 실제 보관 요청15개와 합성 런타임 이벤트의 결합·실패·미관측·입력 거절·원문 내용 제외를 검사합니다. 최종 CI와 배포 근거는 PR에 기록합니다. 새 DART/모델 호출·실제 런타임 전체 관측·판단 이유 수집은 별도입니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[관측 모델과 공식 조사 근거](../design/execution-observation.md)",
+              "[기존 실제 표본 실행](../evaluations/sample-financial-api-2026.md)",
+              "[이슈 #149](https://github.com/YUJAEYUN/Dartness/issues/149)",
+              "[PR #150](https://github.com/YUJAEYUN/Dartness/pull/150)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0148-live-sample-api.md",
       "sha256": "c79eaafa5776c181e2ab337c7b8d87aa82b16b84506790f80bf51cda3edef018",
       "pr": 148,

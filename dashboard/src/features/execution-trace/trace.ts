@@ -3,7 +3,7 @@ export const MAX_BYTES = 2 * 1024 * 1024;
 export type Step = {
   id: string; title: string; state: "running" | "completed" | "failed" | "unknown";
   started: string | null; ended: string | null; actor: string;
-  details: string[]; sourceLine: number;
+  details: string[]; sourceOrdinal: number;
 };
 export type Trace = {
   source: "DART 도구 기록" | "Codex CLI 저장 이벤트" | "Claude Code 저장 훅";
@@ -15,11 +15,21 @@ function obj(value: unknown): Record<string, unknown> {
 }
 function instant(value: unknown): string | null {
   if (value === undefined || value === null) return null;
-  if (typeof value !== "string" || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) throw Error("시간대가 있는 시각이 필요합니다.");
+  if (typeof value !== "string") throw Error("시간대가 있는 시각이 필요합니다.");
+  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!parts || !Number.isFinite(Date.parse(value))) throw Error("시간대가 있는 시각이 필요합니다.");
+  const [, year, month, day, hour, minute, second] = parts;
+  const y = Number(year), m = Number(month), d = Number(day);
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (y < 1 || m < 1 || m > 12 || d < 1 || d > days[m - 1] || Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59) throw Error("올바른 달력 시각이 필요합니다.");
   return value;
 }
 function integer(value: unknown): value is number {
   return Number.isSafeInteger(value);
+}
+function identifier(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 }
 const endpoints = new Set(["corpCode.xml", "company.json", "list.json", "document.xml", "fnlttSinglAcntAll.json"]);
 function dart(records: unknown[]): Trace {
@@ -29,7 +39,7 @@ function dart(records: unknown[]): Trace {
     const started = instant(r.started_at), ended = instant(r.finished_at);
     if (started && ended && Date.parse(ended) < Date.parse(started)) throw Error("종료 시각이 시작보다 빠릅니다.");
     const hasResponse = typeof r.sha256 === "string" && /^[a-f0-9]{64}$/.test(r.sha256) && integer(r.bytes) && r.bytes >= 0;
-    const state = r.failure !== undefined ? "failed" : hasResponse && ended ? "completed" : started ? "running" : "unknown";
+    const state = r.failure !== undefined ? "failed" : hasResponse && ended ? "completed" : ended ? "unknown" : started ? "running" : "unknown";
     const details = [`응답 해시: ${hasResponse ? r.sha256 : "미기록"}`, `응답 크기: ${integer(r.bytes) && r.bytes >= 0 ? r.bytes : "미기록"}`];
     if (started && ended) details.push(`소요시간: ${((Date.parse(ended) - Date.parse(started)) / 1000).toFixed(3)}초`);
     if (r.parameters !== undefined) {
@@ -39,7 +49,7 @@ function dart(records: unknown[]): Trace {
         if (typeof item === "string" && pattern.test(item)) details.push(`${key}: ${item}`);
       }
     }
-    return { id: `s${index}`, title, state, started, ended, actor: "조회 도구", details, sourceLine: index + 1 };
+    return { id: `s${index}`, title, state, started, ended, actor: "조회 도구", details, sourceOrdinal: index + 1 };
   });
   return { source: "DART 도구 기록", steps, ignored: 0, notes: ["요청 순서는 실행 기록의 배열 순서입니다. 병렬 요청의 선후·인과관계를 뜻하지 않습니다.", "응답 수신 완료는 조회 결과의 정확성 검증 통과와 다릅니다."] };
 }
@@ -55,38 +65,38 @@ function native(records: unknown[]): Trace {
     source = mode;
     let title: string | undefined, key = "", state: Step["state"] = "unknown", details: string[] = [];
     if (mode === "Codex CLI 저장 이벤트") {
-      if (r.type === "thread.started") { if (typeof r.thread_id !== "string") throw Error("스레드 식별자가 없습니다."); thread = r.thread_id; turn = 0; }
+      if (r.type === "thread.started") { if (!identifier(r.thread_id)) throw Error("스레드 식별자가 없습니다."); thread = r.thread_id; turn = 0; }
       if (r.type === "turn.started") turn++;
       if (r.type === "turn.failed" || r.type === "error") { title = "런타임 오류"; state = "failed"; }
       if (["item.started", "item.updated", "item.completed"].includes(String(r.type))) {
         const item = obj(r.item);
-        if (typeof item.id !== "string" || typeof item.type !== "string") throw Error("항목 식별자와 종류가 필요합니다.");
-        title = codexKinds[item.type]; key = `${thread}:${turn}:${item.id}`;
-        state = item.status === "failed" || (integer(item.exit_code) && item.exit_code !== 0) ? "failed" : r.type === "item.completed" ? "completed" : "running";
+        if (!identifier(item.id) || typeof item.type !== "string") throw Error("항목 식별자와 종류가 필요합니다.");
+        title = Object.hasOwn(codexKinds, item.type) ? codexKinds[item.type] : undefined; key = JSON.stringify([thread, turn, item.id]);
+        state = r.type !== "item.completed" ? "running" : item.status === "failed" || (integer(item.exit_code) && item.exit_code !== 0) ? "failed" : item.status === "in_progress" ? "unknown" : "completed";
         if (integer(item.exit_code)) details.push(`종료 코드: ${item.exit_code}`);
       }
     } else {
-      if (typeof r.session_id !== "string") throw Error("훅 세션 식별자가 없습니다.");
+      if (!identifier(r.session_id) || (r.agent_id !== undefined && !identifier(r.agent_id))) throw Error("훅 세션·에이전트 식별자가 올바르지 않습니다.");
       const event = r.hook_event_name;
       const tools: Record<string, string> = { Bash: "명령 실행", Read: "파일 읽기", Edit: "파일 수정", Write: "파일 작성", WebSearch: "웹 검색", WebFetch: "웹 문서 읽기", Agent: "서브에이전트 호출", Task: "서브에이전트 호출" };
       if (["PreToolUse", "PostToolUse", "PostToolUseFailure"].includes(String(event))) {
-        if (typeof r.tool_use_id !== "string" || typeof r.tool_name !== "string") throw Error("도구 호출 식별자가 없습니다.");
-        title = tools[r.tool_name] ?? "기타 도구";
-        key = `${r.session_id}:${String(r.agent_id ?? "parent")}:${r.tool_use_id}`;
+        if (!identifier(r.tool_use_id) || typeof r.tool_name !== "string") throw Error("도구 호출 식별자가 없습니다.");
+        title = Object.hasOwn(tools, r.tool_name) ? tools[r.tool_name] : "기타 도구";
+        key = JSON.stringify(["tool", r.session_id, r.agent_id ?? null, r.tool_use_id]);
         state = event === "PreToolUse" ? "running" : event === "PostToolUseFailure" ? "failed" : "completed";
       } else if (event === "SubagentStart" || event === "SubagentStop") {
-        if (typeof r.agent_id !== "string") throw Error("서브에이전트 식별자가 없습니다.");
-        title = "서브에이전트 수명주기"; key = `${r.session_id}:agent:${r.agent_id}`;
+        if (!identifier(r.agent_id)) throw Error("서브에이전트 식별자가 없습니다.");
+        title = "서브에이전트 수명주기"; key = JSON.stringify(["agent", r.session_id, r.agent_id]);
         state = event === "SubagentStart" ? "running" : "completed";
       }
     }
     if (!title) { ignored++; continue; }
     const existing = key ? active.get(key) : undefined;
-    const entry: Step = { id: `s${steps.length}`, title, state, started: null, ended: null, actor: mode === "Claude Code 저장 훅" && r.agent_id ? "서브에이전트 관련 기록" : "런타임 기록", details, sourceLine: index + 1 };
+    const entry: Step = { id: `s${steps.length}`, title, state, started: null, ended: null, actor: mode === "Claude Code 저장 훅" && r.agent_id ? "서브에이전트 관련 기록" : "런타임 기록", details, sourceOrdinal: index + 1 };
     if (existing !== undefined) {
       const previous = steps[existing];
       if (previous.state !== "running") throw Error("종료된 호출의 중복 기록입니다.");
-      steps[existing] = { ...previous, state, details, sourceLine: index + 1 };
+      steps[existing] = { ...previous, state, details, sourceOrdinal: index + 1 };
     } else { if (key) active.set(key, steps.length); steps.push(entry); }
   }
   if (!source || steps.length === 0) throw Error("표시할 지원 이벤트가 없습니다.");
@@ -115,7 +125,7 @@ export function parseTrace(text: string): Trace {
 export function diagramFor(steps: Step[], selected: number): string {
   const start = Math.max(0, selected - 8);
   const visible = steps.slice(start, start + 24);
-  const lines = ["flowchart TB"];
+  const lines = ["flowchart LR"];
   visible.forEach((step, i) => {
     lines.push(`${step.id}["${start + i + 1}. ${step.title}"]`);
     if (i) lines.push(`${visible[i - 1].id} -.-> ${step.id}`);

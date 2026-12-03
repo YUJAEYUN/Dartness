@@ -1,0 +1,146 @@
+{
+  "requests": [
+    {
+      "endpoint": "corpCode.xml",
+      "started_at": "2026-12-03T04:47:19.675539+00:00",
+      "finished_at": "2026-12-03T04:51:11.346291+00:00",
+      "sha256": "9ed9f119259bbed8dc6392783a52338bd9e123780d8c325c5c8598030e7b3800",
+      "bytes": 3641627,
+      "parameters": {}
+    },
+    {
+      "endpoint": "company.json",
+      "started_at": "2026-12-03T04:51:12.387306+00:00",
+      "finished_at": "2026-12-03T04:51:13.150942+00:00",
+      "sha256": "b4a2d24742c0930b8267a89633b9951669f993fcfb1eedb9bfd5abffd5f6db1c",
+      "bytes": 466,
+      "parameters": {
+        "corp_code": "00118804"
+      }
+    },
+    {
+      "endpoint": "list.json",
+      "started_at": "2026-12-03T04:51:13.152145+00:00",
+      "finished_at": "2026-12-03T04:51:14.119829+00:00",
+      "sha256": "7d2afe1f6ec3c66ed0a0f6caead032ee49279a26ed034fdc3a45ab4b9d55dae5",
+      "bytes": 1291,
+      "parameters": {
+        "corp_code": "00118804"
+      }
+    },
+    {
+      "endpoint": "list.json",
+      "started_at": "2026-12-03T04:51:14.121354+00:00",
+      "finished_at": "2026-12-03T04:51:14.907352+00:00",
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+      "bytes": 65,
+      "parameters": {
+        "corp_code": "00118804"
+      }
+    },
+    {
+      "endpoint": "document.xml",
+      "started_at": "2026-12-03T04:51:14.909917+00:00",
+      "finished_at": "2026-12-03T04:51:38.844216+00:00",
+      "sha256": "f196a08b9de057d33723f179415ef96b46f56311af7bb06ba5b744ee18911551",
+      "bytes": 365384,
+      "parameters": {
+        "rcept_no": "20261116000630"
+      }
+    },
+    {
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000630",
+      "started_at": "2026-12-03T04:51:38.859227+00:00",
+      "finished_at": "2026-12-03T04:51:40.144288+00:00",
+      "sha256": "3eea4cf6f43d35ca8a113769ff2718a9ba856b150e92093b774e3c93a7e33ad9",
+      "bytes": 108088
+    },
+    {
+      "endpoint": "company.json",
+      "started_at": "2026-12-03T04:51:40.145489+00:00",
+      "finished_at": "2026-12-03T04:51:40.911870+00:00",
+      "sha256": "6171dcff5b5b735dc3b9e5eaa2ee101ae756a9dc625926bcf5b496e201e56ff2",
+      "bytes": 541,
+      "parameters": {
+        "corp_code": "01205842"
+      }
+    },
+    {
+      "endpoint": "list.json",
+      "started_at": "2026-12-03T04:51:40.913239+00:00",
+      "finished_at": "2026-12-03T04:51:42.080807+00:00",
+      "sha256": "44f104c87c55b75bccb03fae4c50982d1a616ecb7f524b325587f077251f7692",
+      "bytes": 2050,
+      "parameters": {
+        "corp_code": "01205842"
+      }
+    },
+    {
+      "endpoint": "list.json",
+      "started_at": "2026-12-03T04:51:42.082176+00:00",
+      "finished_at": "2026-12-03T04:51:43.051910+00:00",
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+      "bytes": 65,
+      "parameters": {
+        "corp_code": "01205842"
+      }
+    },
+    {
+      "endpoint": "document.xml",
+      "started_at": "2026-12-03T04:51:43.054579+00:00",
+      "finished_at": "2026-12-03T04:52:11.670488+00:00",
+      "sha256": "d3e2b87b6ba88e9e626f4f210677be3f5cc2a6a676dcecaa6c54d979db6b2cd7",
+      "bytes": 433847,
+      "parameters": {
+        "rcept_no": "20261116001470"
+      }
+    },
+    {
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001470",
+      "started_at": "2026-12-03T04:52:11.689959+00:00",
+      "finished_at": "2026-12-03T04:52:12.914101+00:00",
+      "sha256": "02df1787028f96259cae207aa500e90d660712da7ea12f842842d2c0fdf91879",
+      "bytes": 118713
+    },
+    {
+      "endpoint": "fnlttSinglAcntAll.json",
+      "started_at": "2026-12-03T04:52:17.648962+00:00",
+      "finished_at": "2026-12-03T04:52:22.773434+00:00",
+      "sha256": "89dcff38d48e7ad4b1ea61a5b3651993101250c6852eb1d3329e64dcc32a2393",
+      "bytes": 64119,
+      "parameters": {
+        "corp_code": "00118804",
+        "bsns_year": "2026",
+        "reprt_code": "11014",
+        "fs_div": "OFS"
+      }
+    },
+    {
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd",
+      "started_at": "2026-12-03T04:52:22.796529+00:00",
+      "finished_at": "2026-12-03T04:52:23.460529+00:00",
+      "sha256": "5d0c23b187ad96316e81e4c0c104e0ae278dbf1563e11212d98da600e75d0dc8",
+      "bytes": 10553
+    },
+    {
+      "endpoint": "fnlttSinglAcntAll.json",
+      "started_at": "2026-12-03T04:52:28.983228+00:00",
+      "finished_at": "2026-12-03T04:52:34.470390+00:00",
+      "sha256": "1d5558525f8b139d6d943b79419639a7e52434b49a3126feedfd14edec8999c6",
+      "bytes": 73528,
+      "parameters": {
+        "corp_code": "01205842",
+        "bsns_year": "2026",
+        "reprt_code": "11014",
+        "fs_div": "OFS"
+      }
+    },
+    {
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd",
+      "started_at": "2026-12-03T04:52:34.498728+00:00",
+      "finished_at": "2026-12-03T04:52:35.268581+00:00",
+      "sha256": "6f9cb77da0ecc7e1b8c0c2e985cdce423d2204b46c8513ef9f5ff008d7e13dc9",
+      "bytes": 11446
+    }
+  ]
+}

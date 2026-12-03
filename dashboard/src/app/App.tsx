@@ -20,6 +20,7 @@ import { ProjectStatus, ProductFlow } from "../features/project-status/ProjectSt
 import { Briefings } from "../features/briefings/Briefings";
 import { WorkResults } from "../features/work-results/WorkResults";
 import { Home } from "../features/home/Home";
+import { ExecutionTrace } from "../features/execution-trace/ExecutionTrace";
 const docs = [
   ["시스템 상태", "system-status.md", "처리 흐름의 구현 상태와 다음 작업"],
   ["요구사항", "specs/requirements.md", "조회·출력에서 지켜야 할 기준"],
@@ -149,6 +150,7 @@ export default function App() {
           <a href="#active-work"><GitBranch size={18} />진행 작업</a>
           <a href="#home-verification"><ShieldAlert size={18} />검증과 남은 범위</a>
           <a href="#briefings"><ClipboardList size={18} />작업 브리핑</a>
+          <a href="#execution-trace"><GitBranch size={18} />조사 실행 기록</a>
           <a href="#docs"><BookOpen size={18} />기준 문서</a>
         </nav>
         <div className="sidebar-bottom">
@@ -218,6 +220,7 @@ export default function App() {
           </div>
         )}
         <Home snapshot={snapshot}><ProductFlow /></Home>
+        <ExecutionTrace />
         <details className="archive-panel"><summary>제품 지원 범위와 기준 자세히 보기</summary><ProjectStatus /></details>
         <details className="archive-panel"><summary>작업별 검증 기록 보기</summary><WorkResults /></details>
         <details className="archive-panel"><summary>설계 선택과 작업 브리핑 보기</summary><Briefings /></details>
