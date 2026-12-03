@@ -12,6 +12,7 @@ from pathlib import Path
 
 from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashBasis, CashScope
+from dartness.cash.financial_api import FinancialApiConfig, validate_business_year
 from dartness.cash.latest import BodyObservation, query_latest_cash
 from dartness.cash.survey import (
     CashSourceFailure,
@@ -46,8 +47,11 @@ class UniverseCashPlan:
     basis_by_corp: tuple[tuple[str, CashBasis], ...] = ()
     target_codes: tuple[str, ...] = ()
     profile_workers: int = 1
+    financial_api_business_year: str | None = None
 
     def __post_init__(self) -> None:
+        if self.financial_api_business_year is not None:
+            validate_business_year(self.financial_api_business_year)
         if type(self.profile_workers) is not int or self.profile_workers not in (1, 2, 4):
             raise ValueError("invalid_profile_workers")
         if self.request.query_type != "cash" or self.scope not in ("standalone", "consolidated"):
@@ -241,9 +245,31 @@ def collect_universe_cash(
     run = QueryRun(plan.request, clock())
     if run.execution_date != initial.execution_date:
         raise ValueError("universe_cash_execution_day_changed")
+
+    def financial_fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
+        payload = budget.api(endpoint, params)
+        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
+        return payload
+
     survey = query_cash_survey(
-        run, universe, plan.scope, plan.minimum_krw, sources, max_companies=len(selected)
+        run,
+        universe,
+        plan.scope,
+        plan.minimum_krw,
+        sources,
+        max_companies=len(selected),
+        financial_api=(
+            FinancialApiConfig(plan.financial_api_business_year, financial_fetch)
+            if plan.financial_api_business_year is not None
+            else None
+        ),
     )
+    if plan.financial_api_business_year is not None:
+        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
     survey = replace(
         survey,
         entries=tuple(

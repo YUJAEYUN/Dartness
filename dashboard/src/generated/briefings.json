@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0146-survey-financial-api.md",
+      "sha256": "e1414e687e07bc7384531fc82201fb808524057b8de4decf6f0aff4134c994e9",
+      "pr": 146,
+      "issue": 145,
+      "date": "2026-12-03",
+      "stages": [
+        "D"
+      ],
+      "title": "최신·일괄 현금 조회에 공식 재무 API 연결",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "기존 공시 선택을 유지하며 선택된 법인의 현금 금액을 공식 재무 API로 조회할 수 있습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "명시적 사업연도 옵션으로 최신 선택·일괄 조회·수집 실행기와 저장 수집 명령을 연결합니다. 최종 선택 뒤 법인당 최대 한 번 호출하며 기존 전체 예산을 함께 씁니다. 비교기간은 같은 원문으로 처리합니다. 원문/API 금액 충돌은 보류하고 다른 접수번호 응답은 최신 검증도 해제합니다. 인증·제한·예산·날짜 변경 오류는 중단합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 공식 API 연결 진행을 요청했습니다. 기존 선택·금액·충돌·고객 엑셀 기준을 재사용합니다. 새로운 의존성·권한·호출 상한·금융 정답·검사 예외는 추가하지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정 요청은 없습니다. 옵션이 없으면 기존 원문 경로입니다. 전체 원문을 읽지 못하는 법인을 API로 자동 구제하거나 전수 조회를 완료하는 작업은 아닙니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "보관된 실제 개발용 자료와 합성 입력으로 API 단일 호출·비교기간·3분기 코드·예산 소진·날짜 변경·다른 접수번호·금액 충돌·JSON/세 열 엑셀 연결을 검사합니다. 테스트 보조 함수는 법인 인자만 일반화했으며 기존 정답은 유지합니다. 새 실제 DART 요청·신규 법인 정확도·전수 결과·배포 확인은 구분하며 최종 CI와 배포 근거는 PR에 남깁니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[API 연결 계약](../specs/cash-financial-api.md)",
+              "[최신 공시 선택](../specs/latest-cash-source.md)",
+              "[일괄 현금 조회](../specs/cash-survey.md)",
+              "[이슈 #145](https://github.com/YUJAEYUN/Dartness/issues/145)",
+              "[PR #146](https://github.com/YUJAEYUN/Dartness/pull/146)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0144-api-conflict-review.md",
       "sha256": "7dcf8626f0d7f95e99dfd24c88117bc45dff02886d2ab068c78f5d0627e538fa",
       "pr": 144,

@@ -11,13 +11,18 @@ from typing import Literal
 
 from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashBasis, CashScope, CashValue
+from dartness.cash.financial_api import FinancialApiConfig
 from dartness.cash.latest import (
     BodyObservation,
     CorrectionPair,
     LatestCashResult,
     query_latest_cash,
 )
-from dartness.cash.viewer import verify_cash_viewer
+from dartness.cash.viewer import (
+    FinancialApiViewerConflict,
+    verify_cash_viewer,
+    verify_financial_api_viewer,
+)
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.history import FilingHistory
@@ -234,29 +239,47 @@ class CashSurveyResult:
         }
 
 
-def _attach_table_link(result: LatestCashResult, source: CashSurveySources) -> LatestCashResult:
+def attach_cash_table(
+    result: LatestCashResult, bodies: tuple[BodyObservation, ...], payload: bytes | None
+) -> LatestCashResult:
     report = result.report
     if report is None:
         return result
-    failure: str | None = "table_section_not_supplied"
-    payload = source.table_section
+    failure: str | None = (
+        "table_section_not_supplied"
+        if isinstance(report.value, CashValue)
+        else "cash_value_not_confirmed"
+    )
     if payload is not None and isinstance(report.value, CashValue):
         try:
             if not isinstance(payload, bytes):
                 raise ValueError("table_section_bytes_required")
-            mains = tuple(
-                b.payload for b in source.bodies if b.receipt == report.disclosure.receipt
-            )
+            mains = tuple(b.payload for b in bodies if b.receipt == report.disclosure.receipt)
             if len(mains) != 1:
                 raise ValueError("selected_table_body_required")
-            link = verify_cash_viewer(
+            verify = (
+                verify_financial_api_viewer
+                if result.financial_api is not None and result.financial_api.fallback_reason is None
+                else verify_cash_viewer
+            )
+            link = verify(
                 report.value, mains[0], lambda url: payload, result.request.run.executed_at
             )
             report = replace(report, viewer_link=link)
             failure = None
+        except FinancialApiViewerConflict as error:
+            if result.financial_api is None:
+                raise
+            api = result.financial_api.with_conflict(
+                "api_viewer_amount_mismatch", error.api_amount, error.document_amount
+            )
+            result = replace(result, financial_api=api, reason=api.review_reason)
+            report = api.report
+            failure = str(error)
         except ValueError as error:
             failure = str(error)
-    return replace(result, report=replace(report, viewer_link_failure=failure))
+    report = replace(report, viewer_link_failure=failure)
+    return result.with_report(report)
 
 
 def query_cash_survey(
@@ -267,6 +290,7 @@ def query_cash_survey(
     sources: Mapping[str, CashSurveySources | CashSourceFailure],
     *,
     max_companies: int,
+    financial_api: FinancialApiConfig | None = None,
 ) -> CashSurveyResult:
     if (
         not isinstance(run, QueryRun)
@@ -309,8 +333,11 @@ def query_cash_survey(
                     source.reports,
                     source.bodies,
                     source.pairs,
+                    financial_api=financial_api,
                 )
-                entry = CashSurveyEntry(company, result=_attach_table_link(result, source))
+                entry = CashSurveyEntry(
+                    company, result=attach_cash_table(result, source.bodies, source.table_section)
+                )
         entries.append(entry)
     return CashSurveyResult(run, universe, scope, minimum_krw, max_companies, tuple(entries))
 

@@ -38,7 +38,11 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
         "basis_by_corp",
         "target_codes",
     }
-    if not required <= set(data) or set(data) - required - {"as_of", "profile_workers"}:
+    if not required <= set(data) or set(data) - required - {
+        "as_of",
+        "profile_workers",
+        "financial_api_business_year",
+    }:
         raise ValueError("explicit_evaluation_fields_required")
     mode, scope = data["mode"], data["scope"]
     if mode not in ("latest", "as_of") or scope not in ("standalone", "consolidated"):
@@ -98,6 +102,7 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
         tuple((code, cast(CashBasis, basis)) for code, basis in bases.items()),
         tuple(targets),
         profile_workers=data.get("profile_workers", 1),
+        financial_api_business_year=data.get("financial_api_business_year"),
     )
 
 

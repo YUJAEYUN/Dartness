@@ -35,7 +35,7 @@ def request(day: date | None = date(2025, 12, 31)) -> QueryRun:
     )
 
 
-def history_for(rows: tuple[Disclosure, ...]) -> FilingHistory:
+def history_for(rows: tuple[Disclosure, ...], corp_code: str = CORP) -> FilingHistory:
     def fetch(endpoint: str, params: dict[str, str]) -> bytes:
         selected = [
             r for r in rows if params["bgn_de"] <= r.filed_on.strftime("%Y%m%d") <= params["end_de"]
@@ -66,7 +66,7 @@ def history_for(rows: tuple[Disclosure, ...]) -> FilingHistory:
             }
         ).encode()
 
-    req = ListRequest(date(2026, 3, 18), date(2026, 11, 26), CORP)
+    req = ListRequest(date(2026, 3, 18), date(2026, 11, 26), corp_code)
     manifest, files = collect_history(fetch, req)
     responses = manifest["responses"]
     assert isinstance(responses, list)
@@ -84,7 +84,7 @@ def history_for(rows: tuple[Disclosure, ...]) -> FilingHistory:
 def body(source: StoredCashReport) -> BodyObservation:
     d = source.disclosure
     kind = "분기보고서" if "분기" in d.report_name else "사업보고서"
-    html = f'''<span onclick="openCorpInfoNew('{CORP}', 'x')"></span><select id="family">
+    html = f'''<span onclick="openCorpInfoNew('{d.corp_code}', 'x')"></span><select id="family">
 <option value="rcpNo={d.receipt}" title="{kind}" selected>{d.filed_on:%Y.%m.%d} {kind}</option>
 </select>'''
     return BodyObservation(d.receipt, html.encode(), NOW)

@@ -21,7 +21,7 @@
 | 소수 원천 재사용·수집 재개 | [범위·시각/해시·실행 제한·비교](../evaluations/sample-source-reuse-2026.md). src/dartness/sample_reuse.py, tests/test_sample_reuse.py. 현재 기업개황/이력/본문은 재사용하지 않음 |
 | 소수 법인 실제 수집 E2E | [조건·상한·실행 전 정답·결과](../evaluations/small-cash-e2e-2026.md). src/dartness/small_cash_e2e.py, tests/test_small_cash_e2e.py. 실제 전수 명부를 만들거나 지원 범위를 확대하지 않는 수동 표본 검사 |
 | 모집단 전체의 현금 조회·통합 출력 | [모집단 검증·법인별 상태·한도·통합 엑셀](../specs/cash-survey.md). src/dartness/cash/survey.py, tests/test_cash_survey.py. 받은 모든 대상을 유지하며 실제 전수 수집 완료가 아님 |
-| 저장 수집 파일의 조회·출력 실행 | [산출물 로딩·재현 명령·파일 보호](../specs/cash-bundle-runner.md). src/dartness/disclosures/bundle.py, src/dartness/cash_bundle_runner.py, tests/test_collection_bundle.py. 로컬 파일만 읽고 기존 최신 선택/엑셀을 재사용하는 개발자 경로이며 전수/최종 사용자 입력 형식이 아님 |
+| 저장 수집 파일의 조회·출력 실행 | [산출물 로딩·재현 명령·파일 보호](../specs/cash-bundle-runner.md). src/dartness/disclosures/bundle.py, src/dartness/cash_bundle_runner.py, tests/test_collection_bundle.py. 기본 실행은 로컬 파일만 읽고, 명시적 API 옵션은 재무 API를 요청하며 기존 최신 선택/엑셀을 재사용하는 개발자 경로이며 전수/최종 사용자 입력 형식이 아님 |
 | 최신 공시 선택의 추가 법인 평가 | [동진쎄미켐 고정 구현 평가](../evaluations/latest-cash-dongjin-2026.md). 이력 26건/정기보고서 4개, 관련 요청 5개 일치. 코드 튜닝 없이 확인했고 전수·모든 정정 유형의 E2E는 아님 |
 | 최신 공시 입력 거절 검사 | [합성 실패 사례·범위](../guides/testing.md#latest-source-guards). tests/test_latest_cash_guards.py. 기존 계약의 보류 사유와 금액/선택 없음 확인 |
 | 최신 유효 현금 공시 선택 | [이력 재검사·날짜/제출일 선택·관계·미지원 범위](../specs/latest-cash-source.md). src/dartness/cash/latest.py, src/dartness/disclosures/history.py, tests/test_latest_cash.py. 지정 이력의 지원 정기보고서 안의 선택이며 전수/모든 정정 유형 완료가 아님 |
@@ -88,3 +88,5 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 헬릭스미스 2025년 말 연결 자료를 [개발용 초안](../cases/helixmith-cash.md)으로 확인했습니다. 재무상태표는 원, 주석은 천원이며 두 값은 53원 차이가 있습니다. 사용자와 이번 53원 차이는 기본 표에서 경고하지 않고 내부 기록에 보존하기로 합의했습니다. 보편적인 자동 오차 판정은 아직 구현하지 않았습니다. 추출기가 이 자료를 통과했다고 해석하지 않습니다.
 
 - 명부 수집 속도 조사: [공식 제약과 소수 비교](../design/universe-speed-options.md). PR #123은 공개 20개 법인·80회 확대 비교입니다. 운영 수집 기준 변경과 구분합니다.
+
+최신·일괄 API 연결은 [공식 재무 API 계약](../specs/cash-financial-api.md)의 FinancialApiConfig와 명시적 사업연도 옵션에서 찾습니다. 기본 원문 실행과 실제 전수 검증을 구분합니다.
