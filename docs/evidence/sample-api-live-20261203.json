@@ -117,5 +117,24 @@
       "endpoint": "viewer",
       "seconds": 0.77
     }
-  ]
+  ],
+  "independent_review": {
+    "session": "independent_boundary_review",
+    "external_calls": 0,
+    "method": "Read stored native XML BS_S and viewer table headers/cash rows directly, raw BS API rows/request parameters, main table nodes, XLSX, all response hashes/bytes and request checkpoint; no extractor-only recalculation",
+    "findings": "no_confirmed_inconsistency",
+    "source_values": {
+      "005290": {
+        "raw": "166,741,090,356",
+        "unit": "원"
+      },
+      "267270": {
+        "raw": "134,070,870",
+        "unit": "천원"
+      }
+    },
+    "current_column": "2026-09-30",
+    "comparative_column": "2025-12-31",
+    "final_day_guard": "not_attested_by_this_pre_guard_live_run"
+  }
 }
