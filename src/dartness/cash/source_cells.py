@@ -2,6 +2,7 @@
 
 import hashlib
 from dataclasses import asdict, dataclass
+from html import unescape
 from html.parser import HTMLParser
 
 
@@ -130,6 +131,21 @@ class _Source(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self.active is not None:
             self.parts.append(data)
+        elif data.strip():
+            start = self.position()
+            end = self.text.find("<", start)
+            if end == -1:
+                end = len(self.text)
+            if unescape(self.text[start:end]).strip() != data.strip():
+                raise ValueError("ambiguous_source_text_node")
+            if len(self.nodes) >= 5000:
+                raise ValueError("source_node_limit")
+            self.nodes.append(
+                SourceNode(len(self.nodes), data.strip(), start, end, self.table, None, None, 1, 1)
+            )
+
+    def unknown_decl(self, data: str) -> None:
+        raise ValueError("unsupported_source_declaration")
 
 
 def source_nodes(text: str) -> tuple[SourceNode, ...]:

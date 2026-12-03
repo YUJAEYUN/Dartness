@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
+from dartness.cash.cell_review import CellAudit
 from dartness.cash.contract import CashBasis, CashNeedsReview, CashQuery, CashResult, CashValue
 from dartness.cash.viewer import CashViewerLink
 from dartness.disclosures.listing import Disclosure
@@ -28,6 +29,7 @@ class CashReportResult:
     viewer_link: CashViewerLink | None = None
     viewer_link_failure: str | None = None
     interpretation_audit: InterpretationAudit | None = None
+    cell_review_audit: CellAudit | None = None
     status: Literal["document_match", "document_non_match", "needs_review"] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -89,4 +91,6 @@ class CashReportResult:
         }
         if self.interpretation_audit is not None:
             result["interpretation_audit"] = self.interpretation_audit.to_dict()
+        if self.cell_review_audit is not None:
+            result["cell_review_audit"] = self.cell_review_audit.to_dict()
         return result

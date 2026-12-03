@@ -9,7 +9,10 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+from dartness.cash.cell_review import CellExecutor, CellTask, cell_task
 from dartness.cash.contract import (
+    CashEvidence,
+    CashNeedsReview,
     CashQuery,
     CashScope,
     CashValue,
@@ -23,8 +26,10 @@ from dartness.cash.viewer import (
     verify_financial_api_viewer,
 )
 from dartness.cash.workbook import write_cash_report_workbook
+from dartness.cash_cell_handoff import prepare_cell_handoff
 from dartness.disclosures.client import CollectionError, fetch_bytes
 from dartness.disclosures.listing import Disclosure
+from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
 from dartness.subagent_handoff import read_recorded_subagents
 
 
@@ -43,6 +48,9 @@ def main() -> int:
     parser.add_argument("--checked-at", type=datetime.fromisoformat, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--recorded-interpretation", type=Path)
+    cells = parser.add_mutually_exclusive_group()
+    cells.add_argument("--recorded-cell-review", type=Path)
+    cells.add_argument("--prepare-cell-review", type=Path)
     parser.add_argument("--viewer-main", type=Path)
     parser.add_argument("--viewer-section", type=Path)
     api_mode = parser.add_mutually_exclusive_group()
@@ -60,11 +68,36 @@ def main() -> int:
         parser.error("--report-code requires financial API mode")
     if args.financial_api and args.recorded_interpretation is not None:
         parser.error("recorded interpretation replay cannot make live financial API calls")
+    if (args.recorded_cell_review is not None or args.prepare_cell_review is not None) and (
+        api_enabled or args.recorded_interpretation is not None
+    ):
+        parser.error("cell review requires standalone document mode")
+    prepared_paths: list[Path] = []
+    if args.prepare_cell_review is not None:
+        target: Path = args.prepare_cell_review
+        outputs = {args.output.resolve(), args.output.with_suffix(".xlsx").resolve()}
+        if (
+            target.exists()
+            or target.is_symlink()
+            or any(
+                target.resolve() == p
+                or target.resolve() in p.parents
+                or p in target.resolve().parents
+                for p in outputs
+            )
+        ):
+            parser.error("unused distinct cell review directory required")
+        prepared_paths = [target]
     if (args.viewer_main is None) != (args.viewer_section is None):
         parser.error("--viewer-main and --viewer-section must be supplied together")
     if args.output.suffix.lower() != ".json":
         parser.error("--output must be a JSON path; XLSX is saved alongside it")
     try:
+        recorded_cells = (
+            read_recorded_subagents(args.recorded_cell_review)
+            if args.recorded_cell_review is not None
+            else None
+        )
         recorded = (
             read_recorded_subagents(args.recorded_interpretation)
             if args.recorded_interpretation is not None
@@ -76,6 +109,15 @@ def main() -> int:
     disclosure = Disclosure(
         args.receipt, args.corp_code, args.company_name, "", "", "", args.published_on, "", ""
     )
+    cell_reviewer: CellExecutor | None = None
+    if recorded_cells is not None:
+
+        def replay_cells(task: CellTask, role: AgentRole) -> AgentRun:
+            if recorded_cells is None or task.fingerprint != recorded_cells.task_sha256:
+                raise AgentExecutionError("output_invalid")
+            return recorded_cells.proposer if role == "proposer" else recorded_cells.reviewer
+
+        cell_reviewer = replay_cells
     api_result = None
     if api_enabled:
         saved_api: bytes | None = None
@@ -117,6 +159,7 @@ def main() -> int:
             args.archive.read_bytes(),
             args.checked_at,
             interpreter=recorded,
+            cell_reviewer=cell_reviewer,
         )
     viewer_main: Path | None = args.viewer_main
     viewer_section: Path | None = args.viewer_section
@@ -129,7 +172,12 @@ def main() -> int:
         result.status == "document_match" or verify_api_value
     ):
         cash_value = result.value
-        if (recorded is not None or args.financial_api_json is not None) and viewer_main is None:
+        if (
+            recorded is not None
+            or recorded_cells is not None
+            or prepared_paths
+            or args.financial_api_json is not None
+        ) and viewer_main is None:
             result = replace(result, viewer_link_failure="offline_viewer_inputs_unavailable")
         else:
             try:
@@ -194,6 +242,40 @@ def main() -> int:
             "attempted": result.interpretation_audit is not None,
             "model_calls": 0,
             "session_identity_origin": "supplied_not_authenticated",
+            "tool_permission_isolation": "not_attested",
+        }
+    if recorded_cells is not None:
+        data["cell_review_execution"] = {
+            "mode": "recorded_response_replay",
+            "model_calls": 0,
+            "attempted": result.cell_review_audit is not None,
+            "session_identity_origin": "supplied_not_authenticated",
+            "tool_permission_isolation": "not_attested",
+        }
+    if prepared_paths:
+        task = None
+        if (
+            isinstance(result.value, CashNeedsReview)
+            and result.value.reason == "extraction_failed"
+            and result.section is not None
+            and result.document_sha256 is not None
+        ):
+            evidence = CashEvidence(
+                disclosure.source_url,
+                result.document_sha256,
+                result.section.locator,
+                "Code-verified native balance group",
+                disclosure.receipt,
+            )
+            task = cell_task(result.query, result.basis, evidence, result.section)
+            prepared_paths[0].parent.mkdir(parents=True, exist_ok=True)
+            prepare_cell_handoff(task, prepared_paths[0])
+            print(f"Cell review task SHA256: {task.fingerprint}")
+        data["cell_review_execution"] = {
+            "mode": "prepare_only",
+            "model_calls": 0,
+            "task_prepared": task is not None,
+            "task_sha256": task.fingerprint if task else None,
             "tool_permission_isolation": "not_attested",
         }
     args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")

@@ -65,11 +65,13 @@ def load_task(raw: str) -> InterpretationTask:
     )
 
 
+def source_chunks(text: str) -> list[str]:
+    """Use the same bounded Unicode transport for supported native packets."""
+    return [text[i : i + _CHUNK_CHARACTERS] for i in range(0, len(text), _CHUNK_CHARACTERS)]
+
+
 def _chunks(task: InterpretationTask) -> list[str]:
-    return [
-        task.source_text[i : i + _CHUNK_CHARACTERS]
-        for i in range(0, len(task.source_text), _CHUNK_CHARACTERS)
-    ]
+    return source_chunks(task.source_text)
 
 
 def _role_index(task: InterpretationTask, role: AgentRole) -> str:
