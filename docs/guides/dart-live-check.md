@@ -128,3 +128,8 @@ Python·린트·타입 검사·테스트·문서 사이트 등 범용 도구까�
 
 
 2026-12-02 공식 전체 재무제표 규격을 다시 확인하고 [현금 API 계약](../specs/cash-financial-api.md)에 연결했습니다. 응답에 실제 날짜/fs_div 필드가 없다는 한계와 당기금액·통화·정정/최신성의 책임을 구분합니다.
+
+
+## 소수 법인의 실제 재무 API 연결
+
+small_cash_e2e 모드의 financial_api_business_year를 명시하면 기존 표본에 공식 재무 API 조회를 연결합니다. 생략 시 기존 원문 실행입니다. business_year 기본 입력이 이 옵션을 대신하지 않습니다. 기존 API20/웹6·360초·원본/해시 보존·시크릿/권한을 유지하며 [실제 평가 범위와 결과](../evaluations/sample-financial-api-2026.md)를 따릅니다.

@@ -286,6 +286,9 @@ def run_sample(
             summary=f"지정 표본 {len(stocks)}개 · 개발용 E2E · 전수 아님",
         )
         cap.files["matches.xlsx"] = output.read_bytes()
+    if financial_api_business_year is not None:
+        if datetime.now(UTC).astimezone(SEOUL).date() != run.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
     audit: dict[str, object] = {
         "scope": "explicit_live_sample_not_market_universe",
         "stocks": stocks,

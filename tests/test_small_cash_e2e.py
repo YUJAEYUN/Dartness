@@ -269,3 +269,61 @@ def test_sample_operational_financial_api_error_stops_completed_report() -> None
             today,
             financial_api_business_year=str(today.year - 1),
         )
+
+
+def test_api_sample_cannot_complete_after_day_changes_during_workbook(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import timedelta
+    from decimal import Decimal
+    from pathlib import Path
+
+    from dartness import small_cash_e2e as sample
+    from dartness.cash.result import CashReportResult
+    from dartness.cash.workbook import write_cash_matches_workbook
+    from dartness.query_contract import QueryRun
+
+    today, payloads = fixture()
+    changed = False
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz: object = None) -> datetime:
+            return datetime.now(UTC) + timedelta(days=int(changed))
+
+    def write(
+        rows: tuple[tuple[str, CashReportResult], ...],
+        output: Path,
+        *,
+        run: QueryRun,
+        minimum_krw: Decimal,
+        summary: str,
+        review_rows: tuple[tuple[str, str, str], ...] | None = None,
+    ) -> None:
+        nonlocal changed
+        write_cash_matches_workbook(
+            rows,
+            output,
+            run=run,
+            minimum_krw=minimum_krw,
+            summary=summary,
+            review_rows=review_rows,
+        )
+        changed = True
+
+    def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        if endpoint == "fnlttSinglAcntAll.json":
+            return b'{"status":"013"}'
+        return payloads[endpoint]
+
+    monkeypatch.setattr(sample, "datetime", Clock)
+    monkeypatch.setattr(sample, "write_cash_matches_workbook", write)
+    with pytest.raises(CollectionError, match="execution_day_changed"):
+        run_sample(
+            fetch,
+            lambda u: payloads["body"],
+            ("267270",),
+            today.replace(day=1),
+            today,
+            financial_api_business_year=str(today.year - 1),
+        )

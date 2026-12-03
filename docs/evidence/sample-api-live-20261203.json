@@ -1,0 +1,121 @@
+{
+  "run": 47037792946,
+  "code": "4c8fd81fa1c437fdc60fd33eda7f9b81f5a2885e",
+  "scope": "two_existing_development_companies_not_universe_or_held_out",
+  "started_at": "2026-12-03T04:47:19.675222+00:00",
+  "finished_at": "2026-12-03T04:52:35.292376+00:00",
+  "elapsed_seconds": 315.617154,
+  "api_requests": 11,
+  "web_requests": 4,
+  "api_limit": 20,
+  "web_limit": 6,
+  "response_hashes_checked": 15,
+  "same_korean_execution_day": true,
+  "final_day_guard": "added_after_live_run; synthetic_and_independent_boundary_check_only",
+  "companies": [
+    {
+      "stock": "005290",
+      "corp_code": "00118804",
+      "receipt": "20261116000630",
+      "date": "2026-09-30",
+      "amount_krw": "166741090356",
+      "api_response_sha256": "89dcff38d48e7ad4b1ea61a5b3651993101250c6852eb1d3329e64dcc32a2393",
+      "document_sha256": "7d597b1330887088750b3691f40d03edfa0e08a46dc3a927a691ae0089b59b05",
+      "table_link": {
+        "status": "verified_table_section",
+        "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd",
+        "main_response_sha256": "3eea4cf6f43d35ca8a113769ff2718a9ba856b150e92093b774e3c93a7e33ad9",
+        "section_response_sha256": "5d0c23b187ad96316e81e4c0c104e0ae278dbf1563e11212d98da600e75d0dc8",
+        "verification": "same_receipt_company_basis_date_unit_amount"
+      }
+    },
+    {
+      "stock": "267270",
+      "corp_code": "01205842",
+      "receipt": "20261116001470",
+      "date": "2026-09-30",
+      "amount_krw": "134070870000",
+      "api_response_sha256": "1d5558525f8b139d6d943b79419639a7e52434b49a3126feedfd14edec8999c6",
+      "document_sha256": "341f438db7311b58d6d9b7ae22c0fe9fcbe2508edccb73f2cf1e9d5eaf1bdbb4",
+      "table_link": {
+        "status": "verified_table_section",
+        "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd",
+        "main_response_sha256": "02df1787028f96259cae207aa500e90d660712da7ea12f842842d2c0fdf91879",
+        "section_response_sha256": "6f9cb77da0ecc7e1b8c0c2e985cdce423d2204b46c8513ef9f5ff008d7e13dc9",
+        "verification": "same_receipt_company_basis_date_unit_amount"
+      }
+    }
+  ],
+  "workbook": {
+    "sha256": "29098bdabc6bd717363d7c67e81df5bedea330ffac51761622e1a0d46ad41061",
+    "columns": 3,
+    "companies": 2,
+    "alignment": "left",
+    "font_points": 10,
+    "amounts_match_prior_source_gold": true,
+    "verified_table_links": 2,
+    "desktop_rendering": "not_checked"
+  },
+  "timings": [
+    {
+      "endpoint": "corpCode.xml",
+      "seconds": 231.671
+    },
+    {
+      "endpoint": "company.json",
+      "seconds": 0.764
+    },
+    {
+      "endpoint": "list.json",
+      "seconds": 0.968
+    },
+    {
+      "endpoint": "list.json",
+      "seconds": 0.786
+    },
+    {
+      "endpoint": "document.xml",
+      "seconds": 23.934
+    },
+    {
+      "endpoint": "viewer",
+      "seconds": 1.285
+    },
+    {
+      "endpoint": "company.json",
+      "seconds": 0.766
+    },
+    {
+      "endpoint": "list.json",
+      "seconds": 1.168
+    },
+    {
+      "endpoint": "list.json",
+      "seconds": 0.97
+    },
+    {
+      "endpoint": "document.xml",
+      "seconds": 28.616
+    },
+    {
+      "endpoint": "viewer",
+      "seconds": 1.224
+    },
+    {
+      "endpoint": "fnlttSinglAcntAll.json",
+      "seconds": 5.124
+    },
+    {
+      "endpoint": "viewer",
+      "seconds": 0.664
+    },
+    {
+      "endpoint": "fnlttSinglAcntAll.json",
+      "seconds": 5.487
+    },
+    {
+      "endpoint": "viewer",
+      "seconds": 0.77
+    }
+  ]
+}
