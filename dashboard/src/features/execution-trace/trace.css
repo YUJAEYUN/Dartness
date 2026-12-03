@@ -1,0 +1,8 @@
+.trace-columns { display:grid; grid-template-columns:minmax(180px,1fr) minmax(0,2fr); gap:16px; margin:20px 0; }
+.trace-steps { display:flex; flex-direction:column; max-height:440px; overflow:auto; gap:6px; }
+.trace-steps button { text-align:left; padding:10px; border:1px solid #cbd5e1; border-radius:6px; background:white; color:#164e63; cursor:pointer; }
+.trace-steps button[aria-pressed="true"] { background:#ecfeff; border-color:#0891b2; font-weight:700; }
+.trace-detail { overflow-wrap:anywhere; }
+@media (max-width:700px) { .trace-columns { grid-template-columns:1fr; } }
+#execution-trace .flowchart { max-height:300px; overflow:auto; }
+#execution-trace .flowchart svg { height:180px; width:auto; max-width:none; }
