@@ -2,15 +2,18 @@
 
 import argparse
 import json
+import os
+import re
 from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal, cast
 
-from dartness.cash.contract import CashBasis, CashValue
+from dartness.cash.contract import CashBasis
+from dartness.cash.financial_api import FinancialApiConfig
 from dartness.cash.latest import query_latest_cash
-from dartness.cash.viewer import verify_cash_viewer
+from dartness.cash.survey import attach_cash_table
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.disclosures.bundle import (
     load_body,
@@ -19,7 +22,7 @@ from dartness.disclosures.bundle import (
     load_reports,
     read_web_file,
 )
-from dartness.disclosures.client import CollectionError
+from dartness.disclosures.client import CollectionError, fetch_bytes
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 
@@ -42,7 +45,17 @@ def main() -> int:
     parser.add_argument("--correction-input", type=Path, action="append", default=[])
     parser.add_argument("--table-section", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--financial-api-business-year")
     args = parser.parse_args()
+    financial_api = None
+    if args.financial_api_business_year is not None:
+        key = os.environ.get("DART_API_KEY", "")
+        if re.fullmatch(r"[A-Za-z0-9]{40}", key) is None:
+            parser.error("valid_DART_API_KEY_required")
+        financial_api = FinancialApiConfig(
+            args.financial_api_business_year,
+            lambda endpoint, params: fetch_bytes(endpoint, params, key),
+        )
     if args.output.suffix.lower() != ".json":
         parser.error("output must be .json")
     if args.output.exists() or args.output.with_suffix(".xlsx").exists():
@@ -73,25 +86,17 @@ def main() -> int:
             reports,
             bodies,
             pairs,
+            financial_api=financial_api,
         )
         if result.report is not None:
             report = result.report
-            failure = "table_section_not_supplied"
-            if args.table_section is not None and isinstance(report.value, CashValue):
-                try:
-                    section = read_web_file(args.table_section)
-                    main_body = next(
-                        b.payload for b in bodies if b.receipt == report.disclosure.receipt
-                    )
-                    link = verify_cash_viewer(
-                        report.value, main_body, lambda url: section, run.executed_at
-                    )
-                    report = replace(report, viewer_link=link)
-                    failure = ""
-                except (OSError, ValueError) as error:
-                    failure = str(error)
-            report = replace(report, viewer_link_failure=failure or None)
-            result = replace(result, report=report)
+            try:
+                payload = (
+                    read_web_file(args.table_section) if args.table_section is not None else None
+                )
+                result = attach_cash_table(result, bodies, payload)
+            except (OSError, ValueError) as error:
+                result = result.with_report(replace(report, viewer_link_failure=str(error)))
         data = result.to_dict()
     except (OSError, ValueError, CollectionError) as error:
         result = None
@@ -102,7 +107,7 @@ def main() -> int:
             "selected_receipt": None,
             "reason": str(error),
         }
-    data["requested"] = {
+    requested: dict[str, object] = {
         "corp_code": args.corp_code,
         "mode": args.mode,
         "max_age_months": args.max_age_months,
@@ -111,6 +116,9 @@ def main() -> int:
         "minimum_krw": str(args.minimum_krw),
         "executed_at": args.checked_at.isoformat(),
     }
+    if args.financial_api_business_year is not None:
+        requested["financial_api_business_year"] = args.financial_api_business_year
+    data["requested"] = requested
     data["input_locations"] = {
         "history_dir": str(args.history_dir),
         "source_dirs": [str(path) for path in args.source_dir],
@@ -138,7 +146,11 @@ def main() -> int:
         )
         return 1
     print(f"cash replay: {data['status']}; output={args.output}")
-    return 0 if result is not None and result.report is not None else 1
+    return (
+        0
+        if result is not None and result.report is not None and result.status != "needs_review"
+        else 1
+    )
 
 
 if __name__ == "__main__":

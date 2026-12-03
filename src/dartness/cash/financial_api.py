@@ -27,6 +27,24 @@ _NATIVE = {"11011": "11011", "11012": "11012", "11013": "11013", "11014": "11013
 _ACCOUNT = "ifrs-full_CashAndCashEquivalents"
 
 
+def validate_business_year(value: str) -> None:
+    if not isinstance(value, str) or re.fullmatch(r"20[0-9]{2}", value) is None:
+        raise ValueError("explicit_business_year_required")
+    if int(value) < 2015:
+        raise ValueError("unsupported_financial_api_period")
+
+
+@dataclass(frozen=True)
+class FinancialApiConfig:
+    business_year: str
+    fetch: Fetch
+
+    def __post_init__(self) -> None:
+        validate_business_year(self.business_year)
+        if not callable(self.fetch):
+            raise ValueError("financial_api_fetch_required")
+
+
 @dataclass(frozen=True)
 class FinancialCashResult:
     report: CashReportResult
@@ -168,9 +186,8 @@ def query_cash_financial_api(
         r"[0-9]{14}", disclosure.receipt
     ):
         raise ValueError("request_report_identity_required")
-    if not isinstance(business_year, str) or not re.fullmatch(r"20[0-9]{2}", business_year):
-        raise ValueError("explicit_business_year_required")
-    if int(business_year) < 2015 or report_code not in _NATIVE:
+    validate_business_year(business_year)
+    if report_code not in _NATIVE:
         raise ValueError("unsupported_financial_api_period")
     allowed = (
         ("standalone", "separate", "individual")

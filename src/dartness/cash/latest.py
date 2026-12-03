@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
+from typing import Self
 from zoneinfo import ZoneInfo
 
 from dartness.cash.candidates import (
@@ -13,6 +14,11 @@ from dartness.cash.candidates import (
     read_cash_candidates,
 )
 from dartness.cash.contract import CashBasis, CashQuery, CashScope, CashValue
+from dartness.cash.financial_api import (
+    FinancialApiConfig,
+    FinancialCashResult,
+    query_cash_financial_api,
+)
 from dartness.cash.report import inspect_cash_report
 from dartness.cash.result import CashReportResult
 from dartness.correction_binding import CorrectionWebInputs, bind_native_correction
@@ -49,13 +55,24 @@ class LatestCashResult:
     report: CashReportResult | None
     reason: str | None
     validity: dict[str, object] | None
+    financial_api: FinancialCashResult | None = None
+    financial_api_requested: bool = False
+
+    def with_report(self, report: CashReportResult) -> Self:
+        api = replace(self.financial_api, report=report) if self.financial_api else None
+        return replace(
+            self,
+            report=report,
+            financial_api=api,
+            reason=report.failure if report.status == "needs_review" else self.reason,
+        )
 
     @property
     def status(self) -> str:
         return self.report.status if self.report else "needs_review"
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        data: dict[str, object] = {
             "run_scope": "captured_history_periodic_reports",
             "status": self.status,
             "reason": self.reason,
@@ -75,6 +92,16 @@ class LatestCashResult:
             "selected_receipt": self.report.disclosure.receipt if self.report else None,
             "selected_report": self.report.to_dict() if self.report else None,
         }
+
+        if self.financial_api is not None:
+            data["financial_api"] = self.financial_api.to_dict()["financial_api"]
+        elif self.financial_api_requested:
+            data["financial_api"] = {
+                "path": "not_requested",
+                "reason": self.reason,
+                "responses_received": 0,
+            }
+        return data
 
 
 def _metadata(report: StoredCashReport) -> NativeReportMetadata:
@@ -201,6 +228,8 @@ def query_latest_cash(
     reports: tuple[StoredCashReport, ...],
     bodies: tuple[BodyObservation, ...],
     pairs: tuple[CorrectionPair, ...] = (),
+    *,
+    financial_api: FinancialApiConfig | None = None,
 ) -> LatestCashResult:
     if run.request.query_type != "cash" or basis not in (
         "separate",
@@ -216,6 +245,7 @@ def query_latest_cash(
     )
     sources: list[ReportCashCandidates] = []
     report = None
+    selected: StoredCashReport | None = None
     validity = None
     reason = None
     try:
@@ -269,6 +299,40 @@ def query_latest_cash(
         report = replace(result, request_run=run)
     except (ValueError, CollectionError) as error:
         reason = str(error)
+    api_result = None
+    if report is not None and selected is not None and financial_api is not None:
+        meta = _metadata(selected)
+        months = (
+            (meta.period_end.year - meta.period_start.year) * 12
+            + meta.period_end.month
+            - meta.period_start.month
+            + 1
+        )
+        api_code = "11014" if meta.report_code == "11013" and months == 9 else meta.report_code
+        # Outside selection's exception handler: operational API errors must stop the run.
+        api_result = query_cash_financial_api(
+            selected.disclosure,
+            report.query,
+            basis,
+            minimum_krw,
+            financial_api.business_year,
+            selected.archive,
+            run.executed_at,
+            fetch=financial_api.fetch,
+            report_code=api_code,
+        )
+        report = replace(api_result.report, request_run=run)
+        api_result = replace(api_result, report=report)
+        reason = report.failure if report.status == "needs_review" else None
     return LatestCashResult(
-        request, history, reports, minimum_krw, tuple(sources), report, reason, validity
+        request,
+        history,
+        reports,
+        minimum_krw,
+        tuple(sources),
+        report,
+        reason,
+        validity,
+        api_result,
+        financial_api is not None,
     )
