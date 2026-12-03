@@ -249,7 +249,9 @@ def validate_cells(
         raise ValueError("cash_account_not_confirmed")
     if (
         sum(
-            n.table == value.table and core_account_name(n.text) == "현금및현금성자산"
+            n.table is not None
+            and n.row is not None
+            and core_account_name(n.text) == "현금및현금성자산"
             for n in nodes
         )
         != 1

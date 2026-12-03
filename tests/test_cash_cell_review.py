@@ -251,3 +251,104 @@ def test_paragraph_context_cannot_hide_earlier_competing_unit() -> None:
     assert report.status == "needs_review" and report.to_dict()["amount_krw"] is None
     assert report.cell_review_audit is not None
     assert report.cell_review_audit.reason == "conflicting_cell_units"
+
+
+@pytest.mark.parametrize("pick_second", [False, True])
+def test_competing_cash_tables_in_same_verified_group_are_held(pick_second: bool) -> None:
+    second = (
+        HTML.replace('<TABLE-GROUP ACLASS="{XBRL}BS_S">', "")
+        .replace("</TABLE-GROUP>", "")
+        .replace("50,000,000", "999")
+    )
+    html = HTML.replace("</TABLE-GROUP>", second + "</TABLE-GROUP>")
+
+    def pick(task: CellTask, role: AgentRole) -> AgentRun:
+        refs = selection(task).to_dict()
+        if pick_second:
+            chosen = next(n for n in task.nodes if n.text == "999")
+            refs["value"] = chosen.id
+            refs["account"] = next(
+                n.id for n in task.nodes if n.table == chosen.table and n.text == "현금및현금성자산"
+            )
+            refs["header"] = next(
+                n.id for n in task.nodes if n.table == chosen.table and n.text == "제1기"
+            )
+            refs["period"] = next(
+                n.id
+                for n in task.nodes
+                if n.table == chosen.table - 1 and n.text == "제1기2025.12.31현재"
+            )
+            refs["unit"] = next(
+                n.id for n in task.nodes if n.table == chosen.table - 1 and n.text == "(단위:천원)"
+            )
+        return AgentRun(
+            role,
+            json.dumps(
+                {
+                    "task_sha256": task.fingerprint,
+                    "decision": "select",
+                    "selection": refs,
+                    "reason": "Synthetic competing tables",
+                }
+            ),
+            "synthetic",
+        )
+
+    report = inspect_cash_report(
+        D, QUERY, "individual", Decimal(0), archive_for(html), NOW, cell_reviewer=pick
+    )
+    assert report.to_dict()["amount_krw"] is None and report.status == "needs_review"
+    assert report.cell_review_audit is not None
+    assert report.cell_review_audit.reason == "ambiguous_cash_rows"
+
+
+@pytest.mark.parametrize("name", ["lg-merged", "yuhwa"])
+def test_recorded_native_selections_on_curated_source_replay(name: str) -> None:
+    """Prior native outputs are replayed; this is not a fresh independent model evaluation."""
+    import gzip
+    from datetime import date
+    from pathlib import Path
+
+    from dartness.cash.source_cells import source_hash
+    from dartness.disclosures.section import ReportSection
+    from dartness.subagent_handoff import read_recorded_subagents
+
+    root = Path("tests/fixtures/cash/cell-review")
+    case = next(c for c in json.loads((root / "cases.json").read_text()) if c["case"] == name)
+    text = gzip.decompress((root / (name + ".xml.gz")).read_bytes()).decode()
+    assert source_hash(text) == case["section_sha256"]
+    query = replace(QUERY, corp_code=case["corp_code"], as_of=date(2025, 12, 31))
+    evidence = CashEvidence(
+        case["source_url"],
+        case["document_sha256"],
+        case["locator"],
+        "Curated source replay; not document authenticity",
+        case["receipt"],
+    )
+    task = cell_task(
+        query, "separate", evidence, ReportSection(text, case["locator"], case["section_sha256"])
+    )
+    records = read_recorded_subagents(root / (name + "-records.json"))
+    assert records.task_sha256 == task.fingerprint
+
+    def replay(t: CellTask, role: AgentRole) -> AgentRun:
+        assert t.fingerprint == records.task_sha256
+        return records.proposer if role == "proposer" else records.reviewer
+
+    previous = CashNeedsReview(
+        query,
+        "extraction_failed",
+        NOW,
+        case["locator"],
+        "Stored replay",
+        "Inspect source",
+        evidence,
+    )
+    value, audit = review_cells(task, query, "separate", evidence, previous, replay)
+    if name == "lg-merged":
+        assert isinstance(value, CashValue)
+        assert value.amount_krw == Decimal("1035432000000")
+        assert value.raw_amount.raw_value == "1,035,432" and value.raw_amount.unit == "백만원"
+        assert audit.selection is not None
+    else:
+        assert isinstance(value, CashNeedsReview) and audit.selection is None

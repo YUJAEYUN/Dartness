@@ -64,7 +64,10 @@ def main() -> int:
     api_enabled = args.financial_api or args.financial_api_json is not None
     if api_enabled != (args.business_year is not None):
         parser.error("financial API mode requires --business-year, and vice versa")
-    if not api_enabled and args.report_code != "11011":
+    cell_mode = args.recorded_cell_review is not None or args.prepare_cell_review is not None
+    if cell_mode and args.report_code == "11014":
+        parser.error("document cell review uses native quarter report code 11013")
+    if not api_enabled and not cell_mode and args.report_code != "11011":
         parser.error("--report-code requires financial API mode")
     if args.financial_api and args.recorded_interpretation is not None:
         parser.error("recorded interpretation replay cannot make live financial API calls")
@@ -158,6 +161,7 @@ def main() -> int:
             args.minimum_krw,
             args.archive.read_bytes(),
             args.checked_at,
+            report_code=args.report_code,
             interpreter=recorded,
             cell_reviewer=cell_reviewer,
         )

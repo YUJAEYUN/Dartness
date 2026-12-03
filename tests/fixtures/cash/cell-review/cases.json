@@ -1,0 +1,26 @@
+[
+  {
+    "case": "lg-merged",
+    "corp_code": "00401731",
+    "receipt": "20260313000662",
+    "classification": "modified_existing_real_source",
+    "document_sha256": "8c60b2587759614985ae12327ac31af7af64e7aebded0ec630d1d85d76de92f0",
+    "section_sha256": "f3461c2c750c991e2a1424f84530dc9e6f53bd00823be6c400e777a1ded48dff",
+    "locator": "TABLE-GROUP[{XBRL}BS_S] / line 53163:0",
+    "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260313000662",
+    "amount_krw": "1035432000000",
+    "origin": "docs/evaluations/native-source-evaluation-2026.md; modified LG headers only; original monetary answer preserved"
+  },
+  {
+    "case": "yuhwa",
+    "corp_code": "00145190",
+    "receipt": "20260311004334",
+    "classification": "reused_original_real_development_source",
+    "document_sha256": "d28a9b32a48e819abc6da8d52800cbc6d2f2748d643caad3a5c90c47767074ae",
+    "section_sha256": "91dc46e03b0c90c5185a57cf74e6690548dc02fb2bd4067fa10740bd8e008aba",
+    "locator": "TABLE-GROUP[{XBRL}BS_S] / line 4884:0",
+    "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260311004334",
+    "amount_krw": null,
+    "origin": "docs/evaluations/native-source-evaluation-2026.md; modified LG headers only; original monetary answer preserved"
+  }
+]

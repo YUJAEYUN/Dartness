@@ -141,3 +141,45 @@ def test_recursive_packet_json_is_a_validation_failure(tmp_path: Path) -> None:
     (folder / "task.json").write_text("[" * 4000 + "0" + "]" * 4000)
     with pytest.raises(ValueError):
         verify_cell_handoff(folder, task.fingerprint)
+
+
+def test_cell_prepare_accepts_native_quarter_without_an_api_request(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from test_latest_cash import synthetic
+
+    source = synthetic(True)
+    archive = tmp_path / "quarter.zip"
+    archive.write_bytes(source.archive)
+    packet = tmp_path / "packet"
+    output = tmp_path / "quarter.json"
+    assert (
+        invoke(
+            monkeypatch,
+            archive,
+            output,
+            [
+                "--prepare-cell-review",
+                str(packet),
+                "--report-code",
+                "11013",
+                "--corp-code",
+                source.disclosure.corp_code,
+                "--receipt",
+                source.disclosure.receipt,
+                "--published-on",
+                source.disclosure.filed_on.isoformat(),
+                "--as-of",
+                "2026-09-30",
+                "--basis",
+                "separate",
+            ],
+        )
+        == 0
+    )
+    data = json.loads(output.read_text())
+    assert data["status"] == "document_non_match"
+    assert data["actual_as_of"] == "2026-09-30"
+    assert data["cell_review_execution"]["task_prepared"] is False
+    assert not packet.exists()
