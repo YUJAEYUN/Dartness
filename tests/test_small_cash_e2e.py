@@ -288,8 +288,9 @@ def test_api_sample_cannot_complete_after_day_changes_during_workbook(
 
     class Clock(datetime):
         @classmethod
-        def now(cls, tz: object = None) -> datetime:
-            return datetime.now(UTC) + timedelta(days=int(changed))
+        def now(cls, tz: object = None) -> "Clock":
+            instant = datetime.now(UTC) + timedelta(days=int(changed))
+            return cls.fromtimestamp(instant.timestamp(), UTC)
 
     def write(
         rows: tuple[tuple[str, CashReportResult], ...],
