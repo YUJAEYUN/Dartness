@@ -15,11 +15,13 @@ stages: [A]
 
 ```mermaid
 flowchart LR
-    A[자연어 조건 해석] --> B[코드 검사·누락 질문]
-    B --> C[사용자 선택]
-    C --> B
-    B --> D[조건 요약·기존 날짜 계약]
-    D -. 후속 연결 .-> E[수집·조회·엑셀]
+    R[자연어 조건 해석] --> A[코드 검사·누락 질문]
+    A --> S[사용자 선택]
+    S --> A
+    A --> T[조건 요약·기존 날짜 계약]
+    T -. 후속 연결 .-> X[수집·조회·엑셀]
+    classDef changed fill:#dbeafe,stroke:#2563eb,stroke-width:3px
+    class A changed
 ```
 
 ## 무엇이 달라졌나

@@ -111,6 +111,8 @@ def test_explicit_user_correction_is_visible_and_stale_answer_rejected() -> None
         ({"mode": "latest", "as_of": "2026-09-30"}, "latest"),
         ({"as_of": "2027-01-01"}, "future"),
         ({"include_review": "false"}, "include_review"),
+        ({"operator": True}, "operator_text_required"),
+        ({"universe": 3}, "universe_text_required"),
         ({"max_age_months": 999999}, "representable"),
     ],
 )

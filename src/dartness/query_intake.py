@@ -240,6 +240,9 @@ _QUESTIONS: dict[str, tuple[str, str, tuple[Choice, ...], str | None]] = {
 
 def _validate_values(values: dict[str, Scalar], executed_at: datetime) -> None:
     current = QueryRun(SnapshotRequest("cash", "latest", 0), executed_at)
+    for name in ("operator", "universe"):
+        if name in values and not isinstance(values[name], str):
+            raise ValueError(f"{name}_text_required")
     if "query_type" in values and values["query_type"] not in _TYPES:
         raise ValueError("unknown_query_type")
     if "mode" in values and values["mode"] not in ("latest", "as_of"):
