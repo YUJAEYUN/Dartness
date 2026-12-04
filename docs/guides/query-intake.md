@@ -67,3 +67,5 @@ PYTHONPATH=src python -m dartness.query_intake_cli \
 > 기본 적용: 법인 자체, 현재 상장법인 전체, 검토 내역 제외.
 
 Python의 `evaluate_intake(...).conditions`에서 기존 QueryRun, scope, minimum_krw를 얻습니다. 이를 실제 실행기에 연결하기 전 수집 범위·예산·저장 원천·추가 기능 지원을 확인합니다. 특히 전체 상장법인 조건을 소수 시험 법인 실행으로 조용히 바꾸거나, include_review=true를 지원하지 않는 실행기에 전달하고 무시하면 안 됩니다. 이번 CLI는 네트워크·모델·공시 조회·엑셀 생성을 수행하지 않습니다.
+
+확정 조건에서 기존 수집·엑셀까지의 연결은 [실행 안내](intake-cash-execution.md)에서 찾습니다. 호출 예산과 수집 시작일을 별도로 검증하며 기존 한도와 미처리를 유지합니다.

@@ -4,6 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
+| 확정 조건에서 현금 실행 | [연결 계약](../specs/intake-cash-execution.md), [실행 안내](../guides/intake-cash-execution.md). cash/intake.py·universe_cash_runner.py와 tests/test_intake_cash_execution.py. 기존 한도 내 실행이며 실제 전수/새 DART 검증과 구분 |
 | 공식 재무 API 현금 조회 | [공식 규격·동일 원문·당기·범위·fallback](../specs/cash-financial-api.md). src/dartness/cash/financial_api.py, tests/test_cash_financial_api.py. 지정 공시·명시적 모드이며 API/원문 금액 충돌은 보류. 최신/전수 자동분기는 미완료 |
 | 공통 통신과 현금 처리 | [처리/실행 분리와 호환 경로](../design/python-layout.md). src/dartness/disclosures/client.py, src/dartness/cash/report.py, tests/test_package_boundaries.py |
 | Python 파일 위치 | [현재 구조·기존 실행 명령·후속](../design/python-layout.md). src/dartness/cash/, src/dartness/disclosures/, src/dartness/companies/. 기존CLI 유지·실행명령 역참조 검사, 모든 동적 의존성/권한 강제는 아님 |

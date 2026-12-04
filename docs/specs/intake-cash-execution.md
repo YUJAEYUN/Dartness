@@ -25,7 +25,7 @@ query-intake-v1 원본을 다시 검사해 SnapshotRequest/범위/최소 금액�
 
 ## 기존 실행 경로 재사용
 
-UNIVERSE_CASH_INTAKE_JSON이 비어 있으면 기존 개발자 설정 경로를 유지합니다. 값이 있으면 UNIVERSE_CASH_CONFIG는 운영 설정만 받습니다. 기존 수동 workflow의 universe_cash 모드에 선택형 입력을 추가하며 권한·자동 실행 조건은 바꾸지 않습니다. 실제 대량 조회는 승인한 별도 예산으로 실행하며 이번 검증은 새 DART 호출을 하지 않습니다.
+기존 UNIVERSE_CASH_CONFIG가 intake/execution 두 객체를 담으면 새 연결을 사용하고, 그렇지 않으면 기존 개발자 설정 경로를 유지합니다. intake는 query-intake-v1, execution은 운영 설정만 받으며 다른 키/중복 키/80KiB 초과를 거절합니다. 기존 수동 workflow의 universe_cash 모드와 universe_cash_config 입력을 재사용합니다. workflow_dispatch 입력은 이미10개이므로 추가하지 않으며 권한·자동 실행 조건은 바꾸지 않습니다. 실제 대량 조회는 승인한 별도 예산으로 실행하며 이번 검증은 새 DART 호출을 하지 않습니다.
 
 입력 확정 시의 한국 날짜와 수집/결과 시점의 날짜가 다르면 중단합니다. 이전 날짜의 질문 응답을 새로운 실행일에 자동 승인했다는 뜻은 아니며 런타임은 실제 실행 전 조건 요약을 다시 확인합니다. 기존 API/웹 요청 예산·호출 오류·공시 정정·범위·날짜·단위·금액 충돌 보류를 유지합니다.
 
