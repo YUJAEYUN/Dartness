@@ -9,6 +9,7 @@ def test_reusable_packages_do_not_import_execution_commands() -> None:
     root = Path("src/dartness")
     commands = {
         "dartness.cash_report",
+        "dartness.query_intake_cli",
         "dartness.cash_cell_handoff",
         "dartness.cash_bundle_runner",
         "dartness.universe_cash_runner",

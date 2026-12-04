@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0154-query-intake.md",
+      "sha256": "0ff8bf5e75744b5620873ba0180cb2f0f0740264c40e776aef5ce4337bc4eb82",
+      "pr": 154,
+      "issue": 153,
+      "date": "2026-12-04",
+      "stages": [
+        "A"
+      ],
+      "title": "자연어 조회 조건 확인",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "빠진 중요한 조건만 질문하고, 기존 기본값을 요약에 표시하는 현금 입력 계층입니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "질문·선택지를 코드에 정의하고 원문 인용·금액 환산·타입·날짜를 검사합니다. 시점과 개월 수를 임의로 채우지 않고 법인 자체·현재 상장법인 전체·검토 제외는 기본값으로 구분합니다. 답변은 질문 해시·필드에 결합합니다. 미지원 유형·범위·비교와 남은 해석은 실행 차단입니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 자연어 시작·추가 조건 버튼 선택·기존 런타임 우선 방향을 승인했습니다. 기존 조회 정책·금융 정답·의존성·권한·검사 강도는 유지했습니다. 새 모델 API·웹 채팅·오케스트레이터를 추가하지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정 요청은 없습니다. 시점·허용 개월 수에는 기존 계약상 기본값이 없어서 실제 요청에서 누락되면 질문합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "합성 요청의 질문 반복·응답 적용·명시값 보존·금액/날짜 오류·미지원 차단과 오프라인 CLI를 검사합니다. 원문 인용 일치가 의미 해석 정확성을 보장하지는 않습니다. 실제 런타임 버튼 클릭·자연어 정확도·자동 수집/전수 엑셀은 이번에 검증하지 않습니다. conditions_complete는 조건 확정이며 조회 실행 완료가 아닙니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[입력 계약](../specs/query-intake.md)",
+              "[런타임 사용 안내](../guides/query-intake.md)",
+              "[공통 기준](../specs/common-query-contract.md)",
+              "[이슈 #153](https://github.com/YUJAEYUN/Dartness/issues/153)",
+              "[PR #154](https://github.com/YUJAEYUN/Dartness/pull/154)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0152-cash-cell-review.md",
       "sha256": "9330a7e666cf30c15d6606b37189b869b28b7c1a57d775040eb2889fad5cbd83",
       "pr": 152,

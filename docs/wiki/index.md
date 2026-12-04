@@ -72,6 +72,10 @@
 갱신 기준: 이 설정에서 생성한 docs 문서. 참조 문서가 바뀌면 관련 안내를 재검토합니다. 실제 구현이 추가되면 검증한 코드·테스트 위치를 연결합니다. 없는 파일을 예상 경로로 연결하지 않습니다.
 
 <a id="amount"></a>
+## 자연어 요청의 조건 확인
+
+[입력 계약](../specs/query-intake.md), [런타임 사용 안내](../guides/query-intake.md)를 봅니다. src/dartness/query_intake.py·query_intake_cli.py와 tests/test_query_intake.py·test_query_intake_cli.py가 누락 질문·기본값·응답·날짜 계약을 검사합니다. 자연어 의미 해석·실제 버튼 클릭·자동 수집 실행을 증명하는 검사는 아닙니다.
+
 ## 금액 처리 안내
 
 AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requirements.md#accuracy)입니다. 단위를 확인할 수 없는 금액은 추정하지 않고 확인 필요로 처리합니다. [현재 검토 상태](../consistency.md#amount-001)에서 구현 여부를 확인합니다. [금액 단위 처리](../specs/amounts.md)에 입력·출력과 지원 범위를 정의했습니다. 구현은 src/dartness/amounts.py, 검증은 tests/test_amounts.py입니다. 정상 변환은 공시 사실의 검증 완료를 뜻하지 않습니다.
