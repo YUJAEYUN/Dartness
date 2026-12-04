@@ -396,3 +396,35 @@ def after_call[**P, T](function: Callable[P, T], callback: Callable[[], None]) -
         return result
 
     return wrapped
+
+
+def test_excel_storage_error_records_failed_instead_of_completed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = Sources()
+    target = tmp_path / "output"
+    monkeypatch.setenv("DART_API_KEY", "A" * 40)
+    monkeypatch.setenv(
+        "UNIVERSE_CASH_CONFIG",
+        json.dumps(
+            {
+                "intake": json.loads(intake()),
+                "execution": json.loads(settings()),
+            }
+        ),
+    )
+    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    monkeypatch.setenv("OUTPUT_DIR", str(target))
+    monkeypatch.setattr(
+        runner, "fetch_bytes", lambda endpoint, params, key: source.fetch(endpoint, params)
+    )
+    monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
+
+    def failed(result: object, path: Path) -> None:
+        raise OSError("synthetic_storage_failure")
+
+    monkeypatch.setattr(runner, "write_cash_survey_workbook", failed)
+    assert runner.main() == 1
+    assert json.loads((target / "progress.json").read_text())["status"] == "failed"
+    assert not (target / "matches.xlsx").exists()

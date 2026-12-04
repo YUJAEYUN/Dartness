@@ -216,9 +216,12 @@ def main() -> int:
         progress("completed_bounded_run")
         if bound is not None:
             bound.check_time(_now())
-    except (ValueError, CollectionError):
+    except (ValueError, CollectionError, OSError):
         if calls:
-            progress("failed")
+            try:
+                progress("failed")
+            except OSError:
+                print("Universe cash failed: progress_file_unavailable; run is not complete")
         print("Universe cash failed: invalid_input_or_incomplete_run; no complete result")
         return 1
     print(f"Universe cash bounded run: {result.survey.counts}; not full-market value verification")
