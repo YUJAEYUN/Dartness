@@ -149,3 +149,5 @@ tests/test_docs_consistency.py가 메타데이터 형식, 일곱 칸의 순서, 
 - [PR #120: 현재 명부와 제한 현금 수집 연결](0120-universe-cash-run.md)
 
 - [PR #160: 긴 검색 기간의 이력 예산](0160-history-budget.md)
+
+- [PR #162: 최신 현금의 관련 원문 우선 수집](0162-latest-source-scope.md)

@@ -57,6 +57,7 @@ class LatestCashResult:
     validity: dict[str, object] | None
     financial_api: FinancialCashResult | None = None
     financial_api_requested: bool = False
+    latest_period_only: bool = False
 
     def with_report(self, report: CashReportResult) -> Self:
         api = replace(self.financial_api, report=report) if self.financial_api else None
@@ -73,7 +74,11 @@ class LatestCashResult:
 
     def to_dict(self) -> dict[str, object]:
         data: dict[str, object] = {
-            "run_scope": "captured_history_periodic_reports",
+            "run_scope": (
+                "captured_history_latest_period_family"
+                if self.latest_period_only
+                else "captured_history_periodic_reports"
+            ),
             "status": self.status,
             "reason": self.reason,
             "selection_policy": "latest_valid_publication_at_selected_financial_date",
@@ -144,6 +149,21 @@ def _periodic_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
     ):
         raise ValueError("unsupported_periodic_filing")
     return rows
+
+
+def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
+    """Listing periods narrow downloads only; native dates and relationships still certify facts."""
+    rows = _periodic_rows(items)
+    if not rows:
+        raise ValueError("no_periodic_sources_in_captured_history")
+    periods: dict[str, tuple[int, int]] = {}
+    for row in rows:
+        match = re.search(r"\(([0-9]{4})\.([0-9]{2})\)$", row.report_name)
+        if match is None:
+            raise ValueError("unsupported_periodic_filing")
+        periods[row.receipt] = (int(match[1]), int(match[2]))
+    latest = max(periods.values())
+    return tuple(row for row in rows if periods[row.receipt] == latest)
 
 
 def _validity(
@@ -232,6 +252,7 @@ def query_latest_cash(
     pairs: tuple[CorrectionPair, ...] = (),
     *,
     financial_api: FinancialApiConfig | None = None,
+    latest_period_only: bool = False,
 ) -> LatestCashResult:
     if run.request.query_type != "cash" or basis not in (
         "separate",
@@ -242,6 +263,10 @@ def query_latest_cash(
         raise ValueError("explicit_cash_run_and_basis_required")
     if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
         raise ValueError("nonnegative_exact_minimum_required")
+    if type(latest_period_only) is not bool or (
+        latest_period_only and run.request.mode != "latest"
+    ):
+        raise ValueError("latest_period_scope_requires_latest_mode")
     request = CandidateRequest(
         run, CandidateKey(corp_code, "cash", "cash-and-cash-equivalents", basis, "KRW")
     )
@@ -253,7 +278,8 @@ def query_latest_cash(
     try:
         if history.request.corp_code != corp_code:
             raise ValueError("history_company_mismatch")
-        listed = _periodic_rows(history.replay(run.executed_at).items)
+        items = history.replay(run.executed_at).items
+        listed = latest_period_rows(items) if latest_period_only else _periodic_rows(items)
         archives = {source.disclosure.receipt: source for source in reports}
         if len(archives) != len(reports) or set(archives) != {row.receipt for row in listed}:
             raise ValueError("periodic_source_set_incomplete_or_duplicate")
@@ -277,6 +303,10 @@ def query_latest_cash(
         selected_date = select_date(run, (c.actual_date for c in all_candidates))
         if not isinstance(selected_date, SelectedDate):
             raise ValueError("period_unavailable")
+        if latest_period_only and selected_date.actual_date != max(
+            meta.period_end for meta in metadata.values()
+        ):
+            raise ValueError("latest_period_current_column_required")
         eligible = tuple(c for c in all_candidates if c.actual_date == selected_date.actual_date)
         latest_day = max(c.source.published_on for c in eligible)
         latest = tuple(dict.fromkeys(c for c in eligible if c.source.published_on == latest_day))
@@ -347,4 +377,5 @@ def query_latest_cash(
         validity,
         api_result,
         financial_api is not None,
+        latest_period_only,
     )

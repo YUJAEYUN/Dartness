@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Self, cast
 
 from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashBasis
-from dartness.cash.latest import BodyObservation
+from dartness.cash.latest import BodyObservation, latest_period_rows
 from dartness.cash.survey import CashSourceFailure, CashSurveySources, validate_survey_universe
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.history import (
@@ -404,6 +404,7 @@ class CashCheckpoint:
         return {
             "basis": source.basis,
             "max_requests": source.history.max_requests,
+            "latest_period_only": source.latest_period_only,
             "request": asdict(history.request),
             "started_at": history.started_at.isoformat(),
             "collected_at": history.collected_at.isoformat(),
@@ -521,9 +522,17 @@ class CashCheckpoint:
                     datetime.fromisoformat(_text(row["observed_at"])),
                 )
             )
+        latest_period_only = data.get("latest_period_only", False)
+        if type(latest_period_only) is not bool or (
+            latest_period_only and self.plan.request.mode != "latest"
+        ):
+            raise CheckpointError("checkpoint_latest_period_scope_invalid")
+        scoped_rows = (
+            latest_period_rows(tuple(rows.values())) if latest_period_only else tuple(rows.values())
+        )
         expected = {
             r.receipt
-            for r in rows.values()
+            for r in scoped_rows
             if any(kind in r.report_name for kind in ("사업보고서", "반기보고서", "분기보고서"))
         }
         if (
@@ -557,6 +566,7 @@ class CashCheckpoint:
             table_section=self._get_blob(data["table"], base)
             if data["table"] is not None
             else None,
+            latest_period_only=latest_period_only,
         )
 
     def _restore(self, source: Path, expected: str, now: datetime) -> None:

@@ -13,7 +13,7 @@
 |---|---|---|
 | vision | 전자공시 기반 올인원 법인 조회 | docs/specs/query-types.md |
 | milestone | 상장법인의 현금 조건 조회와 근거 포함 엑셀 | docs/specs/requirements.md |
-| next | 긴 검색 기간의 고정 10회 이력 제한을 실행의 남은 예산으로 연결합니다. 월별 분할·전체 한도·저장 재검증은 유지하며 실제 전수 정확도는 남습니다. | docs/work-state.md |
+| next | 최신 재무 기간의 원본·정정을 우선 수집하고 검증합니다. 무관한 과거 원문 다운로드를 줄이되 실제 원문 날짜·금액·관계·저장 재검증을 유지합니다. 실제 전수 평가는 남습니다. | docs/work-state.md |
 
 <!-- system-status: requests -->
 | ID | 상태 | 요청 | 근거 |
