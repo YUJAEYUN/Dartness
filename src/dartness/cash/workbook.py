@@ -109,6 +109,18 @@ def _new_cash_sheet(title: str) -> tuple[Workbook, Worksheet]:
     return book, sheet
 
 
+def _amount_source_note(result: CashReportResult, value: CashValue) -> str:
+    native = result.document_value
+    if native is not None:
+        return (
+            f"원문 숫자: {native.raw_amount.raw_value}\n적용 단위: {native.raw_amount.unit}\n"
+            f"API 응답 숫자: {value.raw_amount.raw_value}\nAPI 단위: {value.raw_amount.unit}\n"
+        )
+    if value.evidence.locator.startswith("fnlttSinglAcntAll.json/"):
+        return f"API 응답 숫자: {value.raw_amount.raw_value}\nAPI 단위: {value.raw_amount.unit}\n"
+    return f"원문 숫자: {value.raw_amount.raw_value}\n적용 단위: {value.raw_amount.unit}\n"
+
+
 def _write_match_row(
     sheet: Worksheet, row_index: int, display_name: str, result: CashReportResult
 ) -> None:
@@ -137,8 +149,8 @@ def _write_match_row(
     )
     _text(sheet, row_index, 3, f"{value.as_of:%Y.%m.%d} · {basis}{prior}")
     sheet.cell(row_index, 2).comment = Comment(
-        f"원문 숫자: {value.raw_amount.raw_value}\n적용 단위: {value.raw_amount.unit}\n"
-        f"정확한 원화 금액: {value.amount_krw:,}원\n공시일: {result.disclosure.filed_on}\n"
+        _amount_source_note(result, value)
+        + f"정확한 원화 금액: {value.amount_krw:,}원\n공시일: {result.disclosure.filed_on}\n"
         f"접수번호: {result.disclosure.receipt}\n"
         "표시는 억원 단위 소수 둘째 자리이며 조건은 정확한 원화 값으로 비교했습니다.\n"
         + (
