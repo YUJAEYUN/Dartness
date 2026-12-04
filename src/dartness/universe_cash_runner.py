@@ -25,6 +25,10 @@ from dartness.disclosures.receipts import ensure_no_credential
 from dartness.query_contract import SnapshotMode, SnapshotRequest
 
 
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
 def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
     if len(raw.encode()) > 16384:
         raise ValueError("evaluation_config_too_large")
@@ -191,10 +195,10 @@ def main() -> int:
                 raw_intake,
                 execution_settings,
                 os.environ.get("HISTORY_START", ""),
-                datetime.now(UTC),
+                _now(),
             )
             plan = bound.plan
-            result = execute_intake_cash(bound, fetch=api, web=web, clock=lambda: datetime.now(UTC))
+            result = execute_intake_cash(bound, fetch=api, web=web, clock=_now)
         else:
             plan = parse_plan(
                 os.environ.get("UNIVERSE_CASH_CONFIG", ""), os.environ.get("HISTORY_START", "")
@@ -203,9 +207,15 @@ def main() -> int:
         report = result.to_dict()
         if bound is not None:
             report["intake"] = bound.audit()
+        if bound is not None:
+            bound.check_time(_now())
         save("report.json", json.dumps(report, ensure_ascii=False, indent=2).encode())
         write_cash_survey_workbook(result.survey, target / "matches.xlsx")
+        if bound is not None:
+            bound.check_time(_now())
         progress("completed_bounded_run")
+        if bound is not None:
+            bound.check_time(_now())
     except (ValueError, CollectionError):
         if calls:
             progress("failed")

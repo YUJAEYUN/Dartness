@@ -49,6 +49,13 @@ class IntakeExecution:
         if self.intake_sha256 != expected:
             raise ValueError("intake_fingerprint_mismatch")
 
+    def check_time(self, now: datetime) -> None:
+        conditions = self.intake.conditions
+        if conditions is None:
+            raise ValueError("confirmed_intake_required")
+        if QueryRun(self.plan.request, now).execution_date != conditions.run.execution_date:
+            raise ValueError("intake_execution_day_changed")
+
     def audit(self) -> dict[str, object]:
         data = self.intake.to_dict()
         return {
@@ -168,12 +175,10 @@ def execute_intake_cash(
     conditions = bound.intake.conditions
     if conditions is None:
         raise ValueError("confirmed_intake_required")
-    expected_day = conditions.run.execution_date
 
     def checked_clock() -> datetime:
         now = clock()
-        if QueryRun(bound.plan.request, now).execution_date != expected_day:
-            raise ValueError("intake_execution_day_changed")
+        bound.check_time(now)
         return now
 
     def api(endpoint: str, params: dict[str, str]) -> bytes:
@@ -189,4 +194,6 @@ def execute_intake_cash(
         return payload
 
     checked_clock()
-    return collect_universe_cash(bound.plan, fetch=api, web=page, clock=checked_clock)
+    result = collect_universe_cash(bound.plan, fetch=api, web=page, clock=checked_clock)
+    checked_clock()
+    return result

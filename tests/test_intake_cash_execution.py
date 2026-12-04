@@ -1,6 +1,7 @@
 """Synthetic runtime-to-collector-to-workbook checks; no live key or DART calls."""
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -12,6 +13,7 @@ from test_universe_cash import Sources
 
 from dartness import universe_cash_runner as runner
 from dartness.cash.intake import IntakeExecution, execute_intake_cash, prepare_intake_execution
+from dartness.cash.survey import query_cash_survey, write_cash_survey_workbook
 
 
 def intake(*, minimum: str = "600", **answers: object) -> str:
@@ -325,3 +327,72 @@ def test_envelope_keeps_legacy_parser_and_rejects_ambiguous_wrappers() -> None:
     ):
         with pytest.raises(ValueError):
             split_intake_execution(bad)
+
+
+def test_day_change_after_final_survey_calculation_is_not_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import dartness.cash.universe as module
+
+    source = Sources()
+    bound = prepared(source)
+    changed = False
+
+    def advance() -> None:
+        nonlocal changed
+        changed = True
+
+    monkeypatch.setattr(module, "query_cash_survey", after_call(query_cash_survey, advance))
+    with pytest.raises(ValueError, match="intake_execution_day_changed"):
+        execute_intake_cash(
+            bound,
+            fetch=source.fetch,
+            web=source.web,
+            clock=lambda: datetime.now(UTC) + timedelta(days=int(changed)),
+        )
+
+
+def test_day_change_during_excel_output_does_not_record_completed_run(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = Sources()
+    target = tmp_path / "output"
+    monkeypatch.setenv("DART_API_KEY", "A" * 40)
+    monkeypatch.setenv(
+        "UNIVERSE_CASH_CONFIG",
+        json.dumps(
+            {
+                "intake": json.loads(intake()),
+                "execution": json.loads(settings()),
+            }
+        ),
+    )
+    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    monkeypatch.setenv("OUTPUT_DIR", str(target))
+    monkeypatch.setattr(
+        runner, "fetch_bytes", lambda endpoint, params, key: source.fetch(endpoint, params)
+    )
+    monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
+    changed = False
+
+    def advance() -> None:
+        nonlocal changed
+        changed = True
+
+    monkeypatch.setattr(
+        runner, "write_cash_survey_workbook", after_call(write_cash_survey_workbook, advance)
+    )
+    monkeypatch.setattr(runner, "_now", lambda: datetime.now(UTC) + timedelta(days=int(changed)))
+    assert runner.main() == 1
+    progress = json.loads((target / "progress.json").read_text())
+    assert progress["status"] == "failed"
+
+
+def after_call[**P, T](function: Callable[P, T], callback: Callable[[], None]) -> Callable[P, T]:
+    def wrapped(*args: P.args, **kwargs: P.kwargs) -> T:
+        result = function(*args, **kwargs)
+        callback()
+        return result
+
+    return wrapped
