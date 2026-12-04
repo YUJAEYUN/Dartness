@@ -19,7 +19,12 @@ from dartness.cash.contract import CashBasis
 from dartness.cash.latest import BodyObservation
 from dartness.cash.survey import CashSourceFailure, CashSurveySources, validate_survey_universe
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
-from dartness.disclosures.history import FilingHistory, HistoryResponse
+from dartness.disclosures.history import (
+    MAX_HISTORY_BYTES,
+    FilingHistory,
+    HistoryResponse,
+    validate_history_budget,
+)
 from dartness.disclosures.listing import ListRequest
 from dartness.query_contract import SEOUL, QueryRun
 
@@ -398,6 +403,7 @@ class CashCheckpoint:
         history = source.history
         return {
             "basis": source.basis,
+            "max_requests": source.history.max_requests,
             "request": asdict(history.request),
             "started_at": history.started_at.isoformat(),
             "collected_at": history.collected_at.isoformat(),
@@ -467,14 +473,24 @@ class CashCheckpoint:
             _text(request["corp_cls"]),
             _text(request["disclosure_type"]),
         )
+        max_requests = _integer(data.get("max_requests", 10))
+        validate_history_budget(max_requests)
+        records = _list(data["responses"])
+        if len(records) > max_requests:
+            raise CheckpointError("history_responses_exceed_budget")
         responses = []
-        for raw in _list(data["responses"]):
+        total_bytes = 0
+        for raw in records:
             row = _obj(raw)
             params = _obj(row["parameters"])
+            payload = self._get_blob(row["blob"], base)
+            total_bytes += len(payload)
+            if max_requests > 10 and total_bytes > MAX_HISTORY_BYTES:
+                raise CheckpointError("history_responses_too_large")
             responses.append(
                 HistoryResponse(
                     tuple((k, _text(v)) for k, v in params.items()),
-                    self._get_blob(row["blob"], base),
+                    payload,
                     _text(row["sha256"]),
                 )
             )
@@ -485,6 +501,7 @@ class CashCheckpoint:
             tuple(responses),
             datetime.fromisoformat(_text(data["started_at"])),
             datetime.fromisoformat(_text(data["collected_at"])),
+            max_requests=max_requests,
         )
         rows = {row.receipt: row for row in history.replay(now).items}
         reports = []

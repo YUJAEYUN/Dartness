@@ -7,6 +7,13 @@ from zoneinfo import ZoneInfo
 
 from dartness.disclosures.listing import ListRequest, ListResult, collect_list
 
+MAX_HISTORY_BYTES = 32 * 1024 * 1024
+
+
+def validate_history_budget(value: int) -> None:
+    if type(value) is not int or not 1 <= value <= 5000:
+        raise ValueError("history_budget_must_be_integer_1_to_5000")
+
 
 @dataclass(frozen=True)
 class HistoryResponse:
@@ -21,8 +28,20 @@ class FilingHistory:
     responses: tuple[HistoryResponse, ...]
     started_at: datetime
     collected_at: datetime
+    max_requests: int = 10
+
+    def __post_init__(self) -> None:
+        validate_history_budget(self.max_requests)
 
     def replay(self, executed_at: datetime) -> ListResult:
+        if len(self.responses) > self.max_requests:
+            raise ValueError("history_responses_exceed_budget")
+        if (
+            self.max_requests > 10
+            and sum(len(r.payload) for r in self.responses) > MAX_HISTORY_BYTES
+        ):
+            raise ValueError("history_responses_too_large")
+
         times = (self.started_at, self.collected_at, executed_at)
         if any(not isinstance(t, datetime) or t.utcoffset() is None for t in times):
             raise ValueError("aware_history_times_required")
@@ -51,13 +70,14 @@ class FilingHistory:
                 raise ValueError("history_response_mismatch")
             return response.payload
 
-        result = collect_list(self.request, max_requests=10, fetch=fetch)
+        result = collect_list(self.request, max_requests=self.max_requests, fetch=fetch)
         if next(remaining, None) is not None:
             raise ValueError("unexpected_history_response")
         return result
 
     def to_dict(self) -> dict[str, object]:
         return {
+            **({"max_requests": self.max_requests} if self.max_requests != 10 else {}),
             "start": self.request.start.isoformat(),
             "end": self.request.end.isoformat(),
             "corp_code": self.request.corp_code,

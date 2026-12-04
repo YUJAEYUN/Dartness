@@ -26,7 +26,7 @@ from dartness.companies.universe import Clock, ListedCompany, collect_universe
 from dartness.disclosures.bundle import load_history
 from dartness.disclosures.client import CollectionError, Fetch
 from dartness.disclosures.collection import collect_history
-from dartness.disclosures.listing import ListRequest
+from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.receipts import collect_receipts
 from dartness.query_contract import QueryRun, SnapshotRequest
 
@@ -163,8 +163,13 @@ def _collect_sources(
         raise ValueError("universe_cash_execution_day_changed")
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
+    remaining = budget.api_limit - budget.api_calls
+    if remaining < 1:
+        raise CollectionError("universe_cash_api_budget")
     manifest, files = collect_history(
-        budget.api, ListRequest(plan.history_start, initial.execution_date, company.corp_code)
+        budget.api,
+        ListRequest(plan.history_start, initial.execution_date, company.corp_code),
+        max_requests=remaining,
     )
     with tempfile.TemporaryDirectory(prefix="dartness-cash-source-") as temp:
         root = Path(temp)
@@ -219,6 +224,8 @@ def collect_universe_cash(
     initial = QueryRun(plan.request, clock())
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
+    if len(month_windows(plan.history_start, initial.execution_date)) > plan.max_api_requests:
+        raise ValueError("history_windows_exceed_total_api_budget")
     if checkpoint is not None:
         checkpoint.validate(plan, initial.executed_at)
     budget = _Budget(

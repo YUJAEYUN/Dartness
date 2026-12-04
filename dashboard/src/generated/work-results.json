@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "b5f0ebf5c492b5e02bfdc5c6cca1973ad4dc8502d5bc34c35cf43f3f1a270da3",
+  "sha256": "a34f4d70d56a43bcebef68490acab29ccdee5508b6baf835352fc8a7e35fe1d2",
   "groups": [
+    {
+      "pr": 160,
+      "issue": 159,
+      "title": "긴 검색 기간의 이력 예산",
+      "records": [
+        {
+          "pr": 160,
+          "issue": 159,
+          "date": "2026-12-04",
+          "kind": "완료 조건",
+          "content": "합성 12개월·추가 페이지·저장 재생·재개·누적 예산 검사",
+          "result": "확인됨",
+          "evidence": {
+            "label": "검사와 구현",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/160"
+          }
+        },
+        {
+          "pr": 160,
+          "issue": 159,
+          "date": "2026-12-04",
+          "kind": "완료 조건",
+          "content": "신규 실제 DART·전수 금액 검증은 별도",
+          "result": "미확인",
+          "evidence": {
+            "label": "남은 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
+          }
+        },
+        {
+          "pr": 160,
+          "issue": 159,
+          "date": "2026-12-04",
+          "kind": "사람의 개입",
+          "content": "월별 분할·전체 상한을 유지한 최소 변경 승인",
+          "result": "있음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/159"
+          }
+        },
+        {
+          "pr": 160,
+          "issue": 159,
+          "date": "2026-12-04",
+          "kind": "병합 후 문제",
+          "content": "병합 전이며 장기 관찰하지 않음",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/160"
+          }
+        }
+      ]
+    },
     {
       "pr": 158,
       "issue": 157,

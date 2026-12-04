@@ -186,3 +186,5 @@ nav:
   - 현금 조사 저장 재개 계약: specs/cash-checkpoint.md
   - 현금 조사 재개 안내: guides/cash-checkpoint.md
   - 현금 조사 재개 브리핑: briefings/0158-cash-checkpoint.md
+
+  - 긴 검색 기간 예산 브리핑: briefings/0160-history-budget.md
