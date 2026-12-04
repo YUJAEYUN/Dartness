@@ -307,6 +307,7 @@ def query_cash_financial_api(
             section,
             value,
             None,
+            document_value=native_value if isinstance(native_value, CashValue) else None,
         )
     except CollectionError as error:
         if not fetch_started:

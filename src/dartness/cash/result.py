@@ -30,9 +30,24 @@ class CashReportResult:
     viewer_link_failure: str | None = None
     interpretation_audit: InterpretationAudit | None = None
     cell_review_audit: CellAudit | None = None
+    document_value: CashValue | None = None
     status: Literal["document_match", "document_non_match", "needs_review"] = field(init=False)
 
     def __post_init__(self) -> None:
+        native = self.document_value
+        if native is not None and (
+            not isinstance(native, CashValue)
+            or native.query != self.query
+            or native.basis != self.basis
+            or native.evidence.document_sha256 != self.document_sha256
+            or native.evidence.receipt_number != self.disclosure.receipt
+            or (
+                isinstance(self.value, CashValue)
+                and self.failure is None
+                and native.amount_krw != self.value.amount_krw
+            )
+        ):
+            raise ValueError("document_value_identity_or_amount_mismatch")
         if self.request_run is not None:
             run = self.request_run
             if run.request.query_type != "cash" or run.executed_at != self.checked_at:
@@ -89,6 +104,15 @@ class CashReportResult:
             "detail": review.detail if review else None,
             "checked_at": self.checked_at.isoformat(),
         }
+        if self.document_value is not None:
+            native = self.document_value
+            result["document_amount"] = {
+                "raw_amount": native.raw_amount.raw_value,
+                "unit": native.raw_amount.unit,
+                "amount_krw": str(native.amount_krw),
+                "document_sha256": native.evidence.document_sha256,
+                "locator": native.evidence.locator,
+            }
         if self.interpretation_audit is not None:
             result["interpretation_audit"] = self.interpretation_audit.to_dict()
         if self.cell_review_audit is not None:

@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 163 | 121 | 2026-12-04 | 완료 조건 | 새 실제2곳 원문/API/표/엑셀 독립 일치와 단위 메모 오프라인 수정 | 확인됨 | [실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47292257294) |
+| 163 | 121 | 2026-12-04 | 완료 조건 | 전수 처리·누락/보류·실제 재개·Excel 앱 렌더링은 별도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 163 | 121 | 2026-12-04 | 사람의 개입 | 실제 사례/전수 평가 진행 요청. 기존 표본 예산 유지 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/pull/163) |
+| 163 | 121 | 2026-12-04 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/163) |
 | 162 | 161 | 2026-12-04 | 완료 조건 | 합성 최신 기간·과거 ZIP 미요청·최신 실패·지정일·저장 재개 검사 | 확인됨 | [검사와 구현](https://github.com/YUJAEYUN/Dartness/pull/162) |
 | 162 | 161 | 2026-12-04 | 완료 조건 | 신규 실제 DART·속도 향상・전수 정확도는 별도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 162 | 161 | 2026-12-04 | 사람의 개입 | 최신 공시·관련 정정 검증 시 무관한 과거 원문 필수 조건 변경 승인 | 있음 | [작업 기준](https://github.com/YUJAEYUN/Dartness/issues/161) |
