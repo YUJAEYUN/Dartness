@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "0f4a3918b859435c430ec7a43f489e44180abdeeaf4a6d0784f0377d7740eaeb",
+  "sha256": "e7ef624bfa03b4282c606aa0c61d0d2539ab46f5338443b8ffec033cd7305900",
   "groups": [
+    {
+      "pr": 156,
+      "issue": 155,
+      "title": "확정 조건을 현금 수집·엑셀에 연결",
+      "records": [
+        {
+          "pr": 156,
+          "issue": 155,
+          "date": "2026-12-04",
+          "kind": "완료 조건",
+          "content": "확정 조건·기존 수집·최신/지정일·API 선택·검토 시트/엑셀·오류/미처리 보존",
+          "result": "확인됨",
+          "evidence": {
+            "label": "구현과 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/156"
+          }
+        },
+        {
+          "pr": 156,
+          "issue": 155,
+          "date": "2026-12-04",
+          "kind": "완료 조건",
+          "content": "실제 신규 DART·전수 재개・신규 서식 정확도는 별도",
+          "result": "미확인",
+          "evidence": {
+            "label": "지원 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/155"
+          }
+        },
+        {
+          "pr": 156,
+          "issue": 155,
+          "date": "2026-12-04",
+          "kind": "사람의 개입",
+          "content": "남은 기능 구현 요청. 기준·한도 변경 없음",
+          "result": "있음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/155"
+          }
+        },
+        {
+          "pr": 156,
+          "issue": 155,
+          "date": "2026-12-04",
+          "kind": "병합 후 문제",
+          "content": "병합 전이며 장기 관찰하지 않음",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/156"
+          }
+        }
+      ]
+    },
     {
       "pr": 154,
       "issue": 153,

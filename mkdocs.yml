@@ -178,3 +178,7 @@ nav:
   - 자연어 조회 조건 확인: specs/query-intake.md
   - 런타임 조건 확인 안내: guides/query-intake.md
   - 조회 조건 확인 브리핑: briefings/0154-query-intake.md
+
+  - 확정 조건의 현금 실행 연결: specs/intake-cash-execution.md
+  - 확정 조건 실행 안내: guides/intake-cash-execution.md
+  - 확정 조건 실행 브리핑: briefings/0156-intake-cash-execution.md

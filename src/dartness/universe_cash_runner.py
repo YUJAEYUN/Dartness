@@ -6,18 +6,27 @@ import os
 import re
 import sys
 import threading
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import cast
 
 from dartness.cash.contract import CashBasis, CashScope
+from dartness.cash.intake import (
+    execute_intake_cash,
+    prepare_intake_execution,
+    split_intake_execution,
+)
 from dartness.cash.survey import write_cash_survey_workbook
 from dartness.cash.universe import UniverseCashPlan, collect_universe_cash
 from dartness.cash.viewer import fetch_dart_viewer
 from dartness.disclosures.client import CollectionError, fetch_bytes
 from dartness.disclosures.receipts import ensure_no_credential
 from dartness.query_contract import SnapshotMode, SnapshotRequest
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
 
 
 def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
@@ -176,16 +185,43 @@ def main() -> int:
             progress("collecting")
 
     try:
-        plan = parse_plan(
-            os.environ.get("UNIVERSE_CASH_CONFIG", ""), os.environ.get("HISTORY_START", "")
+        raw_intake, execution_settings = split_intake_execution(
+            os.environ.get("UNIVERSE_CASH_CONFIG", "")
         )
-        result = collect_universe_cash(plan, fetch=api, web=web)
-        save("report.json", json.dumps(result.to_dict(), ensure_ascii=False, indent=2).encode())
+        bound = None
+        if raw_intake:
+            ensure_no_credential("", {"intake": raw_intake.encode()}, key)
+            bound = prepare_intake_execution(
+                raw_intake,
+                execution_settings,
+                os.environ.get("HISTORY_START", ""),
+                _now(),
+            )
+            plan = bound.plan
+            result = execute_intake_cash(bound, fetch=api, web=web, clock=_now)
+        else:
+            plan = parse_plan(
+                os.environ.get("UNIVERSE_CASH_CONFIG", ""), os.environ.get("HISTORY_START", "")
+            )
+            result = collect_universe_cash(plan, fetch=api, web=web)
+        report = result.to_dict()
+        if bound is not None:
+            report["intake"] = bound.audit()
+        if bound is not None:
+            bound.check_time(_now())
+        save("report.json", json.dumps(report, ensure_ascii=False, indent=2).encode())
         write_cash_survey_workbook(result.survey, target / "matches.xlsx")
+        if bound is not None:
+            bound.check_time(_now())
         progress("completed_bounded_run")
-    except (ValueError, CollectionError):
+        if bound is not None:
+            bound.check_time(_now())
+    except (ValueError, CollectionError, OSError):
         if calls:
-            progress("failed")
+            try:
+                progress("failed")
+            except OSError:
+                print("Universe cash failed: progress_file_unavailable; run is not complete")
         print("Universe cash failed: invalid_input_or_incomplete_run; no complete result")
         return 1
     print(f"Universe cash bounded run: {result.survey.counts}; not full-market value verification")

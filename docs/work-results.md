@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 156 | 155 | 2026-12-04 | 완료 조건 | 확정 조건·기존 수집·최신/지정일·API 선택·검토 시트/엑셀·오류/미처리 보존 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/156) |
+| 156 | 155 | 2026-12-04 | 완료 조건 | 실제 신규 DART·전수 재개・신규 서식 정확도는 별도 | 미확인 | [지원 범위](https://github.com/YUJAEYUN/Dartness/issues/155) |
+| 156 | 155 | 2026-12-04 | 사람의 개입 | 남은 기능 구현 요청. 기준·한도 변경 없음 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/155) |
+| 156 | 155 | 2026-12-04 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/156) |
 | 154 | 153 | 2026-12-04 | 완료 조건 | 누락 질문·금액 환산·날짜·기본값·응답 해시·오프라인 CLI 연결 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/154) |
 | 154 | 153 | 2026-12-04 | 완료 조건 | 실제 자연어 정확도·버튼 클릭・자동 수집·전수 엑셀은 별도 | 미확인 | [지원 범위](https://github.com/YUJAEYUN/Dartness/issues/153) |
 | 154 | 153 | 2026-12-04 | 사람의 개입 | 자연어 시작·누락 조건 버튼 선택과 기존 런타임 우선 방향 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/153) |
