@@ -174,3 +174,7 @@ nav:
   - 현금 표 셀 선택 계약: specs/cash-cell-review.md
   - 셀 선택 실행 평가: evaluations/cash-cell-review-2026.md
   - 다음 작업: work-state.md
+
+  - 자연어 조회 조건 확인: specs/query-intake.md
+  - 런타임 조건 확인 안내: guides/query-intake.md
+  - 조회 조건 확인 브리핑: briefings/0154-query-intake.md

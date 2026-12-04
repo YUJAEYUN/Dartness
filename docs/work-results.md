@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 154 | 153 | 2026-12-04 | 완료 조건 | 누락 질문·금액 환산·날짜·기본값·응답 해시·오프라인 CLI 연결 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/154) |
+| 154 | 153 | 2026-12-04 | 완료 조건 | 실제 자연어 정확도·버튼 클릭・자동 수집·전수 엑셀은 별도 | 미확인 | [지원 범위](https://github.com/YUJAEYUN/Dartness/issues/153) |
+| 154 | 153 | 2026-12-04 | 사람의 개입 | 자연어 시작·누락 조건 버튼 선택과 기존 런타임 우선 방향 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/153) |
+| 154 | 153 | 2026-12-04 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/154) |
 | 152 | 151 | 2026-12-03 | 완료 조건 | 셀 선택·경쟁 금융 근거 보류·분할 전달·기존 명령/엑셀·네이티브6응답 평가 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/152) |
 | 152 | 151 | 2026-12-03 | 완료 조건 | 신규 실제 서식 정확도·최신/전수 자동 검수·전체 권한 격리는 별도 | 미확인 | [범위](https://github.com/YUJAEYUN/Dartness/blob/main/docs/evaluations/cash-cell-review-2026.md) |
 | 152 | 151 | 2026-12-03 | 사람의 개입 | 기능 우선과 원문 검수의 선택/코드 검증 방향 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/151) |
