@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 162 | 161 | 2026-12-04 | 완료 조건 | 합성 최신 기간·과거 ZIP 미요청·최신 실패·지정일·저장 재개 검사 | 확인됨 | [검사와 구현](https://github.com/YUJAEYUN/Dartness/pull/162) |
+| 162 | 161 | 2026-12-04 | 완료 조건 | 신규 실제 DART·속도 향상・전수 정확도는 별도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 162 | 161 | 2026-12-04 | 사람의 개입 | 최신 공시·관련 정정 검증 시 무관한 과거 원문 필수 조건 변경 승인 | 있음 | [작업 기준](https://github.com/YUJAEYUN/Dartness/issues/161) |
+| 162 | 161 | 2026-12-04 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/162) |
 | 160 | 159 | 2026-12-04 | 완료 조건 | 합성 12개월·추가 페이지·저장 재생·재개·누적 예산 검사 | 확인됨 | [검사와 구현](https://github.com/YUJAEYUN/Dartness/pull/160) |
 | 160 | 159 | 2026-12-04 | 완료 조건 | 신규 실제 DART·전수 금액 검증은 별도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 160 | 159 | 2026-12-04 | 사람의 개입 | 월별 분할·전체 상한을 유지한 최소 변경 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/159) |

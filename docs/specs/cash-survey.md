@@ -58,3 +58,5 @@ JSON의 all_targets_processed는 제공한 모든 대상에 처리를 시도했�
 ## 공식 재무 API 선택 연결
 
 기존 원문 경로를 유지하며 명시적 사업연도가 있는 경우 선택 공시의 API 현금 조회를 연결합니다. 선택 순서·비교기간·호출 예산·실패/충돌·실행 옵션은 [API 연결 계약](cash-financial-api.md#latest-survey-integration)을 따릅니다. 새 전수 정확도 검증이나 호출 상한 확대는 포함하지 않습니다.
+
+최신 실행에서 제공된 CashSurveySources.latest_period_only는 [최신 기간 우선 계약](latest-cash-source.md)에 따라 query_latest_cash에 전달합니다. true는 최신 모드에서만 허용하며 대상 축소가 아닌 법인 내부 원문 범위의 구분입니다. 결과 run_scope는 captured_history_latest_period_family로 표시하고 전체 이력 검증과 금액 검증을 구분합니다.

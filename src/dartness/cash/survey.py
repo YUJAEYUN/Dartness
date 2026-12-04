@@ -37,6 +37,7 @@ class CashSurveySources:
     bodies: tuple[BodyObservation, ...]
     pairs: tuple[CorrectionPair, ...] = ()
     table_section: bytes | None = None
+    latest_period_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -334,6 +335,7 @@ def query_cash_survey(
                     source.bodies,
                     source.pairs,
                     financial_api=financial_api,
+                    latest_period_only=source.latest_period_only,
                 )
                 entry = CashSurveyEntry(
                     company, result=attach_cash_table(result, source.bodies, source.table_section)

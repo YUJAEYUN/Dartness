@@ -14,7 +14,7 @@ from dartness.cash.candidates import StoredCashReport
 from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.contract import CashBasis, CashScope
 from dartness.cash.financial_api import FinancialApiConfig, validate_business_year
-from dartness.cash.latest import BodyObservation, query_latest_cash
+from dartness.cash.latest import BodyObservation, latest_period_rows, query_latest_cash
 from dartness.cash.survey import (
     CashSourceFailure,
     CashSurveyResult,
@@ -26,7 +26,7 @@ from dartness.companies.universe import Clock, ListedCompany, collect_universe
 from dartness.disclosures.bundle import load_history
 from dartness.disclosures.client import CollectionError, Fetch
 from dartness.disclosures.collection import collect_history
-from dartness.disclosures.listing import ListRequest, month_windows
+from dartness.disclosures.listing import Disclosure, ListRequest, month_windows
 from dartness.disclosures.receipts import collect_receipts
 from dartness.query_contract import QueryRun, SnapshotRequest
 
@@ -150,6 +150,15 @@ class UniverseCashResult:
         }
 
 
+def _download_reports(rows: tuple[Disclosure, ...], budget: _Budget) -> list[StoredCashReport]:
+    reports: list[StoredCashReport] = []
+    for offset in range(0, len(rows), 2):
+        chunk = rows[offset : offset + 2]
+        _, archives = collect_receipts(budget.api, [r.receipt for r in chunk])
+        reports.extend(StoredCashReport(r, archives[f"{r.receipt}/document.zip"]) for r in chunk)
+    return reports
+
+
 def _collect_sources(
     company: ListedCompany,
     basis: CashBasis,
@@ -184,20 +193,46 @@ def _collect_sources(
         for r in rows
         if any(kind in r.report_name for kind in ("사업보고서", "반기보고서", "분기보고서"))
     )
+    latest_period_only = plan.request.mode == "latest"
+    all_periodic = periodic
+    if latest_period_only:
+        periodic = latest_period_rows(rows)
     if not periodic:
         raise ValueError("no_periodic_sources_in_captured_history")
     if len(periodic) > plan.max_reports_per_company:
         raise ValueError("company_report_budget_exceeded")
-    reports: list[StoredCashReport] = []
-    for offset in range(0, len(periodic), 2):
-        chunk = periodic[offset : offset + 2]
-        _, archives = collect_receipts(budget.api, [r.receipt for r in chunk])
-        reports.extend(StoredCashReport(r, archives[f"{r.receipt}/document.zip"]) for r in chunk)
+    reports = _download_reports(periodic, budget)
     bodies = tuple(BodyObservation(r.receipt, budget.page(r.source_url), clock()) for r in periodic)
     provisional = QueryRun(plan.request, clock())
     choice = query_latest_cash(
-        provisional, company.corp_code, basis, plan.minimum_krw, history, tuple(reports), bodies
+        provisional,
+        company.corp_code,
+        basis,
+        plan.minimum_krw,
+        history,
+        tuple(reports),
+        bodies,
+        latest_period_only=latest_period_only,
     )
+    if latest_period_only and choice.reason == "latest_period_current_column_required":
+        if len(all_periodic) > plan.max_reports_per_company:
+            raise ValueError("company_report_budget_exceeded")
+        known = {r.disclosure.receipt for r in reports}
+        missing = tuple(r for r in all_periodic if r.receipt not in known)
+        reports.extend(_download_reports(missing, budget))
+        bodies += tuple(
+            BodyObservation(r.receipt, budget.page(r.source_url), clock()) for r in missing
+        )
+        latest_period_only = False
+        choice = query_latest_cash(
+            QueryRun(plan.request, clock()),
+            company.corp_code,
+            basis,
+            plan.minimum_krw,
+            history,
+            tuple(reports),
+            bodies,
+        )
     table = None
     failure = None
     if choice.report is not None:
@@ -208,7 +243,14 @@ def _collect_sources(
             )
         except (ValueError, CollectionError) as error:
             failure = str(error)
-    return CashSurveySources(basis, history, tuple(reports), bodies, table_section=table), failure
+    return CashSurveySources(
+        basis,
+        history,
+        tuple(reports),
+        bodies,
+        table_section=table,
+        latest_period_only=latest_period_only,
+    ), failure
 
 
 def collect_universe_cash(
