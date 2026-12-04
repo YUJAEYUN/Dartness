@@ -11,7 +11,12 @@ from dartness.cash.candidates import StoredCashReport
 from dartness.cash.latest import BodyObservation, CorrectionPair
 from dartness.correction_binding import CorrectionWebInputs
 from dartness.disclosures.client import read_archive
-from dartness.disclosures.history import FilingHistory, HistoryResponse
+from dartness.disclosures.history import (
+    MAX_HISTORY_BYTES,
+    FilingHistory,
+    HistoryResponse,
+    validate_history_budget,
+)
 from dartness.disclosures.listing import Disclosure, ListRequest
 
 
@@ -66,14 +71,24 @@ def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tupl
         _text(r.get("corp_cls", ""), empty=True),
         _text(r.get("disclosure_type", ""), empty=True),
     )
+    max_requests = _integer(manifest.get("max_requests", 10))
+    validate_history_budget(max_requests)
+    records = _array(manifest.get("responses"))
+    if len(records) > max_requests:
+        raise ValueError("history_responses_exceed_budget")
     responses = []
-    for value in _array(manifest.get("responses")):
+    total_bytes = 0
+    for value in records:
         record = _object(value)
         params = _object(record.get("parameters"))
+        payload = _read(root, _text(record.get("file")), 32 * 1024 * 1024)
+        total_bytes += len(payload)
+        if max_requests > 10 and total_bytes > MAX_HISTORY_BYTES:
+            raise ValueError("history_responses_too_large")
         responses.append(
             HistoryResponse(
                 tuple((key, _text(v)) for key, v in params.items()),
-                _read(root, _text(record.get("file")), 32 * 1024 * 1024),
+                payload,
                 _text(record.get("response_sha256")),
             )
         )
@@ -82,6 +97,7 @@ def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tupl
         tuple(responses),
         datetime.fromisoformat(_text(manifest.get("started_at"))),
         datetime.fromisoformat(_text(manifest.get("collected_at"))),
+        max_requests=max_requests,
     )
     result = history.replay(executed_at)
     actual = [{**asdict(row), "filed_on": row.filed_on.isoformat()} for row in result.items]

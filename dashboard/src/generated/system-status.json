@@ -12,7 +12,7 @@
     },
     {
       "id": "next",
-      "text": "같은 실행의 원천·누적 예약을 저장해 다음 배치로 재개하는 경로를 구현합니다. 기존 한도와 미처리를 보존하며 실제 원격/전수 정확도 평가는 남습니다.",
+      "text": "긴 검색 기간의 고정 10회 이력 제한을 실행의 남은 예산으로 연결합니다. 월별 분할·전체 한도·저장 재검증은 유지하며 실제 전수 정확도는 남습니다.",
       "source": "docs/work-state.md"
     }
   ],
@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "b7f25c138a53b20c9dc814883056bcec4ddfbca5f6738b33a388f5a24f2d5828",
+  "sourceSha256": "03c0e2f3df57884792e530993cd1d8dd20ae669fc17c18c2e838308ebe659e67",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "stages": [
     {

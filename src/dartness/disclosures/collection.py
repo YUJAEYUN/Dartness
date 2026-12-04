@@ -5,6 +5,7 @@ from dataclasses import asdict
 from datetime import UTC, date, datetime
 
 from dartness.disclosures.client import CollectionError, Fetch
+from dartness.disclosures.history import MAX_HISTORY_BYTES, validate_history_budget
 from dartness.disclosures.listing import ListRequest, collect_list
 
 
@@ -20,18 +21,25 @@ def parse_history_request(corp_code: str, start: str, end: str) -> ListRequest:
 
 
 def collect_history(
-    fetch: Fetch, request: ListRequest
+    fetch: Fetch, request: ListRequest, *, max_requests: int = 10
 ) -> tuple[dict[str, object], dict[str, bytes]]:
     if not request.corp_code or request.corp_cls or request.disclosure_type:
         raise CollectionError("one_company_all_type_history_required")
+    validate_history_budget(max_requests)
     started = datetime.now(UTC)
     files: dict[str, bytes] = {}
     responses: list[dict[str, object]] = []
 
+    total_bytes = 0
+
     def capture(endpoint: str, params: dict[str, str]) -> bytes:
+        nonlocal total_bytes
         if endpoint != "list.json":
             raise CollectionError("history_listing_endpoint_required")
         payload = fetch(endpoint, params)
+        total_bytes += len(payload)
+        if max_requests > 10 and total_bytes > MAX_HISTORY_BYTES:
+            raise CollectionError("history_responses_too_large")
         filename = f"history/response-{len(responses) + 1:02}.json"
         files[filename] = payload
         responses.append(
@@ -43,8 +51,9 @@ def collect_history(
         )
         return payload
 
-    result = collect_list(request, max_requests=10, fetch=capture)
+    result = collect_list(request, max_requests=max_requests, fetch=capture)
     return {
+        **({"max_requests": max_requests} if max_requests != 10 else {}),
         "purpose": "all-type one-company filing history; no correction or financial selection",
         "mode": "filing_history",
         "complete": True,

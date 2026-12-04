@@ -200,9 +200,9 @@ def test_universe_api_crossing_day_does_not_return_completed_result(
     from dartness.disclosures.listing import ListRequest
 
     def captured_history(
-        fetch: Fetch, request: ListRequest
+        fetch: Fetch, request: ListRequest, *, max_requests: int = 10
     ) -> tuple[dict[str, object], dict[str, bytes]]:
-        manifest, files = original(fetch, request)
+        manifest, files = original(fetch, request, max_requests=max_requests)
         manifest.update(started_at=base.isoformat(), collected_at=base.isoformat())
         return manifest, files
 
