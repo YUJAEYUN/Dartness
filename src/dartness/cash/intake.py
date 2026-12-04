@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import cast
 
+from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.contract import CashBasis
 from dartness.cash.universe import UniverseCashPlan, UniverseCashResult, collect_universe_cash
 from dartness.companies.universe import Clock
@@ -23,8 +24,18 @@ class IntakeExecution:
     intake: IntakeResult
     plan: UniverseCashPlan
     intake_sha256: str
+    checkpoint_enabled: bool = False
+    resume_sha256: str | None = None
 
     def __post_init__(self) -> None:
+        if type(self.checkpoint_enabled) is not bool or (
+            self.resume_sha256 is not None
+            and (
+                not self.checkpoint_enabled
+                or re.fullmatch(r"[0-9a-f]{64}", self.resume_sha256) is None
+            )
+        ):
+            raise ValueError("checkpoint_options_invalid")
         conditions = self.intake.conditions
         if self.intake.status != "conditions_complete" or conditions is None:
             raise ValueError("confirmed_intake_required")
@@ -117,7 +128,7 @@ def prepare_intake_execution(
         "max_reports_per_company",
         "basis_by_corp",
     }
-    optional = {"profile_workers", "financial_api_business_year"}
+    optional = {"profile_workers", "financial_api_business_year", "checkpoint"}
     if not isinstance(data, dict) or not required <= set(data) or set(data) - required - optional:
         raise ValueError("only_explicit_operational_settings_allowed")
     for key in required - {"basis_by_corp"}:
@@ -157,6 +168,17 @@ def prepare_intake_execution(
         profile_workers=data.get("profile_workers", 1),
         financial_api_business_year=data.get("financial_api_business_year"),
     )
+    enabled = "checkpoint" in data
+    pin = None
+    if enabled:
+        option = data["checkpoint"]
+        if not isinstance(option, dict) or set(option) - {"resume_sha256"}:
+            raise ValueError("checkpoint_options_invalid")
+        pin = option.get("resume_sha256")
+        if "resume_sha256" in option and (
+            not isinstance(pin, str) or re.fullmatch(r"[0-9a-f]{64}", pin) is None
+        ):
+            raise ValueError("checkpoint_resume_digest_required")
     fingerprint = hashlib.sha256(
         json.dumps(
             intake.draft.to_dict(),
@@ -165,13 +187,20 @@ def prepare_intake_execution(
             separators=(",", ":"),
         ).encode()
     ).hexdigest()
-    return IntakeExecution(intake, plan, fingerprint)
+    return IntakeExecution(intake, plan, fingerprint, enabled, pin)
 
 
 def execute_intake_cash(
-    bound: IntakeExecution, *, fetch: Fetch, web: FetchWeb, clock: Clock
+    bound: IntakeExecution,
+    *,
+    fetch: Fetch,
+    web: FetchWeb,
+    clock: Clock,
+    checkpoint: CashCheckpoint | None = None,
 ) -> UniverseCashResult:
     bound = replace(bound)
+    if bound.checkpoint_enabled != (checkpoint is not None):
+        raise ValueError("requested_checkpoint_must_be_attached")
     conditions = bound.intake.conditions
     if conditions is None:
         raise ValueError("confirmed_intake_required")
@@ -194,6 +223,8 @@ def execute_intake_cash(
         return payload
 
     checked_clock()
-    result = collect_universe_cash(bound.plan, fetch=api, web=page, clock=checked_clock)
+    result = collect_universe_cash(
+        bound.plan, fetch=api, web=page, clock=checked_clock, checkpoint=checkpoint
+    )
     checked_clock()
     return result

@@ -12,7 +12,7 @@
     },
     {
       "id": "next",
-      "text": "대화의 실제 선택 응답을 확인했고 확정 조건을 기존 수집·최신 선택·통합 엑셀로 연결합니다. 기존 최대10개 처리 상한·전수 재개·실제 전수 검증은 남습니다.",
+      "text": "같은 실행의 원천·누적 예약을 저장해 다음 배치로 재개하는 경로를 구현합니다. 기존 한도와 미처리를 보존하며 실제 원격/전수 정확도 평가는 남습니다.",
       "source": "docs/work-state.md"
     }
   ],
@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "e1eade38711a18fc475763c2af042d42667ce5040fa5e26b1ac17ee3faf3898e",
+  "sourceSha256": "b7f25c138a53b20c9dc814883056bcec4ddfbca5f6738b33a388f5a24f2d5828",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "stages": [
     {
@@ -167,7 +167,7 @@
       "id": "C",
       "name": "원문 수집",
       "status": "일부",
-      "evidence": "[지정 공시 실행](specs/cash-report-slice.md), src/dartness/disclosures/section.py, src/dartness/cash_report.py, tests/test_cash_report.py, src/dartness/dart_smoke.py, tests/test_dart_smoke.py, [수집 검사](guides/dart-live-check.md)",
+      "evidence": "[같은 실행 저장·재개](specs/cash-checkpoint.md), src/dartness/cash/checkpoint.py, tests/test_cash_checkpoint.py,  [지정 공시 실행](specs/cash-report-slice.md), src/dartness/disclosures/section.py, src/dartness/cash_report.py, tests/test_cash_report.py, src/dartness/dart_smoke.py, tests/test_dart_smoke.py, [수집 검사](guides/dart-live-check.md)",
       "missing": "수동 1건/평가용 여러 법인 수집 경로가 있음. [지정 공시 실행](specs/cash-report-slice.md)에서 명시적 구역 선정 연결 중. 제품 전수 원문 수집·캐시는 미완료"
     },
     {

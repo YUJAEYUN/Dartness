@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 158 | 157 | 2026-12-04 | 완료 조건 | 원천/관측·누적 예약·같은 실행 재개·중복 소비 차단·누적 엑셀 합성 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/158) |
+| 158 | 157 | 2026-12-04 | 완료 조건 | 실제 원격 CAS/복구·DART 전수·날짜 넘는 재개는 별도 | 미확인 | [지원 범위](https://github.com/YUJAEYUN/Dartness/issues/157) |
+| 158 | 157 | 2026-12-04 | 사람의 개입 | 진행 저장·재개부터 구현 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/157) |
+| 158 | 157 | 2026-12-04 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/158) |
 | 156 | 155 | 2026-12-04 | 완료 조건 | 확정 조건·기존 수집·최신/지정일·API 선택·검토 시트/엑셀·오류/미처리 보존 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/156) |
 | 156 | 155 | 2026-12-04 | 완료 조건 | 실제 신규 DART·전수 재개・신규 서식 정확도는 별도 | 미확인 | [지원 범위](https://github.com/YUJAEYUN/Dartness/issues/155) |
 | 156 | 155 | 2026-12-04 | 사람의 개입 | 남은 기능 구현 요청. 기준·한도 변경 없음 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/155) |

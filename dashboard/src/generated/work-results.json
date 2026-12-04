@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "e7ef624bfa03b4282c606aa0c61d0d2539ab46f5338443b8ffec033cd7305900",
+  "sha256": "b5f0ebf5c492b5e02bfdc5c6cca1973ad4dc8502d5bc34c35cf43f3f1a270da3",
   "groups": [
+    {
+      "pr": 158,
+      "issue": 157,
+      "title": "현금 조사 저장·재개",
+      "records": [
+        {
+          "pr": 158,
+          "issue": 157,
+          "date": "2026-12-04",
+          "kind": "완료 조건",
+          "content": "원천/관측·누적 예약·같은 실행 재개·중복 소비 차단·누적 엑셀 합성 검사",
+          "result": "확인됨",
+          "evidence": {
+            "label": "구현과 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/158"
+          }
+        },
+        {
+          "pr": 158,
+          "issue": 157,
+          "date": "2026-12-04",
+          "kind": "완료 조건",
+          "content": "실제 원격 CAS/복구·DART 전수·날짜 넘는 재개는 별도",
+          "result": "미확인",
+          "evidence": {
+            "label": "지원 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/157"
+          }
+        },
+        {
+          "pr": 158,
+          "issue": 157,
+          "date": "2026-12-04",
+          "kind": "사람의 개입",
+          "content": "진행 저장·재개부터 구현 승인",
+          "result": "있음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/157"
+          }
+        },
+        {
+          "pr": 158,
+          "issue": 157,
+          "date": "2026-12-04",
+          "kind": "병합 후 문제",
+          "content": "병합 전이며 장기 관찰하지 않음",
+          "result": "미기록",
+          "evidence": {
+            "label": "PR 상태",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/158"
+          }
+        }
+      ]
+    },
     {
       "pr": 156,
       "issue": 155,
