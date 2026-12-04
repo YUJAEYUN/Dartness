@@ -11,6 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from dartness.cash.candidates import StoredCashReport
+from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.contract import CashBasis, CashScope
 from dartness.cash.financial_api import FinancialApiConfig, validate_business_year
 from dartness.cash.latest import BodyObservation, query_latest_cash
@@ -95,19 +96,38 @@ class _Budget:
     api_calls: int = 0
     web_calls: int = 0
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    checkpoint: CashCheckpoint | None = None
 
     def api(self, endpoint: str, params: dict[str, str]) -> bytes:
+        if self.checkpoint is not None:
+            saved = self.checkpoint.cached_financial(endpoint, params)
+            if saved is not None:
+                return saved
         with self.lock:
             if self.api_calls >= self.api_limit:
                 raise CollectionError("universe_cash_api_budget")
+            if self.checkpoint is not None:
+                self.checkpoint.reserve("api")
             self.api_calls += 1
-        return self.fetch(endpoint, params)
+        payload = self.fetch(endpoint, params)
+        if self.checkpoint is not None:
+            self.checkpoint.save_financial(endpoint, params, payload)
+        return payload
 
     def page(self, url: str) -> bytes:
         if self.web_calls >= self.web_limit:
+            if self.checkpoint is not None:
+                raise CollectionError("universe_cash_web_budget")
             raise ValueError("universe_cash_web_budget")
+        if self.checkpoint is not None:
+            self.checkpoint.reserve("web")
         self.web_calls += 1
-        return self.web(url)
+        try:
+            return self.web(url)
+        except ValueError as error:
+            if self.checkpoint is not None:
+                raise CollectionError(str(error)) from error
+            raise
 
 
 @dataclass(frozen=True)
@@ -181,7 +201,7 @@ def _collect_sources(
             table = budget.page(
                 balance_viewer_url(main, choice.report.disclosure.receipt, company.corp_code, basis)
             )
-        except ValueError as error:
+        except (ValueError, CollectionError) as error:
             failure = str(error)
     return CashSurveySources(basis, history, tuple(reports), bodies, table_section=table), failure
 
@@ -192,39 +212,73 @@ def collect_universe_cash(
     fetch: Fetch,
     web: Callable[[str], bytes],
     clock: Clock = _now,
+    checkpoint: CashCheckpoint | None = None,
 ) -> UniverseCashResult:
     """Caller explicitly supplies providers and budgets; constructing a plan performs no I/O."""
     plan = replace(plan)
     initial = QueryRun(plan.request, clock())
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
-    budget = _Budget(fetch, web, plan.max_api_requests, plan.max_web_requests)
-    universe = collect_universe(
-        initial.executed_at,
-        max_requests=plan.max_api_requests,
-        fetch=budget.api,
-        clock=clock,
-        profile_workers=plan.profile_workers,
+    if checkpoint is not None:
+        checkpoint.validate(plan, initial.executed_at)
+    budget = _Budget(
+        fetch,
+        web,
+        plan.max_api_requests,
+        plan.max_web_requests,
+        api_calls=checkpoint.api_reserved if checkpoint else 0,
+        web_calls=checkpoint.web_reserved if checkpoint else 0,
+        checkpoint=checkpoint,
     )
+    universe = checkpoint.universe if checkpoint else None
+    if universe is None:
+        universe = collect_universe(
+            initial.executed_at,
+            max_requests=plan.max_api_requests,
+            fetch=budget.api,
+            clock=clock,
+            profile_workers=plan.profile_workers,
+        )
+        if checkpoint is not None:
+            checkpoint.save_universe(universe)
     codes = {c.corp_code for c in universe.companies}
     bases = dict(plan.basis_by_corp)
     if (set(plan.target_codes) | set(bases)) - codes:
         raise ValueError("target_or_basis_company_outside_current_universe")
-    selected = (
-        tuple(sorted(plan.target_codes))
-        if plan.target_codes
-        else tuple(sorted(codes)[: plan.max_companies])
-    )
+    prior = dict(checkpoint.sources) if checkpoint else {}
+    eligible = set(plan.target_codes) if plan.target_codes else codes
+    if checkpoint is not None:
+        selected = tuple(
+            sorted(
+                set(prior)
+                | set(
+                    sorted(eligible - set(prior), key=lambda c: (checkpoint.attempts.get(c, 0), c))[
+                        : plan.max_companies
+                    ]
+                )
+            )
+        )
+    else:
+        selected = (
+            tuple(sorted(plan.target_codes))
+            if plan.target_codes
+            else tuple(sorted(codes)[: plan.max_companies])
+        )
     allowed = (
         ("separate", "individual", "standalone")
         if plan.scope == "standalone"
         else ("consolidated",)
     )
-    sources: dict[str, CashSurveySources | CashSourceFailure] = {}
-    table_failures: list[tuple[str, str]] = []
-    for company in sorted(universe.companies, key=lambda c: c.corp_code):
-        if company.corp_code not in selected:
+    sources: dict[str, CashSurveySources | CashSourceFailure] = prior
+    table_failures = list(checkpoint.table_failures.items()) if checkpoint else []
+    for company in sorted(
+        universe.companies,
+        key=lambda c: (checkpoint.attempts.get(c.corp_code, 0) if checkpoint else 0, c.corp_code),
+    ):
+        if company.corp_code not in selected or company.corp_code in prior:
             continue
+        if checkpoint is not None:
+            checkpoint.begin_company(company.corp_code)
         # A requested own-company scope is not evidence: the report's BS_S group
         # and company identity must still be verified before extracting any amount.
         basis = bases.get(company.corp_code, "standalone" if plan.scope == "standalone" else None)
@@ -232,6 +286,8 @@ def collect_universe_cash(
             sources[company.corp_code] = CashSourceFailure(
                 "basis_not_confirmed_for_requested_scope"
             )
+            if checkpoint is not None:
+                checkpoint.save_source(company.corp_code, sources[company.corp_code])
             continue
         try:
             source, failure = _collect_sources(
@@ -242,6 +298,13 @@ def collect_universe_cash(
                 table_failures.append((company.corp_code, failure))
         except (ValueError, CollectionError) as error:
             sources[company.corp_code] = CashSourceFailure(str(error))
+            if checkpoint is not None:
+                checkpoint.validate(plan, clock())
+                if isinstance(error, ValueError):
+                    checkpoint.save_source(company.corp_code, sources[company.corp_code])
+        else:
+            if checkpoint is not None:
+                checkpoint.save_source(company.corp_code, source, failure)
     run = QueryRun(plan.request, clock())
     if run.execution_date != initial.execution_date:
         raise ValueError("universe_cash_execution_day_changed")
@@ -267,7 +330,7 @@ def collect_universe_cash(
             else None
         ),
     )
-    if plan.financial_api_business_year is not None:
+    if plan.financial_api_business_year is not None or checkpoint is not None:
         if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
             raise CollectionError("financial_api_execution_day_changed")
     survey = replace(

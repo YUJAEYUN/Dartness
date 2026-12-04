@@ -6,11 +6,13 @@ import os
 import re
 import sys
 import threading
+import urllib.request
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import cast
 
+from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
 from dartness.cash.contract import CashBasis, CashScope
 from dartness.cash.intake import (
     execute_intake_cash,
@@ -115,6 +117,39 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
     )
 
 
+def claim_checkpoint_parent(pin: str) -> None:
+    """GitHub creates a ref atomically and rejects duplicate parents, even sequentially."""
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    revision = os.environ.get("GITHUB_SHA", "")
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if (
+        not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository)
+        or not re.fullmatch(r"[0-9a-f]{40}", revision)
+        or not re.fullmatch(r"[0-9a-f]{64}", pin)
+        or not token
+    ):
+        raise CheckpointError("checkpoint_remote_claim_configuration_required")
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repository}/git/refs",
+        data=json.dumps(
+            {"ref": f"refs/tags/dartness-checkpoint-parent/{pin}", "sha": revision}
+        ).encode(),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            if response.status != 201:
+                raise CheckpointError("checkpoint_remote_claim_rejected")
+    except OSError as error:
+        raise CheckpointError("checkpoint_remote_claim_rejected_or_unconfirmed") from error
+
+
 def main() -> int:
     key = os.environ.get("DART_API_KEY", "").strip()
     if not re.fullmatch(r"[A-Za-z0-9]{40}", key):
@@ -126,6 +161,7 @@ def main() -> int:
         return 1
     calls: list[dict[str, object]] = []
     record_lock = threading.RLock()
+    checkpoint: CashCheckpoint | None = None
 
     def save(name: str, payload: bytes) -> None:
         ensure_no_credential("", {name: payload}, key)
@@ -140,7 +176,16 @@ def main() -> int:
             save(
                 "progress.json",
                 json.dumps(
-                    {"status": status, "profile_workers": plan.profile_workers, "requests": calls},
+                    {
+                        "status": status,
+                        "profile_workers": plan.profile_workers,
+                        "requests": calls,
+                        **(
+                            {"checkpoint": checkpoint.audit()}
+                            if checkpoint and checkpoint.digest
+                            else {}
+                        ),
+                    },
                     ensure_ascii=False,
                 ).encode(),
             )
@@ -198,7 +243,29 @@ def main() -> int:
                 _now(),
             )
             plan = bound.plan
-            result = execute_intake_cash(bound, fetch=api, web=web, clock=_now)
+            reuse = os.environ.get("REUSE_DIR", "")
+            if bound.checkpoint_enabled:
+                if bool(bound.resume_sha256) != bool(reuse):
+                    raise ValueError("checkpoint_resume_source_and_digest_required")
+                remote = (
+                    claim_checkpoint_parent if os.environ.get("GITHUB_ACTIONS") == "true" else None
+                )
+                with CashCheckpoint(
+                    target / "checkpoint",
+                    plan,
+                    clock=_now,
+                    resume_from=Path(reuse) / "checkpoint" if reuse else None,
+                    expected_sha256=bound.resume_sha256,
+                    guard=lambda payload: ensure_no_credential("", {"checkpoint": payload}, key),
+                    remote_claim=remote,
+                ) as checkpoint:
+                    result = execute_intake_cash(
+                        bound, fetch=api, web=web, clock=_now, checkpoint=checkpoint
+                    )
+            else:
+                if reuse:
+                    raise ValueError("checkpoint_required_for_reuse")
+                result = execute_intake_cash(bound, fetch=api, web=web, clock=_now)
         else:
             plan = parse_plan(
                 os.environ.get("UNIVERSE_CASH_CONFIG", ""), os.environ.get("HISTORY_START", "")
@@ -207,6 +274,8 @@ def main() -> int:
         report = result.to_dict()
         if bound is not None:
             report["intake"] = bound.audit()
+        if checkpoint is not None:
+            report["checkpoint"] = checkpoint.audit()
         if bound is not None:
             bound.check_time(_now())
         save("report.json", json.dumps(report, ensure_ascii=False, indent=2).encode())
@@ -216,8 +285,15 @@ def main() -> int:
         progress("completed_bounded_run")
         if bound is not None:
             bound.check_time(_now())
+    except KeyboardInterrupt:
+        if checkpoint is not None and checkpoint.digest:
+            try:
+                progress("interrupted")
+            except OSError:
+                print("Universe cash interrupted: progress_file_unavailable")
+        return 130
     except (ValueError, CollectionError, OSError):
-        if calls:
+        if calls or (checkpoint is not None and checkpoint.digest):
             try:
                 progress("failed")
             except OSError:

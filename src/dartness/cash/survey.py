@@ -91,7 +91,7 @@ class CashSurveyEntry:
         }
 
 
-def _validate_universe(run: QueryRun, universe: UniverseSnapshot) -> None:
+def validate_survey_universe(run: QueryRun, universe: UniverseSnapshot) -> None:
     if not isinstance(run, QueryRun) or not isinstance(universe, UniverseSnapshot):
         raise ValueError("typed_universe_and_run_required")
     if universe.execution_date != run.execution_date:
@@ -158,7 +158,7 @@ class CashSurveyResult:
     entries: tuple[CashSurveyEntry, ...]
 
     def __post_init__(self) -> None:
-        _validate_universe(self.run, self.universe)
+        validate_survey_universe(self.run, self.universe)
         if self.run.request.query_type != "cash" or self.scope not in (
             "standalone",
             "consolidated",
@@ -302,7 +302,7 @@ def query_cash_survey(
         raise ValueError("nonnegative_exact_minimum_required")
     if type(max_companies) is not int or max_companies < 1:
         raise ValueError("positive_company_limit_required")
-    _validate_universe(run, universe)
+    validate_survey_universe(run, universe)
     if set(sources) - {company.corp_code for company in universe.companies}:
         raise ValueError("unexpected_company_sources")
     allowed = (
