@@ -71,10 +71,9 @@ def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tupl
         _text(r.get("corp_cls", ""), empty=True),
         _text(r.get("disclosure_type", ""), empty=True),
     )
-    max_requests = _integer(manifest.get("max_requests", 10))
-    validate_history_budget(max_requests)
+    max_requests = validate_history_budget(manifest.get("max_requests", 10))
     records = _array(manifest.get("responses"))
-    if len(records) > max_requests:
+    if max_requests is not None and len(records) > max_requests:
         raise ValueError("history_responses_exceed_budget")
     responses = []
     total_bytes = 0
@@ -83,7 +82,7 @@ def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tupl
         params = _object(record.get("parameters"))
         payload = _read(root, _text(record.get("file")), 32 * 1024 * 1024)
         total_bytes += len(payload)
-        if max_requests > 10 and total_bytes > MAX_HISTORY_BYTES:
+        if (max_requests is None or max_requests > 10) and total_bytes > MAX_HISTORY_BYTES:
             raise ValueError("history_responses_too_large")
         responses.append(
             HistoryResponse(

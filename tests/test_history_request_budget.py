@@ -105,7 +105,7 @@ def test_twelve_is_not_enough_when_an_extra_page_is_present(
     assert len(calls) == 12
 
 
-@pytest.mark.parametrize("limit", [True, 0, -1, 5001])
+@pytest.mark.parametrize("limit", [True, 0, -1])
 def test_invalid_history_budgets_fail_before_fetch(limit: int) -> None:
     calls: list[dict[str, str]] = []
     with pytest.raises(ValueError, match="history_budget"):

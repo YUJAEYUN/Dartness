@@ -1,6 +1,7 @@
 """Bounded official OpenDART transport and archive validation; no pilot execution."""
 
 import io
+import json
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -18,6 +19,41 @@ type Fetch = Callable[[str, dict[str, str]], bytes]
 
 class CollectionError(Exception):
     """A safe, fixed diagnostic code; never includes a URL or upstream message."""
+
+
+class ProviderStopped(CollectionError):
+    """No new network requests may start in this execution after a provider failure."""
+
+
+def check_provider_error(endpoint: str, payload: bytes) -> None:
+    """Inspect official error envelopes; JSON's BOM support must match downstream parsers."""
+    raw = payload.lstrip()
+    text: str | None = None
+    for marker, encoding in (
+        (b"\xff\xfe\x00\x00", "utf-32"),
+        (b"\x00\x00\xfe\xff", "utf-32"),
+        (b"\xff\xfe", "utf-16"),
+        (b"\xfe\xff", "utf-16"),
+        (b"\xef\xbb\xbf", "utf-8-sig"),
+    ):
+        if raw.startswith(marker):
+            try:
+                text = raw.decode(encoding).lstrip()
+            except UnicodeError:
+                raise CollectionError("invalid_response") from None
+            break
+    if endpoint.endswith(".json") or raw.startswith(b"{") or (text and text.startswith("{")):
+        try:
+            data = json.loads(text if text is not None else raw)
+        except (ValueError, UnicodeError):
+            raise CollectionError("invalid_response") from None
+        status = data.get("status") if isinstance(data, dict) else None
+    elif raw.startswith((b"<?xml", b"<result")) or (text and text.startswith("<")):
+        status = _xml(text if text is not None else raw).findtext("status")
+    else:
+        return
+    if status not in ("000", "013", "014"):
+        _api_status(status)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -41,8 +77,8 @@ def fetch_bytes(endpoint: str, params: dict[str, str], key: str) -> bytes:
     try:
         with urllib.request.build_opener(_NoRedirect()).open(request, timeout=30) as response:
             payload: object = response.read(_MAX_DOWNLOAD + 1)
-    except urllib.error.HTTPError:
-        raise CollectionError("http_error") from None
+    except urllib.error.HTTPError as error:
+        raise CollectionError("rate_limit" if error.code == 429 else "http_error") from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise CollectionError("network_error") from None
     if not isinstance(payload, bytes):
@@ -54,8 +90,14 @@ def fetch_bytes(endpoint: str, params: dict[str, str], key: str) -> bytes:
     return payload
 
 
-def _xml(payload: bytes) -> ElementTree.Element:
-    if b"<!DOCTYPE" in payload.upper() or b"<!ENTITY" in payload.upper():
+def _xml(payload: bytes | str) -> ElementTree.Element:
+    upper = payload.upper()
+    unsafe = (
+        b"<!DOCTYPE" in upper or b"<!ENTITY" in upper
+        if isinstance(upper, bytes)
+        else "<!DOCTYPE" in upper or "<!ENTITY" in upper
+    )
+    if unsafe:
         raise CollectionError("unsafe_xml")
     try:
         return ElementTree.fromstring(payload)

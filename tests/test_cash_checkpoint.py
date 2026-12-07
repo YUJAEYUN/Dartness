@@ -15,7 +15,6 @@ from test_universe_cash import Sources
 from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
 from dartness.cash.survey import write_cash_survey_workbook
 from dartness.cash.universe import collect_universe_cash
-from dartness.disclosures.client import CollectionError
 
 
 class ThreeCompanies(Sources):
@@ -342,7 +341,9 @@ def test_transient_web_failure_stays_pending_and_is_retried(tmp_path: Path) -> N
 
     with CashCheckpoint(parent, plan, clock=now) as state:
         first = collect_universe_cash(plan, fetch=source.fetch, web=failed, checkpoint=state)
-        assert first.survey.counts["needs_review"] == 1
+        assert first.survey.counts["needs_review"] == 0
+        assert first.survey.counts["not_processed"] == 3
+        assert first.stop_reason == "viewer_transport_error"
         assert state.sources == {}
         pin = state.digest
     # Unattempted companies first; retry the failed company after they are observed.
@@ -371,8 +372,9 @@ def test_rate_limit_response_is_not_frozen_into_the_financial_cache(tmp_path: Pa
         return source.fetch(endpoint, params)
 
     with CashCheckpoint(root, plan, clock=now) as state:
-        with pytest.raises(CollectionError):
-            collect_universe_cash(plan, fetch=limited, web=source.web, checkpoint=state)
+        partial = collect_universe_cash(plan, fetch=limited, web=source.web, checkpoint=state)
+        assert partial.stop_reason == "rate_limit"
+        assert partial.survey.counts["not_processed"] == 3
         assert state.audit()["financial_responses_saved"] == 0
         pin = state.digest
     with CashCheckpoint(

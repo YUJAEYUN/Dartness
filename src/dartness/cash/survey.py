@@ -25,6 +25,7 @@ from dartness.cash.viewer import (
 )
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
+from dartness.disclosures.client import ProviderStopped
 from dartness.disclosures.history import FilingHistory
 from dartness.query_contract import SEOUL, QueryRun
 
@@ -54,12 +55,19 @@ class CashSurveyEntry:
     company: ListedCompany
     result: LatestCashResult | None = None
     failure: str | None = None
-    skipped: Literal["source_bundle_missing", "company_limit_reached"] | None = None
+    skipped: (
+        Literal["source_bundle_missing", "company_limit_reached", "provider_stopped"] | None
+    ) = None
 
     def __post_init__(self) -> None:
         if self.failure is not None and not self.failure.strip():
             raise ValueError("company_failure_reason_required")
-        if self.skipped not in (None, "source_bundle_missing", "company_limit_reached"):
+        if self.skipped not in (
+            None,
+            "source_bundle_missing",
+            "company_limit_reached",
+            "provider_stopped",
+        ):
             raise ValueError("supported_company_skip_required")
         if sum(value is not None for value in (self.result, self.failure, self.skipped)) != 1:
             raise ValueError("exactly_one_company_outcome_required")
@@ -325,21 +333,25 @@ def query_cash_survey(
             elif source.basis not in allowed:
                 entry = CashSurveyEntry(company, failure="basis_scope_mismatch")
             else:
-                result = query_latest_cash(
-                    run,
-                    company.corp_code,
-                    source.basis,
-                    minimum_krw,
-                    source.history,
-                    source.reports,
-                    source.bodies,
-                    source.pairs,
-                    financial_api=financial_api,
-                    latest_period_only=source.latest_period_only,
-                )
-                entry = CashSurveyEntry(
-                    company, result=attach_cash_table(result, source.bodies, source.table_section)
-                )
+                try:
+                    result = query_latest_cash(
+                        run,
+                        company.corp_code,
+                        source.basis,
+                        minimum_krw,
+                        source.history,
+                        source.reports,
+                        source.bodies,
+                        source.pairs,
+                        financial_api=financial_api,
+                        latest_period_only=source.latest_period_only,
+                    )
+                    entry = CashSurveyEntry(
+                        company,
+                        result=attach_cash_table(result, source.bodies, source.table_section),
+                    )
+                except ProviderStopped:
+                    entry = CashSurveyEntry(company, skipped="provider_stopped")
         entries.append(entry)
     return CashSurveyResult(run, universe, scope, minimum_krw, max_companies, tuple(entries))
 
@@ -361,6 +373,7 @@ def write_cash_survey_workbook(result: CashSurveyResult, output: Path) -> None:
     )
     messages = {
         "source_bundle_missing": "조회할 공시 자료가 준비되지 않았습니다.",
+        "provider_stopped": "DART 응답 오류로 조회를 중단했습니다. 아직 처리하지 않았습니다.",
         "company_limit_reached": "이번 실행의 처리 한도에 도달했습니다.",
         "basis_scope_mismatch": "요청한 재무 범위와 준비된 자료의 범위가 다릅니다.",
         "archive_hash_mismatch": "저장된 원문 파일이 수집 기록과 다릅니다.",

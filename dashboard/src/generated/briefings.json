@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0165-provider-stop.md",
+      "sha256": "4d1e21a84eaa6ac57c22387af90e59a0dfa8a116f398343efb5e77e37799c42c",
+      "pr": 165,
+      "issue": 164,
+      "date": "2026-12-07",
+      "stages": [
+        "B",
+        "C"
+      ],
+      "title": "DART 응답에 따른 중단",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "검증용 API5000·웹100 고정 상한을 제거하고 DART 한도·인증·서버 응답에서 새 요청을 멈춥니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "API/웹 설정의 명시적 null은 제공기관 중단 응답에 따르고 양수는 사용자가 정한 추가 중단 예산입니다. 숫자가5000/100보다 크다고 거절하지 않습니다. 목록·원문·재무 API의 한도/인증/점검·전송 오류 뒤 새 요청을 차단하며, 실패 요청과 재개 누적 계수·중단 원인을 저장합니다. 완성된 명부의 미완료는 미처리로 남기고 이미 검증한 행만 출력합니다. 명부 미완성은 성공 결과로 만들지 않습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 DART 한도 응답에서 중단하고 검증용 고정 상한을 제거하도록 승인했습니다. 금융 정답·판정·CI·권한·의존성은 유지합니다. 이전 운영 테스트의5001/101 거절과 제공기관 오류의 확인필요/예외 기대를 새 중단·미처리 계약에 맞춥니다. 배치·보고서·시간·메모리·저장·동일 날짜/코드 제한은 바꾸지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정 요청은 없습니다. 자동 재시도·다음 날 재개·실제 새 대량 호출은 하지 않습니다. 키의 잔여량을 안다고 가정하지 않습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "합성 응답으로 null/큰 숫자·한도/인증/IP/점검/HTTP·네트워크·정상 자료 없음·XML·BOM·재무 API 중단·미처리·누적 재개·명부 미완성을 검사했습니다. 독립 검토에서 발견한 BOM 우회는 반례를 추가해 수정했습니다. 중단 시 부분 결과는 종료2, 명부 미완성은 성공 산출물 없이 종료1입니다. 실제 한도 소진이나 전수 완료를 검증한 것이 아니며 최종 검사·배포 근거는 PR에 기록합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[실행 계약](../specs/universe-cash-run.md)",
+              "[저장·재개 계약](../specs/cash-checkpoint.md)",
+              "[이슈 #164](https://github.com/YUJAEYUN/Dartness/issues/164)",
+              "[PR #165](https://github.com/YUJAEYUN/Dartness/pull/165)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0163-new-cash-evaluation.md",
       "sha256": "ac1c32e60d0f3c6fc64dd9d79ed1634f3a754c48501e91a18058ef203bd8becd",
       "pr": 163,

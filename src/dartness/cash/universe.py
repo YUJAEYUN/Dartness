@@ -24,7 +24,12 @@ from dartness.cash.survey import (
 from dartness.cash.viewer import balance_viewer_url
 from dartness.companies.universe import Clock, ListedCompany, collect_universe
 from dartness.disclosures.bundle import load_history
-from dartness.disclosures.client import CollectionError, Fetch
+from dartness.disclosures.client import (
+    CollectionError,
+    Fetch,
+    ProviderStopped,
+    check_provider_error,
+)
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.listing import Disclosure, ListRequest, month_windows
 from dartness.disclosures.receipts import collect_receipts
@@ -41,8 +46,8 @@ class UniverseCashPlan:
     scope: CashScope
     minimum_krw: Decimal
     history_start: date
-    max_api_requests: int
-    max_web_requests: int
+    max_api_requests: int | None
+    max_web_requests: int | None
     max_companies: int
     max_reports_per_company: int
     basis_by_corp: tuple[tuple[str, CashBasis], ...] = ()
@@ -64,9 +69,10 @@ class UniverseCashPlan:
             or type(self.history_start) is not date
         ):
             raise ValueError("exact_cash_amount_and_history_start_required")
+        for value in (self.max_api_requests, self.max_web_requests):
+            if value is not None and (type(value) is not int or value < 1):
+                raise ValueError("invalid_universe_cash_budget")
         for value, upper in (
-            (self.max_api_requests, 5000),
-            (self.max_web_requests, 100),
             (self.max_companies, 10),
             (self.max_reports_per_company, 8),
         ):
@@ -91,12 +97,13 @@ class UniverseCashPlan:
 class _Budget:
     fetch: Fetch
     web: Callable[[str], bytes]
-    api_limit: int
-    web_limit: int
+    api_limit: int | None
+    web_limit: int | None
     api_calls: int = 0
     web_calls: int = 0
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     checkpoint: CashCheckpoint | None = None
+    stop_reason: str | None = None
 
     def api(self, endpoint: str, params: dict[str, str]) -> bytes:
         if self.checkpoint is not None:
@@ -104,18 +111,36 @@ class _Budget:
             if saved is not None:
                 return saved
         with self.lock:
-            if self.api_calls >= self.api_limit:
+            if self.stop_reason is not None:
+                raise ProviderStopped(self.stop_reason)
+            if self.api_limit is not None and self.api_calls >= self.api_limit:
                 raise CollectionError("universe_cash_api_budget")
             if self.checkpoint is not None:
                 self.checkpoint.reserve("api")
             self.api_calls += 1
-        payload = self.fetch(endpoint, params)
+        try:
+            payload = self.fetch(endpoint, params)
+            check_provider_error(endpoint, payload)
+        except CollectionError as error:
+            if str(error) in ("no_data", "missing_file"):
+                raise
+            raise self._provider_stop(str(error)) from error
         if self.checkpoint is not None:
             self.checkpoint.save_financial(endpoint, params, payload)
         return payload
 
+    def _provider_stop(self, reason: str) -> ProviderStopped:
+        with self.lock:
+            if self.stop_reason is None:
+                self.stop_reason = reason
+                if self.checkpoint is not None:
+                    self.checkpoint.record_stop(reason)
+        return ProviderStopped(self.stop_reason)
+
     def page(self, url: str) -> bytes:
-        if self.web_calls >= self.web_limit:
+        if self.stop_reason is not None:
+            raise ProviderStopped(self.stop_reason)
+        if self.web_limit is not None and self.web_calls >= self.web_limit:
             if self.checkpoint is not None:
                 raise CollectionError("universe_cash_web_budget")
             raise ValueError("universe_cash_web_budget")
@@ -124,7 +149,11 @@ class _Budget:
         self.web_calls += 1
         try:
             return self.web(url)
+        except CollectionError as error:
+            raise self._provider_stop(str(error)) from error
         except ValueError as error:
+            if str(error) in ("viewer_transport_error", "viewer_rate_limit"):
+                raise self._provider_stop(str(error)) from error
             if self.checkpoint is not None:
                 raise CollectionError(str(error)) from error
             raise
@@ -138,9 +167,11 @@ class UniverseCashResult:
     web_requests: int
     collected_sources: tuple[tuple[str, CashSurveySources], ...] = field(repr=False)
     table_failures: tuple[tuple[str, str], ...] = ()
+    stop_reason: str | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
+            **({"stop_reason": self.stop_reason} if self.stop_reason else {}),
             "run_scope": "current_opendart_universe_with_bounded_source_collection",
             "selected_codes": list(self.selected_codes),
             "api_requests": self.api_requests,
@@ -172,8 +203,8 @@ def _collect_sources(
         raise ValueError("universe_cash_execution_day_changed")
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
-    remaining = budget.api_limit - budget.api_calls
-    if remaining < 1:
+    remaining = budget.api_limit - budget.api_calls if budget.api_limit is not None else None
+    if remaining is not None and remaining < 1:
         raise CollectionError("universe_cash_api_budget")
     manifest, files = collect_history(
         budget.api,
@@ -266,7 +297,9 @@ def collect_universe_cash(
     initial = QueryRun(plan.request, clock())
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
-    if len(month_windows(plan.history_start, initial.execution_date)) > plan.max_api_requests:
+    if plan.max_api_requests is not None and (
+        len(month_windows(plan.history_start, initial.execution_date)) > plan.max_api_requests
+    ):
         raise ValueError("history_windows_exceed_total_api_budget")
     if checkpoint is not None:
         checkpoint.validate(plan, initial.executed_at)
@@ -345,6 +378,8 @@ def collect_universe_cash(
             sources[company.corp_code] = source
             if failure:
                 table_failures.append((company.corp_code, failure))
+        except ProviderStopped:
+            break
         except (ValueError, CollectionError) as error:
             sources[company.corp_code] = CashSourceFailure(str(error))
             if checkpoint is not None:
@@ -379,6 +414,14 @@ def collect_universe_cash(
             else None
         ),
     )
+    if budget.stop_reason is not None:
+        survey = replace(
+            survey,
+            entries=tuple(
+                replace(e, skipped="provider_stopped") if e.status == "not_processed" else e
+                for e in survey.entries
+            ),
+        )
     if plan.financial_api_business_year is not None or checkpoint is not None:
         if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
             raise CollectionError("financial_api_execution_day_changed")
@@ -398,4 +441,5 @@ def collect_universe_cash(
         budget.web_calls,
         tuple((c, s) for c, s in sources.items() if isinstance(s, CashSurveySources)),
         tuple(table_failures),
+        budget.stop_reason,
     )

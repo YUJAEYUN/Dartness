@@ -132,7 +132,10 @@ def prepare_intake_execution(
     if not isinstance(data, dict) or not required <= set(data) or set(data) - required - optional:
         raise ValueError("only_explicit_operational_settings_allowed")
     for key in required - {"basis_by_corp"}:
-        if type(data[key]) is not int:
+        if (
+            not (key in ("max_api_requests", "max_web_requests") and data[key] is None)
+            and type(data[key]) is not int
+        ):
             raise ValueError("integer_execution_limits_required")
     bases = data["basis_by_corp"]
     if not isinstance(bases, dict) or any(

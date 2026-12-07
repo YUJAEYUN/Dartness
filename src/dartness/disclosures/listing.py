@@ -140,12 +140,12 @@ def _page(payload: bytes, page: int) -> tuple[int, int, list[object]]:
     return total, pages, rows
 
 
-def collect_list(request: ListRequest, *, max_requests: int, fetch: Fetch) -> ListResult:
+def collect_list(request: ListRequest, *, max_requests: int | None, fetch: Fetch) -> ListResult:
     """Return checked listings only; failed windows never return partial data."""
-    if type(max_requests) is not int or max_requests < 1:
+    if max_requests is not None and (type(max_requests) is not int or max_requests < 1):
         raise ValueError("invalid_request_budget")
     windows = month_windows(request.start, request.end)
-    if len(windows) > max_requests:
+    if max_requests is not None and len(windows) > max_requests:
         raise CollectionError("listing_request_budget")
     calls = 0
     items: dict[str, Disclosure] = {}
@@ -154,7 +154,7 @@ def collect_list(request: ListRequest, *, max_requests: int, fetch: Fetch) -> Li
         expected: tuple[int, int] | None = None
         window_receipts: set[str] = set()
         while True:
-            if calls >= max_requests:
+            if max_requests is not None and calls >= max_requests:
                 raise CollectionError("listing_request_budget")
             params = {
                 "bgn_de": f"{start.year:04d}{start.month:02d}{start.day:02d}",

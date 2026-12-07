@@ -21,7 +21,7 @@ def parse_history_request(corp_code: str, start: str, end: str) -> ListRequest:
 
 
 def collect_history(
-    fetch: Fetch, request: ListRequest, *, max_requests: int = 10
+    fetch: Fetch, request: ListRequest, *, max_requests: int | None = 10
 ) -> tuple[dict[str, object], dict[str, bytes]]:
     if not request.corp_code or request.corp_cls or request.disclosure_type:
         raise CollectionError("one_company_all_type_history_required")
@@ -38,7 +38,7 @@ def collect_history(
             raise CollectionError("history_listing_endpoint_required")
         payload = fetch(endpoint, params)
         total_bytes += len(payload)
-        if max_requests > 10 and total_bytes > MAX_HISTORY_BYTES:
+        if (max_requests is None or max_requests > 10) and total_bytes > MAX_HISTORY_BYTES:
             raise CollectionError("history_responses_too_large")
         filename = f"history/response-{len(responses) + 1:02}.json"
         files[filename] = payload

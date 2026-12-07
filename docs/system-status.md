@@ -13,7 +13,7 @@
 |---|---|---|
 | vision | 전자공시 기반 올인원 법인 조회 | docs/specs/query-types.md |
 | milestone | 상장법인의 현금 조건 조회와 근거 포함 엑셀 | docs/specs/requirements.md |
-| next | 새 두 법인의 실제 금액을 독립 대조했습니다. 공시/API 단위 메모를 보강하고 전수 확대에 필요한 실행·누락·보류 검증을 정리합니다. | docs/work-state.md |
+| next | 전수 실행의 검증용 고정 호출 상한을 제거하고 DART 한도·인증·서버 응답에서 중단·저장합니다. 실제 전수·누락·보류 평가는 남습니다. | docs/work-state.md |
 
 <!-- system-status: requests -->
 | ID | 상태 | 요청 | 근거 |

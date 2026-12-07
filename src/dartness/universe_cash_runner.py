@@ -68,7 +68,10 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
         "max_companies",
         "max_reports_per_company",
     ):
-        if type(data[key]) is not int:
+        if (
+            not (key in ("max_api_requests", "max_web_requests") and data[key] is None)
+            and type(data[key]) is not int
+        ):
             raise ValueError("integer_evaluation_limits_required")
     bases, targets = data["basis_by_corp"], data["target_codes"]
     if (
@@ -282,7 +285,7 @@ def main() -> int:
         write_cash_survey_workbook(result.survey, target / "matches.xlsx")
         if bound is not None:
             bound.check_time(_now())
-        progress("completed_bounded_run")
+        progress("stopped:" + result.stop_reason if result.stop_reason else "completed_bounded_run")
         if bound is not None:
             bound.check_time(_now())
     except KeyboardInterrupt:
@@ -292,14 +295,17 @@ def main() -> int:
             except OSError:
                 print("Universe cash interrupted: progress_file_unavailable")
         return 130
-    except (ValueError, CollectionError, OSError):
+    except (ValueError, CollectionError, OSError) as error:
         if calls or (checkpoint is not None and checkpoint.digest):
             try:
-                progress("failed")
+                progress("failed:" + str(error) if isinstance(error, CollectionError) else "failed")
             except OSError:
                 print("Universe cash failed: progress_file_unavailable; run is not complete")
         print("Universe cash failed: invalid_input_or_incomplete_run; no complete result")
         return 1
+    if result.stop_reason is not None:
+        print(f"Universe cash stopped: {result.stop_reason}; partial results saved")
+        return 2
     print(f"Universe cash bounded run: {result.survey.counts}; not full-market value verification")
     return 0
 
