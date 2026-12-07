@@ -92,7 +92,7 @@ def test_conditions_reach_existing_collector_and_preserve_all_members() -> None:
         ("include_review", False),
         ("target_codes", ["00000001"]),
         ("max_api_requests", True),
-        ("max_web_requests", 101),
+        ("max_web_requests", -1),
         ("max_companies", 11),
         ("profile_workers", 8),
         ("basis_by_corp", {"00000001": "consolidated"}),

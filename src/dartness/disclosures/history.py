@@ -10,9 +10,12 @@ from dartness.disclosures.listing import ListRequest, ListResult, collect_list
 MAX_HISTORY_BYTES = 32 * 1024 * 1024
 
 
-def validate_history_budget(value: int) -> None:
-    if type(value) is not int or not 1 <= value <= 5000:
-        raise ValueError("history_budget_must_be_integer_1_to_5000")
+def validate_history_budget(value: object) -> int | None:
+    if value is None:
+        return None
+    if type(value) is not int or value < 1:
+        raise ValueError("history_budget_must_be_positive_integer_or_null")
+    return value
 
 
 @dataclass(frozen=True)
@@ -28,18 +31,17 @@ class FilingHistory:
     responses: tuple[HistoryResponse, ...]
     started_at: datetime
     collected_at: datetime
-    max_requests: int = 10
+    max_requests: int | None = 10
 
     def __post_init__(self) -> None:
         validate_history_budget(self.max_requests)
 
     def replay(self, executed_at: datetime) -> ListResult:
-        if len(self.responses) > self.max_requests:
+        if self.max_requests is not None and len(self.responses) > self.max_requests:
             raise ValueError("history_responses_exceed_budget")
-        if (
-            self.max_requests > 10
-            and sum(len(r.payload) for r in self.responses) > MAX_HISTORY_BYTES
-        ):
+        if (self.max_requests is None or self.max_requests > 10) and sum(
+            len(r.payload) for r in self.responses
+        ) > MAX_HISTORY_BYTES:
             raise ValueError("history_responses_too_large")
 
         times = (self.started_at, self.collected_at, executed_at)

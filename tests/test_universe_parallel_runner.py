@@ -21,7 +21,7 @@ def test_shared_budget_counts_actual_attempts_and_keeps_limit() -> None:
     def fetch(endpoint: str, params: dict[str, str]) -> bytes:
         with lock:
             calls.append(endpoint)
-        return b"response"
+        return b'{"status":"000"}'
 
     budget = _Budget(fetch, lambda url: b"", 3, 1)
 
@@ -97,7 +97,7 @@ def test_parallel_failure_preserves_all_started_requests_and_no_complete_result(
     monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
     assert runner.main() == 1
     progress = json.loads((target / "progress.json").read_text())
-    assert progress["status"] == "failed"
+    assert progress["status"] == "failed:network_error"
     profiles = [r for r in progress["requests"] if r["endpoint"] == "company.json"]
     assert len(profiles) == len(sent) == 2
     assert sorted(r["parameters"]["corp_code"] for r in profiles) == sorted(sent)

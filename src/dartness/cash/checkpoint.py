@@ -221,6 +221,7 @@ class CashCheckpoint:
                     "table_failures": {},
                     "attempts": {},
                     "financial": {},
+                    "last_provider_stop": None,
                 }
             else:
                 try:
@@ -376,9 +377,16 @@ class CashCheckpoint:
             else ("web_reserved", self.plan.max_web_requests)
         )
         old = _integer(self._state[field])
-        if old >= limit:
+        if limit is not None and old >= limit:
             raise CheckpointError("checkpoint_request_budget")
         self._state[field] = old + 1
+        self._commit()
+
+    def record_stop(self, reason: str) -> None:
+        self._state["last_provider_stop"] = {
+            "reason": reason,
+            "observed_at": self.clock().isoformat(),
+        }
         self._commit()
 
     @property
@@ -474,10 +482,9 @@ class CashCheckpoint:
             _text(request["corp_cls"]),
             _text(request["disclosure_type"]),
         )
-        max_requests = _integer(data.get("max_requests", 10))
-        validate_history_budget(max_requests)
+        max_requests = validate_history_budget(data.get("max_requests", 10))
         records = _list(data["responses"])
-        if len(records) > max_requests:
+        if max_requests is not None and len(records) > max_requests:
             raise CheckpointError("history_responses_exceed_budget")
         responses = []
         total_bytes = 0
@@ -486,7 +493,7 @@ class CashCheckpoint:
             params = _obj(row["parameters"])
             payload = self._get_blob(row["blob"], base)
             total_bytes += len(payload)
-            if max_requests > 10 and total_bytes > MAX_HISTORY_BYTES:
+            if (max_requests is None or max_requests > 10) and total_bytes > MAX_HISTORY_BYTES:
                 raise CheckpointError("history_responses_too_large")
             responses.append(
                 HistoryResponse(
@@ -596,6 +603,7 @@ class CashCheckpoint:
             "table_failures",
             "attempts",
             "financial",
+            "last_provider_stop",
         }
         if set(data) != expected_fields:
             raise CheckpointError("checkpoint_version_fields_required")
@@ -609,9 +617,21 @@ class CashCheckpoint:
             or not created <= updated <= now
         ):
             raise CheckpointError("checkpoint_observation_order")
+        stop = data["last_provider_stop"]
+        if stop is not None:
+            stop_record = _obj(stop)
+            if set(stop_record) != {"reason", "observed_at"}:
+                raise CheckpointError("checkpoint_stop_fields_required")
+            _text(stop_record["reason"])
+            observed = datetime.fromisoformat(_text(stop_record["observed_at"]))
+            if observed.utcoffset() is None or not created <= observed <= updated:
+                raise CheckpointError("checkpoint_stop_time_invalid")
         if (
-            self.api_reserved > self.plan.max_api_requests
-            or self.web_reserved > self.plan.max_web_requests
+            self.plan.max_api_requests is not None
+            and self.api_reserved > self.plan.max_api_requests
+        ) or (
+            self.plan.max_web_requests is not None
+            and self.web_reserved > self.plan.max_web_requests
         ):
             raise CheckpointError("checkpoint_budget_below_consumption")
         if data["universe"] is not None:
@@ -671,6 +691,7 @@ class CashCheckpoint:
     def audit(self) -> dict[str, object]:
         return {
             "version": "cash-checkpoint-v1",
+            "last_provider_stop": self._state["last_provider_stop"],
             "sha256": self.digest,
             "execution_date": self._state["execution_date"],
             "sources_saved": len(self.sources),

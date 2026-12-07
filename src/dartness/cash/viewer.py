@@ -222,6 +222,10 @@ def fetch_dart_viewer(url: str) -> bytes:
     try:
         with urllib.request.build_opener(_NoRedirect()).open(request, timeout=30) as response:
             payload: object = response.read(_MAX_PAGE + 1)
+    except urllib.error.HTTPError as error:
+        raise ValueError(
+            "viewer_rate_limit" if error.code == 429 else "viewer_transport_error"
+        ) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise ValueError("viewer_transport_error") from None
     if not isinstance(payload, bytes):

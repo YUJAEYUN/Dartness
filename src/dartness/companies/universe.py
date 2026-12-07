@@ -148,21 +148,21 @@ def _profile(payload: bytes, code: str, stocks: set[str]) -> tuple[str, str, str
 def collect_universe(
     executed_at: datetime,
     *,
-    max_requests: int,
+    max_requests: int | None,
     fetch: Fetch,
     clock: Clock = _now,
     profile_workers: int = 1,
 ) -> UniverseSnapshot:
     if type(profile_workers) is not int or profile_workers not in (1, 2, 4):
         raise ValueError("invalid_profile_workers")
-    if type(max_requests) is not int or max_requests < 1:
+    if max_requests is not None and (type(max_requests) is not int or max_requests < 1):
         raise ValueError("invalid_universe_request")
     execution_date = _execution_day(executed_at)
     started = _observe(executed_at, clock)
     payload = fetch("corpCode.xml", {})
     calls = 1
     candidates = _registry(payload, execution_date)
-    if 1 + len(candidates) > max_requests:
+    if max_requests is not None and 1 + len(candidates) > max_requests:
         raise CollectionError("universe_request_budget")
     companies, excluded, hashes = [], [], []
     previous_time = started
@@ -223,7 +223,7 @@ def collect_listed_filings(
     executed_at: datetime,
     search: ListRequest,
     *,
-    max_requests: int,
+    max_requests: int | None,
     fetch: Fetch,
     clock: Clock = _now,
     profile_workers: int = 1,
@@ -239,8 +239,8 @@ def collect_listed_filings(
         clock=clock,
         profile_workers=profile_workers,
     )
-    remaining = max_requests - universe.requests
-    if remaining < 1:
+    remaining = max_requests - universe.requests if max_requests is not None else None
+    if remaining is not None and remaining < 1:
         raise CollectionError("listing_request_budget")
     previous_time = universe.observed_until
 
