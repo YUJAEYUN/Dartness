@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   CheckCheck,
-  CircleHelp,
-  ClipboardList,
   GitBranch,
   CodeXml,
-  LayoutDashboard,
+  Network,
   RefreshCw,
+  Route,
   ShieldAlert,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
@@ -16,11 +15,12 @@ import { repository, sourceBase } from "../shared/repository";
 import type { Item } from "../shared/snapshot";
 import { loadSnapshot, type SnapshotState } from "../features/github-status/snapshot-loader";
 import "./App.css";
-import { ProjectStatus, ProductFlow } from "../features/project-status/ProjectStatus";
+import { ProjectStatus, ProductFlow, SystemMap } from "../features/project-status/ProjectStatus";
 import { Briefings } from "../features/briefings/Briefings";
 import { WorkResults } from "../features/work-results/WorkResults";
 import { Home } from "../features/home/Home";
 import { ExecutionTrace } from "../features/execution-trace/ExecutionTrace";
+import "./workspace.css";
 const docs = [
   ["시스템 상태", "system-status.md", "처리 흐름의 구현 상태와 다음 작업"],
   ["요구사항", "specs/requirements.md", "조회·출력에서 지켜야 할 기준"],
@@ -77,12 +77,16 @@ function Rows({ items, empty }: { items: Item[]; empty: string }) {
   );
 }
 export default function App() {
+  const [activeSection, setActiveSection] = useState("execution-trace");
+  const development = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     // A fresh fragment URL can arrive before React has created its target.
     function revealHashTarget() {
       const target = document.getElementById(window.location.hash.slice(1));
       if (!target) return;
-      for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+      const section = target.closest("#execution-trace, #system, #project-detail");
+      setActiveSection(section?.id ?? "execution-trace");
+      for (let parent: HTMLElement | null = target; parent; parent = parent.parentElement) {
         if (parent instanceof HTMLDetailsElement) parent.open = true;
       }
       target.scrollIntoView({ block: "start" });
@@ -134,46 +138,37 @@ export default function App() {
     item.title.toLocaleLowerCase().includes(search.toLocaleLowerCase()) ||
     String(item.number).includes(search);
   return (
-    <div className="shell">
+    <div className="shell workspace-shell">
       <aside>
         <a className="brand" href="#overview">
           <span className="brand-icon">D</span>Dartness
         </a>
-        <p className="sidebar-label">프로젝트 관리</p>
+        <p className="sidebar-label">워크스페이스</p>
         <nav aria-label="화면 메뉴">
-          <a href="#overview">
-            <LayoutDashboard size={18} />
-            한눈에 보기
-          </a>
-          <a href="#action-needed"><CircleHelp size={18} />내가 결정할 일</a>
-          <a href="#system"><GitBranch size={18} />제품 구현 현황</a>
-          <a href="#active-work"><GitBranch size={18} />진행 작업</a>
-          <a href="#home-verification"><ShieldAlert size={18} />검증과 남은 범위</a>
-          <a href="#briefings"><ClipboardList size={18} />작업 브리핑</a>
-          <a href="#execution-trace"><GitBranch size={18} />조사 실행 기록</a>
-          <a href="#docs"><BookOpen size={18} />기준 문서</a>
+          <a href="#execution-trace" aria-current={activeSection === "execution-trace" ? "location" : undefined}><Route size={18} />실행 경로</a>
+          <a href="#system" aria-current={activeSection === "system" ? "location" : undefined}><Network size={18} />시스템 지도</a>
+          <a href="#project-detail" aria-current={activeSection === "project-detail" ? "location" : undefined}
+            onClick={() => { if (development.current) development.current.open = true; }}><BookOpen size={18} />개발 현황</a>
         </nav>
         <div className="sidebar-bottom">
-          <span className="badge">조회 전용</span>
-          <p>
-            중요한 결정은 함께.
-            <br />
-            일반 작업은 에이전트가.
-          </p>
           <a href={repository}>
             <CodeXml size={16} /> GitHub 저장소
           </a>
         </div>
       </aside>
       <main id="overview">
-        <header>
+        <header className="workspace-hero">
           <div>
-            <p className="eyebrow">DARTNESS / WORKSPACE</p>
-            <h1>목표와 현재 진행 상황</h1>
-            <p className="muted">
-              목표·결정·검증 결과를 먼저 보고, 필요한 근거를 펼쳐보세요.
-            </p>
+            <h1>공시 조사 워크스페이스</h1>
+            <p>결과가 만들어진 과정과 시스템의 현재 구성을 확인하세요.</p>
           </div>
+        </header>
+        <ExecutionTrace />
+        <SystemMap />
+        <details ref={development} id="project-detail" className="archive-panel workspace-archive">
+          <summary>개발 현황과 검증 기록</summary>
+        <header>
+          <h2>목표와 현재 진행 상황</h2>
           <Button variant="outline" onClick={load} disabled={loading}>
             <RefreshCw size={16} />
             {loading ? "불러오는 중" : "GitHub 상태 다시 확인"}
@@ -220,7 +215,6 @@ export default function App() {
           </div>
         )}
         <Home snapshot={snapshot}><ProductFlow /></Home>
-        <ExecutionTrace />
         <details className="archive-panel"><summary>제품 지원 범위와 기준 자세히 보기</summary><ProjectStatus /></details>
         <details className="archive-panel"><summary>작업별 검증 기록 보기</summary><WorkResults /></details>
         <details className="archive-panel"><summary>설계 선택과 작업 브리핑 보기</summary><Briefings /></details>
@@ -344,9 +338,7 @@ export default function App() {
           </div>
         </section>
         </details>
-        <div className="page-footer">
-          Dartness · 공개 저장소 자료만 표시 · 승인과 병합은 GitHub에서
-        </div>
+        </details>
       </main>
     </div>
   );

@@ -2,6 +2,65 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0176-dashboard-execution-map.md",
+      "sha256": "0d0fc88f1371aeabd9beb200b0fcd6a7bf5d6839fd9d3159b87d0789eec77a01",
+      "pr": 176,
+      "issue": 175,
+      "date": "2026-12-07",
+      "stages": [
+        "B",
+        "C",
+        "I"
+      ],
+      "title": "실행 경로와 시스템 지도",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "첫 화면에서 실행 기록과 결과물을 확인하고, 시스템 지도에서 도구와 검증 상태를 살펴봅니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "실행 경로에서는 저장 기록에서 관측한 요청과 원문을 열 수 있습니다. 공개 표본의 요청 15건과 같은 보관본의 엑셀을 연결합니다. 직접 가져온 표본 보고서에 파일 크기와 해시가 있으면 엑셀을 대조할 수 있습니다. 시스템 지도는 문서에서 생성한 역할·상태·근거를 보여주며, 브리핑과 GitHub 상태는 개발 현황에서 열 수 있습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 실행 경로와 시스템 지도를 중심으로 한 개편에 동의했습니다. 그래프에는 React Flow를 쓰고, 기존 shadcn 버튼과 개발 현황을 이용합니다. 내 실행이 비어 있어도 화면을 살펴볼 수 있도록 공개 예시를 먼저 표시합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정 요청은 없습니다. 실행 경로에서 예시와 내 실행을 바꿔 볼 수 있고, 시스템 지도에서 공시 도구·현금 확인·개발 검증의 범위를 열 수 있습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "공개 보관본의 요청과 엑셀은 같은 데이터 커밋에서 가져왔습니다. 새 표본 보고서에 저장된 해시가 같은 엑셀만 대조를 통과하는지 확인합니다. 개별 요청과 엑셀 셀의 관계, 실제 Cloud 실행의 자동 수집은 미연결입니다. 기존 공개 기록을 재사용하며 새 DART 호출 없이 검증합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[실행 기록 기준](../design/execution-observation.md)",
+              "[시스템 지도](../system-status.md#system-map)",
+              "[공개 표본 실행 근거](../evaluations/sample-financial-api-2026.md)",
+              "[이슈 #175](https://github.com/YUJAEYUN/Dartness/issues/175)",
+              "[PR #176](https://github.com/YUJAEYUN/Dartness/pull/176)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0174-filing-tools.md",
       "sha256": "61a600fa1215808c55364a529d5c2842157168bd2ba3d244b90886aa8a283df5",
       "pr": 174,

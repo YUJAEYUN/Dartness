@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "8353d81912d5b54bdedeb86f7006750c84c01972dde52a96f9a1f110a2ac3b2b",
+  "sha256": "06becba2196a89404e1f2d76fa54d0d30d1cb77cdd1d822aa31679e90eac5d32",
   "groups": [
+    {
+      "pr": 176,
+      "issue": 175,
+      "title": "실행 경로와 시스템 지도",
+      "records": [
+        {
+          "pr": 176,
+          "issue": 175,
+          "date": "2026-12-07",
+          "kind": "완료 조건",
+          "content": "공개 보관 기록 15건·엑셀 원본, 그래프 선택과 파일 해시 대조",
+          "result": "확인됨",
+          "evidence": {
+            "label": "화면 검증",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/176"
+          }
+        },
+        {
+          "pr": 176,
+          "issue": 175,
+          "date": "2026-12-07",
+          "kind": "완료 조건",
+          "content": "필수 PR·main CI 및 운영 화면 반영",
+          "result": "미확인",
+          "evidence": {
+            "label": "배포 확인 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/175"
+          }
+        },
+        {
+          "pr": 176,
+          "issue": 175,
+          "date": "2026-12-07",
+          "kind": "사람의 개입",
+          "content": "실행 경로와 시스템 지도 중심 개편을 합의한 뒤 추가 결정 없음",
+          "result": "없음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/175"
+          }
+        },
+        {
+          "pr": 176,
+          "issue": 175,
+          "date": "2026-12-07",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/176"
+          }
+        }
+      ]
+    },
     {
       "pr": 174,
       "issue": 173,

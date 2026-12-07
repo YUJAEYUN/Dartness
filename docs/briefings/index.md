@@ -162,3 +162,4 @@ tests/test_docs_consistency.py가 메타데이터 형식, 일곱 칸의 순서, 
 
 - [PR #171: 에이전트가 DART 업무를 수행하는 방향](0171-agent-led-work.md)
 - [PR #174: 공시 목록과 지정 원문을 가져오는 도구](0174-filing-tools.md)
+- [PR #176: 실행 경로와 시스템 지도](0176-dashboard-execution-map.md)

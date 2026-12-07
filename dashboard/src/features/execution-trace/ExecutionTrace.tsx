@@ -1,63 +1,170 @@
-import { useRef, useState } from "react";
-import { Flowchart } from "../../components/Flowchart";
-import { MAX_BYTES, diagramFor, parseTrace, type Trace } from "./trace";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Archive, FileSpreadsheet, Route, Upload } from "lucide-react";
+import { Button } from "../../components/ui/button";
+import { GraphCanvas, type GraphPoint } from "../../components/GraphCanvas";
+import { repository } from "../../shared/repository";
+import { MAX_BYTES, matchesWorkbook, parseTrace, visibleSteps, type Step, type Trace } from "./trace";
 import sample from "./sample.json";
 import "./trace.css";
+
 const labels = { running: "종료 미기록", completed: "완료 기록", failed: "실패 기록", unknown: "상태 미확인" };
-const time = (value: string | null) => value ? `${new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour12: false })} (한국 시간)` : "미관측";
+const tones = { running: "partial", completed: "ready", failed: "failed", unknown: "missing" } as const;
+const time = (value: string | null) => value ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour12: false }) : "기록 없음";
 const initial = parseTrace(JSON.stringify(sample));
-export function TraceView({ trace, selected, select }: { trace: Trace; selected: number; select: (index: number) => void }) {
-  const step = trace.steps[selected];
+const archiveRef = "e78e67e7ce357a917e5dd178010096539d48a195";
+
+function stepDetail(step: Step) {
+  const source = step.receipt ? `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${step.receipt}` : null;
   return <>
-    <p><strong>{trace.source}</strong> · {trace.steps.length}단계 · 표시하지 않은 이벤트 {trace.ignored}개</p>
-    <p className="notice">점선은 저장 기록의 관측 순서입니다. 의존성·분기·병렬 관계를 입증하지 않습니다. 완료는 결과의 정확성이나 도구 작업의 성공 인증과 다릅니다.</p>
-    <Flowchart diagram={diagramFor(trace.steps, selected)} label="저장 기록에서 관측한 단계 순서. 단계 버튼을 선택하면 상세를 볼 수 있습니다." />
-    {trace.steps.length > 24 && <p>그래프는 선택 단계 주변 최대 24개를 표시합니다. 아래 목록에는 전체 단계가 있습니다.</p>}
-    <div className="trace-columns"><div className="trace-steps" aria-label="실행 단계">
-      {trace.steps.map((item, index) => <button type="button" key={item.id} aria-pressed={index === selected} onClick={() => select(index)}>
-        {index + 1}. {item.title} · {labels[item.state]}
-      </button>)}
-    </div><div className="card trace-detail" aria-live="polite">
-      {step && <><h3>{selected + 1}. {step.title}</h3><p>{labels[step.state]} · {step.actor}</p>
-        <p>시작: {time(step.started)}<br />종료: {time(step.ended)}</p>
-        <ul>{step.details.filter(detail => !detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul>
-        <details><summary>응답 근거 보기</summary><ul>{step.details.filter(detail => detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul></details>
-        <p className="muted">근거 위치 · 원본 요청/이벤트 순번(빈 줄 제외): {step.sourceOrdinal}</p>
-      </>}
-    </div></div>
-    <details><summary>관측하지 못한 것과 기록의 한계</summary><ul>{trace.notes.map(note => <li key={note}>{note}</li>)}
-      <li>에이전트의 분기 이유·판단 요약과 호출 부모 관계는 이번 화면에서 수집하지 않습니다.</li>
-      <li>저장 파일의 작성자·진위와 현재 실행 중인 세션의 전체 행동은 인증하지 않습니다.</li>
-    </ul></details>
+    <span className="workspace-kicker">선택한 단계</span>
+    <h3>{step.title}</h3>
+    <p className={`workspace-state tone-${tones[step.state]}`}>{labels[step.state]}</p>
+    <dl className="step-time">
+      <div><dt>시작</dt><dd>{time(step.started)}</dd></div>
+      <div><dt>종료</dt><dd>{time(step.ended)}</dd></div>
+    </dl>
+    {source && <p><a href={source}>DART 원문 열기 ↗</a></p>}
+    <ul>{step.details.filter(detail => !detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul>
+    <details><summary>응답 근거 보기</summary><ul>{step.details.filter(detail => detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul></details>
+    <small>원본 요청·이벤트 순번 {step.sourceOrdinal} · 한국 시간</small>
   </>;
 }
+
+const narrowScreen = "(max-width: 580px)";
+function subscribeScreen(change: () => void) {
+  const query = window.matchMedia(narrowScreen);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+const isNarrow = () => window.matchMedia(narrowScreen).matches;
+const isServerNarrow = () => false;
+
+function TraceView({ trace, selected, select, workbook }: {
+  trace: Trace; selected: number; select: (index: number) => void; workbook: ReactNode;
+}) {
+  const step = trace.steps[selected];
+  const narrow = useSyncExternalStore(subscribeScreen, isNarrow, isServerNarrow);
+  const [columns, limit] = narrow ? [2, 6] : [4, 16];
+  const visible = visibleSteps(trace.steps, selected, limit);
+  const offset = trace.steps.indexOf(visible[0]);
+  const points: GraphPoint[] = visible.map((item, i) => {
+    const row = Math.floor(i / columns), column = i % columns;
+    return {
+      id: item.id, title: item.title, caption: `${String(offset + i + 1).padStart(2, "0")} · ${labels[item.state]}`, tone: tones[item.state],
+      position: { x: (row % 2 ? columns - column - 1 : column) * 220, y: row * 110 },
+    };
+  });
+  const links = points.slice(1).map((point, index) => ({ from: points[index].id, to: point.id }));
+  return <>
+    <div className="trace-workspace">
+      <div className="trace-steps" aria-label="실행 단계">
+        <header><strong>실행 단계</strong><span>{trace.steps.length}건</span></header>
+        {trace.steps.map((item, index) => (
+          <button type="button" key={item.id} aria-pressed={index === selected} onClick={() => select(index)}>
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <span><strong>{item.title}</strong><small>{labels[item.state]}</small></span>
+          </button>
+        ))}
+      </div>
+      <div className="trace-graph">
+        <GraphCanvas key={`${trace.source}-${trace.steps.length}-${columns}-${points[0].id}`} label="저장된 실행 경로 그래프" points={points} links={links} selected={step.id}
+          select={id => select(trace.steps.findIndex(item => item.id === id))} observed />
+        <p className="workspace-note">점선은 실행 기록의 관측 순서입니다.{trace.steps.length > limit && ` 선택한 단계 주변 ${limit}건을 표시합니다.`}</p>
+      </div>
+      <div className="workspace-detail" aria-live="polite">{stepDetail(step)}</div>
+    </div>
+    {workbook}
+    <details className="trace-limits">
+      <summary>기록의 출처와 확인 범위</summary>
+      <p>{trace.source} · 표시하지 않은 이벤트 {trace.ignored}개</p>
+      <ul>{trace.notes.map(note => <li key={note}>{note}</li>)}</ul>
+    </details>
+  </>;
+}
+
 export function ExecutionTrace() {
-  const [trace, setTrace] = useState(initial);
+  const [tab, setTab] = useState<"example" | "imported">("example");
+  const [imported, setImported] = useState<Trace | null>(null);
   const [selected, select] = useState(0);
-  const [origin, setOrigin] = useState("실제 보관 예제 · 실행 47037792946 · 2026-12-03 · 요청 메타데이터만 포함");
   const [error, setError] = useState("");
-  const generation = useRef(0);
+  const [comparison, setComparison] = useState("");
+  const loadSequence = useRef(0);
+  const compareSequence = useRef(0);
+  const example = tab === "example";
+  const trace = example ? initial : imported;
+
+  function chooseTab(next: typeof tab) {
+    setTab(next);
+    select(0);
+  }
+
   async function load(file: File) {
-    const current = ++generation.current;
+    const current = ++loadSequence.current;
     try {
       if (file.size > MAX_BYTES) throw Error("2MiB 이하의 기록을 선택하세요.");
-      const text = await file.text();
-      const result = parseTrace(text);
-      if (current !== generation.current) return;
-      setTrace(result); select(0); setOrigin("직접 가져온 저장 파일 · 출처 미인증"); setError("");
+      const result = parseTrace(await file.text());
+      if (current !== loadSequence.current) return;
+      compareSequence.current++;
+      setImported(result);
+      setComparison("");
+      chooseTab("imported");
+      setError("");
     } catch {
-      if (current === generation.current) setError("기록을 읽지 못했습니다. 형식·크기·이벤트 식별자·시각을 확인하세요. 현재 보이는 기록은 변경하지 않았습니다.");
+      if (current === loadSequence.current) setError("기록을 열 수 없습니다. 기존 기록을 유지합니다.");
     }
   }
-  return <section id="execution-trace" className="section">
-    <h2>조사 실행 기록</h2>
-    <p>실제 도구 기록으로 관측 순서를 확인합니다. 현재 Cloud 세션을 실시간 추적하는 화면은 아닙니다.</p>
-    <p className="muted">{origin}</p>
-    <p>출처: <a href="https://github.com/YUJAEYUN/Dartness/blob/e78e67e7ce357a917e5dd178010096539d48a195/report.json" target="_blank" rel="noreferrer">실제 보관 예제 원본</a> · 직접 가져온 파일의 진위는 별도로 확인해야 합니다.</p>
-    <label>저장 기록 가져오기 <input type="file" accept=".json,.jsonl" onChange={event => { const file = event.target.files?.[0]; if (file) void load(file); event.target.value = ""; }} /></label>
-    <button type="button" onClick={() => { generation.current++; setTrace(initial); select(0); setOrigin("실제 보관 예제 · 실행 47037792946 · 2026-12-03 · 요청 메타데이터만 포함"); setError(""); }}>실제 보관 예제로 돌아가기</button>
-    <p className="muted">DART report.json/requests.json, Codex exec JSONL, Claude 도구 훅 JSONL을 읽습니다. 파일은 브라우저 메모리에서만 처리하며 이 기능은 업로드·자동 저장하지 않습니다. 원시 명령·출력·프롬프트는 표시하지 않습니다.</p>
-    {error && <p role="alert">{error}</p>}
-    <TraceView trace={trace} selected={selected} select={select} />
-  </section>;
+
+  async function compare(file: File) {
+    if (!imported?.workbook) return;
+    const current = ++compareSequence.current;
+    setComparison("엑셀을 대조하고 있습니다.");
+    try {
+      const matches = await matchesWorkbook(file, imported.workbook);
+      if (current === compareSequence.current)
+        setComparison(matches ? "기록과 같은 엑셀입니다." : "기록과 엑셀의 크기 또는 해시가 일치하지 않습니다.");
+    } catch {
+      if (current === compareSequence.current) setComparison("이 브라우저에서 엑셀을 대조하지 못했습니다.");
+    }
+  }
+
+  const workbook = trace && <div className="trace-artifact">
+    <FileSpreadsheet size={22} />
+    <div>
+      <h3>실행 결과물</h3>
+      {example
+        ? <><p>공개 표본 실행과 같은 보관본에 있는 엑셀입니다. 개별 요청과 엑셀 셀의 연결은 기록에 없습니다.</p>
+          <a href={`${repository}/blob/${archiveRef}/matches.xlsx`}>엑셀 원본 열기 ↗</a></>
+        : trace.workbook
+          ? <><p>같은 실행에서 받은 엑셀을 선택해 기록과 대조할 수 있습니다.</p>
+            <label className="workspace-file"><Upload size={15} /> 엑셀 선택
+              <input type="file" accept=".xlsx" onChange={event => { const file = event.target.files?.[0]; if (file) void compare(file); event.target.value = ""; }} />
+            </label>
+            {comparison && <p className="trace-comparison" role="status">{comparison}</p>}</>
+          : <p>이 기록에는 결과 파일 대조 정보가 없습니다.</p>}
+      {trace.workbook && <details><summary>파일 확인 정보</summary><p>{trace.workbook.bytes.toLocaleString("ko-KR")}바이트 · SHA-256 <code>{trace.workbook.sha256}</code></p></details>}
+    </div>
+  </div>;
+
+  return (
+    <section id="execution-trace" className="workspace-panel section">
+      <div className="workspace-title">
+        <div><h2><Route size={22} />실행 경로</h2><p>도구 요청에서 원문과 결과물까지 확인하세요.</p></div>
+        <label className="workspace-file"><Upload size={16} /> 실행 기록 열기
+          <input type="file" accept=".json,.jsonl" onChange={event => { const file = event.target.files?.[0]; if (file) void load(file); event.target.value = ""; }} />
+        </label>
+      </div>
+      <div className="trace-switch" aria-label="표시할 실행">
+        <Button variant="outline" aria-pressed={example} onClick={() => chooseTab("example")}>공개 예시</Button>
+        <Button variant="outline" aria-pressed={!example} onClick={() => chooseTab("imported")}>내 실행</Button>
+        {example
+          ? <a href={`${repository}/blob/${archiveRef}/report.json`}>2026. 12. 3. 표본 실행 기록 ↗</a>
+          : imported && <span>가져온 파일 · 출처 미인증</span>}
+      </div>
+      {error && <p className="workspace-alert" role="alert">{error}</p>}
+      {trace
+        ? <TraceView trace={trace} selected={selected} select={select} workbook={workbook} />
+        : <div className="workspace-empty"><Archive size={25} /><h3>가져온 실행 기록이 없습니다</h3><p>실행 후 저장한 JSON 또는 JSONL을 열면 여기에 표시됩니다.</p></div>}
+      <p className="workspace-note">저장 파일은 브라우저에서만 처리합니다. Cloud 실시간 연결은 아직 없습니다.</p>
+    </section>
+  );
 }

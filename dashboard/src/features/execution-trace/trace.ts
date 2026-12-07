@@ -1,13 +1,15 @@
 /** Read stored observations only. Input order is not a causal dependency graph. */
 export const MAX_BYTES = 2 * 1024 * 1024;
+export const MAX_WORKBOOK_BYTES = 32 * 1024 * 1024;
+export type WorkbookEvidence = { bytes: number; sha256: string };
 export type Step = {
   id: string; title: string; state: "running" | "completed" | "failed" | "unknown";
   started: string | null; ended: string | null; actor: string;
-  details: string[]; sourceOrdinal: number;
+  details: string[]; sourceOrdinal: number; receipt?: string;
 };
 export type Trace = {
   source: "DART 도구 기록" | "Codex CLI 저장 이벤트" | "Claude Code 저장 훅";
-  steps: Step[]; ignored: number; notes: string[];
+  steps: Step[]; ignored: number; notes: string[]; workbook?: WorkbookEvidence;
 };
 function obj(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("기록 객체가 필요합니다.");
@@ -28,6 +30,17 @@ function instant(value: unknown): string | null {
 function integer(value: unknown): value is number {
   return Number.isSafeInteger(value);
 }
+function workbookEvidence(value: unknown): WorkbookEvidence {
+  const { bytes, sha256 } = obj(value);
+  if (!integer(bytes) || bytes <= 0 || typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256))
+    throw Error("엑셀 크기와 SHA-256이 필요합니다.");
+  return { bytes, sha256 };
+}
+export async function matchesWorkbook(file: Blob, expected: WorkbookEvidence): Promise<boolean> {
+  if (file.size > MAX_WORKBOOK_BYTES || file.size !== expected.bytes) return false;
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("") === expected.sha256;
+}
 function identifier(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 }
@@ -42,6 +55,7 @@ function dart(records: unknown[]): Trace {
     const state = r.failure !== undefined ? "failed" : hasResponse && ended ? "completed" : ended ? "unknown" : started ? "running" : "unknown";
     const details = [`응답 해시: ${hasResponse ? r.sha256 : "미기록"}`, `응답 크기: ${integer(r.bytes) && r.bytes >= 0 ? `${r.bytes}바이트` : "미기록"}`];
     if (started && ended) details.push(`소요시간: ${((Date.parse(ended) - Date.parse(started)) / 1000).toFixed(3)}초`);
+    let receipt: string | undefined;
     if (r.parameters !== undefined) {
       const p = obj(r.parameters);
       for (const [key, pattern] of Object.entries({ corp_code: /^\d{8}$/, bsns_year: /^20\d{2}$/, reprt_code: /^1101[1-4]$/, fs_div: /^(OFS|CFS)$/, rcept_no: /^\d{14}$/ })) {
@@ -49,10 +63,11 @@ function dart(records: unknown[]): Trace {
         if (typeof item === "string" && pattern.test(item)) {
           const names: Record<string, string> = { corp_code: "법인 코드", bsns_year: "사업연도", reprt_code: "보고서 코드", fs_div: "재무 범위 요청", rcept_no: "공시 접수번호" };
           details.push(`${names[key]}: ${item}`);
+          if (r.endpoint === "document.xml" && key === "rcept_no") receipt = item;
         }
       }
     }
-    return { id: `s${index}`, title, state, started, ended, actor: "조회 도구", details, sourceOrdinal: index + 1 };
+    return { id: `s${index}`, title, state, started, ended, actor: "조회 도구", details, sourceOrdinal: index + 1, receipt };
   });
   return { source: "DART 도구 기록", steps, ignored: 0, notes: ["요청 순서는 실행 기록의 배열 순서입니다. 병렬 요청의 선후·인과관계를 뜻하지 않습니다.", "응답 수신 완료는 조회 결과의 정확성 검증 통과와 다릅니다."] };
 }
@@ -115,7 +130,9 @@ export function parseTrace(text: string): Trace {
     const root = obj(parsed);
     if (Array.isArray(root.requests)) {
       if (root.requests.length === 0 || root.requests.length > 500) throw Error("요청 1~500개가 필요합니다.");
-      return dart(root.requests);
+      const trace = dart(root.requests);
+      if (root.workbook !== undefined) trace.workbook = workbookEvidence(root.workbook);
+      return trace;
     }
     return native([root]);
   }
@@ -125,16 +142,7 @@ export function parseTrace(text: string): Trace {
   if (result.steps.length > 500) throw Error("단계는 최대 500개입니다.");
   return result;
 }
-export function diagramFor(steps: Step[], selected: number): string {
-  const start = steps.length <= 24 ? 0 : Math.max(0, Math.min(selected - 8, steps.length - 24));
-  const visible = steps.slice(start, start + 24);
-  const lines = ["flowchart LR"];
-  visible.forEach((step, i) => {
-    lines.push(`${step.id}["${start + i + 1}. ${step.title}"]`);
-    if (i) lines.push(`${visible[i - 1].id} -.-> ${step.id}`);
-    lines.push(`class ${step.id} ${step.state}`);
-    if (start + i === selected) lines.push(`style ${step.id} stroke:#0891b2,stroke-width:3px`);
-  });
-  lines.push("classDef failed fill:#fee2e2,stroke:#b91c1c", "classDef completed fill:#d1fae5,stroke:#047857", "classDef running fill:#fef3c7,stroke:#b45309", "classDef unknown fill:#f3f4f6,stroke:#64748b");
-  return lines.join("\n");
+export function visibleSteps(steps: Step[], selected: number, limit = 16): Step[] {
+  const start = Math.max(0, Math.min(selected - Math.floor(limit * 0.375), steps.length - limit));
+  return steps.slice(start, start + limit);
 }

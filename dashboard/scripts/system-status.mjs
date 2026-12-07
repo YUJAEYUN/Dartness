@@ -111,6 +111,30 @@ export function readHome(text, fileExists = existsSync) {
   return { home, requests, assurance };
 }
 
+export function readArchitecture(text, fileExists = existsSync) {
+  const points = table(text, "architecture", 7).map(
+    ([id, title, status, column, row, scope, evidence]) => {
+      if (!/^[a-z][a-z0-9-]*$/.test(id) || !Object.hasOwn(classes, status) ||
+          !/^\d$/.test(column) || !/^\d$/.test(row))
+        throw new Error("시스템 지도 ID·상태·배치를 확인하세요");
+      checkReferences(evidence, fileExists);
+      return { id, title, status, column: Number(column), row: Number(row), scope, evidence };
+    },
+  );
+  const ids = new Set(points.map(point => point.id));
+  const positions = new Set(points.map(point => `${point.column},${point.row}`));
+  if (ids.size !== points.length || positions.size !== points.length)
+    throw new Error("시스템 지도 ID나 위치가 중복됩니다");
+  const links = table(text, "architecture-links", 2).map(([from, to]) => {
+    if (from === to || !ids.has(from) || !ids.has(to))
+      throw new Error("시스템 지도에 없는 연결입니다");
+    return { from, to };
+  });
+  if (new Set(links.map(({ from, to }) => JSON.stringify([from, to]))).size !== links.length)
+    throw new Error("시스템 지도 연결이 중복됩니다");
+  return { points, links };
+}
+
 export function generateSystemStatus(
   text,
   fileExists = existsSync,
@@ -190,6 +214,7 @@ export function generateSystemStatus(
     source: sourcePath,
     sourceSha256: createHash("sha256").update(text).digest("hex"),
     diagram,
+    architecture: readArchitecture(text, fileExists),
     stages,
     next,
     decisions,

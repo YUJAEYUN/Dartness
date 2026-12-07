@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   generateSystemStatus,
+  readArchitecture,
   readHome,
   readQueryTypes,
   readQueryPolicy,
@@ -26,6 +27,13 @@ describe("docs와 PO 화면의 동기화", () => {
     expect(result.decisions.length).toBeGreaterThan(0);
     expect(result.next.length).toBeGreaterThan(0);
     expect(result.rules.some((r) => r.id === "CASH-003")).toBe(true);
+  });
+  it("시스템 지도는 보이는 역할만 연결하고 배치 충돌을 거절한다", () => {
+    const map = readArchitecture(source);
+    expect(map.points.map(point => point.id)).toContain("collection");
+    expect(map.links).toContainEqual({ from: "collection", to: "cash" });
+    expect(() => readArchitecture(source.replace("| collection | cash |", "| collection | missing |"))).toThrow("없는 연결");
+    expect(() => readArchitecture(source.replace("| 일부 | 2 | 0 | 먼저", "| 일부 | 1 | 0 | 먼저"))).toThrow("위치");
   });
   it("제안 상태를 합성 문서에서 그대로 읽는다", () => {
     const withProposal = source.replace(

@@ -1,5 +1,6 @@
 """Fixed-response tests for the manual sample; these are not live DART evaluations."""
 
+import hashlib
 import io
 import json
 import zipfile
@@ -193,6 +194,10 @@ def test_sample_writes_a_confirmed_match_in_the_existing_workbook() -> None:
         today,
     )
     assert result["counts"] == {"document_match": 1}
+    assert result["workbook"] == {
+        "bytes": len(files["matches.xlsx"]),
+        "sha256": hashlib.sha256(files["matches.xlsx"]).hexdigest(),
+    }
     workbook = load_workbook(io.BytesIO(files["matches.xlsx"]))
     sheet = workbook.active
     assert sheet is not None and sheet.max_row == 3
