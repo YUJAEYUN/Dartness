@@ -1,5 +1,4 @@
 import { parseSync } from "vite";
-import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const bypass =
@@ -92,7 +91,9 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const files = JSON.parse(readFileSync(0, "utf8"));
+  let input = "";
+  for await (const chunk of process.stdin.setEncoding("utf8")) input += chunk;
+  const files = JSON.parse(input);
   process.stdout.write(
     JSON.stringify(
       Object.fromEntries(

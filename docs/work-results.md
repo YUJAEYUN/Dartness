@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 176 | 175 | 2026-12-07 | 완료 조건 | 공개 보관 기록 15건·엑셀 원본, 그래프 선택과 파일 해시 대조 | 확인됨 | [화면 검증](https://github.com/YUJAEYUN/Dartness/pull/176) |
+| 176 | 175 | 2026-12-07 | 완료 조건 | 필수 PR·main CI 및 운영 화면 반영 | 미확인 | [배포 확인 기록](https://github.com/YUJAEYUN/Dartness/issues/175) |
+| 176 | 175 | 2026-12-07 | 사람의 개입 | 실행 경로와 시스템 지도 중심 개편을 합의한 뒤 추가 결정 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/175) |
+| 176 | 175 | 2026-12-07 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/176) |
 | 174 | 173 | 2026-12-07 | 완료 조건 | 별도 에이전트가 합성 목록에서 유형자산 공시를 골라 원문 XML 확인 | 확인됨 | [사용성 검증](https://github.com/YUJAEYUN/Dartness/pull/174) |
 | 174 | 173 | 2026-12-07 | 완료 조건 | 필수 PR·main CI 및 운영 브리핑 반영 | 미확인 | [병합 후 확인 기록](https://github.com/YUJAEYUN/Dartness/issues/173) |
 | 174 | 173 | 2026-12-07 | 사람의 개입 | 목록·원문 도구 우선 진행 승인 이후 추가 결정 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/173) |

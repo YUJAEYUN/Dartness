@@ -4,7 +4,31 @@
 
 이 문서는 Dartness가 처리 흐름의 어디까지 만들어졌는지, 다음에 무엇을 하는지 멀리서 보기 위한 곳입니다. 세션을 이어갈 때 읽는 [작업 상태](work-state.md)와 목적이 다릅니다. 기준 원본은 각 단계에 연결한 docs이며, 이 문서는 그 상태를 모아 보여줍니다. 개념적인 역할 구분은 [구조와 판단 경계](design/architecture.md)를 봅니다.
 
-## 홈에서 먼저 볼 정보
+<a id="system-map"></a>
+## 시스템 지도
+
+워크스페이스의 시스템 지도에서 아래 역할과 연결을 보여줍니다. 각 역할에서 구현 범위와 원본 근거를 확인할 수 있습니다. 특정 실행이 지나간 단계는 실행 경로에서 확인합니다.
+
+<!-- system-status: architecture -->
+| ID | 역할 | 상태 | 열 | 행 | 확인한 범위 | 근거 |
+|---|---|---|---|---|---|---|
+| runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
+| collection | 공시 목록과 원문 | 구현 | 1 | 0 | 한 법인과 제출 기간으로 공시를 조회하고, 선택한 접수번호의 원문을 받습니다. 공식 DART를 사용합니다. | [공시 도구 계약](specs/filing-tools.md), src/dartness/filing_tools.py, tests/test_filing_tools.py |
+| cash | 현금 확인 | 일부 | 2 | 0 | 먼저 구현한 업무입니다. 지원하는 원문에서 날짜·법인 범위·단위·금액을 대조합니다. 실제 전수 검증과 일부 표 읽기는 남아 있습니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [표본 공식 API 평가](evaluations/sample-financial-api-2026.md) |
+| gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
+| trace | 실행 근거 | 일부 | 1 | 1 | 기록된 요청과 원문을 표시합니다. 표본 실행의 결과 파일은 기록에 있는 해시와 대조할 수 있습니다. | [실행 기록](design/execution-observation.md), [표본 공식 API 평가](evaluations/sample-financial-api-2026.md) |
+| result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 조회 전체·다른 업무의 출력 검증은 남아 있습니다. | [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
+
+<!-- system-status: architecture-links -->
+| 출발 | 연결 |
+|---|---|
+| runtime | collection |
+| collection | cash |
+| cash | result |
+| result | trace |
+| gates | runtime |
+
+## 관리 상세에서 볼 정보
 
 아래 표는 연결한 기준/실행 기록의 요약이며 요구사항을 새로 정하지 않습니다. 홈은 제품 구현 범위, 열린 PR, 현재 결정 요청, 검증 결과를 구분합니다. 열린 PR은 실제 작업자 실행을 인증하지 않습니다. 아래 결정 요청은 배포 문서 시점이며, 뒤의 미결 기준 전체를 즉시 승인 요청으로 표시하지 않습니다.
 

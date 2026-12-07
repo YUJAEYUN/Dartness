@@ -11,10 +11,11 @@
 | dashboard/src/app | App과 화면 전체 스타일. 기능을 조립하고 화면 수준 상태를 관리 |
 | dashboard/src/features/github-status | 공개 GitHub 상태 로딩·실패·시점·검사 결과 처리와 테스트 |
 | dashboard/src/features/home | 목표·등록된 요청·범위별 검증·진행 PR·다음 작업의 홈 요약과 표시 테스트 |
-| dashboard/src/features/project-status | docs에서 생성한 시스템 상태 화면 |
+| dashboard/src/features/project-status | docs에서 생성한 시스템 지도와 기존 현금 상태 화면 |
+| dashboard/src/features/execution-trace | 저장한 실행 기록 선택, 그래프·원문 표시, 결과 파일 일치 대조 |
 | dashboard/src/features/briefings | 브리핑 화면·자료 처리·테스트 |
 | dashboard/src/features/work-results | 작업 결과 화면 |
-| dashboard/src/components | 여러 화면이 쓰는 Button·Flowchart |
+| dashboard/src/components | 여러 화면이 쓰는 Button·Flowchart·GraphCanvas |
 | dashboard/src/shared | 저장소 주소·원본 기준 커밋·공통 GitHub 자료 타입/검증 연결 |
 | dashboard/src/generated | docs에서 생성한 JSON. 직접 수정하지 않음 |
 | dashboard/src/main.tsx·dashboard/src/index.css | Vite 진입점과 전역 스타일 |

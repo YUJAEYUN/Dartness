@@ -1,4 +1,8 @@
 {
+  "workbook": {
+    "bytes": 7452,
+    "sha256": "29098bdabc6bd717363d7c67e81df5bedea330ffac51761622e1a0d46ad41061"
+  },
   "requests": [
     {
       "endpoint": "corpCode.xml",

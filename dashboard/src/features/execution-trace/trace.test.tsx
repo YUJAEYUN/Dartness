@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { parseTrace, diagramFor, MAX_BYTES } from "./trace";
+import { parseTrace, visibleSteps, matchesWorkbook, MAX_BYTES } from "./trace";
 import { ExecutionTrace } from "./ExecutionTrace";
 import sample from "./sample.json";
 const stream = (...rows: unknown[]) => rows.map(row => JSON.stringify(row)).join("\n");
@@ -51,14 +51,15 @@ describe("저장 실행 관측", () => {
   });
   it("그래프에 임의입력문자열 대신 고정 종류만 넣고 긴 기록은 구간 표시한다", () => {
     const result = parseTrace(JSON.stringify({ requests: Array.from({ length: 30 }, () => ({ endpoint: '"] --> hacked["SECRET' })) }));
-    const graph = diagramFor(result.steps, 20);
-    expect(graph).toContain("기타 요청");
-    expect(graph).not.toContain("hacked");
-    expect(graph).not.toContain("s0[");
+    const graph = visibleSteps(result.steps, 20);
+    expect(graph.some(step => step.title === "기타 요청")).toBe(true);
+    expect(JSON.stringify(graph)).not.toContain("hacked");
+    expect(graph.map(step => step.id)).not.toContain("s0");
+    expect(graph).toHaveLength(16);
   });
   it("화면이 현재 세션 실시간 수집으로 오해되지 않게 한계를 보인다", () => {
     const html = renderToStaticMarkup(<ExecutionTrace />);
-    for (const text of ["실시간 추적하는 화면은 아닙니다", "기록의 관측 순서", "출처", "231.671초"]) {
+    for (const text of ["Cloud 실시간 연결은 아직 없습니다", "기록의 관측 순서", "공개 예시", "내 실행", "231.671초", "엑셀 원본 열기"]) {
       expect(html).toContain(text);
     }
     expect(html).toContain("aria-pressed=\"true\"");
@@ -97,9 +98,29 @@ it("빈 값·공백·너무 긴 호출 식별자는 거절한다", () => {
     expect(() => parseTrace(JSON.stringify({ session_id: id, tool_use_id: "u", tool_name: "Read", hook_event_name: "PreToolUse" }))).toThrow();
   }
 });
-it("24단계 이하는 선택 위치와 무관하게 전체 그래프를 유지한다", () => {
+it("16단계 이하는 선택 위치와 무관하게 전체 그래프를 유지한다", () => {
   const trace = parseTrace(JSON.stringify(sample));
-  const diagram = diagramFor(trace.steps, 14);
-  expect(diagram).toContain('s0["1. 법인 코드 목록 받기"]');
-  expect(diagram).toContain("style s14 stroke");
+  expect(visibleSteps(trace.steps, 14)).toEqual(trace.steps);
+});
+
+it("원문 도구의 확인된 접수번호만 링크 입력에 남긴다", () => {
+  const requests = [
+    { endpoint: "document.xml", parameters: { rcept_no: "20261116000630" } },
+    { endpoint: "document.xml", parameters: { rcept_no: "javascript:run()" } },
+    { endpoint: "list.json", parameters: { rcept_no: "20261116000630" } },
+  ];
+  expect(parseTrace(JSON.stringify({ requests })).steps.map(step => step.receipt))
+    .toEqual(["20261116000630", undefined, undefined]);
+});
+
+it("크기가 같은 다른 파일도 해시 대조에서 거절한다", async () => {
+  const requests = [{ endpoint: "document.xml" }];
+  const evidence = { bytes: 3, sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" };
+  const parsed = parseTrace(JSON.stringify({ requests, workbook: { ...evidence, path: "PRIVATE" } }));
+  expect(parsed.workbook).toEqual(evidence);
+  expect(parseTrace(JSON.stringify({ requests })).workbook).toBeUndefined();
+  expect(() => parseTrace(JSON.stringify({ requests, workbook: { bytes: 3, sha256: "x" } }))).toThrow();
+  await expect(matchesWorkbook(new Blob(["abc"]), evidence)).resolves.toBe(true);
+  await expect(matchesWorkbook(new Blob(["abd"]), evidence)).resolves.toBe(false);
+  await expect(matchesWorkbook(new Blob(["a"]), evidence)).resolves.toBe(false);
 });

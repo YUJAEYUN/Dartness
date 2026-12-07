@@ -105,6 +105,6 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 
 소수 공개 법인의 실제 API 연결 범위·사전 대조값·호출 한도는 [표본 API 평가](../evaluations/sample-financial-api-2026.md)를 봅니다. 전체 명부 수집 없이 기존 small_cash_e2e 경로를 재사용합니다.
 
-실행 경로·저장 기록 어댑터·미관측 구간은 [조사 실행 관측](../design/execution-observation.md)을 봅니다. dashboard/src/features/execution-trace에 있으며 Cloud 실시간 연결과 구분합니다.
+실행 경로·저장 기록 어댑터·엑셀 대조는 [조사 실행 관측](../design/execution-observation.md)을 봅니다. dashboard/src/features/execution-trace와 src/dartness/small_cash_e2e.py에 있습니다. 시스템 지도는 [시스템 상태](../system-status.md#system-map)에서 생성합니다.
 
 원문 셀/기간/단위 선택·반례·네이티브/저장 재생은 [셀 검수 계약](../specs/cash-cell-review.md), [실행 평가](../evaluations/cash-cell-review-2026.md)를 봅니다. cash/extraction/source_cells.py·cash/verification/cell_review.py·cash_cell_handoff.py와 cash_report 선택 옵션이며 최신/전수 자동 연결은 별도입니다.

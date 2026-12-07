@@ -326,6 +326,8 @@ def run_sample(
     }
     if financial_api_business_year is not None:
         audit["financial_api_business_year"] = financial_api_business_year
+    if (workbook := cap.files.get("matches.xlsx")) is not None:
+        audit["workbook"] = {"bytes": len(workbook), "sha256": hashlib.sha256(workbook).hexdigest()}
     return audit, cap.files
 
 
