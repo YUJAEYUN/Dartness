@@ -13,15 +13,10 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from dartness.disclosures.client import (
-    CollectionError,
-    _api_status,
-    _xml,
-    fetch_bytes,
-    read_archive,
-)
+from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
 from dartness.disclosures.receipts import collect_receipts, ensure_no_credential, parse_receipts
+from dartness.disclosures.responses import CollectionError, _api_status, _xml, read_archive
 
 MAX_COMPANIES = 8
 type Fetch = Callable[[str, dict[str, str]], bytes]

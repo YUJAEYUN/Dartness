@@ -9,21 +9,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from dartness.disclosures.client import (
-    CollectionError as CollectionError,
-)
-from dartness.disclosures.client import (
-    Fetch as Fetch,
-)
-from dartness.disclosures.client import (
-    _api_status,
-    _xml,
-)
-from dartness.disclosures.client import (
     fetch_bytes as fetch_bytes,
 )
-from dartness.disclosures.client import (
-    read_archive as read_archive,
-)
+from dartness.disclosures.responses import CollectionError as CollectionError
+from dartness.disclosures.responses import _api_status, _xml
+from dartness.disclosures.responses import read_archive as read_archive
+from dartness.disclosures.types import Fetch as Fetch
 
 _STOCK_CODE = "084990"
 _FILING_DATE = "20260320"

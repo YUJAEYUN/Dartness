@@ -5,7 +5,8 @@ import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
-from dartness.disclosures.client import CollectionError, Fetch, read_archive
+from dartness.disclosures.responses import CollectionError, read_archive
+from dartness.disclosures.types import Fetch
 
 
 def parse_receipts(raw: str) -> list[str]:

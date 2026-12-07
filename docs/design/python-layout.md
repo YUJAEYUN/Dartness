@@ -1,86 +1,108 @@
 # Python 코드 구조
 
-상태: 사용자 승인에 따라 현금·공시·법인 코드를 패키지로 묶고 재사용 처리와 실행 명령을 분리했습니다. 프레임워크·새 의존성·플러그인 엔진을 추가하지 않습니다.
+상태: 2026-12-07 사용자가 승인한 역할별 구조입니다. 핵심 계약·추출·검증·조회 흐름을 구분하며 새 프레임워크·의존성·플러그인 엔진은 추가하지 않습니다. 기존 실행 명령과 금융 판정은 유지합니다.
 
-## 현재 위치
+## 먼저 찾을 곳
+
+에이전트와 사람은 작업 목적에서 시작 파일을 찾고, 관련 명세와 테스트를 함께 읽습니다. 아래 표가 코드 탐색의 기준 지도이며 폴더별 안내는 이 문서로 연결합니다.
+
+| 바꾸려는 것 | 시작 파일 | 먼저 읽을 명세 | 주요 테스트 |
+|---|---|---|---|
+| 현금 값·범위·결과 구조 | src/dartness/cash/contract.py, src/dartness/cash/result.py, src/dartness/cash/evidence.py | [현금 계약](../specs/cash-query-contract.md) | tests/test_cash_contract.py |
+| 현금 표·셀에서 값 읽기 | src/dartness/cash/extraction/table.py, src/dartness/cash/extraction/source_cells.py | [표 추출](../specs/cash-table-extraction.md) | tests/test_cash_table.py, tests/test_cash_cell_review.py |
+| 공식 API 응답 해석 | src/dartness/cash/extraction/financial_payload.py | [재무 API](../specs/cash-financial-api.md) | tests/test_cash_financial_api.py |
+| 지정 공시 처리·API/원문 분기 | src/dartness/cash/workflows/report.py, src/dartness/cash/workflows/financial_api.py | [지정 공시](../specs/cash-report-slice.md), [재무 API](../specs/cash-financial-api.md) | tests/test_cash_report.py, tests/test_cash_financial_api.py |
+| 원문·API·뷰어 금액 대조 | src/dartness/cash/verification/viewer.py, src/dartness/cash/verification/viewer_result.py | [금액 충돌](../specs/cash-financial-api.md) | tests/test_viewer_path_regression.py, tests/test_viewer_result.py |
+| 에이전트 근거 선택 검사 | src/dartness/cash/verification/cell_review.py, src/dartness/cash/verification/interpretation.py | [셀 검토](../specs/cash-cell-review.md) | tests/test_cash_cell_review.py |
+| 최신 자료·일괄 조회 | src/dartness/cash/workflows/latest.py, src/dartness/cash/workflows/survey.py | [최신 공시](../specs/latest-cash-source.md), [일괄 조회](../specs/cash-survey.md) | tests/test_latest_cash.py, tests/test_cash_survey.py |
+| 확정 조건·전수 수집 연결 | src/dartness/cash/workflows/intake.py, src/dartness/cash/workflows/universe.py | [실행 연결](../specs/intake-cash-execution.md), [전수 실행](../specs/universe-cash-run.md) | tests/test_intake_cash_execution.py, tests/test_universe_cash.py |
+| 저장 자료 읽기·재개 | src/dartness/cash/workflows/bundle.py, src/dartness/cash/checkpoint.py | [저장 실행](../specs/cash-bundle-runner.md), [재개](../specs/cash-checkpoint.md) | tests/test_collection_bundle.py, tests/test_cash_checkpoint.py |
+| 고객 엑셀 | src/dartness/cash/workbook.py | [출력](../specs/output-example.md) | tests/test_cash_workbook.py, tests/test_api_workbook_source_units.py |
+| 공통 DART 통신·응답 | src/dartness/disclosures/client.py, src/dartness/disclosures/responses.py, src/dartness/disclosures/viewer_client.py | [실제 연결](../guides/dart-live-check.md) | tests/test_dart_smoke.py, tests/test_provider_stop.py |
+
+## 폴더와 책임
 
 ```text
 src/dartness/
-├── cash/                 # 현금 계약·추출·선택·엑셀
-│   ├── financial_api.py  # 공식 API 현금 추출·원문 fallback
-│   ├── report.py         # 지정 공시 처리 함수
-│   ├── contract.py
-│   ├── table.py
-│   ├── interpretation.py
-│   ├── candidates.py
-│   ├── result.py
-│   ├── snapshot.py
-│   ├── latest.py
-│   ├── survey.py
-│   ├── universe.py
-│   ├── viewer.py         # 뷰어 표·금액 검증과 공식 통신
-│   ├── viewer_result.py  # 두 실행 경로의 링크 연결·API 충돌 정책
-│   └── workbook.py
-├── disclosures/          # 공시 통신·목록·이력·원문
-│   ├── client.py         # 제한된 공식 API 통신·XML/ZIP 검사
-│   ├── listing.py
-│   ├── history.py
-│   ├── collection.py     # 공시 이력 수집
-│   ├── receipts.py       # 지정 접수번호 원문 수집
-│   ├── bundle.py         # 저장 수집 자료 읽기
-│   ├── document.py       # 전체 원문 메타데이터
-│   ├── section.py        # 원문 재무 구역 확인
-│   └── viewer.py         # 공통 목차 위치 읽기
-├── companies/            # 법인 명부·기업개황 동시 처리
-│   ├── universe.py
-│   └── profile_pool.py
-├── cash_report.py        # 기존 지정 공시 실행 명령
-├── cash_bundle_runner.py # 기존 저장 자료 실행 명령
-├── universe_cash_runner.py # 기존 제한 모집단 실행 명령
-├── dart_smoke.py         # 기존 수집 확인 실행 명령
-└── ...                   # 정정 처리·공통 해석 지원·기타 실행 명령
+├── cash/
+│   ├── contract.py           # 값·범위·재무 요청 설정
+│   ├── result.py             # 공시/API 결과와 상태
+│   ├── evidence.py           # 링크·셀 선택·검토 기록의 타입
+│   ├── extraction/           # 받은 자료에서 값·기간·후보 읽기
+│   │   ├── table.py
+│   │   ├── source_cells.py
+│   │   ├── financial_payload.py
+│   │   └── candidates.py
+│   ├── verification/         # 원문·뷰어·에이전트 선택 대조
+│   │   ├── viewer.py
+│   │   ├── viewer_result.py
+│   │   ├── cell_review.py
+│   │   └── interpretation.py
+│   ├── workflows/            # 조회 순서·분기·여러 법인 연결
+│   │   ├── report.py
+│   │   ├── financial_api.py
+│   │   ├── latest.py
+│   │   ├── snapshot.py
+│   │   ├── survey.py
+│   │   ├── intake.py
+│   │   ├── universe.py
+│   │   └── bundle.py
+│   ├── checkpoint.py         # 같은 실행의 원천·진행 저장/재개
+│   └── workbook.py           # 엑셀 출력
+├── disclosures/
+│   ├── types.py              # 공통 공시 식별자·원문 구역·콜백 타입
+│   ├── responses.py          # HTTP 없는 응답·상태·ZIP 검사
+│   ├── client.py             # 공식 API HTTP 통신
+│   ├── viewer.py             # HTTP 없는 목차·URL·페이지 검사
+│   ├── viewer_client.py      # 공식 뷰어 HTTP 통신
+│   ├── bundle.py             # 공통 저장 파일·이력·해시 검사
+│   └── ...                   # 목록·원문·수집
+├── interpretation_records.py # 에이전트 실행·검토 기록의 순수 타입
+├── companies/                # 공통 법인 명부·기업개황
+├── cash_report.py            # 지정 공시 CLI 진입점
+├── cash_bundle_runner.py     # 저장 자료 CLI 진입점
+└── universe_cash_runner.py   # 전수 수집 CLI 진입점
 ```
 
-현금 내부의 cash_ 접두사를 폴더로 표현하며 파일 이름을 줄였습니다. 공통 공시·법인 기능도 같은 방식으로 묶었습니다. 각 __init__.py는 모듈을 한꺼번에 가져오지 않습니다.
+extraction은 입력으로 받은 bytes/text를 읽고 verification은 근거·금액·선택을 대조합니다. workflows는 호출 순서·대체 경로·자료 선택을 담당합니다. 별도의 조회 유형이 생기면 현금 패키지를 만능 추출기로 늘리는 대신 유형별 요구사항에 맞춥니다. 빈 미래 패키지나 만능 utils는 만들지 않습니다.
 
-## 유지하는 실행 방법
+## 의존성 방향
 
-기존 python -m dartness.cash_report, python -m dartness.cash_bundle_runner, python -m dartness.universe_cash_runner, python -m dartness.dart_smoke와 나머지 수집/검사 명령은 유지합니다. 입력·JSON·엑셀·실패 처리·예산도 유지합니다.
-
-현금 처리 함수는 cash.report.inspect_cash_report에, 공통 통신과 ZIP/XML 검사는 disclosures.client에 있습니다. 재사용 코드는 실행 명령 모듈을 거치지 않고 이 위치에서 가져옵니다. 기존 cash_report.inspect_cash_report와 dart_smoke의 CollectionError/Fetch/fetch_bytes/read_archive는 명시적 재노출로 유지합니다. 이동한 다른 내부 모듈은 새 import 경로를 사용하며 옛 내부 모듈 전체에 호환 별칭을 만들지는 않습니다.
+아래 화살표는 실행 순서가 아닌 주요 import 방향입니다. 모든 구현을 완전한 클린 아키텍처로 전환했다는 뜻은 아닙니다.
 
 ```mermaid
 flowchart TD
-    A[기존 실행 명령] --> B[cash 처리]
-    A --> C[disclosures 공통 수집]
-    B --> C
-    B --> D[companies 법인 명부]
-    D --> C
-    B --> E[공통 정정·해석·금액 검사]
+    A[기존 CLI 진입점] --> W[조회 흐름 workflows]
+    A --> IO[공식 통신·파일·엑셀]
+    W --> E[추출 extraction]
+    W --> V[검증 verification]
+    W --> IO
+    E --> M[계약·결과·근거 타입]
+    V --> M
+    M --> S[공통 원문 타입·순수 검증]
+    E --> S
+    V --> S
+    IO --> S
 ```
 
-그림은 주요 사용 관계이며 완전한 의존성 그래프가 아닙니다. 원문 재무 구역은 현금 범위 타입을, 저장 묶음은 기존 정정 관측 코드를 참조하는 등 공통 패키지와 업무 타입의 결합은 남아 있습니다. 이 변경으로 완전한 계층 분리를 주장하지 않습니다.
+workflows는 기존 Fetch/구간 읽기 콜백을 활용합니다. 모든 함수에 새 인터페이스나 추상 클래스를 붙이지 않습니다. 저장·재개는 현금 실행 타입을 사용하며 조회 흐름과 구체 입출력의 완전한 분리는 후속 판단 대상입니다.
 
 ## 자동으로 지키는 경계
 
-재사용 cash/disclosures/companies 패키지에서 검사에 지정한 수집·조회 실행 명령 8개를 직접 import하는 회귀를 tests/test_package_boundaries.py로 차단합니다. 일반 import·상대 import와 from dartness import 형식을 검사하며, 모든 동적 import나 런타임 도구 권한을 통제하는 보안 경계는 아닙니다. subagent_handoff처럼 명령과 재사용 전달 함수를 함께 가진 공통 해석 지원은 이 금지 목록에서 제외하며 후속 정리 대상입니다. 기존 해석 응답 검사와 원문 전달의 아키텍처 검사도 그대로 유지합니다.
+[정합성 규칙](../consistency.md#arch-001)의 세 경계를 tests/test_cash_architecture.py로 검사합니다. 직접·상대·패키지 멤버 별칭·함수 안의 정적 import와 간접 의존성까지 확인합니다. 검사기에 위반 예제를 넣어 실제로 거절하는 테스트도 함께 둡니다.
 
-## 함께 맞추는 경로
+- 계약·결과·근거 타입은 추출·검증·조회 실행·통신·파일/출력 구현에 의존하지 않습니다.
+- disclosures/companies는 cash를 참조하지 않습니다.
+- 추출·검증은 조회 흐름이나 구체 통신·파일 입출력 구현을 import하지 않습니다.
 
-- 테스트 import와 monkeypatch 대상은 해당 코드의 실제 위치를 가리킵니다. 테스트/fixture 위치와 기존 정답은 변경하지 않습니다.
-- 뮤테이션 대상은 같은 추출기 src/dartness/cash/table.py입니다. 대상 범위나 성공 기준을 줄이지 않습니다.
-- 현재 문서·위키 참조와 생성 화면 자료를 갱신합니다. 과거 평가의 실행 시점 경로는 당시 커밋 링크로 보존합니다. 원문·실행 증거 JSON의 경로/해시는 당시 관측 기록이므로 소급 변경하지 않습니다.
+기존 tests/test_package_boundaries.py의 재사용 패키지→지정 CLI 10개 역참조 금지와 tests/test_interpretation_architecture.py의 해석 경계도 유지합니다. AgentRole·AgentReceipt·InterpretationAudit는 interpretation_records.py로 분리하고 기존 interpretation.py에서 재노출합니다. 기존 순수 의존성 검사는 같은 표준 라이브러리 허용 범위를 두 파일 각각에 적용하며 새 기록 타입 모듈 참조만 연결합니다. 정적 검사이며 동적 import·콜백의 실제 행동·전체 에이전트 도구 권한을 통제하는 보안 경계는 아닙니다.
 
-## 다음 정리
+## 기존 명령과 검사 경로
 
-공통 정정·해석 지원은 실제 의존성을 확인해 별도 변경으로 묶습니다. 미래 기능을 위한 빈 폴더나 만능 utils는 만들지 않습니다. 새 업무의 구현이 생길 때 필요한 패키지만 추가합니다. 구조 정리가 전수 조회·모델 정확도·전체 에이전트 권한 격리 완료를 의미하지 않습니다.
+python -m dartness.cash_report, python -m dartness.cash_bundle_runner, python -m dartness.universe_cash_runner 및 기존 수집 명령을 유지합니다. 문서화한 cash_report.inspect_cash_report와 dart_smoke/disclosures.client의 공통 통신 재노출도 유지합니다. 옛 내부 cash 모듈 전체에 호환 파일을 만들어 평평한 배치를 다시 복제하지 않습니다.
+
+테스트 import/monkeypatch와 뮤테이션의 추출기 경로만 같은 구현의 새 위치로 맞춥니다. 뮤테이션 대상은 src/dartness/cash/extraction/table.py이며 검사 범위·기대값은 줄이지 않습니다. 금융 gold/fixture와 과거 실행의 원문·해시·JSON은 유지합니다. 과거 문서의 이동 전 파일은 당시 커밋 링크로 연결합니다.
 
 ## 원문 링크 검증의 공통 처리 {#viewer-result}
 
-cash.viewer_result.attach_verified_viewer는 지정 공시 명령과 일괄 조사에서 검증기 선택·API 금액 충돌·일반 검증 실패를 같은 방식으로 처리하고 보고서와 API 감사 결과를 동기화합니다. 금액 충돌은 기존 계약대로 금액 없는 보류이며 일반 링크 실패는 확인한 금액을 유지합니다. 함수는 전달받은 구간 읽기 함수를 사용하며 입력 경로·네트워크 구현·파일 저장·검증 대상 선택은 호출부에 둡니다. 파일 오류와 제공기관 중단은 호출부로 전파합니다.
-
-기본 지정 공시는 충족 값만, API 성공 경로는 충족·미충족 모두 검증하는 기존 차이를 유지합니다. 일괄 조사의 원문 본문 개수 검사와 저장 API의 별도 범위 증명도 유지합니다. tests/test_viewer_path_regression.py의 두 경로48사례와 tests/test_viewer_result.py의 경계 검사가 기존 동작을 확인합니다.
-
-## 역할별 재배치 — 진행 중
-
-2026-12-07 사용자가 결과·근거 타입 분리, 공통 공시의 현금 의존성 제거, cash/extraction·verification·workflows 배치를 승인했습니다. 파일 이동 전 의존성을 정리하고 기존 실행 명령·금융 값·실패·감사·엑셀 계약을 유지합니다. 코드·테스트·탐색 지도·구조 검사로 확인하며 최종 경로는 같은 변경에서 갱신합니다. 진행 근거는 이슈 #168과 연결 PR입니다.
+cash.verification.viewer_result.attach_verified_viewer가 두 경로의 검증기 선택·API 금액 충돌·일반 검증 실패와 보고서 동기화를 담당합니다. 호출부는 검증 대상·입력 경로·통신·저장을 유지합니다. API 충돌의 금액 없는 보류·원문/fallback의 숫자/단위 비교·저장 API의 범위 증명과 오프라인 제한을 바꾸지 않습니다. 두 경로48사례와 공통 경계8사례는 기존 값 그대로 유지합니다.

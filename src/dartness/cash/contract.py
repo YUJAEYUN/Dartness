@@ -8,9 +8,12 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
+from dartness.disclosures.types import Fetch, FinancialBasis
+
+type CashBasis = FinancialBasis
 
 type CashScope = Literal["standalone", "consolidated"]
-type CashBasis = Literal["separate", "individual", "standalone", "consolidated"]
+
 type ReviewReason = Literal[
     "api_missing",
     "no_financial_statements",
@@ -145,3 +148,24 @@ class CashNeedsReview:
 
 
 type CashResult = CashValue | CashNeedsReview
+
+
+FINANCIAL_API_ENDPOINT = "fnlttSinglAcntAll.json"
+
+
+def validate_business_year(value: str) -> None:
+    if not isinstance(value, str) or re.fullmatch(r"20[0-9]{2}", value) is None:
+        raise ValueError("explicit_business_year_required")
+    if int(value) < 2015:
+        raise ValueError("unsupported_financial_api_period")
+
+
+@dataclass(frozen=True)
+class FinancialApiConfig:
+    business_year: str
+    fetch: Fetch
+
+    def __post_init__(self) -> None:
+        validate_business_year(self.business_year)
+        if not callable(self.fetch):
+            raise ValueError("financial_api_fetch_required")

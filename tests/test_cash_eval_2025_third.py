@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 from dartness.cash.contract import CashEvidence, CashNeedsReview, CashQuery, CashValue
-from dartness.cash.table import extract_cash_table
+from dartness.cash.extraction.table import extract_cash_table
 
 FOLDER = Path(__file__).parent / "fixtures/cash/dart-2025-eval-3"
 CASES: list[dict[str, Any]] = json.loads((FOLDER / "cases.json").read_text())["cases"]

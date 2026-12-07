@@ -12,8 +12,12 @@ from openpyxl import load_workbook
 from test_universe_cash import Sources
 
 from dartness import universe_cash_runner as runner
-from dartness.cash.intake import IntakeExecution, execute_intake_cash, prepare_intake_execution
-from dartness.cash.survey import query_cash_survey, write_cash_survey_workbook
+from dartness.cash.workflows.intake import (
+    IntakeExecution,
+    execute_intake_cash,
+    prepare_intake_execution,
+)
+from dartness.cash.workflows.survey import query_cash_survey, write_cash_survey_workbook
 
 
 def intake(*, minimum: str = "600", **answers: object) -> str:
@@ -311,7 +315,7 @@ def test_unsafe_operational_json_is_rejected(raw: str) -> None:
 
 
 def test_envelope_keeps_legacy_parser_and_rejects_ambiguous_wrappers() -> None:
-    from dartness.cash.intake import split_intake_execution
+    from dartness.cash.workflows.intake import split_intake_execution
 
     original = settings()
     assert split_intake_execution(original) == (None, original)
@@ -332,7 +336,7 @@ def test_envelope_keeps_legacy_parser_and_rejects_ambiguous_wrappers() -> None:
 def test_day_change_after_final_survey_calculation_is_not_success(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import dartness.cash.universe as module
+    import dartness.cash.workflows.universe as module
 
     source = Sources()
     bound = prepared(source)

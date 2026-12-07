@@ -4,6 +4,7 @@
 
 - [문서 시작](docs/index.md)
 - [합의한 요구사항](docs/specs/requirements.md)
+- [코드 탐색: 역할·시작 파일·관련 테스트](docs/design/python-layout.md)
 - [다음 작업](docs/work-state.md)
 - [문서 실행·검사·게시](docs/design/documentation.md)
 

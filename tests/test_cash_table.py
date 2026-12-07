@@ -20,7 +20,7 @@ from dartness.cash.contract import (
     CashScope,
     CashValue,
 )
-from dartness.cash.table import extract_cash_table
+from dartness.cash.extraction.table import extract_cash_table
 
 FOLDER = Path(__file__).parent / "fixtures/cash/helixmith-2025"
 MANIFEST = json.loads((FOLDER / "balance-sections.json").read_text())

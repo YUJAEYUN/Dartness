@@ -42,4 +42,4 @@ flowchart LR
 
 - [PR #106](https://github.com/YUJAEYUN/Dartness/pull/106), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)
 - [최신 선택 계약과 실제 원문 값](../specs/latest-cash-source.md), [공통 정책](../specs/common-query-contract.md)
-- src/dartness/cash/latest.py, src/dartness/disclosures/history.py, tests/test_latest_cash.py
+- [당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py), src/dartness/disclosures/history.py, tests/test_latest_cash.py

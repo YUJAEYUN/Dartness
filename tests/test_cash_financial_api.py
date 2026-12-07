@@ -13,9 +13,10 @@ from test_cash_report import ARCHIVE, NOW, QUERY, D, main_bytes, packed
 from test_cash_workbook import cli_args
 
 from dartness.cash.contract import CashValue
-from dartness.cash.financial_api import FinancialCashResult, query_cash_financial_api
+from dartness.cash.result import FinancialCashResult
+from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash_report import main
-from dartness.disclosures.client import CollectionError
+from dartness.disclosures.responses import CollectionError
 
 FIXTURE = Path(__file__).parent / "fixtures/cash/financial-api"
 RAW = (FIXTURE / "023910-OFS.json").read_bytes()

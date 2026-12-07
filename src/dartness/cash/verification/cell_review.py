@@ -17,8 +17,10 @@ from dartness.cash.contract import (
     CashResult,
     CashValue,
 )
-from dartness.cash.source_cells import SourceNode, source_hash, source_nodes
-from dartness.disclosures.section import ReportSection
+from dartness.cash.evidence import CellAudit as CellAudit
+from dartness.cash.evidence import CellSelection as CellSelection
+from dartness.cash.extraction.source_cells import SourceNode, source_hash, source_nodes
+from dartness.disclosures.types import ReportSection
 from dartness.interpretation import (
     AgentExecutionError,
     AgentReceipt,
@@ -26,24 +28,6 @@ from dartness.interpretation import (
     AgentRun,
     InterpretationTask,
 )
-
-
-@dataclass(frozen=True)
-class CellSelection:
-    account: int
-    header: int
-    value: int
-    period: int
-    unit: int
-
-    def to_dict(self) -> dict[str, int]:
-        return {
-            "account": self.account,
-            "header": self.header,
-            "value": self.value,
-            "period": self.period,
-            "unit": self.unit,
-        }
 
 
 @dataclass(frozen=True)
@@ -83,24 +67,6 @@ class CellTask:
 
 
 type CellExecutor = Callable[[CellTask, AgentRole], AgentRun]
-
-
-@dataclass(frozen=True)
-class CellAudit:
-    task_sha256: str
-    selection: CellSelection | None
-    reason: str
-    runs: tuple[AgentReceipt, ...]
-
-    def to_dict(self) -> dict[str, object]:
-        return {
-            "task_sha256": self.task_sha256,
-            "selection": self.selection.to_dict() if self.selection else None,
-            "reason": self.reason,
-            "runs": [r.to_dict() for r in self.runs],
-            "semantic_truth_guaranteed": False,
-            "session_identity_origin": "executor_supplied_not_authenticated",
-        }
 
 
 def cell_task(

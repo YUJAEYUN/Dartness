@@ -6,7 +6,9 @@ import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from dartness.disclosures.client import CollectionError, Fetch, _api_status
+from dartness.disclosures.responses import CollectionError, _api_status
+from dartness.disclosures.types import Disclosure as Disclosure
+from dartness.disclosures.types import Fetch
 
 
 @dataclass(frozen=True)
@@ -41,23 +43,6 @@ def month_windows(start: date, end: date) -> tuple[tuple[date, date], ...]:
         if stop == end:
             return tuple(windows)
         start = stop + timedelta(days=1)
-
-
-@dataclass(frozen=True)
-class Disclosure:
-    receipt: str
-    corp_code: str
-    corp_name: str
-    corp_cls: str
-    stock_code: str
-    report_name: str
-    filed_on: date
-    filer_name: str
-    remarks: str
-
-    @property
-    def source_url(self) -> str:
-        return f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={self.receipt}"
 
 
 @dataclass(frozen=True)

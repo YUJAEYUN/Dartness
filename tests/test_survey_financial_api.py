@@ -13,11 +13,11 @@ from test_latest_cash import body, history_for, request, synthetic
 from test_universe_cash import Sources
 from test_universe_cash_runner import config
 
-from dartness.cash.candidates import StoredCashReport
-from dartness.cash.financial_api import FinancialApiConfig
-from dartness.cash.latest import query_latest_cash
-from dartness.cash.universe import collect_universe_cash
-from dartness.disclosures.client import CollectionError
+from dartness.cash.contract import FinancialApiConfig
+from dartness.cash.extraction.candidates import StoredCashReport
+from dartness.cash.workflows.latest import query_latest_cash
+from dartness.cash.workflows.universe import collect_universe_cash
+from dartness.disclosures.responses import CollectionError
 from dartness.universe_cash_runner import parse_plan
 
 
@@ -194,7 +194,7 @@ def test_universe_api_crossing_day_does_not_return_completed_result(
     base = datetime.combine(source.today, datetime.min.time(), UTC)
     changed = False
 
-    import dartness.cash.universe as module
+    import dartness.cash.workflows.universe as module
     from dartness.disclosures.client import Fetch
     from dartness.disclosures.collection import collect_history as original
     from dartness.disclosures.listing import ListRequest
@@ -325,7 +325,7 @@ def test_api_different_receipt_cannot_certify_latest_source() -> None:
 def test_batch_api_audit_and_workbook_keep_only_verified_leads(tmp_path: Path) -> None:
     from openpyxl import load_workbook
 
-    from dartness.cash.survey import write_cash_survey_workbook
+    from dartness.cash.workflows.survey import write_cash_survey_workbook
 
     source = ApiSources()
     result = collect_universe_cash(
@@ -427,7 +427,7 @@ def test_bundle_cli_opt_in_calls_api_once_and_writes_matching_json_workbook(
 def test_batch_api_conflict_is_held_in_json_and_excluded_from_workbook(tmp_path: Path) -> None:
     from openpyxl import load_workbook
 
-    from dartness.cash.survey import write_cash_survey_workbook
+    from dartness.cash.workflows.survey import write_cash_survey_workbook
 
     source = ApiSources()
 

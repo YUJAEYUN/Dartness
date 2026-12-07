@@ -10,9 +10,13 @@ from typing import cast
 
 from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.contract import CashBasis
-from dartness.cash.universe import UniverseCashPlan, UniverseCashResult, collect_universe_cash
+from dartness.cash.workflows.universe import (
+    UniverseCashPlan,
+    UniverseCashResult,
+    collect_universe_cash,
+)
 from dartness.companies.universe import Clock
-from dartness.disclosures.client import Fetch
+from dartness.disclosures.types import Fetch
 from dartness.query_contract import QueryRun
 from dartness.query_intake import IntakeResult, evaluate_intake, load_intake
 

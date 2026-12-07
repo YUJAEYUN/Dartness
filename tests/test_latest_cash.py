@@ -13,12 +13,13 @@ from pathlib import Path
 import pytest
 from test_native_correction import INPUTS, A, B
 
-from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashValue
-from dartness.cash.latest import BodyObservation, CorrectionPair, query_latest_cash
+from dartness.cash.extraction.candidates import StoredCashReport
+from dartness.cash.workflows.latest import BodyObservation, CorrectionPair, query_latest_cash
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.history import FilingHistory, HistoryResponse
-from dartness.disclosures.listing import Disclosure, ListRequest
+from dartness.disclosures.listing import ListRequest
+from dartness.disclosures.types import Disclosure
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 NOW = datetime(2026, 11, 26, 2, tzinfo=UTC)

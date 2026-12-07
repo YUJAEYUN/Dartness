@@ -10,13 +10,14 @@ from test_cash_checkpoint import ThreeCompanies
 
 from dartness.cash import checkpoint
 from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
-from dartness.cash.survey import CashSurveySources
-from dartness.cash.universe import collect_universe_cash
+from dartness.cash.workflows.survey import CashSurveySources
+from dartness.cash.workflows.universe import collect_universe_cash
 from dartness.disclosures import bundle, collection, history
 from dartness.disclosures.bundle import load_history
-from dartness.disclosures.client import CollectionError, Fetch
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.listing import ListRequest
+from dartness.disclosures.responses import CollectionError
+from dartness.disclosures.types import Fetch
 
 NOW = datetime(2026, 12, 4, 5, tzinfo=UTC)
 EMPTY = b'{"status":"013"}'

@@ -13,7 +13,7 @@ from test_intake_cash_execution import intake, settings
 
 from dartness import universe_cash_runner as runner
 from dartness.cash.checkpoint import CheckpointError
-from dartness.cash.survey import write_cash_survey_workbook
+from dartness.cash.workflows.survey import write_cash_survey_workbook
 
 
 def configure(

@@ -13,8 +13,8 @@ import pytest
 
 from dartness.cash.contract import CashQuery, CashValue
 from dartness.cash_report import inspect_cash_report
-from dartness.disclosures.listing import Disclosure
 from dartness.disclosures.section import find_balance_section
+from dartness.disclosures.types import Disclosure
 
 FIXTURE = Path(__file__).parent / "fixtures/cash/report-slice"
 ORIGIN = json.loads((FIXTURE / "origin.json").read_text())

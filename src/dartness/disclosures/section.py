@@ -1,17 +1,10 @@
 """Find a supported explicit DART balance-sheet group without rewriting its bytes."""
 
 import hashlib
-from dataclasses import dataclass
 from html.parser import HTMLParser
 
-from dartness.cash.contract import CashBasis
-
-
-@dataclass(frozen=True)
-class ReportSection:
-    text: str
-    locator: str
-    sha256: str
+from dartness.disclosures.types import FinancialBasis
+from dartness.disclosures.types import ReportSection as ReportSection
 
 
 class _Groups(HTMLParser):
@@ -80,7 +73,7 @@ class _Groups(HTMLParser):
 
 
 def find_balance_section(
-    document: bytes, corp_code: str, basis: CashBasis, *, report_code: str = "11011"
+    document: bytes, corp_code: str, basis: FinancialBasis, *, report_code: str = "11011"
 ) -> ReportSection:
     """Explicit BS_S/BS_C groups for the requested periodic code; annual is the legacy default."""
     if report_code not in ("11011", "11012", "11013"):

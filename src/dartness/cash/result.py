@@ -1,16 +1,21 @@
 """Specified-report result and JSON audit record shared by execution and file output."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
-from decimal import Decimal
-from typing import Literal
+from decimal import Decimal, localcontext
+from typing import Literal, Self
 
-from dartness.cash.cell_review import CellAudit
-from dartness.cash.contract import CashBasis, CashNeedsReview, CashQuery, CashResult, CashValue
-from dartness.cash.viewer import CashViewerLink
-from dartness.disclosures.listing import Disclosure
-from dartness.disclosures.section import ReportSection
-from dartness.interpretation import InterpretationAudit
+from dartness.cash.contract import (
+    FINANCIAL_API_ENDPOINT,
+    CashBasis,
+    CashNeedsReview,
+    CashQuery,
+    CashResult,
+    CashValue,
+)
+from dartness.cash.evidence import CashViewerLink, CellAudit
+from dartness.disclosures.types import Disclosure, ReportSection
+from dartness.interpretation_records import InterpretationAudit
 from dartness.query_contract import QueryRun
 
 
@@ -117,4 +122,70 @@ class CashReportResult:
             result["interpretation_audit"] = self.interpretation_audit.to_dict()
         if self.cell_review_audit is not None:
             result["cell_review_audit"] = self.cell_review_audit.to_dict()
+        return result
+
+
+@dataclass(frozen=True)
+class FinancialCashResult:
+    report: CashReportResult
+    business_year: str
+    report_code: str
+    fs_div: str
+    response_sha256: str | None
+    fallback_reason: str | None
+    document_amount_check: str
+    review_reason: str | None = None
+    conflicting_amounts: tuple[str, str] | None = None
+    difference_krw: str | None = None
+
+    def with_conflict(self, reason: str, api_amount: Decimal, document_amount: Decimal) -> Self:
+        left, right = api_amount.as_tuple(), document_amount.as_tuple()
+        assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
+        with localcontext() as context:
+            context.prec = (
+                max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
+            )
+            context.Emax = max(
+                context.Emax, api_amount.adjusted() + 1, document_amount.adjusted() + 1
+            )
+            context.Emin = min(context.Emin, left.exponent, right.exponent)
+            difference = str(api_amount - document_amount)
+        return replace(
+            self,
+            report=replace(self.report, value=None, failure=reason, viewer_link=None),
+            review_reason=reason,
+            document_amount_check="mismatch",
+            conflicting_amounts=(str(api_amount), str(document_amount)),
+            difference_krw=difference,
+        )
+
+    def to_dict(self) -> dict[str, object]:
+        result = self.report.to_dict()
+        result["financial_api"] = {
+            "endpoint": FINANCIAL_API_ENDPOINT,
+            "parameters": {
+                "corp_code": self.report.query.corp_code,
+                "bsns_year": self.business_year,
+                "reprt_code": self.report_code,
+                "fs_div": self.fs_div,
+            },
+            "path": "needs_review"
+            if self.review_reason
+            else ("document_fallback" if self.fallback_reason else "financial_api"),
+            "review_reason": self.review_reason,
+            "conflicting_amounts_krw": (
+                {"api": self.conflicting_amounts[0], "document": self.conflicting_amounts[1]}
+                if self.conflicting_amounts
+                else None
+            ),
+            "difference_krw": self.difference_krw,
+            "fallback_reason": self.fallback_reason,
+            "response_sha256": self.response_sha256,
+            "document_amount_check": self.document_amount_check,
+            "date_origin": "document_extraction"
+            if self.fallback_reason
+            else "same_receipt_native_report",
+            "responses_received": int(self.response_sha256 is not None),
+            "scope_origin": "request_fs_div_and_native_balance_group",
+        }
         return result

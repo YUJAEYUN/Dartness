@@ -1,7 +1,7 @@
 """Read literal DART TOC locations for explicitly named sections; never execute web JS."""
 
 import re
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 _FIELDS = ("rcpNo", "dcmNo", "eleId", "offset", "length", "dtd")
 
@@ -41,3 +41,39 @@ def viewer_section_url(main: bytes, receipt: str, corp_code: str, title: str) ->
     return "https://dart.fss.or.kr/report/viewer.do?" + urlencode(
         {key: candidates[0][key] for key in _FIELDS}
     )
+
+
+MAX_VIEWER_PAGE_BYTES = 2 * 1024 * 1024
+
+
+def decode_viewer_page(payload: bytes) -> str:
+    if len(payload) > MAX_VIEWER_PAGE_BYTES:
+        raise ValueError("viewer_page_too_large")
+    try:
+        return payload.decode("utf-8")
+    except UnicodeError as error:
+        raise ValueError("unsupported_viewer_encoding") from error
+
+
+def viewer_parameters(url: str) -> dict[str, list[str]]:
+    parsed = urlsplit(url)
+    if (
+        parsed.scheme != "https"
+        or parsed.netloc != "dart.fss.or.kr"
+        or parsed.path not in ("/dsaf001/main.do", "/report/viewer.do")
+        or parsed.fragment
+    ):
+        raise ValueError("official_viewer_url_required")
+    params = parse_qs(parsed.query, keep_blank_values=True)
+    expected = {"rcpNo"} if parsed.path == "/dsaf001/main.do" else set(_FIELDS)
+    if set(params) != expected or any(len(values) != 1 for values in params.values()):
+        raise ValueError("invalid_viewer_query")
+    if not re.fullmatch(r"[0-9]{14}", params["rcpNo"][0]):
+        raise ValueError("invalid_viewer_receipt")
+    if parsed.path == "/report/viewer.do" and (
+        any(not re.fullmatch(r"[0-9]{1,10}", params[key][0]) for key in _FIELDS[1:-1])
+        or params["dtd"] != ["dart4.xsd"]
+        or int(params["length"][0]) <= 0
+    ):
+        raise ValueError("invalid_viewer_location")
+    return params

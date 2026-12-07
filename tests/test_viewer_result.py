@@ -7,8 +7,8 @@ from test_cash_financial_api import query
 from test_cash_report import NOW
 from test_cash_viewer import BALANCE, MAIN
 
-from dartness.cash.viewer_result import attach_verified_viewer
-from dartness.disclosures.client import ProviderStopped
+from dartness.cash.verification.viewer_result import attach_verified_viewer
+from dartness.disclosures.responses import ProviderStopped
 
 
 @pytest.mark.parametrize("mode", ["document", "api", "fallback"])

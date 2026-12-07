@@ -4,34 +4,35 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
-| 원문 링크 검증·API 금액 충돌 공통화 | [코드 위치와 책임](../design/python-layout.md#viewer-result), [기존 금액 계약](../specs/cash-financial-api.md). cash/viewer_result.py·cash_report.py·cash/survey.py, tests/test_viewer_path_regression.py·test_viewer_result.py. 두 경로의 검증 대상·오프라인·저장 범위 증명은 유지 |
-| 제공기관 응답 중단·검증용 고정 상한 제거 | [실행 계약](../specs/universe-cash-run.md), [재개 기록](../specs/cash-checkpoint.md). cash/universe.py·intake.py·survey.py·checkpoint.py, disclosures/client.py·history.py·listing.py, tests/test_provider_stop.py. 명시적null/양수 예산과 한도/인증/서버 원인·미처리·명부 미완성을 구분 |
-| 새 실제 현금 원문 대조·API 단위 메모 | [평가/독립 gold/수정 재생](../evaluations/new-cash-sources-2026.md), [API 계약](../specs/cash-financial-api.md). cash/financial_api.py·result.py·workbook.py, tests/test_api_workbook_source_units.py. 실제 수집과 수정 오프라인 재생·전수 미완료를 구분 |
+| 코드 역할·의존성 경계 | [Python 탐색 지도](../design/python-layout.md), [자동 검사 규칙](../consistency.md#arch-001). cash/contract.py·result.py·evidence.py와 extraction/verification/workflows, tests/test_cash_architecture.py. 정적 import 검사와 실제 권한 격리를 구분 |
+| 원문 링크 검증·API 금액 충돌 공통화 | [코드 위치와 책임](../design/python-layout.md#viewer-result), [기존 금액 계약](../specs/cash-financial-api.md). cash/verification/viewer_result.py·cash_report.py·cash/workflows/survey.py, tests/test_viewer_path_regression.py·test_viewer_result.py. 두 경로의 검증 대상·오프라인·저장 범위 증명은 유지 |
+| 제공기관 응답 중단·검증용 고정 상한 제거 | [실행 계약](../specs/universe-cash-run.md), [재개 기록](../specs/cash-checkpoint.md). cash/workflows/universe.py·intake.py·survey.py·checkpoint.py, disclosures/client.py·history.py·listing.py, tests/test_provider_stop.py. 명시적null/양수 예산과 한도/인증/서버 원인·미처리·명부 미완성을 구분 |
+| 새 실제 현금 원문 대조·API 단위 메모 | [평가/독립 gold/수정 재생](../evaluations/new-cash-sources-2026.md), [API 계약](../specs/cash-financial-api.md). cash/workflows/financial_api.py·result.py·workbook.py, tests/test_api_workbook_source_units.py. 실제 수집과 수정 오프라인 재생·전수 미완료를 구분 |
 | 같은 현금 조사 저장·재개 | [원천/예산·날짜·해시 결합](../specs/cash-checkpoint.md), [재개 안내](../guides/cash-checkpoint.md). cash/checkpoint.py·universe.py·universe_cash_runner.py와 tests/test_cash_checkpoint.py·test_checkpoint_runner.py. 같은 실행만 이어받으며 실제 원격/전수 평가와 구분 |
-| 확정 조건에서 현금 실행 | [연결 계약](../specs/intake-cash-execution.md), [실행 안내](../guides/intake-cash-execution.md). cash/intake.py·universe_cash_runner.py와 tests/test_intake_cash_execution.py. 기존 한도 내 실행이며 실제 전수/새 DART 검증과 구분 |
-| 공식 재무 API 현금 조회 | [공식 규격·동일 원문·당기·범위·fallback](../specs/cash-financial-api.md). src/dartness/cash/financial_api.py, tests/test_cash_financial_api.py. 지정 공시·명시적 모드이며 API/원문 금액 충돌은 보류. 최신/전수 자동분기는 미완료 |
-| 공통 통신과 현금 처리 | [처리/실행 분리와 호환 경로](../design/python-layout.md). src/dartness/disclosures/client.py, src/dartness/cash/report.py, tests/test_package_boundaries.py |
+| 확정 조건에서 현금 실행 | [연결 계약](../specs/intake-cash-execution.md), [실행 안내](../guides/intake-cash-execution.md). cash/workflows/intake.py·universe_cash_runner.py와 tests/test_intake_cash_execution.py. 기존 한도 내 실행이며 실제 전수/새 DART 검증과 구분 |
+| 공식 재무 API 현금 조회 | [공식 규격·동일 원문·당기·범위·fallback](../specs/cash-financial-api.md). src/dartness/cash/workflows/financial_api.py, tests/test_cash_financial_api.py. 지정 공시·명시적 모드이며 API/원문 금액 충돌은 보류. 최신/전수 자동분기는 미완료 |
+| 공통 통신과 현금 처리 | [처리/실행 분리와 호환 경로](../design/python-layout.md). src/dartness/disclosures/client.py, src/dartness/cash/workflows/report.py, tests/test_package_boundaries.py |
 | Python 파일 위치 | [현재 구조·기존 실행 명령·후속](../design/python-layout.md). src/dartness/cash/, src/dartness/disclosures/, src/dartness/companies/. 기존CLI 유지·실행명령 역참조 검사, 모든 동적 의존성/권한 강제는 아님 |
-| 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/cash/universe.py, src/dartness/disclosures/section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |
+| 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/cash/workflows/universe.py, src/dartness/disclosures/section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |
 | 저장 해석 응답의 현금 실행 | [명시적 재생·오프라인 계약](../specs/cash-report-slice.md). src/dartness/subagent_handoff.py, src/dartness/cash_report.py, tests/test_recorded_cash_replay.py. 코드 우선·작업 결합·금융 재검증, 실제 모델/권한 인증 아님 |
 | 관리 홈과 상태 의미 | [홈 구성·원본·검사](../design/management-screen.md). dashboard/src/features/home/Home.tsx, dashboard/scripts/system-status.mjs. 제품 구현/열린 PR/등록된 결정/범위별 검증을 구분 |
 | 컨테이너 읽기 도구 | [실행 경계·시각적 흐름](../guides/reader-isolation.md). src/dartness/reader_sandbox.py, scripts/reader_sandbox/reader.c. 도구 프로세스 격리와 전체 에이전트 격리를 구분 |
 | 공시 읽기 에이전트 도구 제한 | [현재 Codex의 적용 가능 범위](../guides/native-subagents.md#reader-permissions), [실행 조사 근거](../evidence/native-reader-permissions-20261201.json). 현재 Work 개별 권한 인자 없음·CLI 초기화 실패. 실제 격리 미완료, 사용하지 않는 Claude 설정은 추가하지 않음 |
 | 긴 원문·신규 사례·권한 반례 | [확대 평가](../evaluations/native-source-evaluation-2026.md), [분할 전달](../guides/native-subagents.md). src/dartness/subagent_handoff.py, tests/test_native_source_evaluation.py. 새 법인 한 건/재사용 한 건/쓰기 가능 반례이며 일반 정확도·격리 완료가 아님 |
 | 네이티브 서브에이전트 연결 | [전달·응답 검증 절차](../guides/native-subagents.md), [실제 Codex 한 쌍](../evaluations/native-subagents-2026.md). src/dartness/subagent_handoff.py, tests/test_subagent_handoff.py. 별도 API 없음, 파일 출처/권한 자동 인증 없음 |
-| 코드·에이전트 해석 경계 | [입력·응답·실행 권한·신뢰 범위](../specs/interpretation-boundary.md). src/dartness/interpretation.py, src/dartness/cash/interpretation.py. 기본 모델 호출 없음, 선택형 현금 연결이며 실제 모델 평가는 미완료 |
+| 코드·에이전트 해석 경계 | [입력·응답·실행 권한·신뢰 범위](../specs/interpretation-boundary.md). src/dartness/interpretation.py, src/dartness/cash/verification/interpretation.py. 기본 모델 호출 없음, 선택형 현금 연결이며 실제 모델 평가는 미완료 |
 | 전체 명부와 두 법인의 실제 실행 평가 | [사전 기준·원문·단위·엑셀 대조](../evaluations/universe-cash-live-2026.md). 실행 46335338691은 고정 코드의 승인한 예산으로 수행하며 부분 검증과 전수/독립 평가를 구분 |
 | 명부 동시 처리·공유 기록 | [명부 계약](../specs/listed-universe.md), [현금 실행](../specs/universe-cash-run.md), [속도 실험](../design/universe-speed-options.md). src/dartness/companies/profile_pool.py, tests/test_profile_pool.py, tests/test_universe_parallel_runner.py. 기본 순차/선택 2·4개, 전수 실행은 별도 |
-| 현재 모집단에서 제한한 현금 수집 연결 | [개발자 입력·한도·범위 미확인·후속](../specs/universe-cash-run.md). src/dartness/cash/universe.py, src/dartness/universe_cash_runner.py, tests/test_universe_cash.py, tests/test_universe_cash_runner.py. 실제 대량 호출은 예산 확인 전이며 합성 검증/전수 완료를 구분 |
+| 현재 모집단에서 제한한 현금 수집 연결 | [개발자 입력·한도·범위 미확인·후속](../specs/universe-cash-run.md). src/dartness/cash/workflows/universe.py, src/dartness/universe_cash_runner.py, tests/test_universe_cash.py, tests/test_universe_cash_runner.py. 실제 대량 호출은 예산 확인 전이며 합성 검증/전수 완료를 구분 |
 | 소수 원천 재사용·수집 재개 | [범위·시각/해시·실행 제한·비교](../evaluations/sample-source-reuse-2026.md). src/dartness/sample_reuse.py, tests/test_sample_reuse.py. 현재 기업개황/이력/본문은 재사용하지 않음 |
 | 소수 법인 실제 수집 E2E | [조건·상한·실행 전 정답·결과](../evaluations/small-cash-e2e-2026.md). src/dartness/small_cash_e2e.py, tests/test_small_cash_e2e.py. 실제 전수 명부를 만들거나 지원 범위를 확대하지 않는 수동 표본 검사 |
-| 모집단 전체의 현금 조회·통합 출력 | [모집단 검증·법인별 상태·한도·통합 엑셀](../specs/cash-survey.md). src/dartness/cash/survey.py, tests/test_cash_survey.py. 받은 모든 대상을 유지하며 실제 전수 수집 완료가 아님 |
+| 모집단 전체의 현금 조회·통합 출력 | [모집단 검증·법인별 상태·한도·통합 엑셀](../specs/cash-survey.md). src/dartness/cash/workflows/survey.py, tests/test_cash_survey.py. 받은 모든 대상을 유지하며 실제 전수 수집 완료가 아님 |
 | 저장 수집 파일의 조회·출력 실행 | [산출물 로딩·재현 명령·파일 보호](../specs/cash-bundle-runner.md). src/dartness/disclosures/bundle.py, src/dartness/cash_bundle_runner.py, tests/test_collection_bundle.py. 기본 실행은 로컬 파일만 읽고, 명시적 API 옵션은 재무 API를 요청하며 기존 최신 선택/엑셀을 재사용하는 개발자 경로이며 전수/최종 사용자 입력 형식이 아님 |
 | 최신 공시 선택의 추가 법인 평가 | [동진쎄미켐 고정 구현 평가](../evaluations/latest-cash-dongjin-2026.md). 이력 26건/정기보고서 4개, 관련 요청 5개 일치. 코드 튜닝 없이 확인했고 전수·모든 정정 유형의 E2E는 아님 |
 | 최신 공시 입력 거절 검사 | [합성 실패 사례·범위](../guides/testing.md#latest-source-guards). tests/test_latest_cash_guards.py. 기존 계약의 보류 사유와 금액/선택 없음 확인 |
-| 최신 관련 원문 우선 수집 | [사용자 승인·관련 기간·실제 원문 검증](../specs/latest-cash-source.md). cash/latest.py·universe.py·survey.py·checkpoint.py, tests/test_latest_period_scope.py. 최신 모드만 우선 수집, 비교열은 전체 경로 복귀, 지정일은 유지 |
-| 최신 유효 현금 공시 선택 | [이력 재검사·날짜/제출일 선택·관계·미지원 범위](../specs/latest-cash-source.md). src/dartness/cash/latest.py, src/dartness/disclosures/history.py, tests/test_latest_cash.py. 지정 이력의 지원 정기보고서 안의 선택이며 전수/모든 정정 유형 완료가 아님 |
-| 저장 공시의 요청 기준일 선택 | [후보 생성·지원·보류와 실행](../specs/cash-report-slice.md#report-candidates). src/dartness/cash/candidates.py와 src/dartness/cash/snapshot.py가 실제 기간 열을 기존 날짜/후보 계약과 현금 실행에 연결합니다. tests/test_cash_snapshot.py. 제공 원문 묶음 안의 선택이며 전수·최신 정정·별도/개별 자동 판정은 미완료 |
+| 최신 관련 원문 우선 수집 | [사용자 승인·관련 기간·실제 원문 검증](../specs/latest-cash-source.md). cash/workflows/latest.py·universe.py·survey.py·checkpoint.py, tests/test_latest_period_scope.py. 최신 모드만 우선 수집, 비교열은 전체 경로 복귀, 지정일은 유지 |
+| 최신 유효 현금 공시 선택 | [이력 재검사·날짜/제출일 선택·관계·미지원 범위](../specs/latest-cash-source.md). src/dartness/cash/workflows/latest.py, src/dartness/disclosures/history.py, tests/test_latest_cash.py. 지정 이력의 지원 정기보고서 안의 선택이며 전수/모든 정정 유형 완료가 아님 |
+| 저장 공시의 요청 기준일 선택 | [후보 생성·지원·보류와 실행](../specs/cash-report-slice.md#report-candidates). src/dartness/cash/extraction/candidates.py와 src/dartness/cash/workflows/snapshot.py가 실제 기간 열을 기존 날짜/후보 계약과 현금 실행에 연결합니다. tests/test_cash_snapshot.py. 제공 원문 묶음 안의 선택이며 전수·최신 정정·별도/개별 자동 판정은 미완료 |
 | M1 지정 공시 현금 실행 | [입력·지원 태그·범위·실패·검증](../specs/cash-report-slice.md). src/dartness/disclosures/section.py, src/dartness/cash_report.py, tests/test_cash_report.py. 전체 지정 원문에서 구역 선정 후 조건 비교. 전수·최신 정정·최종 엑셀은 미완료 |
 | 정정 전후 현금 셀 비교 | [출처·범위·두 값 비교와 한계](../specs/correction-cash-comparison.md). src/dartness/correction_cash.py, tests/test_correction_cash.py. 원화 현금 입력 비교이며 의미 추출·최신본 적용은 미구현 |
 | 전체 XML 정정·현금 바인딩 | [범위·기간·해시·미확인 경계](../specs/correction-evidence.md#native-binding). src/dartness/disclosures/document.py, src/dartness/correction_binding.py, tests/test_native_correction.py. 원문을 다시 읽어 기존 관계/셀 비교에 연결하며 최신 유효 버전 선택은 하지 않음 |
@@ -48,7 +49,7 @@
 | 다른 법인 평가 결과 | [현금 표 추출 첫 평가와 수정 결과](../evaluations/cash-table-dart-2025.md). 자료는 tests/fixtures/cash/dart-2025-eval(현재 개발용), 테스트는 tests/test_cash_eval_2025.py. [두 번째 평가(검증용 5개 법인)](../evaluations/cash-table-dart-2025-second.md)의 자료는 tests/fixtures/cash/dart-2025-eval-2, 테스트는 tests/test_cash_eval_2025_second.py. [세 번째 평가(12월이 아닌 결산)](../evaluations/cash-table-dart-2025-third.md)는 tests/fixtures/cash/dart-2025-eval-3, tests/test_cash_eval_2025_third.py |
 | 테스트·정답 사례 준비 | [테스트 절차](../guides/testing.md), [실제 공시 초안](../cases/helixmith-cash.md) |
 | 테스트가 실행하지 않은 코드 확인 | [Python 분기 커버리지](../guides/testing.md#coverage). pyproject.toml의 tool.coverage, .github/workflows/code.yml의 python-coverage 아티팩트 |
-| 테스트가 버그를 잡는지 확인 | [변이 테스트](../guides/testing.md#mutation). 설정은 pyproject.toml의 [tool.mutmut], 대상은 src/dartness/cash/table.py |
+| 테스트가 버그를 잡는지 확인 | [변이 테스트](../guides/testing.md#mutation). 설정은 pyproject.toml의 [tool.mutmut], 대상은 src/dartness/cash/extraction/table.py |
 | 문서 예시 테스트 작성 | [작성 규칙](../guides/testing.md#doc-examples). 로더는 tests/doc_examples.py, 연결 검사는 tests/test_docs_consistency.py |
 | 위임·병합 판단 | [합의한 위임 정책](../guides/delegation.md) |
 | docs→화면 생성·검사 | [동기화 범위](../design/management-screen.md). dashboard/scripts/system-status.mjs, dashboard/src/features/project-status/ProjectStatus.tsx, dashboard/scripts/system-status.test.mjs |
@@ -68,10 +69,10 @@
 | 공통 날짜 입력·선택 코드 | [Python 계약 v1](../specs/common-query-contract.md). src/dartness/query_contract.py, tests/test_query_contract.py. 날짜 선택은 원문 선정·조건 판정이 아닙니다 |
 | 공통 조회·시점·출력 합의 | [계약 초안](../specs/common-query-contract.md). 전수 범위·최신/지정일·개월 선택지·달력 계산·분할 조회 요구·정정·엑셀 옵션과 미구현 경계를 확인합니다 |
 | 올인원 조회 유형·분기 설계 | [유형별 입력·결과·근거·미결](../specs/query-types.md), [공통/개별 책임](../design/architecture.md). 현금 외 모듈·라우터는 미구현 |
-| 현금 표 추출 | [선정 구간의 지원 범위](../specs/cash-table-extraction.md). src/dartness/cash/table.py, tests/test_cash_table.py. 계정명 정리는 src/dartness/account_label.py, tests/test_account_label.py |
+| 현금 표 추출 | [선정 구간의 지원 범위](../specs/cash-table-extraction.md). src/dartness/cash/extraction/table.py, tests/test_cash_table.py. 계정명 정리는 src/dartness/account_label.py, tests/test_account_label.py |
 | 현금 조회 범위·계약 | [확정한 범위와 CASH-001~003](../specs/requirements.md#cash-scope), [규칙별 예시](../specs/cash-query-contract.md#examples), [Python 계약 v1과 한계](../specs/cash-query-contract.md). src/dartness/cash/contract.py, tests/test_cash_contract.py |
 | 기능·데이터 계약 설계 | [요구사항](../specs/requirements.md), [판단 경계](../design/architecture.md) |
-| 엑셀 양식·근거 표 바로가기 | [출력 예시](../specs/output-example.md), [구간 대조 기준](../specs/cash-report-slice.md#table-link). src/dartness/cash/viewer.py는 문서별 목차·뷰어 표를 대조하고 src/dartness/cash/workbook.py가 확인된 구간 링크를 사용합니다. tests/test_cash_viewer.py. 직접 연결 실패는 메모/JSON에 표시하며 현금 조건을 바꾸지 않습니다 |
+| 엑셀 양식·근거 표 바로가기 | [출력 예시](../specs/output-example.md), [구간 대조 기준](../specs/cash-report-slice.md#table-link). src/dartness/cash/verification/viewer.py는 문서별 목차·뷰어 표를 대조하고 src/dartness/cash/workbook.py가 확인된 구간 링크를 사용합니다. tests/test_cash_viewer.py. 직접 연결 실패는 메모/JSON에 표시하며 현금 조건을 바꾸지 않습니다 |
 | 문서·메모리 운영 | [운영 기준](../design/documentation.md). 문서 경로·규칙 ID·작업 상태 형식 검사는 tests/test_docs_consistency.py |
 | 기술 후보 검토 | [초기 추천안](../design/development-environment-proposal.md) |
 
@@ -105,4 +106,4 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 
 실행 경로·저장 기록 어댑터·미관측 구간은 [조사 실행 관측](../design/execution-observation.md)을 봅니다. dashboard/src/features/execution-trace에 있으며 Cloud 실시간 연결과 구분합니다.
 
-원문 셀/기간/단위 선택·반례·네이티브/저장 재생은 [셀 검수 계약](../specs/cash-cell-review.md), [실행 평가](../evaluations/cash-cell-review-2026.md)를 봅니다. cash/source_cells.py·cash/cell_review.py·cash_cell_handoff.py와 cash_report 선택 옵션이며 최신/전수 자동 연결은 별도입니다.
+원문 셀/기간/단위 선택·반례·네이티브/저장 재생은 [셀 검수 계약](../specs/cash-cell-review.md), [실행 평가](../evaluations/cash-cell-review-2026.md)를 봅니다. cash/extraction/source_cells.py·cash/verification/cell_review.py·cash_cell_handoff.py와 cash_report 선택 옵션이며 최신/전수 자동 연결은 별도입니다.

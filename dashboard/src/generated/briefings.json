@@ -2,6 +2,64 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0169-cash-role-boundaries.md",
+      "sha256": "9cc3b1a9583046e6140d8e33cfde8fb54c4459cc5b4ee9c9da20feebfe0c6f36",
+      "pr": 169,
+      "issue": 168,
+      "date": "2026-12-07",
+      "stages": [
+        "D",
+        "F",
+        "I"
+      ],
+      "title": "현금 코드의 역할과 경계",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "결과·근거 타입을 구현에서 분리하고 추출·검증·조회 흐름을 폴더와 자동 검사로 구분합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "cash/extraction은 받은 자료의 표·셀·API 행을 읽고 verification은 근거를 대조하며 workflows는 조회 순서·분기·수집을 연결합니다. 공통 공시 식별자·구역과 응답 검증은 disclosures에 두고 현금 전용 저장 입력은 cash로 옮깁니다. 결과 타입을 가져올 때 통신·추출·검증 구현을 함께 참조하던 결합을 제거합니다. 공통 에이전트 실행 기록도 순수 타입으로 분리하고 기존 경로의 재노출을 유지하며 기존 순수 의존성 검사를 새 타입 파일까지 적용합니다. 탐색 지도에 작업별 시작 파일·명세·테스트를 연결하고 각 폴더는 원본 지도로 안내합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 이 구조와 작은 단계의 리팩터링을 승인했습니다. 요구를 일회성 수정으로 끝내지 않도록 docs의 의존성 규칙을 테스트·CI에 연결합니다. 기존 금액·범위·보류·JSON·엑셀·실행 명령을 유지합니다. 내부 import/monkeypatch와 뮤테이션의 동일 추출기 경로만 이동에 맞춥니다. 금융 gold/fixture·기대값·CI 강도·권한·의존성은 바꾸지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정 요청은 없습니다. 기존 코드 지문이 다른 체크포인트를 거절하는 계약을 유지하므로 이전 코드에서 저장한 실행을 새 코드로 그대로 이어받는 기능은 추가하지 않습니다. 전수 평가와 전체 에이전트 권한 제한은 별도입니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "핵심 타입의 구현 의존성 금지·공통 원천의 cash 참조 금지·추출/검증의 조회 실행 및 구체 IO 참조 금지를 정적 그래프로 검사합니다. 직접·간접·상대·별칭·함수 안 import의 위반 예제를 검사기에 넣어 실패도 확인합니다. 동적 import나 전달 콜백의 권한을 통제하는 보안 격리가 아닙니다. 기존 개발 원문·변형·합성 회귀를 사용하며 새 DART·신규 모델 정확도·전수 완료 검증은 아닙니다. 최종 전체 검사·독립 리뷰·CI·배포 근거는 PR에서 확인합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[Python 역할·탐색 지도](../design/python-layout.md)",
+              "[실행 가능한 의존성 규칙](../consistency.md#arch-001)",
+              "[이슈 #168](https://github.com/YUJAEYUN/Dartness/issues/168)",
+              "[PR #169](https://github.com/YUJAEYUN/Dartness/pull/169)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0167-viewer-verification.md",
       "sha256": "d3938403e00852127d3a75fe90437ab9fcf63c4438aa9be06eebfe3c7c7c75b9",
       "pr": 167,
@@ -1611,7 +1669,7 @@
     },
     {
       "file": "docs/briefings/0120-universe-cash-run.md",
-      "sha256": "d30b1f743f2de50cf2263b58d11da66ef58ddd0d44673c4198d3d1fdbf194cf2",
+      "sha256": "b6509e9e6036d088234bf417c392e8958bd24d9818b569c84a8db07da028617d",
       "pr": 120,
       "issue": 121,
       "date": "2026-11-27",
@@ -1661,7 +1719,7 @@
             "items": [
               "[PR #120](https://github.com/YUJAEYUN/Dartness/pull/120), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121), [M1](https://github.com/YUJAEYUN/Dartness/milestone/1)",
               "[입력·순서·한도·미구현](../specs/universe-cash-run.md), [기존 실제 명부 비용](../guides/listed-live-check.md)",
-              "src/dartness/cash/universe.py, tests/test_universe_cash.py"
+              "[당시 universe.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/universe.py), tests/test_universe_cash.py"
             ]
           }
         ]
@@ -1783,7 +1841,7 @@
     },
     {
       "file": "docs/briefings/0115-latest-cash-guards.md",
-      "sha256": "0ca42f29d34650cb5071487dc1e965141b001d2b52bd4c91632f260030ed7fb0",
+      "sha256": "4407f1100a8f105725e4b93179bbf7fab00f9b89f0ede939a37a0e63f90eb845",
       "pr": 115,
       "issue": 114,
       "date": "2026-11-26",
@@ -1830,7 +1888,7 @@
             "items": [
               "[PR #115](https://github.com/YUJAEYUN/Dartness/pull/115), [이슈 #114](https://github.com/YUJAEYUN/Dartness/issues/114)",
               "[최신 공시 선택 계약](../specs/latest-cash-source.md), [테스트 가이드](../guides/testing.md#latest-source-guards)",
-              "tests/test_latest_cash_guards.py, src/dartness/cash/latest.py"
+              "tests/test_latest_cash_guards.py, [당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py)"
             ]
           }
         ]
@@ -1893,7 +1951,7 @@
     },
     {
       "file": "docs/briefings/0111-cash-survey.md",
-      "sha256": "abd3d8be31e5377fcabb962c9d35c7f18514a5fbb8a115cc2d566182a084aa0f",
+      "sha256": "5e6e5ab17eef104844251bf2074afb454d773af15f86fa1b85c5001fc300c3d8",
       "pr": 111,
       "issue": 110,
       "date": "2026-11-26",
@@ -1943,7 +2001,7 @@
             "items": [
               "[PR #111](https://github.com/YUJAEYUN/Dartness/pull/111), [이슈 #110](https://github.com/YUJAEYUN/Dartness/issues/110)",
               "[입력·상태·통합 출력·재현 범위](../specs/cash-survey.md), [기존 최신 선택](../specs/latest-cash-source.md)",
-              "src/dartness/cash/survey.py, src/dartness/cash/workbook.py, tests/test_cash_survey.py"
+              "[당시 survey.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/survey.py), src/dartness/cash/workbook.py, tests/test_cash_survey.py"
             ]
           }
         ]
@@ -2067,7 +2125,7 @@
     },
     {
       "file": "docs/briefings/0106-latest-valid-cash.md",
-      "sha256": "50e80d5a56d61f462fe71fc3772559629147a710d42691cac31000953fa70d74",
+      "sha256": "81b3dc331e67c898f46b2ace69350652135e386b3d3165d55cee988231bde67b",
       "pr": 106,
       "issue": 101,
       "date": "2026-11-26",
@@ -2117,7 +2175,7 @@
             "items": [
               "[PR #106](https://github.com/YUJAEYUN/Dartness/pull/106), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)",
               "[최신 선택 계약과 실제 원문 값](../specs/latest-cash-source.md), [공통 정책](../specs/common-query-contract.md)",
-              "src/dartness/cash/latest.py, src/dartness/disclosures/history.py, tests/test_latest_cash.py"
+              "[당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py), src/dartness/disclosures/history.py, tests/test_latest_cash.py"
             ]
           }
         ]
@@ -2378,7 +2436,7 @@
     },
     {
       "file": "docs/briefings/0100-cash-report-candidates.md",
-      "sha256": "5832725e8c74de49238763b1e185aae52ed3ddf96fe262063465e2fc99ed0270",
+      "sha256": "02c0d1ba74db4e726b57801b328f478cbbbc0a8d9379ddccecc215e37076bcae",
       "pr": 100,
       "issue": 94,
       "date": "2026-11-25",
@@ -2433,7 +2491,7 @@
             "items": [
               "[PR #100](https://github.com/YUJAEYUN/Dartness/pull/100), [이슈 #94](https://github.com/YUJAEYUN/Dartness/issues/94)",
               "[후보 연결](../specs/cash-report-slice.md#report-candidates), [공통 계약](../specs/common-query-contract.md)",
-              "src/dartness/cash/candidates.py · src/dartness/cash/snapshot.py · tests/test_cash_snapshot.py"
+              "[당시 candidates.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/candidates.py) · [당시 snapshot.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/snapshot.py) · tests/test_cash_snapshot.py"
             ]
           }
         ]
@@ -2441,7 +2499,7 @@
     },
     {
       "file": "docs/briefings/0099-cash-table-link.md",
-      "sha256": "821aa1fd6b9fc41b0854cbbc0e5caa605e03013c6eea3be6f219f723a5b6471e",
+      "sha256": "8895b9cb3bd6c140436f8ebf838abe79a915417759c24bdcc853092624683520",
       "pr": 99,
       "issue": 98,
       "date": "2026-11-25",
@@ -2493,7 +2551,7 @@
             "items": [
               "[PR #99](https://github.com/YUJAEYUN/Dartness/pull/99), [이슈 #98](https://github.com/YUJAEYUN/Dartness/issues/98)",
               "[구간 연결 기준](../specs/cash-report-slice.md#table-link), [출력](../specs/output-example.md)",
-              "src/dartness/cash/viewer.py · tests/test_cash_viewer.py · tests/fixtures/cash/report-viewer/origin.json"
+              "[당시 viewer.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/viewer.py) · tests/test_cash_viewer.py · tests/fixtures/cash/report-viewer/origin.json"
             ]
           }
         ]
@@ -5102,7 +5160,7 @@
     },
     {
       "file": "docs/briefings/0049-dart-cells-and-note-labels.md",
-      "sha256": "e75e215bd7aeae7db0126c31f342453064895d8a4bde7804b396941fb0e02000",
+      "sha256": "471992728940effa0fa578f70261c8ba0f395c1dd62b30ce0505d39e46998a8d",
       "pr": 49,
       "issue": 31,
       "date": "2026-11-23",
@@ -5214,7 +5272,7 @@
             "ordered": false,
             "items": [
               "PR: [#49](https://github.com/YUJAEYUN/Dartness/pull/49) · 이슈: [#31](https://github.com/YUJAEYUN/Dartness/issues/31)",
-              "코드: `src/dartness/cash/table.py` · 테스트: `tests/test_cash_table.py`, `tests/test_cash_eval_2025.py`",
+              "코드: [당시 table.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/table.py) · 테스트: `tests/test_cash_table.py`, `tests/test_cash_eval_2025.py`",
               "설명: [지원 범위](../specs/cash-table-extraction.md), [평가 기록](../evaluations/cash-table-dart-2025.md)"
             ]
           }
@@ -6091,7 +6149,7 @@
     },
     {
       "file": "docs/briefings/0028-cash-table.md",
-      "sha256": "56ef9bbfb23aa1f3cbbd7a527a477e96d07006532259c28199d02fb28aedd25f",
+      "sha256": "a7f2800a92cf6856a4b242b693097d17e3e937b29d347bcc000734a8216c452a",
       "pr": 28,
       "issue": 19,
       "date": "2026-11-23",
@@ -6216,7 +6274,7 @@
             "ordered": false,
             "items": [
               "PR: [#28](https://github.com/YUJAEYUN/Dartness/pull/28) · 이슈: [#19](https://github.com/YUJAEYUN/Dartness/issues/19)",
-              "코드: `src/dartness/cash/table.py` · 테스트: `tests/test_cash_table.py`",
+              "코드: [당시 table.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/table.py) · 테스트: `tests/test_cash_table.py`",
               "지원 범위: [재무상태표에서 현금 읽기](../specs/cash-table-extraction.md)",
               "원문 발췌: `tests/fixtures/cash/helixmith-2025/balance-sections.json`"
             ]

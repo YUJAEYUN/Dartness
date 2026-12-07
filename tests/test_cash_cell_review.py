@@ -7,16 +7,11 @@ from decimal import Decimal
 import pytest
 from test_cash_report import ARCHIVE, NOW, QUERY, D, main_bytes, packed
 
-from dartness.cash.cell_review import (
-    CellSelection,
-    CellTask,
-    cell_task,
-    review_cells,
-    validate_cells,
-)
 from dartness.cash.contract import CashEvidence, CashNeedsReview, CashValue
-from dartness.cash.report import inspect_cash_report
-from dartness.cash.source_cells import source_nodes
+from dartness.cash.evidence import CellSelection
+from dartness.cash.extraction.source_cells import source_nodes
+from dartness.cash.verification.cell_review import CellTask, cell_task, review_cells, validate_cells
+from dartness.cash.workflows.report import inspect_cash_report
 from dartness.disclosures.section import find_balance_section
 from dartness.interpretation import AgentRole, AgentRun
 
@@ -309,7 +304,7 @@ def test_recorded_native_selections_on_curated_source_replay(name: str) -> None:
     from datetime import date
     from pathlib import Path
 
-    from dartness.cash.source_cells import source_hash
+    from dartness.cash.extraction.source_cells import source_hash
     from dartness.disclosures.section import ReportSection
     from dartness.subagent_handoff import read_recorded_subagents
 

@@ -42,4 +42,4 @@ flowchart LR
 
 - [PR #111](https://github.com/YUJAEYUN/Dartness/pull/111), [이슈 #110](https://github.com/YUJAEYUN/Dartness/issues/110)
 - [입력·상태·통합 출력·재현 범위](../specs/cash-survey.md), [기존 최신 선택](../specs/latest-cash-source.md)
-- src/dartness/cash/survey.py, src/dartness/cash/workbook.py, tests/test_cash_survey.py
+- [당시 survey.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/survey.py), src/dartness/cash/workbook.py, tests/test_cash_survey.py

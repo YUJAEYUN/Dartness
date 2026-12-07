@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashScope, CashValue
-from dartness.cash.table import cash_table_dates, extract_cash_table
+from dartness.cash.extraction.table import cash_table_dates, extract_cash_table
 from dartness.disclosure_candidate import CandidateKey, CandidateSource, DisclosureCandidate
-from dartness.disclosures.client import CollectionError, read_archive
-from dartness.disclosures.listing import Disclosure
+from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.section import find_balance_section
+from dartness.disclosures.types import Disclosure
 
 
 @dataclass(frozen=True)
