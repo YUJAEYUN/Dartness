@@ -5,7 +5,7 @@ Dartness finds corporations matching user conditions from official DART disclosu
 ## Start
 
 1. Read docs/work-state.md to resume and docs/wiki/index.md to find the applicable source pages.
-2. Read the relevant specification before editing. Distinguish confirmed requirements, proposals, observations, and hypotheses. Do not treat the development environment proposal as adopted architecture or add speculative abstractions.
+2. Read the relevant specification before editing. Distinguish confirmed requirements, proposals, observations, and hypotheses. Do not add speculative abstractions.
 3. Check open issues/PRs for overlapping work. Follow docs/guides/development-workflow.md: use an isolated task branch/worktree; never push task changes directly to main.
 4. After the first commit, open a draft PR with exactly one `Refs #number` line. Do not claim an issue already claimed by an open PR.
 
@@ -13,7 +13,7 @@ Dartness finds corporations matching user conditions from official DART disclosu
 
 | Task | Read before changing |
 |---|---|
-| Requirements and query contracts | docs/specs/requirements.md, then the applicable contract via docs/wiki/index.md |
+| Requirements and query contracts | docs/specs/agent-work-contract.md and docs/specs/requirements.md, then the applicable tool contract via docs/wiki/index.md |
 | DART collection or integration | docs/guides/dart-live-check.md |
 | Extraction, fixtures, or expected answers | docs/guides/testing.md and the relevant source-evidence case |
 | Dashboard and import boundaries | docs/design/dashboard-structure.md, docs/design/management-screen.md |

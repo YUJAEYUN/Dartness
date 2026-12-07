@@ -159,3 +159,5 @@ tests/test_docs_consistency.py가 메타데이터 형식, 일곱 칸의 순서, 
 - [PR #167: 원문 링크 검증 공통화](0167-viewer-verification.md)
 
 - [PR #169: 현금 코드의 역할과 경계](0169-cash-role-boundaries.md)
+
+- [PR #171: 에이전트가 DART 업무를 수행하는 방향](0171-agent-led-work.md)
