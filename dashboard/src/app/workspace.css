@@ -148,8 +148,6 @@
 .map-jump button[aria-pressed="true"], .map-jump button:hover { background: #2c254a; color: #e0d0ff; border-color: #7661ab; }
 .workspace-next { display: flex; align-items: baseline; flex-wrap: wrap; gap: 7px 15px; margin-top: 19px; font-size: .83rem; }
 .workspace-next p { margin: 0; }
-.workspace-archive { color: #1d293d; margin-top: 26px; }
-.workspace-archive > summary { color: #202c43; margin: 0; }
 @media (max-width: 850px) {
   .map-workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace-title { flex-wrap: wrap; }
