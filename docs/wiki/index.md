@@ -16,7 +16,7 @@
 | Python 파일 위치 | [현재 구조·기존 실행 명령·후속](../design/python-layout.md). src/dartness/cash/, src/dartness/disclosures/, src/dartness/companies/. 기존CLI 유지·실행명령 역참조 검사, 모든 동적 의존성/권한 강제는 아님 |
 | 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/cash/workflows/universe.py, src/dartness/disclosures/section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |
 | 저장 해석 응답의 현금 실행 | [명시적 재생·오프라인 계약](../specs/cash-report-slice.md). src/dartness/subagent_handoff.py, src/dartness/cash_report.py, tests/test_recorded_cash_replay.py. 코드 우선·작업 결합·금융 재검증, 실제 모델/권한 인증 아님 |
-| 관리 홈과 상태 의미 | [홈 구성·원본·검사](../design/management-screen.md). dashboard/src/features/home/Home.tsx, dashboard/scripts/system-status.mjs. 제품 구현/열린 PR/등록된 결정/범위별 검증을 구분 |
+| 대시보드와 상태 의미 | [두 화면과 근거](../design/management-screen.md). dashboard/src/app/App.tsx와 dashboard/scripts/system-status.mjs. 실행 경로와 시스템 지도를 표시 |
 | 컨테이너 읽기 도구 | [실행 경계·시각적 흐름](../guides/reader-isolation.md). src/dartness/reader_sandbox.py, scripts/reader_sandbox/reader.c. 도구 프로세스 격리와 전체 에이전트 격리를 구분 |
 | 공시 읽기 에이전트 도구 제한 | [현재 Codex의 적용 가능 범위](../guides/native-subagents.md#reader-permissions), [실행 조사 근거](../evidence/native-reader-permissions-20261201.json). 현재 Work 개별 권한 인자 없음·CLI 초기화 실패. 실제 격리 미완료, 사용하지 않는 Claude 설정은 추가하지 않음 |
 | 긴 원문·신규 사례·권한 반례 | [확대 평가](../evaluations/native-source-evaluation-2026.md), [분할 전달](../guides/native-subagents.md). src/dartness/subagent_handoff.py, tests/test_native_source_evaluation.py. 새 법인 한 건/재사용 한 건/쓰기 가능 반례이며 일반 정확도·격리 완료가 아님 |
@@ -56,12 +56,12 @@
 | 위임·병합 판단 | [합의한 위임 정책](../guides/delegation.md) |
 | docs→화면 생성·검사 | [동기화 범위](../design/management-screen.md). dashboard/scripts/system-status.mjs, dashboard/src/features/project-status/ProjectStatus.tsx, dashboard/scripts/system-status.test.mjs |
 | 대시보드 코드 배치·참조 방향 | [기능별 폴더와 검사 범위](../design/dashboard-structure.md). dashboard/scripts/architecture.mjs, dashboard/scripts/architecture.test.mjs |
-| 관리 화면 구현·갱신 | [첫 화면·실행·데이터 원본·검사 한계](../design/management-screen.md). dashboard/src/app/App.tsx, dashboard/src/features/github-status/data.ts, dashboard/src/features/github-status/data.test.ts, dashboard/scripts/snapshot.mjs, dashboard/scripts/build-snapshot.mjs (빌드 실패 시 저장본 검증), dashboard/scripts/snapshot-schema.mjs (화면·빌드 공통 검증), dashboard/scripts/github-snapshot.mjs (빌드·브라우저 공통 공개 조회), dashboard/src/features/github-status/snapshot-loader.ts, dashboard/src/features/github-status/snapshot-loader.test.ts (실패·취소·대체 자료) |
+| 대시보드 구현·갱신 | [실행·데이터 원본·검사](../design/management-screen.md). dashboard/src/app/App.tsx와 dashboard/src/app/App.test.tsx. 개발 현황은 GitHub에서 확인하며 상태 스냅샷의 수동 실행은 dashboard/scripts/snapshot.mjs |
 | 여러 에이전트로 동시 작업 | [작업 흐름의 공동 작업 규칙](../guides/development-workflow.md). 최신화·생성 파일·의미 충돌을 무엇이 강제하는지 표로 정리 |
 | 에이전트 지침 변경·경로 검토 | [지침 보존 대조와 대표 작업](../design/agent-entrypoint.md). AGENTS.md는 진입점이며 정책 원본은 연결한 docs |
 | 개발 작업 진행 | [작업 흐름](../guides/development-workflow.md), [정합성 검토](../consistency.md) |
 | 세션 이어가기 | [다음 작업](../work-state.md) |
-| 작업 완료 근거·개입·문제 확인 | [기록 기준과 실행 표](../work-results.md). dashboard/scripts/work-results.mjs가 docs 원본에서 화면 데이터를 생성합니다. dashboard/src/features/work-results/WorkResults.tsx와 dashboard/scripts/work-results.test.mjs를 함께 확인하고 미기록은 성공으로 세지 않습니다 |
+| 작업 완료 근거·개입·문제 확인 | [기록 기준과 실행 표](../work-results.md) 및 연결한 GitHub 이슈·PR. dashboard/scripts/work-results.mjs와 dashboard/scripts/work-results.test.mjs에서 문서 형식과 연결을 검사 |
 | 작업 하나를 따라가기 | [작업 브리핑 양식과 목록](../briefings/index.md), [기존 합의와의 내용 검토](../consistency.md). 형식 검사는 tests/test_docs_consistency.py |
 | 전체 진행 상황·방향 | [시스템 상태](../system-status.md). 단계별 상태를 바꾸면 지도와 표를 함께 고칩니다 |
 | 개발 원칙·실행 평가 | [다섯 개발 원칙](../design/engineering-principles.md), [평가 기록](../record-forms/evaluation.md) |

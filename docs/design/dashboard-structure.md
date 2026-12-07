@@ -4,17 +4,14 @@
 
 ## 파일을 둘 위치
 
-2026-12-02 홈 개편에서도 아래 참조 방향을 유지합니다. 홈은 원본 요약과 GitHub 상태를 표시하고 App이 제품 흐름도를 조합합니다.
+App은 실행 경로와 시스템 지도를 조합합니다.
 
 | 위치 | 책임 |
 |---|---|
 | dashboard/src/app | App과 화면 전체 스타일. 기능을 조립하고 화면 수준 상태를 관리 |
-| dashboard/src/features/github-status | 공개 GitHub 상태 로딩·실패·시점·검사 결과 처리와 테스트 |
-| dashboard/src/features/home | 목표·등록된 요청·범위별 검증·진행 PR·다음 작업의 홈 요약과 표시 테스트 |
-| dashboard/src/features/project-status | docs에서 생성한 시스템 지도와 기존 현금 상태 화면 |
+| dashboard/src/features/project-status | docs에서 생성한 시스템 지도 |
 | dashboard/src/features/execution-trace | 저장한 실행 기록 선택, 그래프·원문 표시, 결과 파일 일치 대조 |
-| dashboard/src/features/briefings | 브리핑 화면·자료 처리·테스트 |
-| dashboard/src/features/work-results | 작업 결과 화면 |
+| dashboard/src/features/home·briefings·work-results·github-status | 이전 개발 현황 화면의 구성과 자료 처리 검사 |
 | dashboard/src/components | 여러 화면이 쓰는 Button·Flowchart·GraphCanvas |
 | dashboard/src/shared | 저장소 주소·원본 기준 커밋·공통 GitHub 자료 타입/검증 연결 |
 | dashboard/src/generated | docs에서 생성한 JSON. 직접 수정하지 않음 |
@@ -26,7 +23,7 @@
 
 App은 기능과 공통 모듈을 참조합니다. 기능은 자기 기능과 components·shared·generated를 참조할 수 있지만 다른 기능·app을 참조하지 않습니다. components와 shared는 기능·app을 참조하지 않습니다. 공통 자료를 쓰려고 다른 기능에서 타입만 가져오는 참조도 금지합니다. 공통 타입은 shared에 둡니다. components와 shared 사이 참조는 허용하되 순환 구조는 설계·리뷰에서 피합니다. 기능을 연결하는 조립은 app에서 합니다.
 
-예외는 이미 빌드와 브라우저가 공유하던 스크립트 두 개뿐입니다. shared/snapshot.ts는 scripts/snapshot-schema.mjs의 검증을 재사용하고, features/github-status/snapshot-loader.ts는 scripts/github-snapshot.mjs를 재사용합니다. 이외의 src 밖 상대 import는 허용하지 않습니다. Node 빌드가 브라우저 화면을 실행하지 않도록 scripts의 타입 선언은 공통 자료 타입만 가리킵니다.
+이전 개발 현황 코드를 검사하는 기존 예외는 두 개입니다. shared/snapshot.ts는 scripts/snapshot-schema.mjs를, features/github-status/snapshot-loader.ts는 scripts/github-snapshot.mjs를 참조합니다. 이외의 src 밖 상대 import는 허용하지 않습니다.
 
 ## 자동 검사와 한계
 
