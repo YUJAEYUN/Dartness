@@ -312,3 +312,28 @@ def test_no_data_exception_from_financial_fetch_keeps_native_fallback() -> None:
 
     result = collect_universe_cash(plan, fetch=fetch, web=source.web)
     assert result.stop_reason is None and result.survey.counts["document_match"] == 3
+
+
+def test_table_transport_stop_at_explicit_api_limit_keeps_remaining_unprocessed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dartness.cash import universe
+
+    source = ThreeCompanies()
+    monkeypatch.setattr(
+        universe, "balance_viewer_url", lambda *args: "https://dart.fss.or.kr/report/viewer.do"
+    )
+
+    def web(url: str) -> bytes:
+        if "/report/viewer.do" in url:
+            raise ValueError("viewer_transport_error")
+        return source.web(url)
+
+    result = collect_universe_cash(
+        replace(source.plan(), max_companies=3, max_api_requests=6, max_web_requests=None),
+        fetch=source.fetch,
+        web=web,
+    )
+    assert result.stop_reason == "viewer_transport_error" and result.api_requests == 6
+    assert result.survey.counts["document_match"] == 1
+    assert result.survey.counts["not_processed"] == 2 and result.survey.counts["needs_review"] == 0

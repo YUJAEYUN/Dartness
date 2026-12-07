@@ -359,6 +359,8 @@ def collect_universe_cash(
     ):
         if company.corp_code not in selected or company.corp_code in prior:
             continue
+        if budget.stop_reason is not None:
+            break
         if checkpoint is not None:
             checkpoint.begin_company(company.corp_code)
         # A requested own-company scope is not evidence: the report's BS_S group
