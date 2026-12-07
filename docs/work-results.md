@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 174 | 173 | 2026-12-07 | 완료 조건 | 별도 에이전트가 합성 목록에서 유형자산 공시를 골라 원문 XML 확인 | 확인됨 | [사용성 검증](https://github.com/YUJAEYUN/Dartness/pull/174) |
+| 174 | 173 | 2026-12-07 | 완료 조건 | 필수 PR·main CI 및 운영 브리핑 반영 | 미확인 | [병합 후 확인 기록](https://github.com/YUJAEYUN/Dartness/issues/173) |
+| 174 | 173 | 2026-12-07 | 사람의 개입 | 목록·원문 도구 우선 진행 승인 이후 추가 결정 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/173) |
+| 174 | 173 | 2026-12-07 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/174) |
 | 171 | 170 | 2026-12-07 | 완료 조건 | 새 업무 기준·금융/계약 예시 보존·낡은 제안 삭제·독립 문서 검토 | 확인됨 | [문서 검토](https://github.com/YUJAEYUN/Dartness/pull/171) |
 | 171 | 170 | 2026-12-07 | 사람의 개입 | 업무 수행 중심의 방향과 안 맞는 문서 삭제 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/170) |
 | 171 | 170 | 2026-12-07 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/171) |

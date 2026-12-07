@@ -15,6 +15,7 @@ def test_reusable_packages_do_not_import_execution_commands() -> None:
         "dartness.universe_cash_runner",
         "dartness.dart_smoke",
         "dartness.dart_collect",
+        "dartness.filing_tools",
         "dartness.small_cash_e2e",
         "dartness.listed_live_check",
         "dartness.profile_speed_probe",

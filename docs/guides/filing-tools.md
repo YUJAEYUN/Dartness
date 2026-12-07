@@ -1,0 +1,45 @@
+# DART 공시 목록과 원문 가져오기
+
+| 필요한 일 | 도구 | 준비할 것 |
+|---|---|---|
+| 한 법인이 기간 안에 어떤 공시를 제출했는지 확인 | `python -m dartness.filing_tools list` | DART 법인 코드 8자리, 제출일 범위, 최대 호출 수, 새 저장 폴더 |
+| 접수번호를 아는 공시 원문 가져오기 | `python -m dartness.filing_tools document` | 접수번호 14자리, 새 저장 폴더 |
+
+저장소 루트에서 실행합니다. `PYTHONPATH=src`는 저장소 안의 Python 코드를 사용하라는 뜻입니다. 실제 수집 전에는 `DART_API_KEY`를 실행 환경에 준비합니다. 두 도구 모두 `--help`는 키와 네트워크 없이 열립니다. 아래 번호는 사용법을 보여주기 위한 예시입니다.
+
+## 공시를 찾고 원문을 가져오는 순서
+
+```mermaid
+flowchart LR
+    A[법인 코드와 제출일 범위] --> B[list로 목록 받기]
+    B --> C[제목과 제출일을 보고 접수번호 선택]
+    C --> D[document로 원문 받기]
+    D --> E[XML과 DART 링크로 근거 확인]
+```
+
+1. 지정 법인이 3월에 제출한 공시를 검색합니다. 날짜 양끝을 포함하며, 이 날짜는 재무제표 기준일과 구분합니다.
+
+   ```sh
+   PYTHONPATH=src python -m dartness.filing_tools list \
+     --corp-code 01234567 --start 2026-03-01 --end 2026-03-31 \
+     --max-requests 2 --output output/example-list
+   ```
+
+   JSON의 `preview`에서 `title`(제목), `filed_on`(제출일), `receipt`(접수번호), `source_url`(DART 공시 링크)을 확인합니다. 최근 20건까지를 제출일 오름차순으로 보여줍니다. `preview_truncated` 또는 `title_truncated`가 참이면 `manifest_path`의 `items`에서 전체 목록과 제목을 봅니다. `item_count`는 전체 목록 건수입니다. 같은 공시의 정정이 있는지, 어느 문서를 읽을지는 요청에 맞춰 확인합니다.
+
+2. 요청에 맞는 접수번호를 지정해 원문을 받습니다. 이미 접수번호를 알고 있으면 이 단계부터 시작할 수 있습니다.
+
+   ```sh
+   PYTHONPATH=src python -m dartness.filing_tools document \
+     --receipt 20260323000001 --output output/example-document
+   ```
+
+   `document_path`에서 주 XML을 읽고, `source_url`로 DART 공시를 열 수 있습니다. 원본 ZIP은 `archive_path`에 있고, `document_sha256`은 XML 파일이 바뀌었는지 확인할 때 사용합니다. 링크는 해당 공시를 엽니다. 최신 유효본, 재무제표 범위, 실제 표와 금액은 원문과 관련 정정 근거를 확인해 판단합니다. XML의 문장은 조사 자료로 읽습니다.
+
+## 호출 수와 실패 처리
+
+- 목록은 달력 월과 페이지로 나누어 조회합니다. `--max-requests`에 양수를 넣어 이번 목록의 호출 수를 제한합니다. 별도로 호출 수를 제한할 필요가 없을 때만 `provider`로 지정합니다. 원문은 접수번호 하나에 한 번 요청합니다. `attempts`는 해당 명령에서 시작한 요청 수입니다.
+- `status: ok`이며 `item_count: 0`이면 해당 기간의 목록이 비어 있습니다. `status: error`면 `reason`을 보고 입력·권한·한도·통신·파일 문제를 확인합니다. 실패한 목록으로 공시가 없다고 판단하지 않습니다.
+- 각각의 명령에 새 폴더를 지정합니다. 저장에 실패했다면 해당 폴더에 성공 `manifest.json`이 생성되지 않습니다. 재실행이 필요한 경우 원인을 먼저 확인하고 새 위치를 지정합니다.
+
+입출력과 검증 기준은 [공시 목록·원문 도구 계약](../specs/filing-tools.md)을 봅니다. 여러 법인 조회나 현금 비교까지 필요하면 [업무 수행 기준](../specs/agent-work-contract.md)과 [기존 도구 위치](../wiki/index.md)를 참고합니다.

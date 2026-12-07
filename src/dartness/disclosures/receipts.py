@@ -19,7 +19,7 @@ def parse_receipts(raw: str) -> list[str]:
 
 
 def collect_receipts(
-    fetch: Fetch, receipts: list[str]
+    fetch: Fetch, receipts: list[str], *, include_main_document: bool = False
 ) -> tuple[dict[str, object], dict[str, bytes]]:
     # Revalidate before making even the first request.
     wanted = parse_receipts(",".join(receipts))
@@ -32,6 +32,8 @@ def collect_receipts(
         if main_name not in documents:
             raise CollectionError("requested_main_document_missing")
         files[f"{receipt}/document.zip"] = archive
+        if include_main_document:
+            files[f"{receipt}/{main_name}"] = documents[main_name]
         reports.append(
             {
                 "receipt": receipt,

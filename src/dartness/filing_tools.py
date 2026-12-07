@@ -1,0 +1,156 @@
+"""Collect a company's filing list or one receipt's original document."""
+
+import argparse
+import json
+import os
+import re
+from pathlib import Path
+from typing import NoReturn, cast
+
+from dartness.disclosures.client import fetch_bytes
+from dartness.disclosures.collection import collect_history, parse_history_request
+from dartness.disclosures.receipts import collect_receipts, ensure_no_credential
+from dartness.disclosures.responses import CollectionError, check_provider_error
+
+_PREVIEW_ITEMS = 20
+_PREVIEW_TITLE_LENGTH = 160
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        # argparse diagnostics can reproduce arbitrary argument text.
+        raise CollectionError("invalid_arguments")
+
+
+def _request_limit(value: str) -> int | None:
+    if value == "provider":
+        return None
+    if not re.fullmatch(r"[0-9]+", value):
+        raise argparse.ArgumentTypeError("expected a positive integer or provider")
+    limit = int(value)
+    if not limit:
+        raise argparse.ArgumentTypeError("expected a positive integer or provider")
+    return limit
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = _Parser(
+        prog="python -m dartness.filing_tools",
+        description="Save official DART filing sources and print a JSON summary.",
+        allow_abbrev=False,
+    )
+    commands = parser.add_subparsers(dest="tool", required=True)
+    listing = commands.add_parser("list", help="list filings for one company", allow_abbrev=False)
+    listing.add_argument("--corp-code", required=True, help="eight-digit DART company code")
+    listing.add_argument("--start", required=True, help="first submission date (YYYY-MM-DD)")
+    listing.add_argument("--end", required=True, help="last submission date (YYYY-MM-DD)")
+    listing.add_argument("--max-requests", required=True, type=_request_limit, metavar="N|provider")
+    document = commands.add_parser(
+        "document", help="save one original filing by receipt", allow_abbrev=False
+    )
+    document.add_argument("--receipt", required=True, help="14-digit receipt number")
+    for command in (listing, document):
+        command.add_argument("--output", required=True, type=Path, help="new output directory")
+    return parser
+
+
+def _preview(row: dict[str, str]) -> dict[str, object]:
+    receipt, title = row["receipt"], row["report_name"]
+    return {
+        "receipt": receipt,
+        "title": title[:_PREVIEW_TITLE_LENGTH],
+        "title_truncated": len(title) > _PREVIEW_TITLE_LENGTH,
+        "filed_on": row["filed_on"],
+        "source_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}",
+    }
+
+
+def _save(output: Path, manifest: str, files: dict[str, bytes]) -> None:
+    for name, data in files.items():
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(data)
+    temporary = output / "manifest.json.part"
+    with temporary.open("x", encoding="utf-8") as stream:
+        stream.write(manifest)
+    temporary.rename(output / "manifest.json")
+
+
+def main(argv: list[str] | None = None) -> int:
+    tool = None
+    attempts = 0
+    try:
+        args = _parser().parse_args(argv)
+        tool = args.tool
+        if tool == "list":
+            if not re.fullmatch(r"[0-9]{8}", args.corp_code) or not all(
+                re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day) for day in (args.start, args.end)
+            ):
+                raise CollectionError("invalid_history_request")
+            request = parse_history_request(args.corp_code, args.start, args.end)
+        elif not re.fullmatch(r"[0-9]{14}", args.receipt):
+            raise CollectionError("invalid_receipt")
+
+        key = os.environ.get("DART_API_KEY", "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9]{40}", key):
+            raise CollectionError("missing_or_invalid_key")
+        output: Path = args.output
+        try:
+            resolved = output.resolve()
+        except RuntimeError:
+            raise CollectionError("output_error") from None
+        if key in str(output.absolute()) or key in str(resolved):
+            raise CollectionError("credential_in_output")
+        try:
+            output.mkdir(parents=True)
+        except FileExistsError:
+            raise CollectionError("output_exists") from None
+
+        def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+            nonlocal attempts
+            attempts += 1
+            payload = fetch_bytes(endpoint, params, key)
+            if endpoint == "document.xml":
+                check_provider_error(endpoint, payload)
+            return payload
+
+        result: dict[str, object] = {
+            "status": "ok",
+            "tool": tool,
+            "manifest_path": str(output / "manifest.json"),
+        }
+        if tool == "list":
+            manifest, files = collect_history(fetch, request, max_requests=args.max_requests)
+            items = cast(list[dict[str, str]], manifest["items"])
+            result.update(
+                item_count=len(items),
+                preview=[_preview(row) for row in items[-_PREVIEW_ITEMS:]],
+                preview_truncated=len(items) > _PREVIEW_ITEMS,
+            )
+        else:
+            manifest, files = collect_receipts(fetch, [args.receipt], include_main_document=True)
+            report = cast(list[dict[str, str]], manifest["reports"])[0]
+            directory = output / report["receipt"]
+            result.update(
+                receipt=report["receipt"],
+                document_path=str(directory / report["main_document"]),
+                document_sha256=report["main_document_sha256"],
+                archive_path=str(directory / "document.zip"),
+                source_url=report["dart_url"],
+            )
+        result["attempts"] = attempts
+        rendered = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+        summary = json.dumps(result, ensure_ascii=False)
+        ensure_no_credential(rendered + summary, files, key)
+        _save(output, rendered, files)
+    except (CollectionError, OSError) as error:
+        reason = str(error) if isinstance(error, CollectionError) else "output_error"
+        print(json.dumps({"status": "error", "tool": tool, "reason": reason, "attempts": attempts}))
+        return 1
+    print(summary)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

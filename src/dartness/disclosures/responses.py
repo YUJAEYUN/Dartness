@@ -3,6 +3,7 @@
 import io
 import json
 import zipfile
+import zlib
 from xml.etree import ElementTree
 
 from dartness.disclosures.types import Fetch as Fetch
@@ -94,5 +95,5 @@ def read_archive(payload: bytes) -> dict[str, bytes]:
             if len({x.filename for x in entries}) != len(entries):
                 raise CollectionError("duplicate_archive_entries")
             return {x.filename: archive.read(x) for x in entries if not x.is_dir()}
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError):
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error):
         raise CollectionError("invalid_zip") from None
