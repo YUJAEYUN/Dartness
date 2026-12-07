@@ -24,8 +24,20 @@ describe("docs와 PO 화면의 동기화", () => {
     const result = generateSystemStatus(source);
     expect(result.stages.find((s) => s.id === "D").status).toBe("일부");
     expect(result.decisions.length).toBeGreaterThan(0);
-    expect(result.next.some((n) => n.status === "제안")).toBe(true);
+    expect(result.next.length).toBeGreaterThan(0);
     expect(result.rules.some((r) => r.id === "CASH-003")).toBe(true);
+  });
+  it("제안 상태를 합성 문서에서 그대로 읽는다", () => {
+    const withProposal = source.replace(
+      "| 구분 | 작업 | 상태 |\n|---|---|---|",
+      "$&\n| 다음 | 합성 검사 작업 | 제안 |",
+    );
+    expect(withProposal).not.toBe(source);
+    expect(generateSystemStatus(withProposal).next).toContainEqual({
+      group: "다음",
+      task: "합성 검사 작업",
+      status: "제안",
+    });
   });
   it("커밋한 화면 데이터가 원문으로부터 재생성한 결과와 같다", () => {
     expect(readFileSync(resolve(root, outputPath), "utf8")).toBe(
