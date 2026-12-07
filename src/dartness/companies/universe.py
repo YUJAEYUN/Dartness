@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
 from dartness.companies.profile_pool import run_profiles
-from dartness.disclosures.client import CollectionError, Fetch, _api_status, _xml, read_archive
-from dartness.disclosures.listing import Disclosure, ListRequest, collect_list
+from dartness.disclosures.listing import ListRequest, collect_list
+from dartness.disclosures.responses import CollectionError, _api_status, _xml, read_archive
+from dartness.disclosures.types import Disclosure, Fetch
 from dartness.query_contract import SEOUL
 
 type Clock = Callable[[], datetime]

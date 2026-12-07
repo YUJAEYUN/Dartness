@@ -5,10 +5,12 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 
-type AgentRole = Literal["proposer", "reviewer"]
+from dartness.interpretation_records import AgentReceipt as AgentReceipt
+from dartness.interpretation_records import AgentRole as AgentRole
+from dartness.interpretation_records import InterpretationAudit as InterpretationAudit
+
 _QUERY_TYPES = {"cash", "try-assets", "us-bonds", "share-compensation", "stock-collateral-loan"}
 
 
@@ -128,46 +130,6 @@ class AgentExecutionError(Exception):
         }:
             raise ValueError("unsupported_agent_execution_error")
         super().__init__(code)
-
-
-@dataclass(frozen=True)
-class AgentReceipt:
-    role: AgentRole
-    session_id: str
-    provider: str
-    response_sha256: str
-    outcome: str
-
-    def to_dict(self) -> dict[str, str]:
-        return {
-            "role": self.role,
-            "session_id": self.session_id,
-            "provider": self.provider,
-            "response_sha256": self.response_sha256,
-            "outcome": self.outcome,
-        }
-
-
-@dataclass(frozen=True)
-class InterpretationAudit:
-    task_sha256: str
-    selection: tuple[int, int] | None
-    reason: str
-    runs: tuple[AgentReceipt, ...]
-
-    @property
-    def status(self) -> str:
-        return "grounded_selection" if self.selection is not None else "needs_review"
-
-    def to_dict(self) -> dict[str, object]:
-        return {
-            "status": self.status,
-            "task_sha256": self.task_sha256,
-            "selection": list(self.selection) if self.selection else None,
-            "reason": self.reason,
-            "runs": [r.to_dict() for r in self.runs],
-            "semantic_truth_guaranteed": False,
-        }
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:

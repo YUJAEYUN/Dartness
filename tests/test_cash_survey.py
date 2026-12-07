@@ -13,10 +13,10 @@ import pytest
 from openpyxl import load_workbook
 from test_latest_cash import CORP, NOW, history_for, synthetic
 
-from dartness.cash.candidates import StoredCashReport
 from dartness.cash.contract import CashValue
-from dartness.cash.latest import BodyObservation
-from dartness.cash.survey import (
+from dartness.cash.extraction.candidates import StoredCashReport
+from dartness.cash.workflows.latest import BodyObservation
+from dartness.cash.workflows.survey import (
     CashSourceFailure,
     CashSurveySources,
     query_cash_survey,

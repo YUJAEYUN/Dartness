@@ -40,4 +40,4 @@ flowchart LR
 
 - [PR #115](https://github.com/YUJAEYUN/Dartness/pull/115), [이슈 #114](https://github.com/YUJAEYUN/Dartness/issues/114)
 - [최신 공시 선택 계약](../specs/latest-cash-source.md), [테스트 가이드](../guides/testing.md#latest-source-guards)
-- tests/test_latest_cash_guards.py, src/dartness/cash/latest.py
+- tests/test_latest_cash_guards.py, [당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py)

@@ -10,11 +10,11 @@ from test_cash_checkpoint import ThreeCompanies
 from test_intake_cash_execution import prepared, settings
 
 from dartness.cash.checkpoint import CashCheckpoint
-from dartness.cash.universe import collect_universe_cash
+from dartness.cash.workflows.universe import collect_universe_cash
 from dartness.disclosures.bundle import load_history
-from dartness.disclosures.client import CollectionError, ProviderStopped
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.listing import ListRequest
+from dartness.disclosures.responses import CollectionError, ProviderStopped
 
 
 def now() -> datetime:
@@ -317,7 +317,7 @@ def test_no_data_exception_from_financial_fetch_keeps_native_fallback() -> None:
 def test_table_transport_stop_at_explicit_api_limit_keeps_remaining_unprocessed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from dartness.cash import universe
+    from dartness.cash.workflows import universe
 
     source = ThreeCompanies()
     monkeypatch.setattr(

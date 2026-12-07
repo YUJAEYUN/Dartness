@@ -5,8 +5,8 @@ from dataclasses import replace
 from datetime import datetime
 
 from dartness.cash.contract import CashBasis, CashEvidence, CashNeedsReview, CashQuery, CashResult
-from dartness.cash.table import extract_cash_table
-from dartness.disclosures.section import ReportSection
+from dartness.cash.extraction.table import extract_cash_table
+from dartness.disclosures.types import ReportSection
 from dartness.interpretation import (
     AgentExecutor,
     InterpretationAudit,

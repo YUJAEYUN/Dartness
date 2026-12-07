@@ -4,14 +4,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from dartness.cash.candidates import (
+from dartness.cash.contract import CashBasis, CashQuery, CashScope
+from dartness.cash.extraction.candidates import (
     ReportCashCandidates,
     StoredCashReport,
     read_cash_candidates,
 )
-from dartness.cash.contract import CashBasis, CashQuery, CashScope
-from dartness.cash.report import inspect_cash_report
 from dartness.cash.result import CashReportResult
+from dartness.cash.workflows.report import inspect_cash_report
 from dartness.disclosure_candidate import (
     CandidateKey,
     CandidateRequest,

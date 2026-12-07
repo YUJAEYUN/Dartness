@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 from html.parser import HTMLParser
 
-from dartness.disclosures.section import ReportSection
+from dartness.disclosures.types import ReportSection
 
 PERIODIC_KINDS = {
     "11011": "사업보고서",

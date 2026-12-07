@@ -12,7 +12,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from dartness.companies.profile_pool import run_profiles
-from dartness.disclosures.client import CollectionError, Fetch, _api_status, fetch_bytes
+from dartness.disclosures.client import fetch_bytes
+from dartness.disclosures.responses import CollectionError, _api_status
+from dartness.disclosures.types import Fetch
 
 _SAMPLES = (("00118804", "005290"), ("01205842", "267270"))
 # Public registry evidence and selection limitations: docs/design/universe-speed-options.md.

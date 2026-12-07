@@ -12,9 +12,10 @@ from openpyxl import load_workbook
 from test_cash_report import ARCHIVE, NOW, QUERY, D
 
 from dartness.cash.contract import CashValue
-from dartness.cash.viewer import balance_viewer_url, fetch_dart_viewer, verify_cash_viewer
+from dartness.cash.verification.viewer import balance_viewer_url, verify_cash_viewer
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash_report import inspect_cash_report
+from dartness.disclosures.viewer_client import fetch_dart_viewer
 
 FIXTURE = Path(__file__).parent / "fixtures/cash/report-viewer"
 ORIGIN = json.loads((FIXTURE / "origin.json").read_text())

@@ -1,169 +1,34 @@
 """Official full-statements cash extraction, bound to a supplied report; no latest selection."""
 
 import hashlib
-import json
 import re
 from calendar import monthrange
-from dataclasses import dataclass, replace
 from datetime import date, datetime
-from decimal import Decimal, localcontext
-from typing import Self
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from dartness.account_label import core_account_name
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
-from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
-from dartness.cash.report import inspect_cash_report
+from dartness.cash.contract import (
+    FINANCIAL_API_ENDPOINT,
+    CashBasis,
+    CashEvidence,
+    CashQuery,
+    CashValue,
+)
+from dartness.cash.contract import FinancialApiConfig as FinancialApiConfig
+from dartness.cash.contract import validate_business_year as validate_business_year
+from dartness.cash.extraction.financial_payload import read_cash_row
+from dartness.cash.extraction.table import extract_cash_table
 from dartness.cash.result import CashReportResult
-from dartness.cash.table import extract_cash_table
-from dartness.disclosures.client import CollectionError, Fetch, _api_status, read_archive
+from dartness.cash.result import FinancialCashResult as FinancialCashResult
+from dartness.cash.workflows.report import inspect_cash_report
 from dartness.disclosures.document import read_native_metadata
-from dartness.disclosures.listing import Disclosure
+from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.section import find_balance_section
+from dartness.disclosures.types import Disclosure, Fetch
 from dartness.interpretation import AgentExecutor
 
-_ENDPOINT = "fnlttSinglAcntAll.json"
 _NATIVE = {"11011": "11011", "11012": "11012", "11013": "11013", "11014": "11013"}
-_ACCOUNT = "ifrs-full_CashAndCashEquivalents"
-
-
-def validate_business_year(value: str) -> None:
-    if not isinstance(value, str) or re.fullmatch(r"20[0-9]{2}", value) is None:
-        raise ValueError("explicit_business_year_required")
-    if int(value) < 2015:
-        raise ValueError("unsupported_financial_api_period")
-
-
-@dataclass(frozen=True)
-class FinancialApiConfig:
-    business_year: str
-    fetch: Fetch
-
-    def __post_init__(self) -> None:
-        validate_business_year(self.business_year)
-        if not callable(self.fetch):
-            raise ValueError("financial_api_fetch_required")
-
-
-@dataclass(frozen=True)
-class FinancialCashResult:
-    report: CashReportResult
-    business_year: str
-    report_code: str
-    fs_div: str
-    response_sha256: str | None
-    fallback_reason: str | None
-    document_amount_check: str
-    review_reason: str | None = None
-    conflicting_amounts: tuple[str, str] | None = None
-    difference_krw: str | None = None
-
-    def with_conflict(self, reason: str, api_amount: Decimal, document_amount: Decimal) -> Self:
-        left, right = api_amount.as_tuple(), document_amount.as_tuple()
-        assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
-        with localcontext() as context:
-            context.prec = (
-                max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
-            )
-            context.Emax = max(
-                context.Emax, api_amount.adjusted() + 1, document_amount.adjusted() + 1
-            )
-            context.Emin = min(context.Emin, left.exponent, right.exponent)
-            difference = str(api_amount - document_amount)
-        return replace(
-            self,
-            report=replace(self.report, value=None, failure=reason, viewer_link=None),
-            review_reason=reason,
-            document_amount_check="mismatch",
-            conflicting_amounts=(str(api_amount), str(document_amount)),
-            difference_krw=difference,
-        )
-
-    def to_dict(self) -> dict[str, object]:
-        result = self.report.to_dict()
-        result["financial_api"] = {
-            "endpoint": _ENDPOINT,
-            "parameters": {
-                "corp_code": self.report.query.corp_code,
-                "bsns_year": self.business_year,
-                "reprt_code": self.report_code,
-                "fs_div": self.fs_div,
-            },
-            "path": "needs_review"
-            if self.review_reason
-            else ("document_fallback" if self.fallback_reason else "financial_api"),
-            "review_reason": self.review_reason,
-            "conflicting_amounts_krw": (
-                {"api": self.conflicting_amounts[0], "document": self.conflicting_amounts[1]}
-                if self.conflicting_amounts
-                else None
-            ),
-            "difference_krw": self.difference_krw,
-            "fallback_reason": self.fallback_reason,
-            "response_sha256": self.response_sha256,
-            "document_amount_check": self.document_amount_check,
-            "date_origin": "document_extraction"
-            if self.fallback_reason
-            else "same_receipt_native_report",
-            "responses_received": int(self.response_sha256 is not None),
-            "scope_origin": "request_fs_div_and_native_balance_group",
-        }
-        return result
-
-
-def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result: dict[str, object] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("api_duplicate_json_field")
-        result[key] = value
-    return result
-
-
-def _cash_row(
-    payload: bytes, disclosure: Disclosure, business_year: str, report_code: str, fs_div: str
-) -> tuple[int, str]:
-    if len(payload) > 4 * 1024 * 1024:
-        raise ValueError("api_response_too_large")
-    try:
-        data: object = json.loads(payload.decode("utf-8"), object_pairs_hook=_unique)
-    except (ValueError, RecursionError):
-        raise ValueError("api_invalid_json") from None
-    if not isinstance(data, dict):
-        raise ValueError("api_object_required")
-    _api_status(data.get("status"))
-    rows = data.get("list")
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 10000:
-        raise ValueError("api_bounded_nonempty_list_required")
-    selected: list[tuple[int, str]] = []
-    expected = {
-        "corp_code": disclosure.corp_code,
-        "rcept_no": disclosure.receipt,
-        "bsns_year": business_year,
-        "reprt_code": report_code,
-    }
-    for index, row in enumerate(rows):
-        if not isinstance(row, dict) or any(row.get(k) != v for k, v in expected.items()):
-            raise ValueError("api_report_identity_mismatch")
-        if "fs_div" in row and row["fs_div"] != fs_div:
-            raise ValueError("api_scope_mismatch")
-        if row.get("sj_div") != "BS":
-            continue
-        name = row.get("account_nm")
-        name_matches = isinstance(name, str) and core_account_name(name) == "현금및현금성자산"
-        if row.get("account_id") != _ACCOUNT and not name_matches:
-            continue
-        if row.get("account_id") != _ACCOUNT or not name_matches:
-            raise ValueError("api_cash_account_ambiguous")
-        if row.get("currency") != "KRW":
-            raise ValueError("api_explicit_krw_required")
-        amount = row.get("thstrm_amount")
-        if not isinstance(amount, str):
-            raise ValueError("api_current_amount_text_required")
-        selected.append((index, amount))
-    if len(selected) != 1:
-        raise ValueError("api_cash_row_missing_or_duplicate")
-    return selected[0]
 
 
 def query_cash_financial_api(
@@ -243,9 +108,9 @@ def query_cash_financial_api(
             document, query.corp_code, basis, report_code=_NATIVE[report_code]
         )
         fetch_started = True
-        payload = fetch(_ENDPOINT, parameters)
+        payload = fetch(FINANCIAL_API_ENDPOINT, parameters)
         response_hash = hashlib.sha256(payload).hexdigest()
-        index, raw = _cash_row(payload, disclosure, business_year, report_code, fs_div)
+        index, raw = read_cash_row(payload, disclosure, business_year, report_code, fs_div)
         amount = AmountInput(
             raw, "원"
         )  # currency=KRW: nominal won, never the document's display scale.
@@ -255,7 +120,7 @@ def query_cash_financial_api(
         evidence = CashEvidence(
             disclosure.source_url,
             response_hash,
-            f"{_ENDPOINT}/list[{index}]/thstrm_amount",
+            f"{FINANCIAL_API_ENDPOINT}/list[{index}]/thstrm_amount",
             (
                 f"KRW(원); {fs_div}; native_sha256={hashlib.sha256(document).hexdigest()}; "
                 f"{section.locator}"

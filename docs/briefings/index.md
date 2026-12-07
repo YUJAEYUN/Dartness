@@ -157,3 +157,5 @@ tests/test_docs_consistency.py가 메타데이터 형식, 일곱 칸의 순서, 
 - [PR #165: DART 응답에 따른 중단](0165-provider-stop.md)
 
 - [PR #167: 원문 링크 검증 공통화](0167-viewer-verification.md)
+
+- [PR #169: 현금 코드의 역할과 경계](0169-cash-role-boundaries.md)

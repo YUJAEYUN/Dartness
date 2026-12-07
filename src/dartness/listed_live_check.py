@@ -21,8 +21,10 @@ from dartness.companies.universe import (
     _registry,
     collect_listed_filings,
 )
-from dartness.disclosures.client import CollectionError, Fetch, fetch_bytes
+from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.listing import ListRequest, _page, _row
+from dartness.disclosures.responses import CollectionError
+from dartness.disclosures.types import Fetch
 
 MAX_REQUESTS = 5000
 MAX_SECONDS = 3000

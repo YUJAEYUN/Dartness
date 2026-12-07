@@ -44,4 +44,4 @@ flowchart LR
 
 - [PR #100](https://github.com/YUJAEYUN/Dartness/pull/100), [이슈 #94](https://github.com/YUJAEYUN/Dartness/issues/94)
 - [후보 연결](../specs/cash-report-slice.md#report-candidates), [공통 계약](../specs/common-query-contract.md)
-- src/dartness/cash/candidates.py · src/dartness/cash/snapshot.py · tests/test_cash_snapshot.py
+- [당시 candidates.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/candidates.py) · [당시 snapshot.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/snapshot.py) · tests/test_cash_snapshot.py

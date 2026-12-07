@@ -7,7 +7,7 @@ from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 
 from dartness.disclosure_candidate import CandidateRequest, CandidateSource, DisclosureCandidate
-from dartness.disclosures.listing import Disclosure
+from dartness.disclosures.types import Disclosure
 
 
 @dataclass(frozen=True)

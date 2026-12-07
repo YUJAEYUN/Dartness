@@ -10,7 +10,7 @@ from test_universe_cash import Sources
 from test_universe_cash_runner import config
 
 from dartness import universe_cash_runner as runner
-from dartness.cash.universe import _Budget
+from dartness.cash.workflows.universe import _Budget
 from dartness.dart_smoke import CollectionError
 
 

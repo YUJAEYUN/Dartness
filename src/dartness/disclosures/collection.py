@@ -4,9 +4,10 @@ import hashlib
 from dataclasses import asdict
 from datetime import UTC, date, datetime
 
-from dartness.disclosures.client import CollectionError, Fetch
 from dartness.disclosures.history import MAX_HISTORY_BYTES, validate_history_budget
 from dartness.disclosures.listing import ListRequest, collect_list
+from dartness.disclosures.responses import CollectionError
+from dartness.disclosures.types import Fetch
 
 
 def parse_history_request(corp_code: str, start: str, end: str) -> ListRequest:

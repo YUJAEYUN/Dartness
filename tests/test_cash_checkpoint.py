@@ -13,8 +13,8 @@ from openpyxl import load_workbook
 from test_universe_cash import Sources
 
 from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
-from dartness.cash.survey import write_cash_survey_workbook
-from dartness.cash.universe import collect_universe_cash
+from dartness.cash.workflows.survey import write_cash_survey_workbook
+from dartness.cash.workflows.universe import collect_universe_cash
 
 
 class ThreeCompanies(Sources):
@@ -449,7 +449,7 @@ def test_optional_table_link_failure_keeps_confirmed_cash_and_original_reason(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import dartness.cash.universe as module
+    import dartness.cash.workflows.universe as module
 
     source = ThreeCompanies()
     monkeypatch.setattr(
