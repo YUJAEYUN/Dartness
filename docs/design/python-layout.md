@@ -18,7 +18,8 @@ src/dartness/
 │   ├── latest.py
 │   ├── survey.py
 │   ├── universe.py
-│   ├── viewer.py
+│   ├── viewer.py         # 뷰어 표·금액 검증과 공식 통신
+│   ├── viewer_result.py  # 두 실행 경로의 링크 연결·API 충돌 정책
 │   └── workbook.py
 ├── disclosures/          # 공시 통신·목록·이력·원문
 │   ├── client.py         # 제한된 공식 API 통신·XML/ZIP 검사
@@ -73,3 +74,9 @@ flowchart TD
 ## 다음 정리
 
 공통 정정·해석 지원은 실제 의존성을 확인해 별도 변경으로 묶습니다. 미래 기능을 위한 빈 폴더나 만능 utils는 만들지 않습니다. 새 업무의 구현이 생길 때 필요한 패키지만 추가합니다. 구조 정리가 전수 조회·모델 정확도·전체 에이전트 권한 격리 완료를 의미하지 않습니다.
+
+## 원문 링크 검증의 공통 처리 {#viewer-result}
+
+cash.viewer_result.attach_verified_viewer는 지정 공시 명령과 일괄 조사에서 검증기 선택·API 금액 충돌·일반 검증 실패를 같은 방식으로 처리하고 보고서와 API 감사 결과를 동기화합니다. 금액 충돌은 기존 계약대로 금액 없는 보류이며 일반 링크 실패는 확인한 금액을 유지합니다. 함수는 전달받은 구간 읽기 함수를 사용하며 입력 경로·네트워크 구현·파일 저장·검증 대상 선택은 호출부에 둡니다. 파일 오류와 제공기관 중단은 호출부로 전파합니다.
+
+기본 지정 공시는 충족 값만, API 성공 경로는 충족·미충족 모두 검증하는 기존 차이를 유지합니다. 일괄 조사의 원문 본문 개수 검사와 저장 API의 별도 범위 증명도 유지합니다. tests/test_viewer_path_regression.py의 두 경로48사례와 tests/test_viewer_result.py의 경계 검사가 기존 동작을 확인합니다.

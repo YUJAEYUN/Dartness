@@ -19,12 +19,8 @@ from dartness.cash.contract import (
 )
 from dartness.cash.financial_api import query_cash_financial_api
 from dartness.cash.report import inspect_cash_report as inspect_cash_report
-from dartness.cash.viewer import (
-    FinancialApiViewerConflict,
-    fetch_dart_viewer,
-    verify_cash_viewer,
-    verify_financial_api_viewer,
-)
+from dartness.cash.viewer import fetch_dart_viewer
+from dartness.cash.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash_cell_handoff import prepare_cell_handoff
 from dartness.disclosures.client import CollectionError, fetch_bytes
@@ -175,7 +171,6 @@ def main() -> int:
     if isinstance(result.value, CashValue) and (
         result.status == "document_match" or verify_api_value
     ):
-        cash_value = result.value
         if (
             recorded is not None
             or recorded_cells is not None
@@ -196,20 +191,11 @@ def main() -> int:
                         return viewer_section.read_bytes()
                     return fetch_dart_viewer(url)
 
-                verify = (
-                    verify_financial_api_viewer
-                    if api_result is not None and api_result.fallback_reason is None
-                    else verify_cash_viewer
+                result, api_result = attach_verified_viewer(
+                    result, api_result, main_page, fetch_section, args.checked_at
                 )
-                link = verify(cash_value, main_page, fetch_section, args.checked_at)
-                result = replace(result, viewer_link=link)
             except (ValueError, OSError) as error:
                 failure = str(error) if isinstance(error, ValueError) else "viewer_file_error"
-                if isinstance(error, FinancialApiViewerConflict) and api_result is not None:
-                    api_result = api_result.with_conflict(
-                        "api_viewer_amount_mismatch", error.api_amount, error.document_amount
-                    )
-                    result = api_result.report
                 result = replace(result, viewer_link_failure=failure)
     if (
         args.financial_api_json is not None

@@ -18,11 +18,7 @@ from dartness.cash.latest import (
     LatestCashResult,
     query_latest_cash,
 )
-from dartness.cash.viewer import (
-    FinancialApiViewerConflict,
-    verify_cash_viewer,
-    verify_financial_api_viewer,
-)
+from dartness.cash.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.client import ProviderStopped
@@ -266,25 +262,15 @@ def attach_cash_table(
             mains = tuple(b.payload for b in bodies if b.receipt == report.disclosure.receipt)
             if len(mains) != 1:
                 raise ValueError("selected_table_body_required")
-            verify = (
-                verify_financial_api_viewer
-                if result.financial_api is not None and result.financial_api.fallback_reason is None
-                else verify_cash_viewer
+            report, api = attach_verified_viewer(
+                report,
+                result.financial_api,
+                mains[0],
+                lambda url: payload,
+                result.request.run.executed_at,
             )
-            link = verify(
-                report.value, mains[0], lambda url: payload, result.request.run.executed_at
-            )
-            report = replace(report, viewer_link=link)
-            failure = None
-        except FinancialApiViewerConflict as error:
-            if result.financial_api is None:
-                raise
-            api = result.financial_api.with_conflict(
-                "api_viewer_amount_mismatch", error.api_amount, error.document_amount
-            )
-            result = replace(result, financial_api=api, reason=api.review_reason)
-            report = api.report
-            failure = str(error)
+            result = replace(result, financial_api=api)
+            failure = report.viewer_link_failure
         except ValueError as error:
             failure = str(error)
     report = replace(report, viewer_link_failure=failure)
