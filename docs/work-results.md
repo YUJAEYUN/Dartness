@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 167 | 166 | 2026-12-07 | 완료 조건 | 구현 전 두 경로48사례 고정·공통8경계·독립 관련113검사 | 확인됨 | [검사 진행](https://github.com/YUJAEYUN/Dartness/pull/167) |
+| 167 | 166 | 2026-12-07 | 사람의 개입 | 동작을 유지하는 중복 제거 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/166) |
+| 167 | 166 | 2026-12-07 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/167) |
 | 165 | 164 | 2026-12-07 | 완료 조건 | 합성 null/큰 예산·제공기관 중단·BOM·저장/재개·미처리·명부 미완성 검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/165) |
 | 165 | 164 | 2026-12-07 | 완료 조건 | 실제 신규 대량 호출·한도 소진·전수 결과는 별도 | 미확인 | [남은 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 165 | 164 | 2026-12-07 | 사람의 개입 | 검증용 고정 상한 제거와 DART 응답 중단 승인 | 있음 | [작업 기준](https://github.com/YUJAEYUN/Dartness/issues/164) |
