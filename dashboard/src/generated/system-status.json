@@ -12,7 +12,7 @@
     },
     {
       "id": "next",
-      "text": "최신 재무 기간의 원본·정정을 우선 수집하고 검증합니다. 무관한 과거 원문 다운로드를 줄이되 실제 원문 날짜·금액·관계·저장 재검증을 유지합니다. 실제 전수 평가는 남습니다.",
+      "text": "새 두 법인의 실제 금액을 독립 대조했습니다. 공시/API 단위 메모를 보강하고 전수 확대에 필요한 실행·누락·보류 검증을 정리합니다.",
       "source": "docs/work-state.md"
     }
   ],
@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "e8654a0f4502aba3f156b295cb1b669e160c1d96998054c8f1c02bf209b113c8",
+  "sourceSha256": "5a7bae1e63acee8f6017ffdd7cf0a344c6e98444154876f8d30a89f8a7581b6c",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "stages": [
     {
