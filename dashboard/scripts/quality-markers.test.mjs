@@ -1,3 +1,6 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { jsMarkers } from "./quality-markers.mjs";
 const file = "dashboard/src/example.test.ts";
@@ -60,4 +63,18 @@ it("설명 주석에서 언급한 무시 이름은 지시문이 아니다", () =
   expect(
     jsMarkers(file, `// Do not use @ts-ignore in this function.\nconst x=1;`),
   ).toEqual([]);
+});
+
+it("파이프로 나누어 받은 검사 입력을 끝까지 읽는다", async () => {
+  const script = fileURLToPath(new URL("./quality-markers.mjs", import.meta.url));
+  const child = spawn(process.execPath, [script], { stdio: ["pipe", "pipe", "inherit"] });
+  const completion = once(child, "close");
+  const source = JSON.stringify({ [file]: `// ${"x".repeat(256 * 1024)}\nconst x=1;\n// @ts-ignore\nconst y=2;` });
+  child.stdin.end(source);
+  let output = "";
+  for await (const chunk of child.stdout.setEncoding("utf8")) output += chunk;
+  expect((await completion)[0]).toBe(0);
+  expect(JSON.parse(output)[file]).toEqual([
+    { kind: "검사 무시", line: 3, signature: "@ts-ignore" },
+  ]);
 });
