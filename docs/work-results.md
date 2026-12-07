@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 171 | 170 | 2026-12-07 | 완료 조건 | 새 업무 기준·금융/계약 예시 보존·낡은 제안 삭제·독립 문서 검토 | 확인됨 | [문서 검토](https://github.com/YUJAEYUN/Dartness/pull/171) |
+| 171 | 170 | 2026-12-07 | 사람의 개입 | 업무 수행 중심의 방향과 안 맞는 문서 삭제 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/170) |
+| 171 | 170 | 2026-12-07 | 병합 후 문제 | 병합 전이며 장기 관찰하지 않음 | 미기록 | [PR 상태](https://github.com/YUJAEYUN/Dartness/pull/171) |
 | 169 | 168 | 2026-12-07 | 완료 조건 | 기존 관련230검사·역참조와 IO 금지의 정상/반례 구조14검사 | 확인됨 | [구현과 검사](https://github.com/YUJAEYUN/Dartness/pull/169) |
 | 169 | 168 | 2026-12-07 | 완료 조건 | 전체 회귀·독립 리뷰·최종 CI·운영 반영 | 미확인 | [최종 검증](https://github.com/YUJAEYUN/Dartness/pull/169) |
 | 169 | 168 | 2026-12-07 | 사람의 개입 | 역할별 구조와 지속되는 자동 제약 적용 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/168) |

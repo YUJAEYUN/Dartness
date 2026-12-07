@@ -4,6 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
+| 제품 방향·업무 수행·코드 보강 판단 | [업무 수행 기준](../specs/agent-work-contract.md), [역할](../design/architecture.md). 런타임은 Codex/Claude Code, CLI는 도구 호출 방식. 현금은 검증 사례이며 임의 요청 자동 지원은 미완료 |
 | 코드 역할·의존성 경계 | [Python 탐색 지도](../design/python-layout.md), [자동 검사 규칙](../consistency.md#arch-001). cash/contract.py·result.py·evidence.py와 extraction/verification/workflows, tests/test_cash_architecture.py. 정적 import 검사와 실제 권한 격리를 구분 |
 | 원문 링크 검증·API 금액 충돌 공통화 | [코드 위치와 책임](../design/python-layout.md#viewer-result), [기존 금액 계약](../specs/cash-financial-api.md). cash/verification/viewer_result.py·cash_report.py·cash/workflows/survey.py, tests/test_viewer_path_regression.py·test_viewer_result.py. 두 경로의 검증 대상·오프라인·저장 범위 증명은 유지 |
 | 제공기관 응답 중단·검증용 고정 상한 제거 | [실행 계약](../specs/universe-cash-run.md), [재개 기록](../specs/cash-checkpoint.md). cash/workflows/universe.py·intake.py·survey.py·checkpoint.py, disclosures/client.py·history.py·listing.py, tests/test_provider_stop.py. 명시적null/양수 예산과 한도/인증/서버 원인·미처리·명부 미완성을 구분 |
@@ -74,7 +75,6 @@
 | 기능·데이터 계약 설계 | [요구사항](../specs/requirements.md), [판단 경계](../design/architecture.md) |
 | 엑셀 양식·근거 표 바로가기 | [출력 예시](../specs/output-example.md), [구간 대조 기준](../specs/cash-report-slice.md#table-link). src/dartness/cash/verification/viewer.py는 문서별 목차·뷰어 표를 대조하고 src/dartness/cash/workbook.py가 확인된 구간 링크를 사용합니다. tests/test_cash_viewer.py. 직접 연결 실패는 메모/JSON에 표시하며 현금 조건을 바꾸지 않습니다 |
 | 문서·메모리 운영 | [운영 기준](../design/documentation.md). 문서 경로·규칙 ID·작업 상태 형식 검사는 tests/test_docs_consistency.py |
-| 기술 후보 검토 | [초기 추천안](../design/development-environment-proposal.md) |
 
 갱신 기준: 이 설정에서 생성한 docs 문서. 참조 문서가 바뀌면 관련 안내를 재검토합니다. 실제 구현이 추가되면 검증한 코드·테스트 위치를 연결합니다. 없는 파일을 예상 경로로 연결하지 않습니다.
 

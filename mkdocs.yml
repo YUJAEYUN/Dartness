@@ -42,9 +42,10 @@ nav:
   - 시스템 상태: system-status.md
   - 요구사항과 계약:
       - 금액 단위 처리: specs/amounts.md
+      - 에이전트 업무 수행: specs/agent-work-contract.md
       - 합의한 요구사항: specs/requirements.md
-      - 올인원 조회 유형: specs/query-types.md
-      - 공통 조회·출력 계약: specs/common-query-contract.md
+      - DART 업무 사례: specs/query-types.md
+      - 기존 조회 도구의 시점·출력 계약: specs/common-query-contract.md
       - 공통 공시 목록 수집: specs/disclosure-list.md
       - 지정 공시 현금 조건 실행: specs/cash-report-slice.md
       - 공식 재무 API 현금 조회: specs/cash-financial-api.md
@@ -72,7 +73,6 @@ nav:
       - 네이티브 서브에이전트 실제 연결: evaluations/native-subagents-2026.md
       - 코드와 에이전트 해석 계약: specs/interpretation-boundary.md
       - 문서 운영과 메모리: design/documentation.md
-      - 검토 중인 제안: design/development-environment-proposal.md
   - 실행과 개발 방법:
       - 에이전트 위임 범위: guides/delegation.md
       - DART 실제 수집 검사: guides/dart-live-check.md
@@ -197,3 +197,4 @@ nav:
   - 제공기관 중단 브리핑: briefings/0165-provider-stop.md
   - 원문 링크 공통화 브리핑: briefings/0167-viewer-verification.md
   - 현금 역할·의존성 브리핑: briefings/0169-cash-role-boundaries.md
+  - 에이전트 업무 수행 방향 브리핑: briefings/0171-agent-led-work.md
