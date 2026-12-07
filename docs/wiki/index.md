@@ -41,6 +41,7 @@
 | 원본·정정 연결 근거 입력 | [수집 후보·전체 원문/뷰어 해시·마감 대조](../specs/correction-evidence.md). src/dartness/correction_evidence.py, tests/test_correction_evidence.py. 준비된 메타데이터 검사이며 의미 검증·자동 최신본 선택은 아님 |
 | 상장법인 실제 연결 검증 | [실행 한도·결과·미확인 범위](../guides/listed-live-check.md). src/dartness/listed_live_check.py, tests/test_listed_live_check.py. 실제 4,029회 호출·상장법인 2,770개·공시 365건 연결 및 결과 파일 대조 완료 |
 | 실행일 상장법인·공시 연결 | [공식 원천·통합·예산·관측 한계](../specs/listed-universe.md). src/dartness/companies/universe.py, tests/test_listed_universe.py. 전날 하루 실제 연결은 위 검증 기록 참조. 거래소 대조·정정/금액 판정은 미검증 |
+| 에이전트가 공시 목록과 원문을 가져오기 | [도구 목록과 사용 예](../guides/filing-tools.md), [수집 계약](../specs/filing-tools.md). src/dartness/filing_tools.py, tests/test_filing_tools.py. 한 법인 이력과 지정 접수번호 원문 수집 |
 | 공통 공시 목록 수집 | [공식 제한·입출력·실패 기준](../specs/disclosure-list.md). src/dartness/disclosures/listing.py, tests/test_disclosure_list.py. 모집단 연결은 상장법인 계약 참조. 정정/금액 선택은 미구현 |
 | 지정 법인 전체 유형 공시 이력 | [입력·상한·응답 보존](../guides/dart-live-check.md#filing-history). src/dartness/disclosures/collection.py, tests/test_dart_history.py, tests/test_history_request_budget.py. 현금 실행은 [목록 계약](../specs/disclosure-list.md)의 잔여 예산을 저장/재생/재개에 보존. 기존 목록 완전성을 재사용하며 관계/유효성/금액은 확정하지 않음 |
 | 지정 접수번호 전체 원문 수집 | [명시적 모드·최대 2회·원문/키 보호](../guides/dart-live-check.md#exact-receipts). src/dartness/disclosures/receipts.py, src/dartness/dart_collect.py, tests/test_dart_receipts.py. 원본/정정 선택 없이 지정 제출서류만 수집하며 관계·금액·전체 이력의 완전성은 판정하지 않음 |

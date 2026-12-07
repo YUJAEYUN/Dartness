@@ -47,6 +47,7 @@ nav:
       - DART 업무 사례: specs/query-types.md
       - 기존 조회 도구의 시점·출력 계약: specs/common-query-contract.md
       - 공통 공시 목록 수집: specs/disclosure-list.md
+      - 공시 목록·원문 도구 계약: specs/filing-tools.md
       - 지정 공시 현금 조건 실행: specs/cash-report-slice.md
       - 공식 재무 API 현금 조회: specs/cash-financial-api.md
       - 정정 전후 현금 비교: specs/correction-cash-comparison.md
@@ -76,6 +77,7 @@ nav:
   - 실행과 개발 방법:
       - 에이전트 위임 범위: guides/delegation.md
       - DART 실제 수집 검사: guides/dart-live-check.md
+      - 공시 목록·원문 도구 사용법: guides/filing-tools.md
       - 상장법인 실제 연결 검증: guides/listed-live-check.md
       - 테스트 작성 방법: guides/testing.md
       - 예외 처리와 검사 우회: guides/quality-guards.md
@@ -198,3 +200,4 @@ nav:
   - 원문 링크 공통화 브리핑: briefings/0167-viewer-verification.md
   - 현금 역할·의존성 브리핑: briefings/0169-cash-role-boundaries.md
   - 에이전트 업무 수행 방향 브리핑: briefings/0171-agent-led-work.md
+  - 공시 목록·원문 도구 브리핑: briefings/0174-filing-tools.md

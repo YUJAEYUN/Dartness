@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0174-filing-tools.md",
+      "sha256": "61a600fa1215808c55364a529d5c2842157168bd2ba3d244b90886aa8a283df5",
+      "pr": 174,
+      "issue": 173,
+      "date": "2026-12-07",
+      "stages": [
+        "B",
+        "C"
+      ],
+      "title": "공시 목록과 지정 원문을 가져오는 도구",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "에이전트가 사용법을 보고 한 법인의 공시 목록을 조회한 뒤, 필요한 원문을 가져올 수 있습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "`list`는 한 법인의 공시 목록과 전체 저장 위치를 반환합니다. `document`는 선택한 접수번호의 ZIP과 주 XML을 저장하고 원문 링크와 해시를 반환합니다. 둘 다 기존 공식 DART 수집 코드로 실행합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 목록·원문 도구부터 정리하는 범위를 승인했습니다. 구현에서는 목록의 최근 20건, 한 제목당 160자까지 미리 보여주고, 전체 자료는 저장본에 두었습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정 요청은 없습니다. 사용법에서 어느 도구를 고를지, 결과에서 접수번호와 원문을 어디서 확인할지 볼 수 있습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "별도 에이전트에 사용 설명과 합성 응답을 돌려주는 명령을 전달했습니다. 목록 세 건 중 유형자산양수결정 공시를 찾아 목록 1회, 원문 1회로 접수번호와 주 XML의 문구를 확인했습니다. 실제 DART 호출은 0회였습니다. 테스트는 빈 목록, 한도 중단, 기존 파일 보존, 키 차단, 원문과 해시를 확인합니다. 독립 코드 검토는 인접 수집과 저장 자료 검사를 포함했습니다. 실제 DART에서의 이 경로 실행, 정정 판단, 표 추출과 에이전트 권한 격리는 이번 관측 밖입니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[도구 목록과 사용법](../guides/filing-tools.md)",
+              "[공시 목록·원문 도구 계약](../specs/filing-tools.md)",
+              "[이슈 #173](https://github.com/YUJAEYUN/Dartness/issues/173)",
+              "[PR #174](https://github.com/YUJAEYUN/Dartness/pull/174)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0171-agent-led-work.md",
       "sha256": "ba7615175a70d1e8c932fda750397b962e86f30ad124a3f201f9b0dbe17d8ad7",
       "pr": 171,

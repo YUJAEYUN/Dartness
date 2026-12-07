@@ -12,7 +12,7 @@
     },
     {
       "id": "next",
-      "text": "현금과 주식보상·위탁 증권사 두 업무의 필요한 사실·기존 도구·검증 공백·결과 예시를 비교합니다. 실제 신규 조사는 그다음입니다.",
+      "text": "실제 조사 요청에서 공시 도구를 조합해 필요한 원문과 근거에 도달하는지 확인합니다.",
       "source": "docs/work-state.md"
     }
   ],
@@ -20,7 +20,7 @@
     {
       "id": "none",
       "state": "없음",
-      "text": "현재 추가 결정 요청은 없습니다. 주식보상 업무의 미결 조건은 비교 설계에서 선택지와 함께 제시합니다.",
+      "text": "실제 요청에서 결과에 영향을 주는 조건이 빠졌을 때 확인합니다.",
       "source": "docs/work-state.md"
     }
   ],
@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "0d0c876f729672415127f49f1c29a0d7cd1ca829b82513f24a339d42443e0447",
+  "sourceSha256": "aa80bf29d2793c5d0ccb93e6282a77dc3e8786b7c6b5d279f0699a836052d2a3",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "stages": [
     {
@@ -220,9 +220,14 @@
       "status": "지원하는 원문·기존 실제 소수 사례에서 확인. 임의 요청 자동 수행은 미완료"
     },
     {
+      "group": "지금",
+      "task": "[공시 목록과 원문 가져오기](guides/filing-tools.md)",
+      "status": "법인 코드·기간으로 목록을 조회하고, 선택한 접수번호의 ZIP·XML을 저장하는 도구"
+    },
+    {
       "group": "다음",
-      "task": "현금 조건 조회와 주식보상·위탁 증권사 업무 비교",
-      "status": "필요한 사실·현재 도구·공백·출력 예시부터 정리. 실제 신규 조사는 별도"
+      "task": "실제 조사 요청에 공시 도구 사용",
+      "status": "도구로 확인한 근거와 읽지 못한 사례 기록"
     },
     {
       "group": "다음",

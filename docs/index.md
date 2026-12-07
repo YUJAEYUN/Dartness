@@ -12,6 +12,7 @@
 | 다음 작업은 무엇인가 | [작업 상태](work-state.md) |
 | 에이전트·코드·CLI는 무엇을 맡는가 | [역할과 구조](design/architecture.md) |
 | 어떤 실제 요청을 다루는가 | [업무 사례](specs/query-types.md) |
+| 공시를 찾고 원문을 가져오려면 | [공시 도구와 사용법](guides/filing-tools.md) |
 | 코드를 어디서 찾아야 하는가 | [Python 탐색 지도](design/python-layout.md) |
 | 개발 결과를 어떻게 확인하는가 | [개발 흐름](guides/development-workflow.md), [정합성 검사](consistency.md) |
 | 사람에게 무엇을 맡기는가 | [위임 정책](guides/delegation.md) |
