@@ -24,19 +24,31 @@ from dartness.cash.workflows.report import inspect_cash_report as inspect_cash_r
 from dartness.cash_cell_handoff import prepare_cell_handoff
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.responses import CollectionError
+from dartness.disclosures.selected_filing import read_selected_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer_client import fetch_dart_viewer
 from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
 from dartness.subagent_handoff import read_recorded_subagents
 
 
+def _write_handoff_failure(output: Path) -> None:
+    data = {"status": "needs_review", "failure": "filing_handoff_invalid", "amount_krw": None}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as stream:
+        json.dump(data, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+    print("Specified report checkpoint: needs_review; filing handoff invalid")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, required=True)
-    parser.add_argument("--corp-code", required=True)
-    parser.add_argument("--company-name", required=True)
-    parser.add_argument("--receipt", required=True)
-    parser.add_argument("--published-on", type=date.fromisoformat, required=True)
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--archive", type=Path)
+    sources.add_argument("--document-manifest", type=Path, help="saved selected filing and ZIP")
+    parser.add_argument("--corp-code")
+    parser.add_argument("--company-name")
+    parser.add_argument("--receipt")
+    parser.add_argument("--published-on", type=date.fromisoformat)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True)
     parser.add_argument(
         "--basis", choices=["separate", "individual", "standalone", "consolidated"], required=True
@@ -92,6 +104,33 @@ def main() -> int:
         parser.error("--viewer-main and --viewer-section must be supplied together")
     if args.output.suffix.lower() != ".json":
         parser.error("--output must be a JSON path; XLSX is saved alongside it")
+    output: Path = args.output
+    from_manifest = args.document_manifest is not None
+    manual_fields = (args.corp_code, args.company_name, args.receipt, args.published_on)
+    if from_manifest:
+        if any(value is not None for value in manual_fields):
+            parser.error(
+                "--document-manifest supplies the corporation, receipt and publication date"
+            )
+        if any(
+            path.exists() or path.is_symlink() for path in (output, output.with_suffix(".xlsx"))
+        ):
+            parser.error("--document-manifest requires unused output paths")
+        try:
+            disclosure, archive = read_selected_archive(args.document_manifest)
+        except (CollectionError, OSError, ValueError, RuntimeError):
+            _write_handoff_failure(output)
+            return 2
+    else:
+        if any(value is None for value in manual_fields):
+            parser.error(
+                "--archive requires --corp-code, --company-name, --receipt and --published-on"
+            )
+        disclosure = Disclosure(
+            args.receipt, args.corp_code, args.company_name, "", "", "", args.published_on, "", ""
+        )
+        archive = args.archive.read_bytes()
+
     try:
         recorded_cells = (
             read_recorded_subagents(args.recorded_cell_review)
@@ -106,9 +145,6 @@ def main() -> int:
     except (ValueError, OSError):
         parser.error("invalid_recorded_interpretation_input")
     scope: CashScope = "consolidated" if args.basis == "consolidated" else "standalone"
-    disclosure = Disclosure(
-        args.receipt, args.corp_code, args.company_name, "", "", "", args.published_on, "", ""
-    )
     cell_reviewer: CellExecutor | None = None
     if recorded_cells is not None:
 
@@ -137,11 +173,11 @@ def main() -> int:
         try:
             api_result = query_cash_financial_api(
                 disclosure,
-                CashQuery(args.corp_code, args.as_of, scope),
+                CashQuery(disclosure.corp_code, args.as_of, scope),
                 args.basis,
                 args.minimum_krw,
                 args.business_year,
-                args.archive.read_bytes(),
+                archive,
                 args.checked_at,
                 fetch=financial_fetch,
                 report_code=args.report_code,
@@ -153,10 +189,10 @@ def main() -> int:
     else:
         result = inspect_cash_report(
             disclosure,
-            CashQuery(args.corp_code, args.as_of, scope),
+            CashQuery(disclosure.corp_code, args.as_of, scope),
             args.basis,
             args.minimum_krw,
-            args.archive.read_bytes(),
+            archive,
             args.checked_at,
             report_code=args.report_code,
             interpreter=recorded,
@@ -211,7 +247,7 @@ def main() -> int:
         reason = "saved_api_scope_not_verified"
         result = replace(result, value=None, failure=reason)
         api_result = replace(api_result, report=result, review_reason=reason)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
     if api_result is not None:
         api_result = replace(api_result, report=result)
     data = api_result.to_dict() if api_result is not None else result.to_dict()
@@ -269,8 +305,10 @@ def main() -> int:
             "task_sha256": task.fingerprint if task else None,
             "tool_permission_isolation": "not_attested",
         }
-    args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    write_cash_report_workbook(result, args.output.with_suffix(".xlsx"))
+    with output.open("x" if from_manifest else "w", encoding="utf-8") as stream:
+        json.dump(data, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+    write_cash_report_workbook(result, output.with_suffix(".xlsx"))
     print(f"Specified report checkpoint: {result.status}; latest correction not verified")
     if result.status == "document_match":
         print(

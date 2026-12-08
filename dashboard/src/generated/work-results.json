@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "35077d538a288f2a2620869abd65e39f7132bdabfbf41a79c2171aa5adfe0e1d",
+  "sha256": "275a2cd4034ad45f24369a03caef7af2fbf77e559a68dd92fce513d76b87d237",
   "groups": [
+    {
+      "pr": 180,
+      "issue": 179,
+      "title": "선택한 공시를 원문과 현금 검증으로 전달",
+      "records": [
+        {
+          "pr": 180,
+          "issue": 179,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "선택 공시와 원문이 어긋나면 추가 조회·금액 확정 전에 보류, 삼성전자 저장 재생의 엑셀 대조",
+          "result": "확인됨",
+          "evidence": {
+            "label": "동작 검증",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/180"
+          }
+        },
+        {
+          "pr": 180,
+          "issue": 179,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "필수 PR·main CI와 운영 배포",
+          "result": "미확인",
+          "evidence": {
+            "label": "병합 후 확인 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/179"
+          }
+        },
+        {
+          "pr": 180,
+          "issue": 179,
+          "date": "2026-12-08",
+          "kind": "사람의 개입",
+          "content": "공시 연결과 반례 검증 범위 합의 이후 추가 결정 없음",
+          "result": "없음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/179"
+          }
+        },
+        {
+          "pr": 180,
+          "issue": 179,
+          "date": "2026-12-08",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/180"
+          }
+        }
+      ]
+    },
     {
       "pr": 176,
       "issue": 175,

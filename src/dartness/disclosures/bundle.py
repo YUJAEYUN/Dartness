@@ -12,7 +12,7 @@ from dartness.disclosures.history import (
     HistoryResponse,
     validate_history_budget,
 )
-from dartness.disclosures.listing import ListRequest
+from dartness.disclosures.listing import ListRequest, ListResult
 from dartness.disclosures.responses import read_archive
 from dartness.disclosures.types import Disclosure
 
@@ -56,8 +56,8 @@ def read_collection_json(path: Path) -> dict[str, object]:
     return collection_object(json.loads(read_collection_file(path.parent, path.name, 1024 * 1024)))
 
 
-def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tuple[Disclosure, ...]]:
-    manifest = read_collection_json(root / "manifest.json")
+def _read_history(path: Path) -> tuple[dict[str, object], FilingHistory]:
+    manifest = read_collection_json(path)
     if manifest.get("mode") != "filing_history" or manifest.get("complete") is not True:
         raise ValueError("complete_filing_history_required")
     r = collection_object(manifest.get("request"))
@@ -77,7 +77,9 @@ def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tupl
     for value in records:
         record = collection_object(value)
         params = collection_object(record.get("parameters"))
-        payload = read_collection_file(root, collection_text(record.get("file")), 32 * 1024 * 1024)
+        payload = read_collection_file(
+            path.parent, collection_text(record.get("file")), 32 * 1024 * 1024
+        )
         total_bytes += len(payload)
         if (max_requests is None or max_requests > 10) and total_bytes > MAX_HISTORY_BYTES:
             raise ValueError("history_responses_too_large")
@@ -95,14 +97,27 @@ def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tupl
         datetime.fromisoformat(collection_text(manifest.get("collected_at"))),
         max_requests=max_requests,
     )
-    result = history.replay(executed_at)
+    return manifest, history
+
+
+def _checked_items(manifest: dict[str, object], result: ListResult) -> tuple[Disclosure, ...]:
     actual = [{**asdict(row), "filed_on": row.filed_on.isoformat()} for row in result.items]
     if (
         manifest.get("items") != actual
         or collection_integer(manifest.get("request_count")) != result.requests
     ):
         raise ValueError("history_summary_mismatch")
-    return history, result.items
+    return result.items
+
+
+def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tuple[Disclosure, ...]]:
+    manifest, history = _read_history(root / "manifest.json")
+    return history, _checked_items(manifest, history.replay(executed_at))
+
+
+def load_saved_list(path: Path) -> tuple[Disclosure, ...]:
+    manifest, history = _read_history(path)
+    return _checked_items(manifest, history.replay_saved_list())
 
 
 def read_verified_archive(
