@@ -3,6 +3,12 @@
   "sha256": "275a2cd4034ad45f24369a03caef7af2fbf77e559a68dd92fce513d76b87d237",
   "groups": [
     {
+      "pr": 188,
+      "issue": 121,
+      "title": "전체 공시 목록과 법인별 목록 대조 검사",
+      "records": []
+    },
+    {
       "pr": 180,
       "issue": 179,
       "title": "선택한 공시를 원문과 현금 검증으로 전달",

@@ -16,7 +16,7 @@ on:
         options: ['off', 'probe', 'full', 'compare']
         default: 'off'
       listed_max_requests:
-        description: '최대 API 요청 (probe·compare 1~20 / full 1~5000)'
+        description: '최대 API 요청 (probe 1~20 / compare 1~100 / full 1~5000)'
         type: string
         default: '20'
 permissions:

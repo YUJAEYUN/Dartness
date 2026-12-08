@@ -26,7 +26,7 @@ probe는 소수 API 응답의 계약 적합성 확인이며 complete_listing이 
 
 ## 전체 목록과 법인별 목록 대조
 
-Check code의 수동 실행에서 `listed_check_mode=compare`를 선택합니다. 기존 키와 3일 보존 아티팩트를 사용합니다. `listed_max_requests`는 전체 목록과 두 개별 목록을 합쳐 1~20회입니다. 기본값은 20회입니다.
+Check code의 수동 실행에서 `listed_check_mode=compare`를 선택합니다. 기존 키와 3일 보존 아티팩트를 사용합니다. `listed_max_requests`는 전체 목록과 두 개별 목록을 합쳐 1~100회입니다. 기본값은 20회입니다.
 
 한국 날짜 2026-11-27 하루의 전체 유형 목록을 법인·시장 필터 없이 모든 페이지에서 받습니다. 같은 날 삼성전자(`00126380`)와 동진쎄미켐(`00118804`)을 각각 법인코드로 조회합니다. 과거에 별도로 수집한 삼성전자 자료에는 정정 전후가 있고, 동진쎄미켐 자료에는 그날 공시가 없습니다. 이번 대조는 두 쪽 모두 새로 읽습니다. [삼성전자 공시 이력](https://github.com/YUJAEYUN/Dartness/blob/b023e7aab6dd9c5fcd08e54fd5a2edc8a9eef397/005930/history/history/response-03.json) · [동진쎄미켐 공시 이력](https://github.com/YUJAEYUN/Dartness/blob/9394987edf3e092958614ba1646821cf6dc63a15/raw/api-04032-list.json)
 

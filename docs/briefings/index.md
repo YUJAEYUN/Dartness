@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#188 전체 공시 목록과 법인별 목록 대조](0188-market-listing-comparison.md) | 실행 검증 |
 | [#158 현금 조사 저장·재개](0158-cash-checkpoint.md) | 원천·진행 저장 |
 | [#156 확정 조건의 수집·엑셀 연결](0156-intake-cash-execution.md) | 입력·실행 연결 |
 | [#154 자연어 조회 조건 확인](0154-query-intake.md) | 입력·질문 연결 |

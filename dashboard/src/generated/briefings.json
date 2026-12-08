@@ -2,6 +2,65 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0188-market-listing-comparison.md",
+      "sha256": "d9fe3c73338c4c44e3a6a0b455b1a57c4216ba4f8635110e025e82e517b2ed8b",
+      "pr": 188,
+      "issue": 121,
+      "date": "2026-12-08",
+      "stages": [],
+      "title": "전체 공시 목록과 법인별 목록 대조 검사",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "전체 공시 목록에서 법인별로 고른 행이 같은 날짜의 법인별 조회와 일치하는지 검사합니다."
+          }
+        ],
+        "location": [
+          {
+            "type": "paragraph",
+            "text": "현금 조회 단계는 그대로입니다. 전수 조회의 공시 목록을 더 적은 요청으로 확보할 수 있는지 알아보는 수동 검사입니다."
+          }
+        ],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "Check code를 수동으로 실행해 compare를 고르면 해당 날짜의 전체 페이지와 두 법인의 개별 목록을 받습니다. 어느 목록에서 접수번호가 빠졌거나 보고서명이나 비고 등 필드가 다르면 실패를 남깁니다. 두 방식에서 같은 행이 빠지는 경우를 잡기 위해 전에 확인한 삼성전자의 원본과 정정, 동진쎄미켐의 빈 목록을 각각 확인합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 전수 검증에 가용 DART 한도를 쓰도록 했습니다. 에이전트는 비교 실험의 기간을 2026년 11월 27일 하루로 정하고, 정정과 빈 목록을 함께 확인할 공개 사례 두 곳과 검사 한도를 처음 20회로 정했습니다. [첫 실조회](https://github.com/YUJAEYUN/Dartness/actions/runs/47996745892)에서 해당일 전체 목록이 20페이지를 넘어, 재실행에는 최대 100회를 적용합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가로 정할 조회 기준은 없습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "관련 테스트 95개에서 페이지와 행의 누락, 정정 표시 차이, 요청 제한과 비밀값 미출력을 확인했습니다. 실제 DART 응답은 아래 워크플로에서 확인합니다. 12개월 전체와 상장법인 전수의 금액은 별도 검증입니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[검사 실행 안내](../guides/listed-live-check.md#market-listing-comparison)",
+              "[실제 DART 비교 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47996745892)",
+              "[전수 조회 이슈](https://github.com/YUJAEYUN/Dartness/issues/121)",
+              "[PR #188](https://github.com/YUJAEYUN/Dartness/pull/188)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0180-filing-selection-handoff.md",
       "sha256": "7d49ed0248158e9c64f666e80eae779385dcd51b8fc0ca3f830b454c3ef94f44",
       "pr": 180,

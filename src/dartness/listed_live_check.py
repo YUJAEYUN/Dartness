@@ -59,6 +59,10 @@ def _shape(endpoint: str, body: bytes) -> dict[str, object]:
         "list",
     )
     result["field_types"] = {field: type(decoded.get(field)).__name__ for field in fields}
+    if endpoint == "list.json":
+        for field in ("total_count", "total_page"):
+            if type(decoded.get(field)) is int:
+                result[field] = decoded[field]
     return result
 
 
@@ -114,9 +118,10 @@ def run_check(
     save_registry: Callable[[bytes], None] | None = None,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> dict[str, object]:
-    if mode not in {"probe", "full", "compare"} or type(max_requests) is not int:
+    limit = {"probe": 20, "full": MAX_REQUESTS, "compare": 100}.get(mode)
+    if limit is None or type(max_requests) is not int:
         raise ValueError("invalid_live_check_input")
-    if not 1 <= max_requests <= (MAX_REQUESTS if mode == "full" else 20):
+    if not 1 <= max_requests <= limit:
         raise ValueError("invalid_live_check_budget")
     day = _execution_day(executed_at)
     search_day = SEARCH_DATE if mode == "compare" else day - timedelta(days=1)
