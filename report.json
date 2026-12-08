@@ -1,0 +1,536 @@
+{
+  "scope": "explicit_live_sample_not_market_universe",
+  "stocks": [
+    "012200",
+    "012610"
+  ],
+  "started_at": "2026-12-08T07:26:17.131199+00:00",
+  "finished_at": "2026-12-08T07:26:34.998779+00:00",
+  "history_start": "2026-09-01",
+  "history_end": "2026-12-08",
+  "query_executed_at": "2026-12-08T07:26:31.997939+00:00",
+  "max_age_months": 12,
+  "basis": "separate",
+  "minimum_krw": "50000000000",
+  "api_requests": 13,
+  "reused_api_responses": 1,
+  "network_response_bytes": 992033,
+  "reused_response_bytes": 3642831,
+  "web_requests": 4,
+  "api_limit": 20,
+  "web_limit": 6,
+  "requests": [
+    {
+      "kind": "api",
+      "endpoint": "corpCode.xml",
+      "parameters": {},
+      "file": "raw/api-01-corpCode.xml.zip",
+      "transport": "reused",
+      "source_observed_at": "2026-12-08T07:22:44.802477+00:00",
+      "source_sha256": "c5723bd2c25d82229f8e9dd414390bec4ac1b88037695ec78778542f6b957d1f",
+      "source_file": "raw/api-01-corpCode.xml.zip",
+      "started_at": "2026-12-08T07:26:17.137776+00:00",
+      "finished_at": "2026-12-08T07:26:17.195111+00:00",
+      "bytes": 3642831,
+      "sha256": "c5723bd2c25d82229f8e9dd414390bec4ac1b88037695ec78778542f6b957d1f"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "00102618"
+      },
+      "file": "raw/api-02-company.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:17.996666+00:00",
+      "finished_at": "2026-12-08T07:26:18.614229+00:00",
+      "bytes": 517,
+      "sha256": "06fe47e5a599d04f2e62084b4a484422bad06d41a2a6c756fcd999ec20546f3e"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102618"
+      },
+      "file": "raw/api-03-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:18.615278+00:00",
+      "finished_at": "2026-12-08T07:26:19.225913+00:00",
+      "bytes": 3993,
+      "sha256": "a9b35d786073606a77df0ed53c541b4d44ecb64933f635fe7f0b927840abe3b7"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102618"
+      },
+      "file": "raw/api-04-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:19.227265+00:00",
+      "finished_at": "2026-12-08T07:26:19.958594+00:00",
+      "bytes": 333,
+      "sha256": "2047669803c79bb2b61e974e539cebf7ee74235ecf86678cbe38376d86adb2ab"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102618"
+      },
+      "file": "raw/api-05-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:19.959500+00:00",
+      "finished_at": "2026-12-08T07:26:20.602316+00:00",
+      "bytes": 778,
+      "sha256": "75279b52dc3d11e8fddc1c0d16bfd0f489c8d481f3653e88e547e57054e8b535"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261208",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102618"
+      },
+      "file": "raw/api-06-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:20.630741+00:00",
+      "finished_at": "2026-12-08T07:26:21.309547+00:00",
+      "bytes": 349,
+      "sha256": "96d3f01218113295c247ea34c933ef15b8ef01437db1ec638d33288574f1c411"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261116002103"
+      },
+      "file": "raw/api-07-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:21.312023+00:00",
+      "finished_at": "2026-12-08T07:26:22.888532+00:00",
+      "bytes": 198767,
+      "sha256": "51a62f631c1263118f955238818bb26b80fd070b596e506bedf506dd3e24d9ea"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261116002257"
+      },
+      "file": "raw/api-08-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:22.894864+00:00",
+      "finished_at": "2026-12-08T07:26:24.242474+00:00",
+      "bytes": 198369,
+      "sha256": "695f66c9ac6a507be55a41ecf2b1f85a95ff533c7d567d3684f6e7af88b4604d"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002103",
+      "file": "raw/web-01.html",
+      "started_at": "2026-12-08T07:26:24.248559+00:00",
+      "finished_at": "2026-12-08T07:26:25.421289+00:00",
+      "bytes": 96419,
+      "sha256": "919d415b1208cf3563e3488b9a9fb7a00f5c70ab6dda294b08d05c80dacd3b81"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257",
+      "file": "raw/web-02.html",
+      "started_at": "2026-12-08T07:26:25.422369+00:00",
+      "finished_at": "2026-12-08T07:26:26.328721+00:00",
+      "bytes": 97123,
+      "sha256": "f3f9f61b4a77eeebd32b72c54991807eb1b2bfa1852e948c3d1fa5ccdc27fede"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "00102113"
+      },
+      "file": "raw/api-11-company.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:26.329852+00:00",
+      "finished_at": "2026-12-08T07:26:26.941734+00:00",
+      "bytes": 518,
+      "sha256": "7b2827c4cc2911e705365cd1cb9efce935e07b471f857f5c0f1c42ddb46b4a18"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102113"
+      },
+      "file": "raw/api-12-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:26.952942+00:00",
+      "finished_at": "2026-12-08T07:26:27.562151+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102113"
+      },
+      "file": "raw/api-13-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:27.564980+00:00",
+      "finished_at": "2026-12-08T07:26:28.187579+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102113"
+      },
+      "file": "raw/api-14-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:28.188556+00:00",
+      "finished_at": "2026-12-08T07:26:28.783393+00:00",
+      "bytes": 315,
+      "sha256": "d267600cd25a64b636614deabdecaf94d3201273457e27bea164d94c9123b059"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261208",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00102113"
+      },
+      "file": "raw/api-15-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:28.789450+00:00",
+      "finished_at": "2026-12-08T07:26:29.432412+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261116000322"
+      },
+      "file": "raw/api-16-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T07:26:29.434839+00:00",
+      "finished_at": "2026-12-08T07:26:31.001463+00:00",
+      "bytes": 267779,
+      "sha256": "eb938a422be9e96ca5846010498a2b31ea7766864ee05c14bb1419d24b998622"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000322",
+      "file": "raw/web-03.html",
+      "started_at": "2026-12-08T07:26:31.009547+00:00",
+      "finished_at": "2026-12-08T07:26:31.996797+00:00",
+      "bytes": 116275,
+      "sha256": "e8e2a4794d871369ff748a6500f74dd33e87e7449db3001906db614fe4b2af5f"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000322&dcmNo=11657561&eleId=68&offset=1678258&length=29204&dtd=dart4.xsd",
+      "file": "raw/web-04.html",
+      "started_at": "2026-12-08T07:26:33.668104+00:00",
+      "finished_at": "2026-12-08T07:26:34.966316+00:00",
+      "bytes": 10303,
+      "sha256": "04b546c7788f04aad6afad616b363dd9b4ea302ad2f25727eb594480a9748d36"
+    }
+  ],
+  "companies": [
+    {
+      "stock_code": "012200",
+      "status": "needs_review",
+      "corp_code": "00102618",
+      "corp_name": "계양전기(주)",
+      "market": "Y",
+      "history": {
+        "start": "2026-09-01",
+        "end": "2026-12-08",
+        "corp_code": "00102618",
+        "started_at": "2026-12-08T07:26:18.615222+00:00",
+        "collected_at": "2026-12-08T07:26:21.310475+00:00",
+        "response_sha256": [
+          "a9b35d786073606a77df0ed53c541b4d44ecb64933f635fe7f0b927840abe3b7",
+          "2047669803c79bb2b61e974e539cebf7ee74235ecf86678cbe38376d86adb2ab",
+          "75279b52dc3d11e8fddc1c0d16bfd0f489c8d481f3653e88e547e57054e8b535",
+          "96d3f01218113295c247ea34c933ef15b8ef01437db1ec638d33288574f1c411"
+        ]
+      },
+      "reason": "same_day_publication_ambiguous",
+      "query_result": {
+        "run_scope": "captured_history_periodic_reports",
+        "status": "needs_review",
+        "reason": "same_day_publication_ambiguous",
+        "selection_policy": "latest_valid_publication_at_selected_financial_date",
+        "requested_as_of": "2026-12-08",
+        "earliest_date": "2025-12-08",
+        "executed_at": "2026-12-08T07:26:31.997939+00:00",
+        "basis": "separate",
+        "minimum_krw": "50000000000",
+        "history": {
+          "start": "2026-09-01",
+          "end": "2026-12-08",
+          "corp_code": "00102618",
+          "started_at": "2026-12-08T07:26:18.615222+00:00",
+          "collected_at": "2026-12-08T07:26:21.310475+00:00",
+          "response_sha256": [
+            "a9b35d786073606a77df0ed53c541b4d44ecb64933f635fe7f0b927840abe3b7",
+            "2047669803c79bb2b61e974e539cebf7ee74235ecf86678cbe38376d86adb2ab",
+            "75279b52dc3d11e8fddc1c0d16bfd0f489c8d481f3653e88e547e57054e8b535",
+            "96d3f01218113295c247ea34c933ef15b8ef01437db1ec638d33288574f1c411"
+          ]
+        },
+        "input_archives": [
+          {
+            "receipt": "20261116002103",
+            "corp_code": "00102618",
+            "company_name": "계양전기",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "정",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002103",
+            "archive_sha256": "51a62f631c1263118f955238818bb26b80fd070b596e506bedf506dd3e24d9ea",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          },
+          {
+            "receipt": "20261116002257",
+            "corp_code": "00102618",
+            "company_name": "계양전기",
+            "report_name": "[기재정정]분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257",
+            "archive_sha256": "695f66c9ac6a507be55a41ecf2b1f85a95ff533c7d567d3684f6e7af88b4604d",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          }
+        ],
+        "sources": [
+          {
+            "receipt": "20261116002103",
+            "corp_code": "00102618",
+            "company_name": "계양전기",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "정",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002103",
+            "archive_sha256": "51a62f631c1263118f955238818bb26b80fd070b596e506bedf506dd3e24d9ea",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 2
+          },
+          {
+            "receipt": "20261116002257",
+            "corp_code": "00102618",
+            "company_name": "계양전기",
+            "report_name": "[기재정정]분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257",
+            "archive_sha256": "695f66c9ac6a507be55a41ecf2b1f85a95ff533c7d567d3684f6e7af88b4604d",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 2
+          }
+        ],
+        "validity": null,
+        "latest_correction_verified": false,
+        "selected_receipt": null,
+        "selected_report": null
+      }
+    },
+    {
+      "stock_code": "012610",
+      "status": "document_non_match",
+      "corp_code": "00102113",
+      "corp_name": "(주)경인양행",
+      "market": "Y",
+      "history": {
+        "start": "2026-09-01",
+        "end": "2026-12-08",
+        "corp_code": "00102113",
+        "started_at": "2026-12-08T07:26:26.952893+00:00",
+        "collected_at": "2026-12-08T07:26:29.433673+00:00",
+        "response_sha256": [
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "d267600cd25a64b636614deabdecaf94d3201273457e27bea164d94c9123b059",
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+        ]
+      },
+      "reason": null,
+      "query_result": {
+        "run_scope": "captured_history_periodic_reports",
+        "status": "document_non_match",
+        "reason": null,
+        "selection_policy": "latest_valid_publication_at_selected_financial_date",
+        "requested_as_of": "2026-12-08",
+        "earliest_date": "2025-12-08",
+        "executed_at": "2026-12-08T07:26:31.997939+00:00",
+        "basis": "separate",
+        "minimum_krw": "50000000000",
+        "history": {
+          "start": "2026-09-01",
+          "end": "2026-12-08",
+          "corp_code": "00102113",
+          "started_at": "2026-12-08T07:26:26.952893+00:00",
+          "collected_at": "2026-12-08T07:26:29.433673+00:00",
+          "response_sha256": [
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+            "d267600cd25a64b636614deabdecaf94d3201273457e27bea164d94c9123b059",
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+          ]
+        },
+        "input_archives": [
+          {
+            "receipt": "20261116000322",
+            "corp_code": "00102113",
+            "company_name": "경인양행",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000322",
+            "archive_sha256": "eb938a422be9e96ca5846010498a2b31ea7766864ee05c14bb1419d24b998622",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          }
+        ],
+        "sources": [
+          {
+            "receipt": "20261116000322",
+            "corp_code": "00102113",
+            "company_name": "경인양행",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000322",
+            "archive_sha256": "eb938a422be9e96ca5846010498a2b31ea7766864ee05c14bb1419d24b998622",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 2
+          }
+        ],
+        "validity": {
+          "scope": "selected_periodic_family_in_captured_history",
+          "body_response_sha256": "e8e2a4794d871369ff748a6500f74dd33e87e7449db3001906db614fe4b2af5f",
+          "body_observed_at": "2026-12-08T07:26:31.997903+00:00",
+          "family_receipts": [
+            "20261116000322"
+          ]
+        },
+        "latest_correction_verified": true,
+        "selected_receipt": "20261116000322",
+        "selected_report": {
+          "run_scope": "specified_report_only",
+          "latest_correction_verified": false,
+          "status": "document_non_match",
+          "corp_code": "00102113",
+          "company_name": "경인양행",
+          "receipt": "20261116000322",
+          "published_on": "2026-11-16",
+          "requested_as_of": "2026-12-08",
+          "request_mode": "latest",
+          "is_prior": true,
+          "actual_as_of": "2026-09-30",
+          "basis": "separate",
+          "basis_origin": "supplied_upstream",
+          "minimum_krw": "50000000000",
+          "amount_krw": "25486277198",
+          "raw_amount": "25,486,277,198",
+          "unit": "원",
+          "requested_currency": "KRW",
+          "currency": "KRW",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000322",
+          "table_link": {
+            "status": "verified_table_section",
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000322&dcmNo=11657561&eleId=68&offset=1678258&length=29204&dtd=dart4.xsd",
+            "main_response_sha256": "e8e2a4794d871369ff748a6500f74dd33e87e7449db3001906db614fe4b2af5f",
+            "section_response_sha256": "04b546c7788f04aad6afad616b363dd9b4ea302ad2f25727eb594480a9748d36",
+            "verification": "same_receipt_company_basis_date_unit_amount"
+          },
+          "document_sha256": "e10affe161668e8ed0af0ecaf526c77d1690190492c9899216f1e571d1872819",
+          "section_sha256": "b81a44ae60a3d383232ceef7f090f23f2d61a85195262a9bd595fe876ca23ebc",
+          "locator": "TABLE-GROUP[{XBRL}BS_S] / line 24129:0 / table[2]/tr[4]/td[2]",
+          "context": "재무상태표\n제 50 기 3분기말 2026.09.30 현재\n제 49 기말          2025.12.31 현재\n(단위 : 원)\n입력 범위: separate; 선택 열: 제 50 기 3분기말",
+          "failure": null,
+          "detail": null,
+          "checked_at": "2026-12-08T07:26:31.997939+00:00"
+        }
+      }
+    }
+  ],
+  "counts": {
+    "needs_review": 1,
+    "document_non_match": 1
+  },
+  "all_values_verified": false,
+  "workbook": {
+    "bytes": 5477,
+    "sha256": "6081c5284813a5871de42fe8059734c7582188c52e11d0c9e3a61dc04424bdf3"
+  }
+}
