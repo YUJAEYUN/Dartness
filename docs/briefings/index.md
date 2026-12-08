@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#191 점으로 쓴 공시 표지 날짜](0191-native-period-dates.md) | 원문 검증 |
 | [#188 전체 공시 목록과 법인별 목록 대조](0188-market-listing-comparison.md) | 실행 검증 |
 | [#158 현금 조사 저장·재개](0158-cash-checkpoint.md) | 원천·진행 저장 |
 | [#156 확정 조건의 수집·엑셀 연결](0156-intake-cash-execution.md) | 입력·실행 연결 |

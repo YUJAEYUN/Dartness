@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0191-native-period-dates.md",
+      "sha256": "1396e6687a44b76f2f52597eb59fd66489f336233cd5f7b243f758241f8e488a",
+      "pr": 191,
+      "issue": 189,
+      "date": "2026-12-08",
+      "stages": [
+        "D"
+      ],
+      "title": "점으로 쓴 공시 표지 날짜 확인",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "공시 표지의 표시일이 `2026.09.30`으로 적혀 있어도 같은 날짜를 담은 구조화 속성과 대조합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "점으로 적힌 날짜를 읽지 못하면 공시 전체의 금액을 보류했습니다. 이제 두 표기 형식을 읽고, 달력에 있는 날짜인지와 두 날짜가 같은지를 확인합니다. 비교할 재무제표와 공시를 선택하는 기준은 기존 계약을 따릅니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "에이전트가 실제 원문에서 두 형태의 값을 확인하고 날짜 표기의 범위를 `YYYY.MM.DD`로 정했습니다. 공시 기간이나 금액 판정에 관한 추가 결정은 없었습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가로 정할 조회 기준은 없습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "저장한 원문과 응답을 그대로 재생했습니다. 경방과 경동제약은 기존 코드에서 모두 보류됐습니다. 수정 후 2026년 9월 30일 법인 자체 기준에서 경방 97,158,742,139원은 500억 원 조건 충족, 경동제약 13,085,594,279원은 미충족으로 확인됐습니다. 실제 전체 시장의 날짜 표기 범위와 정확도는 별도 검증입니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[표지 날짜 확인 기준](../specs/latest-cash-source.md#native-cover-dates)",
+              "[날짜 검사 코드](https://github.com/YUJAEYUN/Dartness/pull/191/files)",
+              "[보류를 발견한 실제 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47995171928)",
+              "[이슈 #189](https://github.com/YUJAEYUN/Dartness/issues/189)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0188-market-listing-comparison.md",
       "sha256": "d632d77b58f72a68d35defaf671ddf718df9c417723202ff508b30dfada7e86e",
       "pr": 188,

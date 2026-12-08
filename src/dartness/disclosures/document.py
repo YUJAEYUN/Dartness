@@ -112,9 +112,10 @@ class _Metadata(HTMLParser):
             self.document_open = False
         elif tag == "tu" and self.period is not None:
             unit, declared, parts = self.period
+            display = "".join(parts)
             visible = re.fullmatch(
-                r"([0-9]{4})년([0-9]{2})월([0-9]{2})일", "".join("".join(parts).split())
-            )
+                r"([0-9]{4})년([0-9]{2})월([0-9]{2})일", "".join(display.split())
+            ) or re.fullmatch(r"([0-9]{4})\.([0-9]{2})\.([0-9]{2})", display.strip())
             if visible is None or not re.fullmatch(r"[0-9]{8}", declared):
                 raise ValueError("explicit_native_period_required")
             actual = date(int(visible[1]), int(visible[2]), int(visible[3]))

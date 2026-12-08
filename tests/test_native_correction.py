@@ -15,6 +15,7 @@ from dartness.cash.contract import CashBasis
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.correction_binding import CorrectionWebInputs, bind_native_correction
 from dartness.disclosure_candidate import CandidateKey, CandidateRequest, select_candidate
+from dartness.disclosures.document import read_native_metadata
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 FIXTURE = Path(__file__).parent / "fixtures/corrections/hd-native-2025"
@@ -119,11 +120,13 @@ COVER = (
     '<COVER><TU AUNIT="PERIODFROM" AUNITVALUE="20250101">2025년 01월 01일</TU>'
     '<TU AUNIT="PERIODTO" AUNITVALUE="20251231">2025년 12월 31일</TU></COVER>'
 )
+DOTTED_COVER = (
+    '<COVER><TU AUNIT="PERIODFROM" AUNITVALUE="20260101">2026.01.01</TU>'
+    '<TU AUNIT="PERIODTO" AUNITVALUE="20260930">2026.09.30</TU></COVER>'
+)
 
 
 def test_synthetic_cover_requires_visible_and_attribute_dates_to_agree() -> None:
-    from dartness.disclosures.document import read_native_metadata
-
     meta = read_native_metadata(small_native(COVER))
     assert meta.period_start == date(2025, 1, 1) and meta.correction is None
     with pytest.raises(ValueError, match="native_period_text_mismatch"):
@@ -132,6 +135,29 @@ def test_synthetic_cover_requires_visible_and_attribute_dates_to_agree() -> None
         read_native_metadata(small_native(COVER + COVER))
     with pytest.raises(ValueError, match="outside_body"):
         read_native_metadata(small_native("") + COVER.encode())
+
+
+def test_synthetic_cover_accepts_dotted_dates_seen_in_actual_filings() -> None:
+    # The January–September dates and their numeric attribute values come
+    # from public receipts 20261116001328 and 20261113001356.
+    meta = read_native_metadata(small_native(DOTTED_COVER))
+    assert (meta.period_start, meta.period_end) == (date(2026, 1, 1), date(2026, 9, 30))
+
+
+@pytest.mark.parametrize("visible", ["2026.09", "2026.9.30", "2026. 09.30", "2026.09월30일"])
+def test_synthetic_cover_rejects_incomplete_or_mixed_dotted_dates(visible: str) -> None:
+    with pytest.raises(ValueError, match="explicit_native_period_required"):
+        read_native_metadata(small_native(DOTTED_COVER.replace("2026.09.30", visible)))
+
+
+def test_synthetic_cover_rejects_dotted_mismatch_and_invalid_calendar_dates() -> None:
+    with pytest.raises(ValueError, match="native_period_text_mismatch"):
+        read_native_metadata(small_native(DOTTED_COVER.replace("20260930", "20260929")))
+    invalid = DOTTED_COVER.replace("20260930", "20260931").replace("2026.09.30", "2026.09.31")
+    with pytest.raises(ValueError, match="day is out of range for month"):
+        read_native_metadata(small_native(invalid))
+    with pytest.raises(ValueError, match="missing_or_ambiguous_native_metadata"):
+        read_native_metadata(small_native(DOTTED_COVER + DOTTED_COVER))
 
 
 def test_invalid_observation_time_is_not_interpreted_in_host_timezone() -> None:

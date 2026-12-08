@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "e315e6f4a8e65bab4ac6397286d232f8b64206aeeb0744ed62345410df55154e",
+  "sha256": "3a1499d526e99aa7a307f9286d8f324ef0f94cbcd964af3f649af67d419a5eb9",
   "groups": [
+    {
+      "pr": 191,
+      "issue": 189,
+      "title": "점으로 쓴 공시 표지 날짜 확인",
+      "records": [
+        {
+          "pr": 191,
+          "issue": 189,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "경방·경동제약 저장 원문에서 표시일과 속성 일치, 500억 원 조건 충족·미충족을 수정 전후 재생",
+          "result": "확인됨",
+          "evidence": {
+            "label": "원문 대조 및 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/191"
+          }
+        },
+        {
+          "pr": 191,
+          "issue": 189,
+          "date": "2026-12-08",
+          "kind": "사람의 개입",
+          "content": "기존 날짜 확인 기준 안에서 표기 형식을 보완",
+          "result": "없음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/189"
+          }
+        },
+        {
+          "pr": 191,
+          "issue": 189,
+          "date": "2026-12-08",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/191"
+          }
+        }
+      ]
+    },
     {
       "pr": 188,
       "issue": 121,

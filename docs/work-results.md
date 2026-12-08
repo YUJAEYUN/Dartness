@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 191 | 189 | 2026-12-08 | 완료 조건 | 경방·경동제약 저장 원문에서 표시일과 속성 일치, 500억 원 조건 충족·미충족을 수정 전후 재생 | 확인됨 | [원문 대조 및 검사](https://github.com/YUJAEYUN/Dartness/pull/191) |
+| 191 | 189 | 2026-12-08 | 사람의 개입 | 기존 날짜 확인 기준 안에서 표기 형식을 보완 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/189) |
+| 191 | 189 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/191) |
 | 188 | 121 | 2026-12-08 | 완료 조건 | 하루치 전체 목록 22페이지를 받고 삼성전자와 동진쎄미켐의 법인별 목록과 대조 | 확인됨 | [성공 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47997278709) |
 | 188 | 121 | 2026-12-08 | 사람의 개입 | 실제 조회에 쓸 가용 호출 한도 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 188 | 121 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/188) |
