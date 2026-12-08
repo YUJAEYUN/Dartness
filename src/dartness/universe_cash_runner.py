@@ -14,6 +14,7 @@ from typing import cast
 
 from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
 from dartness.cash.contract import CashBasis, CashScope
+from dartness.cash.workflows.full_evaluation import parse_cash_slice_config, run_cash_slice
 from dartness.cash.workflows.intake import (
     execute_intake_cash,
     prepare_intake_execution,
@@ -166,14 +167,22 @@ def main() -> int:
     calls: list[dict[str, object]] = []
     record_lock = threading.RLock()
     checkpoint: CashCheckpoint | None = None
+    slice_options = None
+    raw_bytes = 0
 
     def save(name: str, payload: bytes) -> None:
+        nonlocal raw_bytes
+        is_slice_source = slice_options is not None and name.startswith("raw/")
+        if is_slice_source and raw_bytes + len(payload) > 512 * 1024 * 1024:
+            raise CollectionError("cash_slice_storage_budget")
         ensure_no_credential("", {name: payload}, key)
         path = target / name
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_suffix(path.suffix + ".part")
         temp.write_bytes(payload)
         temp.replace(path)
+        if is_slice_source:
+            raw_bytes += len(payload)
 
     def progress(status: str) -> None:
         with record_lock:
@@ -227,16 +236,17 @@ def main() -> int:
             save(name, payload)
             record.update(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest(), file=name)
             return payload
-        except ValueError as error:
+        except (CollectionError, ValueError) as error:
             record["failure"] = str(error)
             raise
         finally:
             progress("collecting")
 
     try:
-        raw_intake, execution_settings = split_intake_execution(
+        raw_config, slice_options = parse_cash_slice_config(
             os.environ.get("UNIVERSE_CASH_CONFIG", "")
         )
+        raw_intake, execution_settings = split_intake_execution(raw_config)
         bound = None
         if raw_intake:
             ensure_no_credential("", {"intake": raw_intake.encode()}, key)
@@ -248,6 +258,24 @@ def main() -> int:
             )
             plan = bound.plan
             reuse = os.environ.get("REUSE_DIR", "")
+            if slice_options is not None:
+                if not reuse:
+                    raise ValueError("cash_slice_pinned_roster_required")
+                stop = run_cash_slice(
+                    bound,
+                    slice_options,
+                    Path(reuse) / "checkpoint" / "checkpoint.json",
+                    fetch=api,
+                    web=web,
+                    clock=_now,
+                    save=save,
+                )
+                progress("stopped:" + stop if stop else "completed_cash_slice")
+                if stop:
+                    print(f"Universe cash slice stopped: {stop}; partial results saved")
+                    return 2
+                print("Universe cash slice saved; inspect coverage before merging results")
+                return 0
             if bound.checkpoint_enabled:
                 if bool(bound.resume_sha256) != bool(reuse):
                     raise ValueError("checkpoint_resume_source_and_digest_required")
@@ -271,9 +299,9 @@ def main() -> int:
                     raise ValueError("checkpoint_required_for_reuse")
                 result = execute_intake_cash(bound, fetch=api, web=web, clock=_now)
         else:
-            plan = parse_plan(
-                os.environ.get("UNIVERSE_CASH_CONFIG", ""), os.environ.get("HISTORY_START", "")
-            )
+            if slice_options is not None:
+                raise ValueError("cash_slice_confirmed_intake_required")
+            plan = parse_plan(raw_config, os.environ.get("HISTORY_START", ""))
             result = collect_universe_cash(plan, fetch=api, web=web)
         report = result.to_dict()
         if bound is not None:

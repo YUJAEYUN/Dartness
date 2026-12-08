@@ -10,6 +10,7 @@
 - 최신 현금 조회는 제목에서 명확히 이전 기간으로 확인된 첨부정정·첨부추가를 전체 제출 이력에 남기고, 최신 기간의 원문을 고를 때만 제외합니다. [최신 공시 선택 기준](specs/latest-cash-source.md#older-attachments)
 - PR #169는 역할별 패키지와 세 가지 자동 의존성 경계를 반영했습니다. Python1312개·화면132개·독립 리뷰·PR/main CI·운영 반영 근거는 [완료 이슈 #168](https://github.com/YUJAEYUN/Dartness/issues/168)에 있습니다. 구조 검사가 모든 공시의 정확성을 증명하지는 않습니다.
 - 실제 소수 법인의 현금 원문/API/엑셀을 확인했습니다. [12월4일 수집·대조](evaluations/new-cash-sources-2026.md)는 당시 실행이며 오늘의 전수 조회 결과가 아닙니다. 전체 현금 처리·누락/보류·실제 재개 검증은 [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)에 남습니다.
+- [전수 검증 경로](specs/universe-cash-run.md#full-market-cash-slices)는 검증한 당일 명부를 한 번 확보해 여러 배치에서 사용합니다. 세 시장의 실제 다섯 법인은 12개월 전체 공시 목록이 월별 조회와 일치했습니다. 전체 법인 판정과 누락 대조는 전수 실행 결과에서 확인합니다.
 - 12월 8일 실조회에서 발견한 점 표기 [표지 날짜](specs/latest-cash-source.md#native-cover-dates)를 읽도록 보강했습니다. 경방·경동제약의 원문 재생에서 이를 확인했습니다. [이슈 #189](https://github.com/YUJAEYUN/Dartness/issues/189)
 - 엔화로 표시한 재무상태표는 같은 공시의 [원화 참고표](specs/cash-query-contract.md#issuer-krw-reference)와 기말환율이 맞을 때 원화 조건을 판정합니다. JTC 반기보고서의 2026-08-31 별도 현금 44,169,231,806원으로 확인했습니다. [이슈 #195](https://github.com/YUJAEYUN/Dartness/issues/195)
 - 에이전트 런타임은 Codex·Claude Code를 활용하는 방향이며 현재 네이티브 연결 근거는 Codex 사례입니다. 전체 도구 권한 제한·모든 어려운 공시의 자동 검토는 [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)에 남습니다.

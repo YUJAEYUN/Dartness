@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 199 | 121 | 2026-12-08 | 완료 조건 | 실제 다섯 법인의 12개월 목록에서 월별 요청과 전체 기간 요청의 결과 일치 확인 | 확인됨 | [실제 목록 대조](https://github.com/YUJAEYUN/Dartness/actions/runs/48067382370) |
+| 199 | 121 | 2026-12-08 | 사람의 개입 | 기존 현금 조회 기준으로 전수 검증을 수행 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 199 | 121 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/199) |
 | 197 | 195 | 2026-12-08 | 완료 조건 | 저장한 JTC 원문에서 기말환율과 원화 참고표를 대조하고 500억 원 미충족 판정 | 확인됨 | [원문과 검증](https://github.com/YUJAEYUN/Dartness/pull/197) |
 | 197 | 195 | 2026-12-08 | 사람의 개입 | 공시에 공개한 원화 참고표를 어떤 조건으로 사용할지 결정 | 있음 | [조회 기준](https://github.com/YUJAEYUN/Dartness/issues/195) |
 | 197 | 195 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/197) |

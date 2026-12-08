@@ -59,3 +59,28 @@ execution에 `"checkpoint": {}`를 넣으면 OUTPUT_DIR 아래 checkpoint/를 �
 API/웹 한도 필드는 생략하지 않고 null로 지정하면 DART의 한도·인증·점검·전송 응답을 보고 중단합니다. 양수를 쓰면 사용자가 정한 추가 중단 예산입니다. null이 키의 일일 한도를 늘리거나 무제한 실행을 보장하지 않습니다. 배치10·보고서8·시간·메모리·저장·같은 날짜/코드/해시 조건은 유지합니다. 전체 호출·실패 요청 계수도 보존합니다.
 
 명부 완성 뒤의 제공기관 중단은 stop_reason과 미처리 법인을 포함한 report.json·부분 엑셀·stopped:원인 진행 기록을 남기고 CLI 종료2입니다. 종료0의 기존 제한 실행도 전수 완료를 뜻하지 않습니다. 명부 미완성 중단은 성공 보고서/엑셀을 만들지 않고 failed:원인·원시 요청/체크포인트를 남기며 종료1입니다. 마지막 부분 저장도 디스크/시간 오류에서는 보장하지 않으며 자동 재시도하지 않습니다.
+
+## 전수 검증의 다음 구간 실행
+
+[전수 검증 계약](../specs/universe-cash-run.md#full-market-cash-slices)을 따릅니다. 첫 배치와 같은 `intake`와 `execution`에 아래 `slice`를 추가합니다. `execution.checkpoint`는 첫 실행 때 사용한 빈 객체로 두고, `reuse_run_id`에 첫 명부를 만든 실행 번호를 전달합니다.
+
+```json
+"slice": {
+  "roster_sha256": "첫 실행 로그에서 확인해 보존한 원본 체크포인트 SHA-256",
+  "start_index": 10,
+  "max_batches": 10
+}
+```
+
+첫 실행에서 법인코드 순으로 10곳을 모두 처리했다면 10부터 시작합니다. 결과의 `slice.json`에서 `next_index`와 처리 법인코드를 확인해 이어갑니다. 수집이 끊겨 판정이 남지 않은 법인은 위치를 앞당기지 않습니다. 판정·호출 수와 중단 사유는 엑셀·원천과 함께 저장합니다. 한 전수 검증의 구간은 순서대로 실행합니다.
+
+첫 실행의 결과 폴더, 별도로 보존한 체크포인트 해시, 공시 검색 시작일과 순서대로 보존한 후속 구간을 검증 명령에 전달합니다.
+
+```bash
+PYTHONPATH=src python -m scripts.assemble_cash_evaluation \
+  --root /path/to/root-run --root-sha256 "$roster_sha256" \
+  --history-start 2025-12-08 --output /path/to/new-results \
+  /path/to/first-slice /path/to/second-slice
+```
+
+구간이 겹치거나 빠졌으면 합치지 않습니다. 마지막 구간 이후의 미처리는 결과 JSON에 남깁니다. 엑셀은 금액을 확인한 충족 법인만 세 열에 표시하고 공시 링크와 금액 메모를 보존합니다.

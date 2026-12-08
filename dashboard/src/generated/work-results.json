@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "eb987d3f931775baa58a8c9dd99af83ad4f5e92daea9d5d61880878397a1f460",
+  "sha256": "44cd47314c1fe4a1838377798f3ea8ec2aad2f146252e8084d0a8baaf09505d6",
   "groups": [
+    {
+      "pr": 199,
+      "issue": 121,
+      "title": "실행일 명부에서 현금 전수 검증 이어가기",
+      "records": [
+        {
+          "pr": 199,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "실제 다섯 법인의 12개월 목록에서 월별 요청과 전체 기간 요청의 결과 일치 확인",
+          "result": "확인됨",
+          "evidence": {
+            "label": "실제 목록 대조",
+            "url": "https://github.com/YUJAEYUN/Dartness/actions/runs/48067382370"
+          }
+        },
+        {
+          "pr": 199,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "사람의 개입",
+          "content": "기존 현금 조회 기준으로 전수 검증을 수행",
+          "result": "없음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
+          }
+        },
+        {
+          "pr": 199,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/199"
+          }
+        }
+      ]
+    },
     {
       "pr": 197,
       "issue": 195,
