@@ -3,7 +3,7 @@ type Outcome = typeof statuses[number];
 type Conditions = { label: string; value: string; field?: string; origin?: string }[];
 type CashRow = {
   code: string; name: string; amount: string; date: string; basis: string;
-  original: string | null; receipt: string; source: string; table: boolean;
+  original: string | null; receipt: string; source: string; table: boolean; textFragment: string;
 };
 export type CashReview = {
   conditions: Conditions; counts: Record<Outcome, number>; total: number; rows: CashRow[];
@@ -68,8 +68,11 @@ function row(company: Record<string, unknown>, code: string, sample: boolean): C
   const raw = original && typeof original.raw_amount === "string" && /^[\d,.-]{1,48}$/.test(original.raw_amount)
     && ["원", "천원", "백만원", "억원"].some(unit => unit === original.unit)
     ? `${original.raw_amount} ${original.unit}` : null;
+  const rawAmount = original?.raw_amount;
+  const textFragment = table && raw && typeof rawAmount === "string" && /^\d+(?:,\d{3})*(?:\.\d+)?$/.test(rawAmount)
+    ? `#:~:text=${encodeURIComponent("현금및현금성자산")},${encodeURIComponent(rawAmount)}` : "";
   return {
-    code, name: name(sample ? company.corp_name : company.current_name), amount: money(found.amount_krw),
+    code, name: name(sample ? company.corp_name : company.current_name), amount: money(found.amount_krw), textFragment,
     date: date(found.actual_as_of), basis, original: raw, receipt, table: Boolean(table),
     source: table ?? `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${receipt}`,
   };

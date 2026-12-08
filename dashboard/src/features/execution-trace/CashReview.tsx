@@ -30,7 +30,7 @@ export function CashReview({ review }: { review: Review }) {
               <summary>{item.name}</summary>
               <p>{item.original ? `원문 금액 ${item.original}` : "원문 금액과 단위의 별도 기록 없음"}</p>
               <p>접수번호 {item.receipt}</p>
-              <a href={item.source} target="_blank" rel="noreferrer">{item.table ? "DART 해당 표 열기" : "DART 공시 전체 보기"} ↗</a>
+              <a href={item.source + item.textFragment} target="_blank" rel="noreferrer">{item.table ? "DART 해당 표 열기" : "DART 공시 전체 보기"} ↗</a>
             </details>
           </th>
           <td>{item.amount}</td><td>{item.date} · {item.basis}</td>
