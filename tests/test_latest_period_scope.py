@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from test_latest_cash import CORP, body, history_for, request, synthetic
 from test_universe_cash import Sources
 
 from dartness.cash.checkpoint import CashCheckpoint
-from dartness.cash.contract import CashBasis
+from dartness.cash.contract import CashBasis, CashValue
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.workflows.latest import BodyObservation, latest_period_rows, query_latest_cash
 from dartness.cash.workflows.survey import CashSurveySources
@@ -58,6 +58,72 @@ def test_recent_old_period_correction_cannot_replace_newer_financial_period() ->
         current.disclosure,
         corrected_current,
     )
+
+
+@pytest.mark.parametrize(
+    "title", ["[첨부정정]사업보고서 (2025.12)", "[첨부추가]반기보고서 (2026.06)"]
+)
+def test_older_attachments_are_excluded_only_from_latest_period_downloads(title: str) -> None:
+    current = synthetic(True)
+    attachment = replace(
+        current.disclosure,
+        report_name=title,
+        receipt="20261120000001",
+        filed_on=date(2026, 11, 20),
+    )
+    history = history_for((attachment, current.disclosure))
+    basis: CashBasis = "separate"
+    args = (CORP, basis, Decimal(650), history, (current,), (body(current),))
+    result = query_latest_cash(request(None), *args, latest_period_only=True)
+    assert result.status == "document_match" and result.reason is None
+    assert result.report is not None and isinstance(result.report.value, CashValue)
+    assert result.report.value.as_of == date(2026, 9, 30)
+    assert result.report.value.amount_krw == Decimal(700)
+    assert result.history.replay(result.request.run.executed_at).items == (
+        current.disclosure,
+        attachment,
+    )
+    for run in (request(None), request()):
+        blocked = query_latest_cash(run, *args)
+        assert blocked.status == "needs_review" and blocked.reason == "unsupported_periodic_filing"
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "[첨부정정]반기보고서 (2026.09)",
+        "[첨부추가]분기보고서 (2026.10)",
+        "[첨부정정]사업보고서 (2025.13)",
+        "[첨부추가]사업보고서 (2025.00)",
+        "[첨부정정]사업보고서 (0000.12)",
+        "[첨부정정]사업보고서 (2025.1)",
+        "[첨부정정]사업보고서 (2025.12) 부록",
+        "[기재정정][첨부정정]사업보고서 (2025.12)",
+        "[첨부삭제]사업보고서 (2025.12)",
+    ],
+)
+def test_ambiguous_attachment_cannot_pass_latest_period_filter(title: str) -> None:
+    current = synthetic(True).disclosure
+    attachment = replace(current, report_name=title, receipt="20261120000001")
+    with pytest.raises(ValueError, match="unsupported_periodic_filing"):
+        latest_period_rows((attachment, current))
+
+
+def test_attachment_without_supported_periodic_filing_requires_review() -> None:
+    attachment = replace(synthetic(False).disclosure, report_name="[첨부정정]사업보고서 (2025.12)")
+    with pytest.raises(ValueError, match="unsupported_periodic_filing"):
+        latest_period_rows((attachment,))
+
+
+@pytest.mark.parametrize("title", ["철회신고서", "정정명령", "제출요구"])
+def test_older_attachment_does_not_hide_a_withdrawal_or_order(title: str) -> None:
+    current = synthetic(True).disclosure
+    attachment = replace(
+        current, report_name="[첨부정정]사업보고서 (2025.12)", receipt="20261120000001"
+    )
+    order = replace(current, report_name=title, receipt="20261120000002")
+    with pytest.raises(ValueError, match="withdrawal_or_order_requires_review"):
+        latest_period_rows((attachment, current, order))
 
 
 @pytest.mark.parametrize("mode", ["missing", "corrupt", "body", "missing_correction"])
@@ -109,14 +175,14 @@ def test_as_of_mode_cannot_claim_latest_period_scope() -> None:
 
 
 class WithOldSource(Sources):
-    def __init__(self) -> None:
+    def __init__(self, older_prefix: str = "[기재정정]") -> None:
         super().__init__()
         self.current_receipt = self.rows["list"][0]["rcept_no"]
         self.old_receipt = str(int(self.current_receipt) + 1)
         old = {
             **self.rows["list"][0],
             "rcept_no": self.old_receipt,
-            "report_nm": f"[기재정정]사업보고서 ({self.today.year - 2}.12)",
+            "report_nm": f"{older_prefix}사업보고서 ({self.today.year - 2}.12)",
         }
         self.rows["list"].append(old)
         self.rows["total_count"] = 2
@@ -128,8 +194,11 @@ class WithOldSource(Sources):
         return super().fetch(endpoint, params)
 
 
-def test_latest_collection_skips_old_download_and_replays_the_same_scope(tmp_path: Path) -> None:
-    source = WithOldSource()
+@pytest.mark.parametrize("older_prefix", ["[기재정정]", "[첨부정정]"])
+def test_latest_collection_skips_old_download_and_replays_the_same_scope(
+    tmp_path: Path, older_prefix: str
+) -> None:
+    source = WithOldSource(older_prefix)
     plan = replace(source.plan(), max_reports_per_company=1)
     with CashCheckpoint(tmp_path / "parent", plan, clock=lambda: datetime.now(UTC)) as state:
         result = collect_universe_cash(plan, fetch=source.fetch, web=source.web, checkpoint=state)
@@ -151,6 +220,10 @@ def test_latest_collection_skips_old_download_and_replays_the_same_scope(tmp_pat
         assert isinstance(saved, CashSurveySources)
         assert saved.latest_period_only is True
         assert len(saved.reports) == 1
+        assert {row.receipt for row in saved.history.replay(datetime.now(UTC)).items} == {
+            source.current_receipt,
+            source.old_receipt,
+        }
         result = collect_universe_cash(plan, fetch=source.fetch, web=source.web, checkpoint=state)
         assert result.survey.entries[0].status == "document_match"
         calls = [p for e, p in source.calls if e == "document.xml"]
@@ -226,3 +299,17 @@ def test_comparison_only_collection_fetches_missing_old_source_before_deciding()
     assert any(e == "document.xml" and p["rcept_no"] == source.old_receipt for e, p in source.calls)
     assert result.survey.counts["needs_review"] == 1
     assert result.survey.counts["document_match"] == 0
+
+
+def test_comparison_only_fallback_keeps_older_attachment_on_hold() -> None:
+    source = WithOldSource("[첨부추가]")
+    source.payloads["document.xml"] = comparison_only(
+        source.payloads["document.xml"], source.current_receipt, source.today.year - 1
+    )
+    plan = replace(source.plan(), request=SnapshotRequest("cash", "latest", 36))
+    result = collect_universe_cash(plan, fetch=source.fetch, web=source.web)
+    assert result.survey.counts["needs_review"] == 1
+    assert result.survey.entries[0].reason == "unsupported_periodic_filing"
+    assert [p["rcept_no"] for e, p in source.calls if e == "document.xml"] == [
+        source.current_receipt
+    ]

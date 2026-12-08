@@ -30,6 +30,7 @@
 | 모집단 전체의 현금 조회·통합 출력 | [모집단 검증·법인별 상태·한도·통합 엑셀](../specs/cash-survey.md). src/dartness/cash/workflows/survey.py, tests/test_cash_survey.py. 받은 모든 대상을 유지하며 실제 전수 수집 완료가 아님 |
 | 저장 수집 파일의 조회·출력 실행 | [산출물 로딩·재현 명령·파일 보호](../specs/cash-bundle-runner.md). src/dartness/disclosures/bundle.py, src/dartness/cash_bundle_runner.py, tests/test_collection_bundle.py. 기본 실행은 로컬 파일만 읽고, 명시적 API 옵션은 재무 API를 요청하며 기존 최신 선택/엑셀을 재사용하는 개발자 경로이며 전수/최종 사용자 입력 형식이 아님 |
 | 최신 공시 선택의 추가 법인 평가 | [동진쎄미켐 고정 구현 평가](../evaluations/latest-cash-dongjin-2026.md). 이력 26건/정기보고서 4개, 관련 요청 5개 일치. 코드 튜닝 없이 확인했고 전수·모든 정정 유형의 E2E는 아님 |
+| 최신 현금 조회의 과거 첨부정정·첨부추가 | [최신 공시 선택 계약](../specs/latest-cash-source.md#older-attachments). `cash/workflows/latest.py`와 `tests/test_latest_period_scope.py`. 명확히 이전 기간인 첨부는 이력에 보존하고 최신 기간 원문 선택에서만 제외 |
 | 최신 공시 입력 거절 검사 | [합성 실패 사례·범위](../guides/testing.md#latest-source-guards). tests/test_latest_cash_guards.py. 기존 계약의 보류 사유와 금액/선택 없음 확인 |
 | 최신 관련 원문 우선 수집 | [사용자 승인·관련 기간·실제 원문 검증](../specs/latest-cash-source.md). cash/workflows/latest.py·universe.py·survey.py·checkpoint.py, tests/test_latest_period_scope.py. 최신 모드만 우선 수집, 비교열은 전체 경로 복귀, 지정일은 유지 |
 | 최신 유효 현금 공시 선택 | [이력 재검사·날짜/제출일 선택·관계·미지원 범위](../specs/latest-cash-source.md). src/dartness/cash/workflows/latest.py, src/dartness/disclosures/history.py, tests/test_latest_cash.py. 지정 이력의 지원 정기보고서 안의 선택이며 전수/모든 정정 유형 완료가 아님 |
