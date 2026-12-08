@@ -1,0 +1,262 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<HTML style='border:0'>
+<HEAD>
+<TITLE></TITLE>
+<meta http-equiv="X-UA-Compatible" content="ie=edge" >
+<meta http-equiv="X-UA-TextLayoutMetrics" content="gdi" >
+<META http-equiv="Content-Type" content="text/html; charset=utf-8">
+<link rel="stylesheet" type="text/css" href="/css/report_xml.css">
+</HEAD>
+<BODY bgcolor="#FFFFFF">
+<P><BR/></P>
+<P class='table-group-xbrl'><A name='toc1'>4-1. 재무상태표</A></P>
+<TABLE class='nb' width='714'>
+<COLGROUP>
+<COL width='714'></COL>
+</COLGROUP>
+<TBODY>
+<TR height='30'>
+  <TD width='705' height='23' align='CENTER'>재무상태표</TD>
+</TR>
+<TR height='30'>
+  <TD width='705' height='23' align='CENTER'>제 68 기 3분기말 2026.09.30 현재</TD>
+</TR>
+<TR height='30'>
+  <TD width='705' height='23' align='CENTER'>제 67 기말 &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;2025.12.31 현재</TD>
+</TR>
+<TR height='30'>
+  <TD width='705' height='23' align='RIGHT' valign='BOTTOM'>(단위 : 원)</TD>
+</TR>
+</TBODY>
+</TABLE>
+<TABLE border='1' width='715'>
+<COLGROUP>
+<COL width='433'></COL>
+<COL width='141'></COL>
+<COL width='141'></COL>
+</COLGROUP>
+<THEAD>
+<TR height='30'>
+  <TH width='424' height='23'>　</TH>
+  <TH width='132' height='23'>제 68 기 3분기말</TH>
+  <TH width='132' height='23'>제 67 기말</TH>
+</TR>
+</THEAD>
+<TBODY>
+<TR height='30'>
+  <TD width='424' height='23'>자산</TD>
+  <TD width='132' height='23' align='RIGHT'>　</TD>
+  <TD width='132' height='23' align='RIGHT'>　</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　유동 자산</TD>
+  <TD width='132' height='23' align='RIGHT'>111,469,218,653</TD>
+  <TD width='132' height='23' align='RIGHT'>81,945,393,691</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　현금및현금성자산</TD>
+  <TD width='132' height='23' align='RIGHT'>5,835,534,603</TD>
+  <TD width='132' height='23' align='RIGHT'>8,226,111,088</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　매출채권 및 기타 유동 채권</TD>
+  <TD width='132' height='23' align='RIGHT'>65,041,846,488</TD>
+  <TD width='132' height='23' align='RIGHT'>21,388,086,624</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　기타 유동 금융자산</TD>
+  <TD width='132' height='23' align='RIGHT'>0</TD>
+  <TD width='132' height='23' align='RIGHT'>3,558,590,127</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　당기 법인세자산</TD>
+  <TD width='132' height='23' align='RIGHT'>767,538,590</TD>
+  <TD width='132' height='23' align='RIGHT'>910,855,240</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　유동 재고자산</TD>
+  <TD width='132' height='23' align='RIGHT'>39,250,759,765</TD>
+  <TD width='132' height='23' align='RIGHT'>47,082,295,241</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　기타 유동 자산</TD>
+  <TD width='132' height='23' align='RIGHT'>573,539,207</TD>
+  <TD width='132' height='23' align='RIGHT'>779,455,371</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　비유동 자산</TD>
+  <TD width='132' height='23' align='RIGHT'>386,707,359,128</TD>
+  <TD width='132' height='23' align='RIGHT'>428,903,279,165</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　매출채권 및 기타 비유동 채권</TD>
+  <TD width='132' height='23' align='RIGHT'>28,498,254,589</TD>
+  <TD width='132' height='23' align='RIGHT'>56,266,431,208</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　기타 비유동 금융자산</TD>
+  <TD width='132' height='23' align='RIGHT'>465,450,245</TD>
+  <TD width='132' height='23' align='RIGHT'>44,400,000</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　종속기업및관계기업투자주식</TD>
+  <TD width='132' height='23' align='RIGHT'>55,100,000,000</TD>
+  <TD width='132' height='23' align='RIGHT'>54,600,000,000</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　사용권자산을 포함하는 유형자산</TD>
+  <TD width='132' height='23' align='RIGHT'>296,964,210,811</TD>
+  <TD width='132' height='23' align='RIGHT'>310,370,934,331</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　무형자산</TD>
+  <TD width='132' height='23' align='RIGHT'>2,061,091,197</TD>
+  <TD width='132' height='23' align='RIGHT'>3,942,344,341</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　투자부동산</TD>
+  <TD width='132' height='23' align='RIGHT'>3,618,352,286</TD>
+  <TD width='132' height='23' align='RIGHT'>3,679,169,285</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　자산총계</TD>
+  <TD width='132' height='23' align='RIGHT'>498,176,577,781</TD>
+  <TD width='132' height='23' align='RIGHT'>510,848,672,856</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>부채</TD>
+  <TD width='132' height='23' align='RIGHT'>　</TD>
+  <TD width='132' height='23' align='RIGHT'>　</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　유동 부채</TD>
+  <TD width='132' height='23' align='RIGHT'>232,993,186,105</TD>
+  <TD width='132' height='23' align='RIGHT'>195,531,248,820</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　매입채무 및 기타 유동 채무</TD>
+  <TD width='132' height='23' align='RIGHT'>5,083,871,631</TD>
+  <TD width='132' height='23' align='RIGHT'>7,992,195,882</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　유동 충당부채</TD>
+  <TD width='132' height='23' align='RIGHT'>78,773,277</TD>
+  <TD width='132' height='23' align='RIGHT'>83,802,914</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　차입금 및 사채</TD>
+  <TD width='132' height='23' align='RIGHT'>38,590,042,580</TD>
+  <TD width='132' height='23' align='RIGHT'>65,483,316,196</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　장기 금융기관 차입금(사채 제외)의 유동성 대체 부분</TD>
+  <TD width='132' height='23' align='RIGHT'>6,000,000,000</TD>
+  <TD width='132' height='23' align='RIGHT'>0</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　유동성전환사채</TD>
+  <TD width='132' height='23' align='RIGHT'>105,255,173,015</TD>
+  <TD width='132' height='23' align='RIGHT'>62,063,736,924</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　유동 파생상품 금융부채</TD>
+  <TD width='132' height='23' align='RIGHT'>73,929,896,551</TD>
+  <TD width='132' height='23' align='RIGHT'>55,762,432,357</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　기타 유동 금융부채</TD>
+  <TD width='132' height='23' align='RIGHT'>2,182,452,232</TD>
+  <TD width='132' height='23' align='RIGHT'>2,251,662,820</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　기타 유동 부채</TD>
+  <TD width='132' height='23' align='RIGHT'>1,872,976,819</TD>
+  <TD width='132' height='23' align='RIGHT'>1,894,101,727</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　비유동 부채</TD>
+  <TD width='132' height='23' align='RIGHT'>60,946,606,421</TD>
+  <TD width='132' height='23' align='RIGHT'>70,305,996,297</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　매입채무 및 기타 비유동 채무</TD>
+  <TD width='132' height='23' align='RIGHT'>695,300,000</TD>
+  <TD width='132' height='23' align='RIGHT'>695,300,000</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　비유동 순확정급여부채</TD>
+  <TD width='132' height='23' align='RIGHT'>7,388,357,285</TD>
+  <TD width='132' height='23' align='RIGHT'>9,558,471,765</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　비유동 금융기관 차입금(사채 제외)의 비유동성 대체 부분</TD>
+  <TD width='132' height='23' align='RIGHT'>34,000,000,000</TD>
+  <TD width='132' height='23' align='RIGHT'>40,000,000,000</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　비유동 충당부채</TD>
+  <TD width='132' height='23' align='RIGHT'>1,585,081,846</TD>
+  <TD width='132' height='23' align='RIGHT'>1,695,111,815</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　이연법인세부채</TD>
+  <TD width='132' height='23' align='RIGHT'>3,395,249,957</TD>
+  <TD width='132' height='23' align='RIGHT'>3,395,249,957</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　　기타 비유동 금융부채</TD>
+  <TD width='132' height='23' align='RIGHT'>13,882,617,333</TD>
+  <TD width='132' height='23' align='RIGHT'>14,961,862,760</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　부채총계</TD>
+  <TD width='132' height='23' align='RIGHT'>293,939,792,526</TD>
+  <TD width='132' height='23' align='RIGHT'>265,837,245,117</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>자본</TD>
+  <TD width='132' height='23' align='RIGHT'>　</TD>
+  <TD width='132' height='23' align='RIGHT'>　</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　자본금</TD>
+  <TD width='132' height='23' align='RIGHT'>14,483,842,000</TD>
+  <TD width='132' height='23' align='RIGHT'>99,203,922,500</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　자본잉여금</TD>
+  <TD width='132' height='23' align='RIGHT'>704,768,215,441</TD>
+  <TD width='132' height='23' align='RIGHT'>684,756,173,724</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　기타자본구성요소</TD>
+  <TD width='132' height='23' align='RIGHT'>(192,810,858,801)</TD>
+  <TD width='132' height='23' align='RIGHT'>(192,738,079,226)</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　기타포괄손익누적액</TD>
+  <TD width='132' height='23' align='RIGHT'>12,037,704,398</TD>
+  <TD width='132' height='23' align='RIGHT'>12,037,704,398</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　이익잉여금</TD>
+  <TD width='132' height='23' align='RIGHT'>(334,242,117,783)</TD>
+  <TD width='132' height='23' align='RIGHT'>(358,248,293,657)</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>　자본총계</TD>
+  <TD width='132' height='23' align='RIGHT'>204,236,785,255</TD>
+  <TD width='132' height='23' align='RIGHT'>245,011,427,739</TD>
+</TR>
+<TR height='30'>
+  <TD width='424' height='23'>자본과부채총계</TD>
+  <TD width='132' height='23' align='RIGHT'>498,176,577,781</TD>
+  <TD width='132' height='23' align='RIGHT'>510,848,672,856</TD>
+</TR>
+</TBODY>
+</TABLE>
+<P><BR/></P>
+<P class='pgbrk'></P>
+<P><BR/></P>
+</BODY>
+</HTML>
