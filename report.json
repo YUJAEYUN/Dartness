@@ -1,0 +1,448 @@
+{
+  "scope": "explicit_live_sample_not_market_universe",
+  "stocks": [
+    "009450",
+    "001390"
+  ],
+  "started_at": "2026-12-08T05:59:29.459906+00:00",
+  "finished_at": "2026-12-08T06:03:44.159668+00:00",
+  "history_start": "2026-11-01",
+  "history_end": "2026-12-08",
+  "query_executed_at": "2026-12-08T06:03:40.738748+00:00",
+  "max_age_months": 12,
+  "basis": "separate",
+  "minimum_krw": "50000000000",
+  "api_requests": 9,
+  "reused_api_responses": 0,
+  "network_response_bytes": 4521760,
+  "reused_response_bytes": 0,
+  "web_requests": 4,
+  "api_limit": 20,
+  "web_limit": 6,
+  "requests": [
+    {
+      "kind": "api",
+      "endpoint": "corpCode.xml",
+      "parameters": {},
+      "file": "raw/api-01-corpCode.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T05:59:29.460234+00:00",
+      "finished_at": "2026-12-08T06:02:55.425044+00:00",
+      "bytes": 3642831,
+      "sha256": "c5723bd2c25d82229f8e9dd414390bec4ac1b88037695ec78778542f6b957d1f"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "00101488"
+      },
+      "file": "raw/api-02-company.json",
+      "transport": "network",
+      "started_at": "2026-12-08T06:02:56.340397+00:00",
+      "finished_at": "2026-12-08T06:02:57.054618+00:00",
+      "bytes": 503,
+      "sha256": "00a9463eef006491cd36f287bc450d4a607de28ffab682d36259bfc92b102cb0"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00101488"
+      },
+      "file": "raw/api-03-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T06:02:57.055724+00:00",
+      "finished_at": "2026-12-08T06:02:57.795583+00:00",
+      "bytes": 588,
+      "sha256": "6f670351069d0656a875de47762a0e269bd42cd8f810b201d6b4e20be03c0c0d"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261208",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00101488"
+      },
+      "file": "raw/api-04-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T06:02:57.796824+00:00",
+      "finished_at": "2026-12-08T06:02:58.523723+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261116002042"
+      },
+      "file": "raw/api-05-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T06:02:58.525633+00:00",
+      "finished_at": "2026-12-08T06:03:18.348872+00:00",
+      "bytes": 342453,
+      "sha256": "4dcbac77868f11e4139f3a76d92c3bc801e04d25310e0e1360b29caa3997bca8"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002042",
+      "file": "raw/web-01.html",
+      "started_at": "2026-12-08T06:03:18.361047+00:00",
+      "finished_at": "2026-12-08T06:03:19.487357+00:00",
+      "bytes": 112675,
+      "sha256": "5ef93aa27eb938c251d541048c9543d47a1f287bc3ef08d0749ec267b1f918db"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "00101220"
+      },
+      "file": "raw/api-07-company.json",
+      "transport": "network",
+      "started_at": "2026-12-08T06:03:19.488526+00:00",
+      "finished_at": "2026-12-08T06:03:20.178329+00:00",
+      "bytes": 479,
+      "sha256": "b98c48a80e31e726ee9a8277baebf71922b9d1c79b8e920060a03b55000ebb4f"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00101220"
+      },
+      "file": "raw/api-08-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T06:03:20.179433+00:00",
+      "finished_at": "2026-12-08T06:03:21.085134+00:00",
+      "bytes": 2301,
+      "sha256": "e939ccda1b868f832eef625f19c973fe564b41389cbfebf8245cd7f4d145ebd7"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261208",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00101220"
+      },
+      "file": "raw/api-09-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T06:03:21.086320+00:00",
+      "finished_at": "2026-12-08T06:03:21.833364+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261116002146"
+      },
+      "file": "raw/api-10-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T06:03:21.835443+00:00",
+      "finished_at": "2026-12-08T06:03:39.670748+00:00",
+      "bytes": 292527,
+      "sha256": "1ba3aef81f8b44fa06b65fa9c1b66fca7312d3fc5dea737a59764ad6ed36d679"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002146",
+      "file": "raw/web-02.html",
+      "started_at": "2026-12-08T06:03:39.678522+00:00",
+      "finished_at": "2026-12-08T06:03:40.737499+00:00",
+      "bytes": 106161,
+      "sha256": "d649b6ec8dc93afdb5ada6f22cf17d5886e562a9f6573286cd19d483fcb23b3d"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116002042&dcmNo=11662192&eleId=64&offset=2226711&length=32365&dtd=dart4.xsd",
+      "file": "raw/web-03.html",
+      "started_at": "2026-12-08T06:03:42.083772+00:00",
+      "finished_at": "2026-12-08T06:03:42.703970+00:00",
+      "bytes": 11201,
+      "sha256": "d8c6252e9f9c772381cb037eea51554ee300194574efa805fb6d0e51814d73ee"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116002146&dcmNo=11662473&eleId=62&offset=1223870&length=28190&dtd=dart4.xsd",
+      "file": "raw/web-04.html",
+      "started_at": "2026-12-08T06:03:43.542915+00:00",
+      "finished_at": "2026-12-08T06:03:44.145731+00:00",
+      "bytes": 9911,
+      "sha256": "bbb36c039f697e7d1ae268f4f8c691edf9f760f659f861b5650551bb3799cf40"
+    }
+  ],
+  "companies": [
+    {
+      "stock_code": "009450",
+      "status": "document_match",
+      "corp_code": "00101488",
+      "corp_name": "(주)경동나비엔",
+      "market": "Y",
+      "history": {
+        "start": "2026-11-01",
+        "end": "2026-12-08",
+        "corp_code": "00101488",
+        "started_at": "2026-12-08T06:02:57.055667+00:00",
+        "collected_at": "2026-12-08T06:02:58.524743+00:00",
+        "response_sha256": [
+          "6f670351069d0656a875de47762a0e269bd42cd8f810b201d6b4e20be03c0c0d",
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+        ]
+      },
+      "reason": null,
+      "query_result": {
+        "run_scope": "captured_history_periodic_reports",
+        "status": "document_match",
+        "reason": null,
+        "selection_policy": "latest_valid_publication_at_selected_financial_date",
+        "requested_as_of": "2026-12-08",
+        "earliest_date": "2025-12-08",
+        "executed_at": "2026-12-08T06:03:40.738748+00:00",
+        "basis": "separate",
+        "minimum_krw": "50000000000",
+        "history": {
+          "start": "2026-11-01",
+          "end": "2026-12-08",
+          "corp_code": "00101488",
+          "started_at": "2026-12-08T06:02:57.055667+00:00",
+          "collected_at": "2026-12-08T06:02:58.524743+00:00",
+          "response_sha256": [
+            "6f670351069d0656a875de47762a0e269bd42cd8f810b201d6b4e20be03c0c0d",
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+          ]
+        },
+        "input_archives": [
+          {
+            "receipt": "20261116002042",
+            "corp_code": "00101488",
+            "company_name": "경동나비엔",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002042",
+            "archive_sha256": "4dcbac77868f11e4139f3a76d92c3bc801e04d25310e0e1360b29caa3997bca8",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          }
+        ],
+        "sources": [
+          {
+            "receipt": "20261116002042",
+            "corp_code": "00101488",
+            "company_name": "경동나비엔",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002042",
+            "archive_sha256": "4dcbac77868f11e4139f3a76d92c3bc801e04d25310e0e1360b29caa3997bca8",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 2
+          }
+        ],
+        "validity": {
+          "scope": "selected_periodic_family_in_captured_history",
+          "body_response_sha256": "5ef93aa27eb938c251d541048c9543d47a1f287bc3ef08d0749ec267b1f918db",
+          "body_observed_at": "2026-12-08T06:03:19.488483+00:00",
+          "family_receipts": [
+            "20261116002042"
+          ]
+        },
+        "latest_correction_verified": true,
+        "selected_receipt": "20261116002042",
+        "selected_report": {
+          "run_scope": "specified_report_only",
+          "latest_correction_verified": false,
+          "status": "document_match",
+          "corp_code": "00101488",
+          "company_name": "경동나비엔",
+          "receipt": "20261116002042",
+          "published_on": "2026-11-16",
+          "requested_as_of": "2026-12-08",
+          "request_mode": "latest",
+          "is_prior": true,
+          "actual_as_of": "2026-09-30",
+          "basis": "separate",
+          "basis_origin": "supplied_upstream",
+          "minimum_krw": "50000000000",
+          "amount_krw": "69807545190",
+          "raw_amount": "69,807,545,190",
+          "unit": "원",
+          "requested_currency": "KRW",
+          "currency": "KRW",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002042",
+          "table_link": {
+            "status": "verified_table_section",
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116002042&dcmNo=11662192&eleId=64&offset=2226711&length=32365&dtd=dart4.xsd",
+            "main_response_sha256": "5ef93aa27eb938c251d541048c9543d47a1f287bc3ef08d0749ec267b1f918db",
+            "section_response_sha256": "d8c6252e9f9c772381cb037eea51554ee300194574efa805fb6d0e51814d73ee",
+            "verification": "same_receipt_company_basis_date_unit_amount"
+          },
+          "document_sha256": "dd34968eef748a678d8014f6a80febef7ce4d738d40d2ad4ba111c80232ded90",
+          "section_sha256": "e8281e0e2ec4405f8a50987ef2364be3622ca9dd9f120b96281093e63ca56585",
+          "locator": "TABLE-GROUP[{XBRL}BS_S] / line 30309:0 / table[2]/tr[4]/td[2]",
+          "context": "재무상태표\n제 54 기 3분기말 2026.09.30 현재\n제 53 기말          2025.12.31 현재\n(단위 : 원)\n입력 범위: separate; 선택 열: 제 54 기 3분기말",
+          "failure": null,
+          "detail": null,
+          "checked_at": "2026-12-08T06:03:40.738748+00:00"
+        }
+      }
+    },
+    {
+      "stock_code": "001390",
+      "status": "document_non_match",
+      "corp_code": "00101220",
+      "corp_name": "KG케미칼(주)",
+      "market": "Y",
+      "history": {
+        "start": "2026-11-01",
+        "end": "2026-12-08",
+        "corp_code": "00101220",
+        "started_at": "2026-12-08T06:03:20.179386+00:00",
+        "collected_at": "2026-12-08T06:03:21.834459+00:00",
+        "response_sha256": [
+          "e939ccda1b868f832eef625f19c973fe564b41389cbfebf8245cd7f4d145ebd7",
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+        ]
+      },
+      "reason": null,
+      "query_result": {
+        "run_scope": "captured_history_periodic_reports",
+        "status": "document_non_match",
+        "reason": null,
+        "selection_policy": "latest_valid_publication_at_selected_financial_date",
+        "requested_as_of": "2026-12-08",
+        "earliest_date": "2025-12-08",
+        "executed_at": "2026-12-08T06:03:40.738748+00:00",
+        "basis": "separate",
+        "minimum_krw": "50000000000",
+        "history": {
+          "start": "2026-11-01",
+          "end": "2026-12-08",
+          "corp_code": "00101220",
+          "started_at": "2026-12-08T06:03:20.179386+00:00",
+          "collected_at": "2026-12-08T06:03:21.834459+00:00",
+          "response_sha256": [
+            "e939ccda1b868f832eef625f19c973fe564b41389cbfebf8245cd7f4d145ebd7",
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+          ]
+        },
+        "input_archives": [
+          {
+            "receipt": "20261116002146",
+            "corp_code": "00101220",
+            "company_name": "KG케미칼",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002146",
+            "archive_sha256": "1ba3aef81f8b44fa06b65fa9c1b66fca7312d3fc5dea737a59764ad6ed36d679",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          }
+        ],
+        "sources": [
+          {
+            "receipt": "20261116002146",
+            "corp_code": "00101220",
+            "company_name": "KG케미칼",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-16",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002146",
+            "archive_sha256": "1ba3aef81f8b44fa06b65fa9c1b66fca7312d3fc5dea737a59764ad6ed36d679",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 2
+          }
+        ],
+        "validity": {
+          "scope": "selected_periodic_family_in_captured_history",
+          "body_response_sha256": "d649b6ec8dc93afdb5ada6f22cf17d5886e562a9f6573286cd19d483fcb23b3d",
+          "body_observed_at": "2026-12-08T06:03:40.738709+00:00",
+          "family_receipts": [
+            "20261116002146"
+          ]
+        },
+        "latest_correction_verified": true,
+        "selected_receipt": "20261116002146",
+        "selected_report": {
+          "run_scope": "specified_report_only",
+          "latest_correction_verified": false,
+          "status": "document_non_match",
+          "corp_code": "00101220",
+          "company_name": "KG케미칼",
+          "receipt": "20261116002146",
+          "published_on": "2026-11-16",
+          "requested_as_of": "2026-12-08",
+          "request_mode": "latest",
+          "is_prior": true,
+          "actual_as_of": "2026-09-30",
+          "basis": "separate",
+          "basis_origin": "supplied_upstream",
+          "minimum_krw": "50000000000",
+          "amount_krw": "10788387178",
+          "raw_amount": "10,788,387,178",
+          "unit": "원",
+          "requested_currency": "KRW",
+          "currency": "KRW",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002146",
+          "table_link": {
+            "status": "verified_table_section",
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116002146&dcmNo=11662473&eleId=62&offset=1223870&length=28190&dtd=dart4.xsd",
+            "main_response_sha256": "d649b6ec8dc93afdb5ada6f22cf17d5886e562a9f6573286cd19d483fcb23b3d",
+            "section_response_sha256": "bbb36c039f697e7d1ae268f4f8c691edf9f760f659f861b5650551bb3799cf40",
+            "verification": "same_receipt_company_basis_date_unit_amount"
+          },
+          "document_sha256": "018bbe960fba0193a1759389b7843e4506ecf5258b03a9ee41568b6f23fde3ab",
+          "section_sha256": "7750e9daa4056fc0760e076d2a495f780d999c98a660fddbce9bb8819f259d53",
+          "locator": "TABLE-GROUP[{XBRL}BS_S] / line 23965:0 / table[2]/tr[4]/td[2]",
+          "context": "재무상태표\n제 73 기 3분기말 2026.09.30 현재\n제 72 기말          2025.12.31 현재\n(단위 : 원)\n입력 범위: separate; 선택 열: 제 73 기 3분기말",
+          "failure": null,
+          "detail": null,
+          "checked_at": "2026-12-08T06:03:40.738748+00:00"
+        }
+      }
+    }
+  ],
+  "counts": {
+    "document_match": 1,
+    "document_non_match": 1
+  },
+  "all_values_verified": true,
+  "workbook": {
+    "bytes": 7295,
+    "sha256": "e4f1a87b33e69388d940697ab663db741a6f87cd5ed197dc545bccc0f57105e1"
+  }
+}
