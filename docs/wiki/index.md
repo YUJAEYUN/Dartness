@@ -93,6 +93,8 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 
 [수동 검사 기록](../guides/dart-live-check.md)에서 헬릭스미스의 실제 접수번호 20260320001142와 ZIP·XML 해시를 확인할 수 있습니다. 원문 수집 성공이며 재무정보 추출 정답 검증은 아닙니다.
 
+`compare`는 전체 공시 목록에서 고른 법인별 결과와 개별 조회를 대조하는 수동 표본 검증입니다. [실행 방법](../guides/listed-live-check.md#market-listing-comparison)
+
 ## DART 연동 방식
 
 [외부 도구 사용 결정](../guides/dart-live-check.md)을 따릅니다. 외부 DART MCP·스킬·전용 래퍼는 도입하지 않고 공식 API를 직접 호출합니다. 범용 개발 도구는 계속 사용합니다.

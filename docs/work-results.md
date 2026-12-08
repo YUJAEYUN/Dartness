@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 188 | 121 | 2026-12-08 | 완료 조건 | 하루치 전체 목록 22페이지를 받고 삼성전자와 동진쎄미켐의 법인별 목록과 대조 | 확인됨 | [성공 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47997278709) |
+| 188 | 121 | 2026-12-08 | 사람의 개입 | 실제 조회에 쓸 가용 호출 한도 승인 | 있음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 188 | 121 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/188) |
 | 180 | 179 | 2026-12-08 | 완료 조건 | 선택 공시와 원문이 어긋나면 추가 조회·금액 확정 전에 보류, 삼성전자 저장 재생의 엑셀 대조 | 확인됨 | [동작 검증](https://github.com/YUJAEYUN/Dartness/pull/180) |
 | 180 | 179 | 2026-12-08 | 완료 조건 | 필수 PR·main CI와 운영 배포 | 미확인 | [병합 후 확인 기록](https://github.com/YUJAEYUN/Dartness/issues/179) |
 | 180 | 179 | 2026-12-08 | 사람의 개입 | 공시 연결과 반례 검증 범위 합의 이후 추가 결정 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/179) |

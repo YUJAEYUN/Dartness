@@ -22,6 +22,18 @@ probe는 소수 API 응답의 계약 적합성 확인이며 complete_listing이 
 
 실제 실행의 커밋·기간·요청 수·시장별 법인 수·공시 수·아티팩트·한계는 이슈와 PR에 기록합니다. 결과 기록 없이 코드와 워크플로만 추가한 것을 실제 검증 완료라고 표현하지 않습니다.
 
+<a id="market-listing-comparison"></a>
+
+## 전체 목록과 법인별 목록 대조
+
+Check code의 수동 실행에서 `listed_check_mode=compare`를 선택합니다. 기존 키와 3일 보존 아티팩트를 사용합니다. `listed_max_requests`는 전체 목록과 두 개별 목록을 합쳐 1~100회입니다. 기본값은 20회입니다.
+
+한국 날짜 2026-11-27 하루의 전체 유형 목록을 법인·시장 필터 없이 모든 페이지에서 받습니다. 같은 날 삼성전자(`00126380`)와 동진쎄미켐(`00118804`)을 각각 법인코드로 조회합니다. 과거에 별도로 수집한 삼성전자 자료에는 정정 전후가 있고, 동진쎄미켐 자료에는 그날 공시가 없습니다. 이번 대조는 두 쪽 모두 새로 읽습니다. [삼성전자 공시 이력](https://github.com/YUJAEYUN/Dartness/blob/b023e7aab6dd9c5fcd08e54fd5a2edc8a9eef397/005930/history/history/response-03.json) · [동진쎄미켐 공시 이력](https://github.com/YUJAEYUN/Dartness/blob/9394987edf3e092958614ba1646821cf6dc63a15/raw/api-04032-list.json)
+
+전체 목록에서 각 법인코드를 골라 접수번호·공시일·보고서명·비고를 포함한 모든 공시 행 필드를 개별 조회와 비교합니다. 실행 로그에는 요청 수·행 수·일치 여부와 키를 제외한 요청·응답·행의 SHA-256을 남깁니다. 보고서는 차이가 난 접수번호도 보관합니다. 두 목록이 일치하고 삼성전자의 원본 `20261127000031`과 정정 `20261127001233`에 기존과 같은 정정 표시가 있으며 동진쎄미켐 공시가 양쪽 모두 없을 때 `comparison_matched`입니다. 차이가 있으면 `comparison_mismatched`, 사례가 빠졌으면 `comparison_incomplete`를 기록하고 종료합니다. 2026-12-08 실제 검사는 전체 공시 2,189건을 22페이지에서 받았습니다. 개별 요청 2회를 포함해 API 24회를 사용했습니다. 삼성전자 21건과 동진쎄미켐 0건이 두 방식에서 각각 일치했습니다. 삼성전자 목록의 정정 표시 4건 중 기존 원본·정정 표식도 일치했습니다. 비교는 2026-11-27 하루와 두 법인에 한합니다. [실행 기록](https://github.com/YUJAEYUN/Dartness/actions/runs/47997278709)
+
+첫 실행에서는 20페이지까지 응답을 받은 뒤 검사 한도에서 멈췄습니다. 100회 한도로 늘린 뒤 첫 호출에서 전송 오류가 한 번 발생해 같은 설정으로 다시 실행했습니다. 성공한 보고서의 ZIP 해시는 `171d9bdfd891c35d4f29d07500b10e8482dedba76369e58c1234eb62ca919760`입니다. GitHub 연결 도구로 파일의 해시, 두 방식의 행과 해시 일치, 차이 0건을 대조했습니다. [20회 결과](https://github.com/YUJAEYUN/Dartness/actions/runs/47996745892) · [전송 오류](https://github.com/YUJAEYUN/Dartness/actions/runs/47997078182) · [성공 보고서](https://github.com/YUJAEYUN/Dartness/actions/runs/47997278709/artifacts/16138908745)
+
 ## 2026-11-25 실행 기록
 
 커밋 e64af3ece5e176b3e1aa24d81fa85ec7e74cb5d7의 [사전 점검 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/45526170163)이 성공했습니다. 로그에서 probe_only와 요청 5회를 확인했습니다. 일반 코드 검사도 성공했습니다. 이는 등록파일·소수 기업개황·전날 공시 첫 페이지의 코드상 검사를 통과했다는 뜻입니다.
