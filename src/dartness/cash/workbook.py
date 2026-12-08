@@ -111,6 +111,20 @@ def _new_cash_sheet(title: str) -> tuple[Workbook, Worksheet]:
 
 def _amount_source_note(result: CashReportResult, value: CashValue) -> str:
     native = result.document_value
+    translation = result.issuer_krw_translation
+    if translation is not None:
+        reference = native or value
+        note = (
+            f"공시 원화 참고표: {reference.raw_amount.raw_value}원\n"
+            f"본 재무제표: {translation.original_jpy}엔\n"
+            f"공시 기말환율: 1엔당 {translation.krw_per_jpy}원 "
+            f"({translation.period}, {translation.source})\n"
+        )
+        if native is not None:
+            note += (
+                f"API 응답 숫자: {value.raw_amount.raw_value}\nAPI 단위: {value.raw_amount.unit}\n"
+            )
+        return note
     if native is not None:
         return (
             f"원문 숫자: {native.raw_amount.raw_value}\n적용 단위: {native.raw_amount.unit}\n"
@@ -147,7 +161,8 @@ def _write_match_row(
         if result.request_run and value.as_of < result.request_run.anchor_date
         else ""
     )
-    _text(sheet, row_index, 3, f"{value.as_of:%Y.%m.%d} · {basis}{prior}")
+    translated = " · 공시 원화 참고표" if result.issuer_krw_translation is not None else ""
+    _text(sheet, row_index, 3, f"{value.as_of:%Y.%m.%d} · {basis}{prior}{translated}")
     sheet.cell(row_index, 2).comment = Comment(
         _amount_source_note(result, value)
         + f"정확한 원화 금액: {value.amount_krw:,}원\n공시일: {result.disclosure.filed_on}\n"

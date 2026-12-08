@@ -11,6 +11,7 @@
 - PR #169는 역할별 패키지와 세 가지 자동 의존성 경계를 반영했습니다. Python1312개·화면132개·독립 리뷰·PR/main CI·운영 반영 근거는 [완료 이슈 #168](https://github.com/YUJAEYUN/Dartness/issues/168)에 있습니다. 구조 검사가 모든 공시의 정확성을 증명하지는 않습니다.
 - 실제 소수 법인의 현금 원문/API/엑셀을 확인했습니다. [12월4일 수집·대조](evaluations/new-cash-sources-2026.md)는 당시 실행이며 오늘의 전수 조회 결과가 아닙니다. 전체 현금 처리·누락/보류·실제 재개 검증은 [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)에 남습니다.
 - 12월 8일 실조회에서 발견한 점 표기 [표지 날짜](specs/latest-cash-source.md#native-cover-dates)를 읽도록 보강했습니다. 경방·경동제약의 원문 재생에서 이를 확인했습니다. [이슈 #189](https://github.com/YUJAEYUN/Dartness/issues/189)
+- 엔화로 표시한 재무상태표는 같은 공시의 [원화 참고표](specs/cash-query-contract.md#issuer-krw-reference)와 기말환율이 맞을 때 원화 조건을 판정합니다. JTC 반기보고서의 2026-08-31 별도 현금 44,169,231,806원으로 확인했습니다. [이슈 #195](https://github.com/YUJAEYUN/Dartness/issues/195)
 - 에이전트 런타임은 Codex·Claude Code를 활용하는 방향이며 현재 네이티브 연결 근거는 Codex 사례입니다. 전체 도구 권한 제한·모든 어려운 공시의 자동 검토는 [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)에 남습니다.
 
 ## 진행 중인 작업
@@ -24,7 +25,7 @@
 
 - 주식보상·위탁 증권사 조사 요청이 들어오면 제도/부여/지급 중 찾을 사실, 기간, 증권사의 역할 중 결과를 바꾸는 조건을 확인합니다.
 - 한 업무 안의 복합 조건은 같은 법인·시점·범위인지와 AND/OR·정보 누락의 의미를 확인합니다. 현재 단일 조회 도구의 입력 제약은 유지합니다.
-- 금융업 현금 기준 [이슈 #57](https://github.com/YUJAEYUN/Dartness/issues/57)은 보류입니다. 다른 현금 항목으로 대신하지 않으며 지금 재결정을 요구하지 않습니다. 외화·미지원 정정 등 새 판단은 실제 근거가 필요한 때 선택지와 함께 제시합니다.
+- 금융업 현금 기준 [이슈 #57](https://github.com/YUJAEYUN/Dartness/issues/57)은 보류입니다. 다른 현금 항목으로 대신하지 않습니다. 검증할 원화 참고표가 없는 외화 공시와 미지원 정정은 확인 필요로 남습니다.
 
 ## 알려진 한계
 

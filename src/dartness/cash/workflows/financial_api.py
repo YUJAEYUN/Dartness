@@ -12,13 +12,14 @@ from dartness.cash.contract import (
     FINANCIAL_API_ENDPOINT,
     CashBasis,
     CashEvidence,
+    CashNeedsReview,
     CashQuery,
     CashValue,
 )
 from dartness.cash.contract import FinancialApiConfig as FinancialApiConfig
 from dartness.cash.contract import validate_business_year as validate_business_year
+from dartness.cash.extraction.document_cash import extract_document_cash
 from dartness.cash.extraction.financial_payload import read_cash_row
-from dartness.cash.extraction.table import extract_cash_table
 from dartness.cash.result import CashReportResult
 from dartness.cash.result import FinancialCashResult as FinancialCashResult
 from dartness.cash.workflows.report import inspect_cash_report
@@ -107,6 +108,20 @@ def query_cash_financial_api(
         section = find_balance_section(
             document, query.corp_code, basis, report_code=_NATIVE[report_code]
         )
+        native_evidence = CashEvidence(
+            disclosure.source_url,
+            hashlib.sha256(document).hexdigest(),
+            section.locator,
+            "공시 현금 표와 API 금액 대조",
+            disclosure.receipt,
+        )
+        native_value = extract_document_cash(
+            query, document, section, basis, native_evidence, checked_at
+        )
+        if isinstance(native_value, CashNeedsReview) and (
+            native_value.reason == "issuer_reference_unverified"
+        ):
+            raise ValueError("api_issuer_reference_unverified")
         fetch_started = True
         payload = fetch(FINANCIAL_API_ENDPOINT, parameters)
         response_hash = hashlib.sha256(payload).hexdigest()
@@ -127,14 +142,6 @@ def query_cash_financial_api(
             ),
             disclosure.receipt,
         )
-        native_evidence = CashEvidence(
-            disclosure.source_url,
-            hashlib.sha256(document).hexdigest(),
-            section.locator,
-            "공시 현금 표와 API 금액 대조",
-            disclosure.receipt,
-        )
-        native_value = extract_cash_table(query, section.text, basis, native_evidence, checked_at)
         document_check = "unavailable"
         if isinstance(native_value, CashValue):
             document_check = "matched"

@@ -1,9 +1,13 @@
 const statuses = ["document_match", "document_non_match", "needs_review", "not_processed"] as const;
 type Outcome = typeof statuses[number];
 type Conditions = { label: string; value: string; field?: string; origin?: string }[];
+type IssuerKrwTranslation = {
+  originalAmount: string; referenceAmount: string; closingRate: string; ratePeriod: string; rateSource: string;
+};
 type CashRow = {
   code: string; name: string; amount: string; date: string; basis: string;
   original: string | null; receipt: string; source: string; table: boolean; textFragment: string;
+  translation: IssuerKrwTranslation | null;
 };
 export type CashReview = {
   conditions: Conditions; counts: Record<Outcome, number>; total: number; rows: CashRow[];
@@ -53,6 +57,23 @@ function tableLink(value: unknown, receipt: string): string | null {
       locations.some(key => !/^\d{1,10}$/.test(params.get(key) ?? "")) || Number(params.get("length")) < 1) return null;
   return url.href;
 }
+function issuerKrwTranslation(value: unknown, referenceAmount: string | null): IssuerKrwTranslation | null {
+  if (value === undefined) return null;
+  const proof = record(value);
+  const { original_amount: originalAmount, closing_rate_krw_per_jpy: closingRate,
+    rate_period: ratePeriod, rate_source: rateSource } = proof;
+  if (!referenceAmount || proof.original_unit !== "JPY" || proof.reference_unit !== "KRW" ||
+      typeof originalAmount !== "string" || originalAmount.length > 64 ||
+      !/^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.0+)?$/.test(originalAmount) ||
+      typeof closingRate !== "string" || closingRate.length > 32 ||
+      !/^\d+(?:\.\d+)?(?:e[+-]?\d{1,2})?$/i.test(closingRate) || Number(closingRate) <= 0 ||
+      typeof ratePeriod !== "string" || ratePeriod.length > 200 ||
+      !ratePeriod.split(" / ").every(period => /^\d{4}\.(?:0[1-9]|1[0-2])~\d{4}\.(?:0[1-9]|1[0-2])$/.test(period)) ||
+      typeof rateSource !== "string" || !rateSource.trim() || rateSource.length > 200) {
+    throw Error("공시 원화 환산 근거가 올바르지 않습니다.");
+  }
+  return { originalAmount, referenceAmount, closingRate, ratePeriod, rateSource };
+}
 function row(company: Record<string, unknown>, code: string, sample: boolean): CashRow {
   const query = record(company.query_result);
   const found = record(query.selected_report);
@@ -61,19 +82,21 @@ function row(company: Record<string, unknown>, code: string, sample: boolean): C
   if (typeof receipt !== "string" || !/^\d{14}$/.test(receipt) || query.selected_receipt !== receipt ||
       found.corp_code !== code || query.status !== "document_match" || found.status !== "document_match" ||
       found.currency !== "KRW" || !basis) throw Error("충족 결과와 공시의 식별자가 일치해야 합니다.");
-  const table = tableLink(found.table_link, receipt);
   const original = found.document_amount === undefined
     ? (typeof found.locator === "string" && !found.locator.startsWith("fnlttSinglAcntAll.json/") ? found : null)
     : record(found.document_amount);
-  const raw = original && typeof original.raw_amount === "string" && /^[\d,.-]{1,48}$/.test(original.raw_amount)
+  const raw = original && typeof original.raw_amount === "string" && /^[+\d,.-]{1,48}$/.test(original.raw_amount)
     && ["원", "천원", "백만원", "억원"].some(unit => unit === original.unit)
     ? `${original.raw_amount} ${original.unit}` : null;
+  const translation = issuerKrwTranslation(found.issuer_krw_translation, original?.unit === "원" ? raw : null);
+  const table = translation ? null : tableLink(found.table_link, receipt);
   const rawAmount = original?.raw_amount;
   const textFragment = table && raw && typeof rawAmount === "string" && /^\d+(?:,\d{3})*(?:\.\d+)?$/.test(rawAmount)
     ? `#:~:text=${encodeURIComponent("현금및현금성자산")},${encodeURIComponent(rawAmount)}` : "";
   return {
     code, name: name(sample ? company.corp_name : company.current_name), amount: money(found.amount_krw), textFragment,
-    date: date(found.actual_as_of), basis, original: raw, receipt, table: Boolean(table),
+    date: date(found.actual_as_of), basis, original: translation ? `${translation.originalAmount}엔` : raw,
+    receipt, table: Boolean(table), translation,
     source: table ?? `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${receipt}`,
   };
 }

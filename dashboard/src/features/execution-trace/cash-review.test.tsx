@@ -74,6 +74,58 @@ describe("현금 조회 결과", () => {
     expect(html).toContain("166%2C741%2C090%2C356");
   });
 
+  it("공시 원화 참고표와 엔화 원문을 구분해 표시하고 공시 전체로 이동한다", () => {
+    // The JTC public report meets this synthetic display threshold.
+    const original = structuredClone(sample.companies[0]);
+    const receipt = "20261030000675";
+    const yen = "5,140,320,482";
+    const translation = {
+      original_amount: yen, original_unit: "JPY", reference_unit: "KRW",
+      closing_rate_krw_per_jpy: "8.5927", rate_period: "2026.03~2026.08", rate_source: "서울외국환중개의 고시",
+    };
+    const native = { raw_amount: "44,169,231,806", unit: "원" };
+    for (const viaApi of [false, true]) {
+      const selectedReport = {
+        ...original.query_result.selected_report, corp_code: "01041828", receipt,
+        amount_krw: "44169231806", actual_as_of: "2026-08-31", issuer_krw_translation: translation,
+        raw_amount: viaApi ? "44169231806" : native.raw_amount, unit: "원",
+        locator: viaApi ? "fnlttSinglAcntAll.json/BS/Cash" : "공시 원화 참고표",
+        document_amount: viaApi ? native : undefined,
+        table_link: {
+          ...original.query_result.selected_report.table_link,
+          url: original.query_result.selected_report.table_link.url.replace("20261116000630", receipt),
+        },
+      };
+      const report = {
+        ...sample, minimum_krw: "40000000000",
+        companies: [{
+          ...original, corp_code: "01041828", corp_name: "제이티씨",
+          query_result: {
+            ...original.query_result, selected_receipt: receipt, selected_report: selectedReport,
+          },
+        }, sample.companies[1]],
+      };
+      const review = parseCashReview(report);
+      if (!review) throw Error("현금 결과가 필요합니다.");
+      expect(review.rows[0]).toMatchObject({
+        original: `${yen}엔`, amount: "441.69231806", table: false, textFragment: "",
+        source: `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${receipt}`,
+      });
+      expect(review.rows[1].table).toBe(true);
+      const html = renderToStaticMarkup(<CashReview review={review} />);
+      expect(html).toContain("원문 금액 5,140,320,482엔");
+      expect(html).toContain("공시 원화 참고표 44,169,231,806 원");
+      expect(html).toContain("기말환율 1엔당 8.5927원");
+      expect(html).toContain("환율 기간 2026.03~2026.08 · 서울외국환중개의 고시");
+      expect(html).toContain("DART 공시 전체 보기");
+      const equalClosingPeriods = "2026.03~2026.08 / 2026.06~2026.08";
+      selectedReport.issuer_krw_translation = { ...translation, rate_period: equalClosingPeriods };
+      expect(parseCashReview(report)?.rows[0].translation?.ratePeriod).toBe(equalClosingPeriods);
+      selectedReport.issuer_krw_translation = { ...translation, closing_rate_krw_per_jpy: "0" };
+      expect(() => parseCashReview(report)).toThrow("공시 원화 환산 근거가 올바르지 않습니다.");
+    }
+  });
+
   it("올바른 행만 남아 있더라도 대상 누락·중복·집계 불일치를 거절한다", () => {
     const omitted = savedReport();
     omitted.survey.companies.pop();

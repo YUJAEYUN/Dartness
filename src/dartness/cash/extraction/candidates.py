@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashScope, CashValue
-from dartness.cash.extraction.table import cash_table_dates, extract_cash_table
+from dartness.cash.extraction.document_cash import extract_document_cash
+from dartness.cash.extraction.table import cash_table_dates
 from dartness.disclosure_candidate import CandidateKey, CandidateSource, DisclosureCandidate
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.section import find_balance_section
@@ -89,9 +90,10 @@ def read_cash_candidates(
         )
         for actual_date in cash_table_dates(section.text):
             scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
-            value = extract_cash_table(
+            value = extract_document_cash(
                 CashQuery(key.corp_code, actual_date, scope),
-                section.text,
+                document,
+                section,
                 basis,
                 evidence,
                 checked_at,

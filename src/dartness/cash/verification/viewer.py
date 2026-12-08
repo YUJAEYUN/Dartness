@@ -91,6 +91,8 @@ def _verify_cash_viewer(
     *,
     compare_raw: bool,
 ) -> CashViewerLink:
+    if value.issuer_krw_translation is not None:
+        raise ValueError("issuer_reference_table_link_unverified")
     receipt = value.evidence.receipt_number
     if receipt is None:
         raise ValueError("viewer_receipt_required")

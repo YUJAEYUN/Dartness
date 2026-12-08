@@ -29,11 +29,16 @@ export function CashReview({ review }: { review: Review }) {
             <details>
               <summary>{item.name}</summary>
               <p>{item.original ? `원문 금액 ${item.original}` : "원문 금액과 단위의 별도 기록 없음"}</p>
+              {item.translation && <>
+                <p>공시 원화 참고표 {item.translation.referenceAmount}</p>
+                <p>기말환율 1엔당 {item.translation.closingRate}원</p>
+                <p>환율 기간 {item.translation.ratePeriod} · {item.translation.rateSource}</p>
+              </>}
               <p>접수번호 {item.receipt}</p>
               <a href={item.source + item.textFragment} target="_blank" rel="noreferrer">{item.table ? "DART 해당 표 열기" : "DART 공시 전체 보기"} ↗</a>
             </details>
           </th>
-          <td>{item.amount}</td><td>{item.date} · {item.basis}</td>
+          <td>{item.amount}</td><td>{item.date} · {item.basis}{item.translation && " · 공시 원화 참고표"}</td>
         </tr>)}</tbody>
       </table>
     </div> : <p>이 기록에서 조건 충족으로 확인한 법인이 없습니다.</p>}
