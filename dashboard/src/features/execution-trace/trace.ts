@@ -1,3 +1,5 @@
+import { parseCashReview, type CashReview } from "./cash-review";
+
 /** Read stored observations only. Input order is not a causal dependency graph. */
 export const MAX_BYTES = 2 * 1024 * 1024;
 export const MAX_WORKBOOK_BYTES = 32 * 1024 * 1024;
@@ -141,6 +143,13 @@ export function parseTrace(text: string): Trace {
   const result = native(lines.map(line => JSON.parse(line) as unknown));
   if (result.steps.length > 500) throw Error("단계는 최대 500개입니다.");
   return result;
+}
+export function parseStoredExecution(text: string): { trace: Trace | null; review: CashReview | null } {
+  if (new TextEncoder().encode(text).byteLength > MAX_BYTES) throw Error("2MiB 이하의 기록을 선택하세요.");
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { return { trace: parseTrace(text), review: null }; }
+  const review = parseCashReview(value);
+  return { trace: review && !Object.hasOwn(obj(value), "requests") ? null : parseTrace(text), review };
 }
 export function visibleSteps(steps: Step[], selected: number, limit = 16): Step[] {
   const start = Math.max(0, Math.min(selected - Math.floor(limit * 0.375), steps.length - limit));
