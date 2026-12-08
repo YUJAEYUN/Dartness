@@ -40,6 +40,8 @@ class IntakeExecution:
             )
         ):
             raise ValueError("checkpoint_options_invalid")
+        if self.plan.shared_listing and self.checkpoint_enabled:
+            raise ValueError("shared_listing_checkpoint_not_supported")
         conditions = self.intake.conditions
         if self.intake.status != "conditions_complete" or conditions is None:
             raise ValueError("confirmed_intake_required")
@@ -132,7 +134,7 @@ def prepare_intake_execution(
         "max_reports_per_company",
         "basis_by_corp",
     }
-    optional = {"profile_workers", "financial_api_business_year", "checkpoint"}
+    optional = {"profile_workers", "financial_api_business_year", "checkpoint", "shared_listing"}
     if not isinstance(data, dict) or not required <= set(data) or set(data) - required - optional:
         raise ValueError("only_explicit_operational_settings_allowed")
     for key in required - {"basis_by_corp"}:
@@ -174,6 +176,7 @@ def prepare_intake_execution(
         tuple((code, cast(CashBasis, basis)) for code, basis in bases.items()),
         profile_workers=data.get("profile_workers", 1),
         financial_api_business_year=data.get("financial_api_business_year"),
+        shared_listing=data.get("shared_listing", False),
     )
     enabled = "checkpoint" in data
     pin = None

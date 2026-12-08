@@ -25,6 +25,30 @@ class HistoryResponse:
     sha256: str
 
 
+def _replay_pages(
+    request: ListRequest, responses: tuple[HistoryResponse, ...], max_requests: int | None
+) -> ListResult:
+    remaining = iter(responses)
+
+    def fetch(endpoint: str, parameters: dict[str, str]) -> bytes:
+        response = next(remaining, None)
+        if response is None:
+            raise ValueError("history_response_missing")
+        if (
+            endpoint != "list.json"
+            or len(dict(response.parameters)) != len(response.parameters)
+            or dict(response.parameters) != parameters
+            or hashlib.sha256(response.payload).hexdigest() != response.sha256
+        ):
+            raise ValueError("history_response_mismatch")
+        return response.payload
+
+    result = collect_list(request, max_requests=max_requests, fetch=fetch)
+    if next(remaining, None) is not None:
+        raise ValueError("unexpected_history_response")
+    return result
+
+
 @dataclass(frozen=True)
 class FilingHistory:
     request: ListRequest
@@ -64,25 +88,7 @@ class FilingHistory:
             raise ValueError("history_execution_day_required")
         if not self.request.corp_code or self.request.corp_cls or self.request.disclosure_type:
             raise ValueError("all_type_company_history_required")
-        remaining = iter(self.responses)
-
-        def fetch(endpoint: str, parameters: dict[str, str]) -> bytes:
-            response = next(remaining, None)
-            if response is None:
-                raise ValueError("history_response_missing")
-            if (
-                endpoint != "list.json"
-                or len(dict(response.parameters)) != len(response.parameters)
-                or dict(response.parameters) != parameters
-                or hashlib.sha256(response.payload).hexdigest() != response.sha256
-            ):
-                raise ValueError("history_response_mismatch")
-            return response.payload
-
-        result = collect_list(self.request, max_requests=self.max_requests, fetch=fetch)
-        if next(remaining, None) is not None:
-            raise ValueError("unexpected_history_response")
-        return result
+        return _replay_pages(self.request, self.responses, self.max_requests)
 
     def to_dict(self) -> dict[str, object]:
         return {

@@ -413,9 +413,11 @@ class CashCheckpoint:
         if source.pairs:
             raise CheckpointError("checkpoint_pair_capture_not_supported")
         history = source.history
+        if not isinstance(history, FilingHistory):
+            raise CheckpointError("checkpoint_requires_company_history")
         return {
             "basis": source.basis,
-            "max_requests": source.history.max_requests,
+            "max_requests": history.max_requests,
             "latest_period_only": source.latest_period_only,
             "request": asdict(history.request),
             "started_at": history.started_at.isoformat(),

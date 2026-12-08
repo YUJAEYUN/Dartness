@@ -15,12 +15,12 @@ from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.cash.workflows.latest import (
     BodyObservation,
+    CashFilingHistory,
     CorrectionPair,
     LatestCashResult,
     query_latest_cash,
 )
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
-from dartness.disclosures.history import FilingHistory
 from dartness.disclosures.responses import ProviderStopped
 from dartness.query_contract import SEOUL, QueryRun
 
@@ -28,7 +28,7 @@ from dartness.query_contract import SEOUL, QueryRun
 @dataclass(frozen=True)
 class CashSurveySources:
     basis: CashBasis
-    history: FilingHistory
+    history: CashFilingHistory
     reports: tuple[StoredCashReport, ...]
     bodies: tuple[BodyObservation, ...]
     pairs: tuple[CorrectionPair, ...] = ()

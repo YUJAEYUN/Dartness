@@ -19,7 +19,7 @@ flowchart LR
 
 query-intake-v1 원본을 다시 검사해 SnapshotRequest/범위/최소 금액을 만듭니다. 저장된 conditions_complete 플래그나 summary를 신뢰하지 않습니다. 누락·미지원·미해석 입력은 첫 외부 요청 전에 차단합니다. 원문 인용이 자연어 의미의 정확성을 증명하지는 않습니다.
 
-별도 운영 JSON은 max_api_requests, max_web_requests, max_companies, max_reports_per_company, basis_by_corp와 선택 profile_workers/financial_api_business_year만 받습니다. 시점·개월 수·금액·범위·검토 옵션·target_codes로 사용자 조건을 덮어쓰거나 지정 목록으로 축소하지 않습니다. 공시 검색 시작일은 HISTORY_START로 명시하며 재무 자료 허용 기간과 별개입니다. 한국 실행일 이후 시작일은 외부 호출 전에 거절합니다.
+별도 운영 JSON은 max_api_requests, max_web_requests, max_companies, max_reports_per_company, basis_by_corp와 선택 profile_workers/financial_api_business_year/checkpoint/shared_listing을 받습니다. [공유 목록 시험](universe-cash-run.md#shared-market-listing)은 최신 조회에 적용하고 현재 체크포인트와 함께 지정하면 외부 호출 전에 거절합니다. 시점·개월 수·금액·범위·검토 옵션·target_codes로 사용자 조건을 덮어쓰거나 지정 목록으로 축소하지 않습니다. 공시 검색 시작일은 HISTORY_START로 명시하며 재무 자료 허용 기간과 별개입니다. 한국 실행일 이후 시작일은 외부 호출 전에 거절합니다.
 
 API/웹 한도는 명시적 null이면 제공기관 응답에 따르고 양수이면 사용자 추가 중단 예산입니다. 사용자 승인으로5000/100 고정 상한은 제거했습니다. 처리법인10/법인당보고서8과 동시1/2/4개는 유지합니다. 전체 상장 모집단을 구성하더라도 원문 처리 상한 때문에 일부만 처리될 수 있습니다. 처리한 부분만 전체 결과로 바꾸지 않고 남은 법인과 사유를 보존합니다. 이는 M1 전수 수집·재개를 완료한 구현이 아닙니다.
 

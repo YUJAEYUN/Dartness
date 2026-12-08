@@ -95,6 +95,8 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 
 `compare`는 전체 공시 목록에서 고른 법인별 결과와 개별 조회를 대조하는 수동 표본 검증입니다. [실행 방법](../guides/listed-live-check.md#market-listing-comparison)
 
+최신 현금 조회의 `shared_listing` 시범 경로는 전체 목록의 원시 페이지를 검증해 법인코드별로 나눕니다. `disclosures/market_history.py`의 공유 원천과 `cash/workflows/universe.py`의 현금 연결을 봅니다. [공유 목록 계약](../specs/universe-cash-run.md#shared-market-listing)
+
 ## DART 연동 방식
 
 [외부 도구 사용 결정](../guides/dart-live-check.md)을 따릅니다. 외부 DART MCP·스킬·전용 래퍼는 도입하지 않고 공식 API를 직접 호출합니다. 범용 개발 도구는 계속 사용합니다.

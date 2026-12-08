@@ -16,6 +16,7 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer import balance_viewer_url
 from dartness.cash.workflows.latest import (
     BodyObservation,
+    CashFilingHistory,
     _periodic_rows,
     latest_period_rows,
     query_latest_cash,
@@ -30,6 +31,7 @@ from dartness.companies.universe import Clock, ListedCompany, collect_universe
 from dartness.disclosures.bundle import load_history
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.listing import ListRequest, month_windows
+from dartness.disclosures.market_history import MarketFilingHistory, collect_market_history
 from dartness.disclosures.receipts import collect_receipts
 from dartness.disclosures.responses import CollectionError, ProviderStopped, check_provider_error
 from dartness.disclosures.types import Disclosure, Fetch
@@ -54,8 +56,13 @@ class UniverseCashPlan:
     target_codes: tuple[str, ...] = ()
     profile_workers: int = 1
     financial_api_business_year: str | None = None
+    shared_listing: bool = False
 
     def __post_init__(self) -> None:
+        if type(self.shared_listing) is not bool or (
+            self.shared_listing and self.request.mode != "latest"
+        ):
+            raise ValueError("shared_listing_requires_latest")
         if self.financial_api_business_year is not None:
             validate_business_year(self.financial_api_business_year)
         if type(self.profile_workers) is not int or self.profile_workers not in (1, 2, 4):
@@ -104,6 +111,14 @@ class _Budget:
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     checkpoint: CashCheckpoint | None = None
     stop_reason: str | None = None
+
+    def remaining_api(self) -> int | None:
+        if self.api_limit is None:
+            return None
+        remaining = self.api_limit - self.api_calls
+        if remaining < 1:
+            raise CollectionError("universe_cash_api_budget")
+        return remaining
 
     def api(self, endpoint: str, params: dict[str, str]) -> bytes:
         if self.checkpoint is not None:
@@ -168,10 +183,12 @@ class UniverseCashResult:
     collected_sources: tuple[tuple[str, CashSurveySources], ...] = field(repr=False)
     table_failures: tuple[tuple[str, str], ...] = ()
     stop_reason: str | None = None
+    market_history: MarketFilingHistory | None = field(default=None, repr=False)
 
     def to_dict(self) -> dict[str, object]:
         return {
             **({"stop_reason": self.stop_reason} if self.stop_reason else {}),
+            **({"shared_listing": self.market_history.to_dict()} if self.market_history else {}),
             "run_scope": "current_opendart_universe_with_bounded_source_collection",
             "selected_codes": list(self.selected_codes),
             "api_requests": self.api_requests,
@@ -197,28 +214,31 @@ def _collect_sources(
     budget: _Budget,
     clock: Clock,
     execution_date: date,
+    market_history: MarketFilingHistory | None,
 ) -> tuple[CashSurveySources, str | None]:
     initial = QueryRun(plan.request, clock())
     if initial.execution_date != execution_date:
         raise ValueError("universe_cash_execution_day_changed")
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
-    remaining = budget.api_limit - budget.api_calls if budget.api_limit is not None else None
-    if remaining is not None and remaining < 1:
-        raise CollectionError("universe_cash_api_budget")
-    manifest, files = collect_history(
-        budget.api,
-        ListRequest(plan.history_start, initial.execution_date, company.corp_code),
-        max_requests=remaining,
-    )
-    with tempfile.TemporaryDirectory(prefix="dartness-cash-source-") as temp:
-        root = Path(temp)
-        for name, payload in files.items():
-            path = root / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(payload)
-        (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False))
-        history, rows = load_history(root, clock())
+    history: CashFilingHistory
+    if market_history is not None:
+        history = market_history.for_company(company.corp_code)
+        rows = history.replay(clock()).items
+    else:
+        manifest, files = collect_history(
+            budget.api,
+            ListRequest(plan.history_start, initial.execution_date, company.corp_code),
+            max_requests=budget.remaining_api(),
+        )
+        with tempfile.TemporaryDirectory(prefix="dartness-cash-source-") as temp:
+            root = Path(temp)
+            for name, payload in files.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(payload)
+            (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False))
+            history, rows = load_history(root, clock())
     periodic = tuple(
         r
         for r in rows
@@ -294,6 +314,8 @@ def collect_universe_cash(
 ) -> UniverseCashResult:
     """Caller explicitly supplies providers and budgets; constructing a plan performs no I/O."""
     plan = replace(plan)
+    if plan.shared_listing and checkpoint is not None:
+        raise ValueError("shared_listing_checkpoint_not_supported")
     initial = QueryRun(plan.request, clock())
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
@@ -351,6 +373,19 @@ def collect_universe_cash(
         if plan.scope == "standalone"
         else ("consolidated",)
     )
+    market_history = None
+    if plan.shared_listing and (
+        plan.scope == "standalone" or any(bases.get(code) == "consolidated" for code in selected)
+    ):
+        try:
+            market_history = collect_market_history(
+                budget.api,
+                ListRequest(plan.history_start, initial.execution_date),
+                max_requests=budget.remaining_api(),
+                clock=clock,
+            )
+        except ProviderStopped as error:
+            budget.stop_reason = str(error)
     sources: dict[str, CashSurveySources | CashSourceFailure] = prior
     table_failures = list(checkpoint.table_failures.items()) if checkpoint else []
     for company in sorted(
@@ -375,7 +410,7 @@ def collect_universe_cash(
             continue
         try:
             source, failure = _collect_sources(
-                company, basis, plan, budget, clock, initial.execution_date
+                company, basis, plan, budget, clock, initial.execution_date, market_history
             )
             sources[company.corp_code] = source
             if failure:
@@ -444,4 +479,5 @@ def collect_universe_cash(
         tuple((c, s) for c, s in sources.items() if isinstance(s, CashSurveySources)),
         tuple(table_failures),
         budget.stop_reason,
+        market_history,
     )
