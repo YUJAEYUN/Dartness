@@ -1,0 +1,61 @@
+{
+  "classification": "modified-source development fixture; disjoint excerpts and balanced closing tags",
+  "source_run": "https://github.com/YUJAEYUN/Dartness/actions/runs/48009600287",
+  "source_archive": "https://github.com/YUJAEYUN/Dartness/blob/0ddac1fbdf20ed25c9adc122bda752730a9b5915/raw/api-14-document.xml.zip",
+  "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261030000675",
+  "filed_on": "2026-10-30",
+  "source_archive_sha256": "7cefa2e72f621a22c728dc9274e64a804f3eecbb5a9d7b452d05f948601a6c9f",
+  "source_document_sha256": "e3c8181a9daac959c61fae4457ed56e471dc1a36fe85a94f7434bae2232b22c7",
+  "excerpt_sha256": "d071a797a591cc722c33da8cf4e17121c858dcdd0a04c7b8fd1f06c441669bec",
+  "excerpt_original_line_ranges": [
+    [
+      1,
+      9
+    ],
+    [
+      16,
+      49
+    ],
+    [
+      177,
+      177
+    ],
+    [
+      4308,
+      4446
+    ],
+    [
+      21650,
+      22231
+    ]
+  ],
+  "basis": "separate",
+  "rate_source": "서울외국환중개의 고시",
+  "amount_evidence": [
+    {
+      "date": "2026-08-31",
+      "jpy": "5,140,320,482",
+      "krw_per_jpy": "8.5927",
+      "krw": "44,169,231,806",
+      "source_lines": {
+        "jpy": 21716,
+        "closing_rate": [
+          4363,
+          4364
+        ],
+        "krw": 22005
+      }
+    },
+    {
+      "date": "2026-02-28",
+      "jpy": "6,827,054,559",
+      "krw_per_jpy": "9.1338",
+      "krw": "62,356,950,931",
+      "source_lines": {
+        "jpy": 21717,
+        "closing_rate": 4365,
+        "krw": 22006
+      }
+    }
+  ]
+}

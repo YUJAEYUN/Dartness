@@ -3,11 +3,16 @@
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from typing import Literal
 from urllib.parse import urlsplit
 
-from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
+from dartness.amounts import (
+    AmountInput,
+    NormalizedAmount,
+    normalize_krw_amount,
+    parse_amount_number,
+)
 from dartness.disclosures.types import Fetch, FinancialBasis
 
 type CashBasis = FinancialBasis
@@ -19,6 +24,7 @@ type ReviewReason = Literal[
     "no_financial_statements",
     "period_unavailable",
     "extraction_failed",
+    "issuer_reference_unverified",
     "basis_unavailable",
     "transport_error",
 ]
@@ -27,6 +33,7 @@ _REASONS = {
     "no_financial_statements",
     "period_unavailable",
     "extraction_failed",
+    "issuer_reference_unverified",
     "basis_unavailable",
     "transport_error",
 }
@@ -86,6 +93,55 @@ class CashEvidence:
 
 
 @dataclass(frozen=True)
+class IssuerKrwTranslation:
+    original_jpy: str
+    original_locator: str
+    krw_per_jpy: Decimal
+    period: str
+    source: str
+    rate_locator: str
+    reference_sha256: str
+
+    def confirm(self, published_won: Decimal) -> None:
+        for value in (self.original_locator, self.period, self.source, self.rate_locator):
+            _text(value)
+        if not re.fullmatch(r"[0-9a-f]{64}", self.reference_sha256):
+            raise ValueError("issuer_reference_hash_required")
+        original = parse_amount_number(self.original_jpy) if len(self.original_jpy) <= 64 else None
+        rate = self.krw_per_jpy
+        if (
+            original is None
+            or original < 0
+            or original != original.to_integral_value()
+            or not rate.is_finite()
+            or not 0 < rate
+            or not -12 <= rate.adjusted() <= 12
+            or len(rate.as_tuple().digits) > 24
+            or published_won < 0
+            or published_won.adjusted() > 80
+            or published_won != published_won.to_integral_value()
+        ):
+            raise ValueError("issuer_reference_amount_or_rate_invalid")
+        with localcontext() as context:
+            context.prec = 128
+            if abs(original * rate - published_won) >= Decimal("0.5"):
+                raise ValueError("issuer_reference_amount_rate_mismatch")
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "original_amount": self.original_jpy,
+            "original_unit": "JPY",
+            "original_locator": self.original_locator,
+            "reference_unit": "KRW",
+            "reference_section_sha256": self.reference_sha256,
+            "closing_rate_krw_per_jpy": str(self.krw_per_jpy),
+            "rate_period": self.period,
+            "rate_source": self.source,
+            "rate_locator": self.rate_locator,
+        }
+
+
+@dataclass(frozen=True)
 class CashValue:
     query: CashQuery
     basis: CashBasis
@@ -94,6 +150,7 @@ class CashValue:
     amount_krw: Decimal
     evidence: CashEvidence
     currency: Literal["KRW"] = "KRW"
+    issuer_krw_translation: IssuerKrwTranslation | None = None
     status: Literal["value"] = field(default="value", init=False)
 
     def __post_init__(self) -> None:
@@ -119,6 +176,12 @@ class CashValue:
         normalized = normalize_krw_amount(self.raw_amount)
         if not isinstance(normalized, NormalizedAmount) or normalized.amount_krw != self.amount_krw:
             raise ValueError("amount must equal exact normalization of the original value")
+        if self.issuer_krw_translation is not None:
+            if not isinstance(self.issuer_krw_translation, IssuerKrwTranslation) or (
+                self.raw_amount.unit != "원" or self.evidence.receipt_number is None
+            ):
+                raise ValueError("issuer_reference_requires_published_won_and_receipt")
+            self.issuer_krw_translation.confirm(self.amount_krw)
 
 
 @dataclass(frozen=True)

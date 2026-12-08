@@ -27,6 +27,14 @@ _CASH_ACCOUNT = "현금및현금성자산"
 class _Cell:
     text: str
     header: bool
+    attributes: tuple[tuple[str, str | None], ...]
+
+
+@dataclass(frozen=True)
+class CashCell:
+    amount: AmountInput
+    evidence: CashEvidence
+    attributes: tuple[tuple[str, str | None], ...]
 
 
 class _Tables(HTMLParser):
@@ -37,6 +45,7 @@ class _Tables(HTMLParser):
         self.row: list[_Cell] | None = None
         self.parts: list[str] | None = None
         self.cell_tag = ""
+        self.cell_attributes: tuple[tuple[str, str | None], ...] = ()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in ("script", "style"):
@@ -56,12 +65,13 @@ class _Tables(HTMLParser):
             if any(k in ("rowspan", "colspan") and v != "1" for k, v in attrs):
                 raise ValueError("병합 셀은 지원하지 않습니다")
             self.parts, self.cell_tag = [], tag
+            self.cell_attributes = tuple(attrs)
 
     def handle_endtag(self, tag: str) -> None:
         if tag in _CELL_TAGS:
             if self.parts is None or self.row is None or tag != self.cell_tag:
                 raise ValueError("셀의 끝이 불명확합니다")
-            self.row.append(_Cell("".join(self.parts).strip(), tag == "th"))
+            self.row.append(_Cell("".join(self.parts).strip(), tag == "th", self.cell_attributes))
             self.parts = None
         elif tag == "tr":
             if self.row is None or self.table is None or self.parts is not None:
@@ -115,25 +125,35 @@ def _periods_and_unit(context: list[list[_Cell]]) -> tuple[dict[str, date], str]
     return periods, units[0]
 
 
-def extract_cash_table(
+def cash_table_review(
+    query: CashQuery,
+    reason: ReviewReason,
+    checked_at: datetime,
+    evidence: CashEvidence,
+    detail: str,
+) -> CashNeedsReview:
+    return CashNeedsReview(
+        query,
+        reason,
+        checked_at,
+        evidence.locator,
+        detail,
+        "원문 범위·기간·단위와 표 구조를 확인합니다",
+        evidence,
+    )
+
+
+def read_cash_cell(
     query: CashQuery,
     html_section: str,
     basis: CashBasis,
     evidence: CashEvidence,
     checked_at: datetime,
-) -> CashResult:
-    """Extract within a caller-selected section; selection metadata is not verified here."""
+) -> CashCell | CashNeedsReview:
+    """Bind the raw cell to its requested date, scope, and displayed unit."""
 
     def review(reason: ReviewReason, detail: str) -> CashNeedsReview:
-        return CashNeedsReview(
-            query,
-            reason,
-            checked_at,
-            evidence.locator,
-            detail,
-            "원문 범위·기간·단위와 표 구조를 확인합니다",
-            evidence,
-        )
+        return cash_table_review(query, reason, checked_at, evidence, detail)
 
     if not isinstance(checked_at, datetime) or checked_at.utcoffset() is None:
         raise ValueError("timezone-aware check time required")
@@ -174,18 +194,48 @@ def extract_cash_table(
         if len(row) != len(header) or any(cell.header for cell in row):
             raise ValueError("현금 행과 머리글의 열 구조가 다릅니다")
         source = AmountInput(row[column].text, unit)
-        normalized = normalize_krw_amount(source)
-        if not isinstance(normalized, NormalizedAmount):
-            raise ValueError("현금 금액이나 적용 단위를 해석할 수 없습니다")
         result_evidence = replace(
             evidence,
             locator=f"{evidence.locator} / table[2]/tr[{row_number}]/td[{column + 1}]",
             context="\n".join(cell.text for line in context for cell in line)
             + f"\n입력 범위: {basis}; 선택 열: {rows[0][column].text}",
         )
-        return CashValue(query, basis, query.as_of, source, normalized.amount_krw, result_evidence)
+        return CashCell(source, result_evidence, row[column].attributes)
     except ValueError as error:
         return review("extraction_failed", str(error))
+
+
+def normalize_cash_cell(
+    query: CashQuery,
+    basis: CashBasis,
+    cell: CashCell,
+    evidence: CashEvidence,
+    checked_at: datetime,
+) -> CashResult:
+    normalized = normalize_krw_amount(cell.amount)
+    if not isinstance(normalized, NormalizedAmount):
+        return cash_table_review(
+            query,
+            "extraction_failed",
+            checked_at,
+            evidence,
+            "현금 금액이나 적용 단위를 해석할 수 없습니다",
+        )
+    return CashValue(query, basis, query.as_of, cell.amount, normalized.amount_krw, cell.evidence)
+
+
+def extract_cash_table(
+    query: CashQuery,
+    html_section: str,
+    basis: CashBasis,
+    evidence: CashEvidence,
+    checked_at: datetime,
+) -> CashResult:
+    """Extract a KRW cash value within a caller-selected section."""
+    cell = read_cash_cell(query, html_section, basis, evidence, checked_at)
+    if isinstance(cell, CashNeedsReview):
+        return cell
+    return normalize_cash_cell(query, basis, cell, evidence, checked_at)
 
 
 def cash_table_dates(html_section: str) -> tuple[date, ...]:

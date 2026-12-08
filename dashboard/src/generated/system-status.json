@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "40916776a14f5169d38cddb2746b48f3c1365ff30de490d0ef6c35888a0d9d7f",
+  "sourceSha256": "97d3aa54a19143b211ec1f194c548dbc20262bb29ba930715bd58319812d99bc",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "architecture": {
     "points": [
@@ -255,7 +255,7 @@
       "name": "현금 행·열 추출",
       "status": "일부",
       "evidence": "[공식 API 현금](specs/cash-financial-api.md), src/dartness/cash/workflows/financial_api.py, tests/test_cash_financial_api.py, src/dartness/cash/extraction/table.py, src/dartness/account_label.py, tests/test_cash_table.py, [선택형 해석 경계](specs/interpretation-boundary.md), src/dartness/cash/verification/interpretation.py, tests/test_cash_interpretation.py, [저장 응답 재생](specs/cash-report-slice.md), tests/test_recorded_cash_replay.py, [지원 범위](specs/cash-table-extraction.md), [첫 평가](evaluations/cash-table-dart-2025.md), [두 번째 평가](evaluations/cash-table-dart-2025-second.md), [세 번째 평가](evaluations/cash-table-dart-2025-third.md)",
-      "missing": "선정된 단순 재무상태표 구간만 지원(KIND HTML과 DART 원문 XML). 개발용 사례는 헬릭스미스와 DART 2025 6개 법인. 검증용 5개 법인 9건에서 틀린 금액 0, 8건 정답. 그 뒤 계정명 앞 목차 기호를 떼고 비교해 대한약품 1건은 개발용. 12월이 아닌 결산 3곳 5건은 정답대로 모두 확인 필요(현금및예치금·엔화). [저장 원문의 기간 후보](specs/cash-report-slice.md#report-candidates)와 요청 날짜 연결 구현. 원화 공시 12월이 아닌 결산 법인의 값 추출, 외화 공시 처리, 금융업 현금 기준, 범용 절 자동 선정·주석 추출·실제 모델 실행기/격리/해석 정확도 평가"
+      "missing": "선정된 단순 재무상태표 구간만 지원(KIND HTML과 DART 원문 XML). 개발용 사례는 헬릭스미스와 DART 2025 6개 법인. 검증용 5개 법인 9건에서 틀린 금액 0, 8건 정답. 그 뒤 계정명 앞 목차 기호를 떼고 비교해 대한약품 1건은 개발용. 12월이 아닌 결산 3곳 5건은 정답대로 모두 확인 필요(현금및예치금·엔화). [저장 원문의 기간 후보](specs/cash-report-slice.md#report-candidates)와 요청 날짜 연결 구현. [공시 원화 참고표와 기말환율 대조](specs/cash-query-contract.md#issuer-krw-reference)는 JTC에서 확인. 원화 공시 12월이 아닌 결산 법인의 값 추출, 근거가 부족한 외화 공시, 금융업 현금 기준, 범용 절 자동 선정·주석 추출·실제 모델 실행기/격리/해석 정확도 평가"
     },
     {
       "id": "E",
@@ -321,8 +321,8 @@
     },
     {
       "group": "나중",
-      "task": "금융업 현금·외화·미지원 관계의 기준",
-      "status": "기존 보류 유지. 실제 사례가 필요한 때 질문"
+      "task": "금융업 현금·검증 가능한 원화 참고표가 없는 외화·미지원 관계",
+      "status": "확인 필요로 기록. 새 사례에서 기준이 필요할 때 논의"
     }
   ],
   "decisions": [

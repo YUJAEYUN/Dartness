@@ -42,7 +42,17 @@
 | CashValue | query, basis=standalone/separate/individual/consolidated, as_of, raw_amount, 정확한 Decimal amount_krw, currency=KRW, evidence, status=value |
 | CashNeedsReview | query, reason, 시간대 있는 checked_at, checked_path, detail, next_action, 선택적 evidence, status=needs_review. 금액 필드 없음 |
 
-standalone 요청은 standalone·separate·individual을, consolidated 요청은 consolidated만 허용합니다. 결과 기준일은 해당 추출 요청(CashQuery.as_of)의 선정 기준일과 정확히 같아야 합니다. 원래 사용자 기준일과 이전 자료 선택 기록은 상위 계약에서 별도로 보존합니다. 잘못된 타입·시점·범위·금액을 전달하면 ValueError로 거절합니다. 지원 단위와 변환은 기존 금액 모듈을 사용합니다. 금액 조건과 환율·외화는 이번 계약에 포함하지 않습니다. 조건 비교 방식을 정하거나 금액 필터를 실행하지 않습니다.
+standalone 요청은 standalone·separate·individual을, consolidated 요청은 consolidated만 허용합니다. 결과 기준일은 해당 추출 요청(CashQuery.as_of)의 선정 기준일과 정확히 같아야 합니다. 원래 사용자 기준일과 이전 자료 선택 기록은 상위 계약에서 별도로 보존합니다. 잘못된 타입·시점·범위·금액을 전달하면 ValueError로 거절합니다. 일반 원화 단위 변환에는 기존 금액 모듈을 사용합니다. 조건 비교는 상위 조회의 책임입니다.
+
+<a id="issuer-krw-reference"></a>
+### 공시에 공개한 원화 참고표
+
+2026-12-08 사용자와 합의했습니다. 원화 조건을 조회할 때 회사가 공식 공시 본문에 함께 실은 원화 참고표를 사용할 수 있습니다. 같은 접수본에서 법인·날짜·재무 범위·현금 계정이 일치하고, 공시에 명시된 기말환율과 원화 표시액이 맞아야 합니다. 하나라도 확인되지 않으면 보류합니다. [결정과 실제 사례](https://github.com/YUJAEYUN/Dartness/issues/195)
+
+- 첫 지원 서식은 엔화 재무상태표 바로 뒤에 같은 범위의 원화 참고표가 있고, 같은 공시가 재무상태표의 기말환율 적용과 1엔당 원화 환율·출처를 설명하는 경우입니다. 환율표의 기간 끝과 재무제표의 기준일을 대조합니다. 같은 기준일에 상이한 환율이 보이면 보류합니다.
+- 공시 원화 값은 정수 원 단위여야 합니다. 엔화 금액과 공시 환율을 정확히 곱한 값이 원화 표와 0.5원 미만 차이일 때 원화 표의 값을 비교합니다. 계산 결과가 정확히 반 원 차이면 보류합니다. 외부 환율 조회나 다른 시점의 환율을 적용할 수 없습니다.
+- JSON에 엔화 금액과 위치, 공시 환율·기간·출처·위치, 원화 참고표의 근거를 보존합니다. 조건을 충족하면 엑셀의 조회 기준에 `공시 원화 참고표`를 표시하고 금액 메모에서 계산 근거를 보여줍니다. 참조 금액을 확인할 수 있는 표 링크가 없으면 공시 전체 링크를 사용합니다.
+- JTC 2026-08-31 별도 현금은 5,140,320,482엔입니다. 공시의 기말환율은 1엔당 8.5927원이며 출처는 서울외국환중개 고시입니다. 같은 공시의 44,169,231,806원은 이 환율과 일치하므로 500억 원 조건에는 미충족입니다. [JTC 반기보고서](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261030000675)
 
 확인 필요의 reason은 api_missing(API 누락, 원문 추가 확인), no_financial_statements(해당 문서에 재무제표 없음), period_unavailable(요청 시점 미확인), extraction_failed(해석·추출 실패), basis_unavailable(요청 범위 미확인), transport_error(통신 실패)입니다. 통신 실패와 자료 부재를 같은 이유로 기록하지 않습니다. 이런 결과는 금액이 없어 0원이나 조건 미충족으로 대신 표현할 수 없습니다.
 

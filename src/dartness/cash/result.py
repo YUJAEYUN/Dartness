@@ -12,6 +12,7 @@ from dartness.cash.contract import (
     CashQuery,
     CashResult,
     CashValue,
+    IssuerKrwTranslation,
 )
 from dartness.cash.evidence import CashViewerLink, CellAudit
 from dartness.disclosures.types import Disclosure, ReportSection
@@ -68,6 +69,11 @@ class CashReportResult:
             )
         object.__setattr__(self, "status", status)
 
+    @property
+    def issuer_krw_translation(self) -> IssuerKrwTranslation | None:
+        value = self.document_value or self.value
+        return value.issuer_krw_translation if isinstance(value, CashValue) else None
+
     def to_dict(self) -> dict[str, object]:
         value = self.value if isinstance(self.value, CashValue) else None
         review = self.value if isinstance(self.value, CashNeedsReview) else None
@@ -122,6 +128,8 @@ class CashReportResult:
             result["interpretation_audit"] = self.interpretation_audit.to_dict()
         if self.cell_review_audit is not None:
             result["cell_review_audit"] = self.cell_review_audit.to_dict()
+        if self.issuer_krw_translation is not None:
+            result["issuer_krw_translation"] = self.issuer_krw_translation.to_dict()
         return result
 
 

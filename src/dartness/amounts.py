@@ -33,6 +33,14 @@ class AmountNeedsReview:
 type AmountResult = NormalizedAmount | AmountNeedsReview
 
 
+def parse_amount_number(raw_value: str) -> Decimal | None:
+    """Read a disclosure number without assigning a unit or currency."""
+    text = raw_value.strip()
+    if _NUMBER.fullmatch(text) is None:
+        return None
+    return Decimal(text.replace(",", ""))
+
+
 def normalize_krw_amount(source: AmountInput) -> AmountResult:
     """Return an exact KRW value or an explicit review reason with the source intact.
 
@@ -45,10 +53,9 @@ def normalize_krw_amount(source: AmountInput) -> AmountResult:
     exponent = _KRW_EXPONENTS.get(unit)
     if exponent is None:
         return AmountNeedsReview(source, "unsupported_unit")
-    raw_value = source.raw_value.strip()
-    if _NUMBER.fullmatch(raw_value) is None:
+    value = parse_amount_number(source.raw_value)
+    if value is None:
         return AmountNeedsReview(source, "invalid_number")
-    value = Decimal(raw_value.replace(",", ""))
     # Tuple construction shifts the decimal point without context rounding.
     parts = value.as_tuple()
     assert isinstance(parts.exponent, int)  # Grammar excludes infinity and NaN.

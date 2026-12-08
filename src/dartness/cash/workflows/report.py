@@ -12,7 +12,7 @@ from dartness.cash.contract import (
     CashNeedsReview,
     CashQuery,
 )
-from dartness.cash.extraction.table import extract_cash_table
+from dartness.cash.extraction.document_cash import extract_document_cash
 from dartness.cash.result import CashReportResult
 from dartness.cash.verification.cell_review import CellExecutor, cell_task, review_cells
 from dartness.cash.verification.interpretation import interpret_cash_section
@@ -70,8 +70,12 @@ def inspect_cash_report(
             "지정 공시 본문의 명시적 재무상태표 구역",
             disclosure.receipt,
         )
-        value = extract_cash_table(query, section.text, basis, evidence, checked_at)
-        if isinstance(value, CashNeedsReview) and interpreter is not None:
+        value = extract_document_cash(query, document, section, basis, evidence, checked_at)
+        if (
+            isinstance(value, CashNeedsReview)
+            and value.reason != "issuer_reference_unverified"
+            and interpreter is not None
+        ):
             value, section, interpretation = interpret_cash_section(
                 query, basis, evidence, section, value, checked_at, interpreter
             )
