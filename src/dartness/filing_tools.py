@@ -11,6 +11,7 @@ from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
 from dartness.disclosures.receipts import collect_receipts, ensure_no_credential
 from dartness.disclosures.responses import CollectionError, check_provider_error
+from dartness.disclosures.selected_filing import select_filing
 
 _PREVIEW_ITEMS = 20
 _PREVIEW_TITLE_LENGTH = 160
@@ -49,6 +50,7 @@ def _parser() -> argparse.ArgumentParser:
         "document", help="save one original filing by receipt", allow_abbrev=False
     )
     document.add_argument("--receipt", required=True, help="14-digit receipt number")
+    document.add_argument("--list-manifest", type=Path, help="saved list containing this receipt")
     for command in (listing, document):
         command.add_argument("--output", required=True, type=Path, help="new output directory")
     return parser
@@ -80,6 +82,7 @@ def _save(output: Path, manifest: str, files: dict[str, bytes]) -> None:
 def main(argv: list[str] | None = None) -> int:
     tool = None
     attempts = 0
+    selected = None
     try:
         args = _parser().parse_args(argv)
         tool = args.tool
@@ -89,8 +92,11 @@ def main(argv: list[str] | None = None) -> int:
             ):
                 raise CollectionError("invalid_history_request")
             request = parse_history_request(args.corp_code, args.start, args.end)
-        elif not re.fullmatch(r"[0-9]{14}", args.receipt):
-            raise CollectionError("invalid_receipt")
+        else:
+            if not re.fullmatch(r"[0-9]{14}", args.receipt):
+                raise CollectionError("invalid_receipt")
+            if args.list_manifest is not None:
+                selected = select_filing(args.list_manifest, args.receipt)
 
         key = os.environ.get("DART_API_KEY", "").strip()
         if not re.fullmatch(r"[A-Za-z0-9]{40}", key):
@@ -130,6 +136,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             manifest, files = collect_receipts(fetch, [args.receipt], include_main_document=True)
+            if selected is not None:
+                manifest.update(selected)
             report = cast(list[dict[str, str]], manifest["reports"])[0]
             directory = output / report["receipt"]
             result.update(

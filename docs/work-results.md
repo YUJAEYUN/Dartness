@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 180 | 179 | 2026-12-08 | 완료 조건 | 선택 공시와 원문이 어긋나면 추가 조회·금액 확정 전에 보류, 삼성전자 저장 재생의 엑셀 대조 | 확인됨 | [동작 검증](https://github.com/YUJAEYUN/Dartness/pull/180) |
+| 180 | 179 | 2026-12-08 | 완료 조건 | 필수 PR·main CI와 운영 배포 | 미확인 | [병합 후 확인 기록](https://github.com/YUJAEYUN/Dartness/issues/179) |
+| 180 | 179 | 2026-12-08 | 사람의 개입 | 공시 연결과 반례 검증 범위 합의 이후 추가 결정 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/179) |
+| 180 | 179 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/180) |
 | 176 | 175 | 2026-12-07 | 완료 조건 | 공개 보관 기록 15건·엑셀 원본, 그래프 선택과 파일 해시 대조 | 확인됨 | [화면 검증](https://github.com/YUJAEYUN/Dartness/pull/176) |
 | 176 | 175 | 2026-12-07 | 완료 조건 | 필수 PR·main CI 및 운영 화면 반영 | 미확인 | [배포 확인 기록](https://github.com/YUJAEYUN/Dartness/issues/175) |
 | 176 | 175 | 2026-12-07 | 사람의 개입 | 실행 경로와 시스템 지도 중심 개편을 합의한 뒤 추가 결정 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/175) |

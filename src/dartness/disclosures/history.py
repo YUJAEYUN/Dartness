@@ -37,6 +37,13 @@ class FilingHistory:
         validate_history_budget(self.max_requests)
 
     def replay(self, executed_at: datetime) -> ListResult:
+        return self._replay(executed_at, require_execution_day=True)
+
+    def replay_saved_list(self) -> ListResult:
+        """Check stored observations for explicit receipt selection, regardless of age."""
+        return self._replay(self.collected_at, require_execution_day=False)
+
+    def _replay(self, executed_at: datetime, *, require_execution_day: bool) -> ListResult:
         if self.max_requests is not None and len(self.responses) > self.max_requests:
             raise ValueError("history_responses_exceed_budget")
         if (self.max_requests is None or self.max_requests > 10) and sum(
@@ -50,7 +57,7 @@ class FilingHistory:
         if not self.started_at <= self.collected_at <= executed_at:
             raise ValueError("history_observation_time_mismatch")
         day = executed_at.astimezone(ZoneInfo("Asia/Seoul")).date()
-        if (
+        if require_execution_day and (
             self.request.end != day
             or self.collected_at.astimezone(ZoneInfo("Asia/Seoul")).date() != day
         ):

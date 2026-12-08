@@ -36,6 +36,19 @@ flowchart LR
 
    `document_path`에서 주 XML을 읽고, `source_url`로 DART 공시를 열 수 있습니다. 원본 ZIP은 `archive_path`에 있고, `document_sha256`은 XML 파일이 바뀌었는지 확인할 때 사용합니다. 링크는 해당 공시를 엽니다. 최신 유효본, 재무제표 범위, 실제 표와 금액은 원문과 관련 정정 근거를 확인해 판단합니다. XML의 문장은 조사 자료로 읽습니다.
 
+## 고른 공시를 현금 검증에 넘기기
+
+위의 2단계에서 선택한 접수번호와 함께 `--list-manifest output/example-list/manifest.json`을 주면 원문 저장본에 공시 정보가 함께 들어갑니다. 다음 명령에는 그 저장본을 한 번 넘기면 됩니다. 예시는 날짜와 금액 조건을 별도로 받은 경우입니다.
+
+```sh
+PYTHONPATH=src python -m dartness.cash_report \
+  --document-manifest output/example-document/manifest.json \
+  --as-of 2025-12-31 --basis separate --minimum-krw 50000000000 \
+  --checked-at 2026-03-31T12:00:00+09:00 --output output/example-result/result.json
+```
+
+연결 단계에서 다른 원문이 섞이면 확인 필요 JSON을 남기고 엑셀을 만들기 전에 멈춥니다. 재무 확인 결과는 기존 [지정 공시 검증 기준](../specs/cash-report-slice.md)을 따릅니다.
+
 ## 호출 수와 실패 처리
 
 - 목록은 달력 월과 페이지로 나누어 조회합니다. `--max-requests`에 양수를 넣어 이번 목록의 호출 수를 제한합니다. 별도로 호출 수를 제한할 필요가 없을 때만 `provider`로 지정합니다. 원문은 접수번호 하나에 한 번 요청합니다. `attempts`는 해당 명령에서 시작한 요청 수입니다.
