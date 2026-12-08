@@ -29,11 +29,11 @@ Check code를 수동으로 실행해 compare를 고르면 해당 날짜의 전�
 
 ## 확인한 것과 못 한 것
 
-관련 테스트 95개에서 페이지와 행의 누락, 정정 표시 차이, 요청 제한과 비밀값 미출력을 확인했습니다. 실제 DART 응답은 아래 워크플로에서 확인합니다. 12개월 전체와 상장법인 전수의 금액은 별도 검증입니다.
+공시 목록 대조와 기존 목록 수집 테스트에서 페이지와 행의 누락, 정정 표시 차이, 요청 제한과 비밀값 미출력을 확인했습니다. 전체 공시 2,189건을 모두 수집한 뒤 삼성전자 21건과 동진쎄미켐 0건이 각각 법인별 조회와 같음을 확인했습니다. 이번 실조회는 22페이지와 개별 2회로 총 24회를 사용했습니다. 12개월 전체와 상장법인 전수의 금액은 별도 검증입니다.
 
 ## 근거
 
 - [검사 실행 안내](../guides/listed-live-check.md#market-listing-comparison)
-- [실제 DART 비교 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47996745892)
+- [실제 DART 비교 실행](https://github.com/YUJAEYUN/Dartness/actions/runs/47997278709)
 - [전수 조회 이슈](https://github.com/YUJAEYUN/Dartness/issues/121)
 - [PR #188](https://github.com/YUJAEYUN/Dartness/pull/188)
