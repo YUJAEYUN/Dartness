@@ -52,4 +52,4 @@ app은 화면을 조립하고 features는 GitHub 현황·시스템 상태·브�
 - PR: [#77](https://github.com/YUJAEYUN/Dartness/pull/77) · 이슈: [#76](https://github.com/YUJAEYUN/Dartness/issues/76)
 - 기준: [대시보드 코드 배치](../design/dashboard-structure.md)
 - 검사: dashboard/scripts/architecture.mjs, dashboard/scripts/architecture.test.mjs
-- 조립: dashboard/src/app/App.tsx · 공통 흐름도: dashboard/src/components/Flowchart.tsx
+- 조립: dashboard/src/app/App.tsx · 공통 흐름도: [Flowchart.tsx](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/components/Flowchart.tsx)

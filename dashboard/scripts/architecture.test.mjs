@@ -5,7 +5,7 @@ import {
   checkImports,
   importTargets,
 } from "./architecture.mjs";
-const feature = "dashboard/src/features/briefings/view.tsx";
+const feature = "dashboard/src/features/execution-trace/ExecutionTrace.tsx";
 describe("대시보드 참조 방향", () => {
   it("테스트를 포함한 실제 src 전체의 참조 방향과 경로를 검사한다", () =>
     expect(() => checkArchitecture()).not.toThrow());
@@ -22,16 +22,16 @@ describe("대시보드 참조 방향", () => {
       checkDirection("dashboard/src/app/App.tsx", feature),
     ).not.toThrow();
     for (const target of [
-      "features/briefings/data.ts",
-      "components/Flowchart.tsx",
+      "features/execution-trace/cash-review.ts",
+      "components/GraphCanvas.tsx",
       "shared/repository.ts",
-      "generated/briefings.json",
+      "generated/system-status.json",
     ])
       expect(() =>
         checkDirection(feature, "dashboard/src/" + target),
       ).not.toThrow();
   });
-  it.each(["features/work-results/WorkResults.tsx", "app/App.tsx"])(
+  it.each(["features/project-status/ProjectStatus.tsx", "app/App.tsx"])(
     "기능에서 %s 참조를 거절한다",
     (target) =>
       expect(() =>
@@ -45,35 +45,26 @@ describe("대시보드 참조 방향", () => {
         expect(() => checkDirection("dashboard/src/" + from, target)).toThrow();
     },
   );
-  it("기존 공유 스크립트 두 연결만 허용한다", () => {
+  it("화면에서 빌드·수동 실행 스크립트를 참조할 수 없다", () => {
     expect(() =>
       checkDirection(
         "dashboard/src/shared/snapshot.ts",
         "dashboard/scripts/snapshot-schema.mjs",
       ),
-    ).not.toThrow();
-    expect(() =>
-      checkDirection(
-        "dashboard/src/features/github-status/snapshot-loader.ts",
-        "dashboard/scripts/github-snapshot.mjs",
-      ),
-    ).not.toThrow();
+    ).toThrow();
     expect(() =>
       checkDirection(feature, "dashboard/scripts/github-snapshot.mjs"),
     ).toThrow();
     expect(() =>
-      checkDirection(
-        "dashboard/src/shared/snapshot.ts",
-        "dashboard/scripts/briefings.mjs",
-      ),
+      checkDirection("dashboard/src/app/App.tsx", "dashboard/scripts/briefings.mjs"),
     ).toThrow();
   });
   it("타입 참조와 재내보내기도 기능 경계를 우회하지 못한다", () => {
     for (const text of [
-      `import type { X } from '../work-results/data'`,
-      `export * from '../work-results/data'`,
-      `const x=import('../work-results/data')`,
-      `type X=import('../work-results/data').X`,
+      `import type { X } from '../project-status/ProjectStatus'`,
+      `export * from '../project-status/ProjectStatus'`,
+      `const x=import('../project-status/ProjectStatus')`,
+      `type X=import('../project-status/ProjectStatus').X`,
     ])
       expect(() => checkImports(feature, text, () => true)).toThrow();
   });

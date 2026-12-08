@@ -3723,7 +3723,7 @@
     },
     {
       "file": "docs/briefings/0077-dashboard-features.md",
-      "sha256": "138c2a6b51d2027c4c6f811517e8c9537200bcb0f80ceba0372e28ab1d0ae61c",
+      "sha256": "595f0a08a0624e2915fe8a3ba1aae8f71a400ed055f41815824e3552a123f23c",
       "pr": 77,
       "issue": 76,
       "date": "2026-11-24",
@@ -3817,7 +3817,7 @@
               "PR: [#77](https://github.com/YUJAEYUN/Dartness/pull/77) · 이슈: [#76](https://github.com/YUJAEYUN/Dartness/issues/76)",
               "기준: [대시보드 코드 배치](../design/dashboard-structure.md)",
               "검사: dashboard/scripts/architecture.mjs, dashboard/scripts/architecture.test.mjs",
-              "조립: dashboard/src/app/App.tsx · 공통 흐름도: dashboard/src/components/Flowchart.tsx"
+              "조립: dashboard/src/app/App.tsx · 공통 흐름도: [Flowchart.tsx](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/components/Flowchart.tsx)"
             ]
           }
         ]
@@ -3951,7 +3951,7 @@
     },
     {
       "file": "docs/briefings/0073-work-results.md",
-      "sha256": "558d03c5c7cd73aa30f8c29f32f657a2339b1060cfde74639fd883b84bd31889",
+      "sha256": "0b0bf2aead7c3a6ee74fad8fdb383657bf97662aa40eda8f192e220eb9e0fab0",
       "pr": 73,
       "issue": 72,
       "date": "2026-11-24",
@@ -4043,7 +4043,7 @@
             "items": [
               "PR: [#73](https://github.com/YUJAEYUN/Dartness/pull/73) · 이슈: [#72](https://github.com/YUJAEYUN/Dartness/issues/72)",
               "기준과 사례: [작업 결과 확인](../work-results.md), [관리 화면](../design/management-screen.md)",
-              "구현: dashboard/scripts/work-results.mjs, dashboard/src/features/work-results/WorkResults.tsx",
+              "구현: dashboard/scripts/work-results.mjs, [WorkResults.tsx](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/features/work-results/WorkResults.tsx)",
               "검사: dashboard/scripts/work-results.test.mjs"
             ]
           }
@@ -4052,7 +4052,7 @@
     },
     {
       "file": "docs/briefings/0071-build-snapshot-fallback.md",
-      "sha256": "143a1beb113eb3131854d6cf363b4e20019e29c5701f3a775a43ee00d865bb15",
+      "sha256": "9769b7465b3ffdbe42fa8d64543b5d394cb5c6d49929305692cc0361e1fd16cf",
       "pr": 71,
       "issue": 69,
       "date": "2026-11-24",
@@ -4121,8 +4121,8 @@
             "items": [
               "PR: [#71](https://github.com/YUJAEYUN/Dartness/pull/71) · 이슈: [#69](https://github.com/YUJAEYUN/Dartness/issues/69)",
               "기준: [관리 화면](../design/management-screen.md)",
-              "구현: dashboard/scripts/build-snapshot.mjs, dashboard/scripts/snapshot-schema.mjs",
-              "검사: dashboard/scripts/build-snapshot.test.mjs, dashboard/src/features/github-status/data.test.ts"
+              "구현: [build-snapshot.mjs](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/scripts/build-snapshot.mjs), dashboard/scripts/snapshot-schema.mjs",
+              "검사: [build-snapshot.test.mjs](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/scripts/build-snapshot.test.mjs), [data.test.ts](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/features/github-status/data.test.ts)"
             ]
           }
         ]
@@ -4130,7 +4130,7 @@
     },
     {
       "file": "docs/briefings/0070-dashboard-live-state.md",
-      "sha256": "d94c6a8fca972f7bbde1b865a7450b1f225d2f2986de12b5dbf091aff698ffb0",
+      "sha256": "145c01fc07a1b137b815dd20840e64cf166edc3dccd8fa974acbb7b577863a44",
       "pr": 70,
       "issue": 69,
       "date": "2026-11-24",
@@ -4249,8 +4249,8 @@
             "items": [
               "PR: [#70](https://github.com/YUJAEYUN/Dartness/pull/70) · 이슈: [#69](https://github.com/YUJAEYUN/Dartness/issues/69)",
               "동작 기준: [관리 화면](../design/management-screen.md), [개발 원칙](../design/engineering-principles.md), [정합성 기록](../consistency.md)",
-              "공통 조회: dashboard/scripts/github-snapshot.mjs · 로더: dashboard/src/features/github-status/snapshot-loader.ts · 화면: dashboard/src/app/App.tsx",
-              "검사: dashboard/src/features/github-status/snapshot-loader.test.ts, dashboard/scripts/github-snapshot.test.mjs"
+              "공통 조회: dashboard/scripts/github-snapshot.mjs · 로더: [snapshot-loader.ts](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/features/github-status/snapshot-loader.ts) · 화면: dashboard/src/app/App.tsx",
+              "검사: [snapshot-loader.test.ts](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/features/github-status/snapshot-loader.test.ts), dashboard/scripts/github-snapshot.test.mjs"
             ]
           }
         ]

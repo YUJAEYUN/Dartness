@@ -25,8 +25,8 @@ function stepDetail(step: Step) {
       <div><dt>종료</dt><dd>{time(step.ended)}</dd></div>
     </dl>
     {source && <p><a href={source}>DART 원문 열기 ↗</a></p>}
-    <ul>{step.details.filter(detail => !detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul>
-    <details><summary>응답 근거 보기</summary><ul>{step.details.filter(detail => detail.startsWith("응답 ")).map(detail => <li key={detail}>{detail}</li>)}</ul></details>
+    <ul>{step.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
+    <details><summary>응답 근거 보기</summary><ul>{step.responseDetails?.map(detail => <li key={detail}>{detail}</li>)}</ul></details>
     <small>원본 요청·이벤트 순번 {step.sourceOrdinal} · 한국 시간</small>
   </>;
 }

@@ -14,4 +14,3 @@ export type Snapshot = {
   pulls: Item[];
   runs: Item[];
 };
-export { parseSnapshot, safeLink } from "../../scripts/snapshot-schema.mjs";

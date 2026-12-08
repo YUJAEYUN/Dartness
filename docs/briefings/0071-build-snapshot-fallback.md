@@ -42,5 +42,5 @@ GitHub 최신 상태 조회가 실패해도 유효한 저장본이 있으면 사
 
 - PR: [#71](https://github.com/YUJAEYUN/Dartness/pull/71) · 이슈: [#69](https://github.com/YUJAEYUN/Dartness/issues/69)
 - 기준: [관리 화면](../design/management-screen.md)
-- 구현: dashboard/scripts/build-snapshot.mjs, dashboard/scripts/snapshot-schema.mjs
-- 검사: dashboard/scripts/build-snapshot.test.mjs, dashboard/src/features/github-status/data.test.ts
+- 구현: [build-snapshot.mjs](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/scripts/build-snapshot.mjs), dashboard/scripts/snapshot-schema.mjs
+- 검사: [build-snapshot.test.mjs](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/scripts/build-snapshot.test.mjs), [data.test.ts](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/features/github-status/data.test.ts)
