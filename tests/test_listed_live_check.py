@@ -36,7 +36,9 @@ def test_full_runs_the_actual_composition_and_retains_only_needed_fields() -> No
     assert "not retained" not in json.dumps(result)
 
 
-@pytest.mark.parametrize("mode,budget", [("off", 20), ("probe", 21), ("full", 5001), ("full", 0)])
+@pytest.mark.parametrize(
+    "mode,budget", [("off", 20), ("probe", 21), ("full", 5001), ("full", 0), ("compare", 101)]
+)
 def test_unapproved_mode_or_budget_never_calls_api(mode: str, budget: int) -> None:
     fetch = FakeDart()
     with pytest.raises(ValueError):
