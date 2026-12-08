@@ -61,12 +61,16 @@ def _read_history(path: Path) -> tuple[dict[str, object], FilingHistory]:
     if manifest.get("mode") != "filing_history" or manifest.get("complete") is not True:
         raise ValueError("complete_filing_history_required")
     r = collection_object(manifest.get("request"))
+    full_period = r.get("full_period", False)
+    if type(full_period) is not bool:
+        raise ValueError("full_period_must_be_boolean")
     request = ListRequest(
         date.fromisoformat(collection_text(r.get("start"))),
         date.fromisoformat(collection_text(r.get("end"))),
         collection_text(r.get("corp_code")),
         collection_text(r.get("corp_cls", ""), empty=True),
         collection_text(r.get("disclosure_type", ""), empty=True),
+        full_period=full_period,
     )
     max_requests = validate_history_budget(manifest.get("max_requests", 10))
     records = collection_array(manifest.get("responses"))
@@ -81,7 +85,9 @@ def _read_history(path: Path) -> tuple[dict[str, object], FilingHistory]:
             path.parent, collection_text(record.get("file")), 32 * 1024 * 1024
         )
         total_bytes += len(payload)
-        if (max_requests is None or max_requests > 10) and total_bytes > MAX_HISTORY_BYTES:
+        if (request.full_period or max_requests is None or max_requests > 10) and (
+            total_bytes > MAX_HISTORY_BYTES
+        ):
             raise ValueError("history_responses_too_large")
         responses.append(
             HistoryResponse(

@@ -70,9 +70,9 @@ class FilingHistory:
     def _replay(self, executed_at: datetime, *, require_execution_day: bool) -> ListResult:
         if self.max_requests is not None and len(self.responses) > self.max_requests:
             raise ValueError("history_responses_exceed_budget")
-        if (self.max_requests is None or self.max_requests > 10) and sum(
-            len(r.payload) for r in self.responses
-        ) > MAX_HISTORY_BYTES:
+        if (
+            self.request.full_period or self.max_requests is None or self.max_requests > 10
+        ) and sum(len(r.payload) for r in self.responses) > MAX_HISTORY_BYTES:
             raise ValueError("history_responses_too_large")
 
         times = (self.started_at, self.collected_at, executed_at)
@@ -96,6 +96,7 @@ class FilingHistory:
             "start": self.request.start.isoformat(),
             "end": self.request.end.isoformat(),
             "corp_code": self.request.corp_code,
+            **({"full_period": True} if self.request.full_period else {}),
             "started_at": self.started_at.isoformat(),
             "collected_at": self.collected_at.isoformat(),
             "response_sha256": [response.sha256 for response in self.responses],
