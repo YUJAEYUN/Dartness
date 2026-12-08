@@ -22,9 +22,12 @@ from dartness.correction_html import read_body_history
 from dartness.disclosure_candidate import CandidateKey, CandidateRequest, DisclosureCandidate
 from dartness.disclosures.document import PERIODIC_KINDS, NativeReportMetadata, read_native_metadata
 from dartness.disclosures.history import FilingHistory
+from dartness.disclosures.market_history import MarketCompanyHistory
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.query_contract import QueryRun, SelectedDate, select_date
+
+type CashFilingHistory = FilingHistory | MarketCompanyHistory
 
 _PERIODIC_TITLE = r"(?:사업|반기|분기)보고서 \((?P<year>[0-9]{4})\.(?P<month>[0-9]{2})\)"
 _REGULAR_TITLE = re.compile(r"(?:\[기재정정\])?" + _PERIODIC_TITLE)
@@ -50,7 +53,7 @@ class CorrectionPair:
 @dataclass(frozen=True)
 class LatestCashResult:
     request: CandidateRequest
-    history: FilingHistory
+    history: CashFilingHistory
     inputs: tuple[StoredCashReport, ...]
     minimum_krw: Decimal
     sources: tuple[ReportCashCandidates, ...]
@@ -258,7 +261,7 @@ def query_latest_cash(
     corp_code: str,
     basis: CashBasis,
     minimum_krw: Decimal,
-    history: FilingHistory,
+    history: CashFilingHistory,
     reports: tuple[StoredCashReport, ...],
     bodies: tuple[BodyObservation, ...],
     pairs: tuple[CorrectionPair, ...] = (),
@@ -290,6 +293,8 @@ def query_latest_cash(
     try:
         if history.request.corp_code != corp_code:
             raise ValueError("history_company_mismatch")
+        if isinstance(history, MarketCompanyHistory) and run.request.mode != "latest":
+            raise ValueError("shared_listing_requires_latest")
         items = history.replay(run.executed_at).items
         listed = latest_period_rows(items) if latest_period_only else _periodic_rows(items)
         archives = {source.disclosure.receipt: source for source in reports}

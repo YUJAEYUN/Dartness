@@ -1,5 +1,6 @@
 """Synthetic runtime-to-collector-to-workbook checks; no live key or DART calls."""
 
+import hashlib
 import json
 from collections.abc import Callable
 from dataclasses import replace
@@ -99,6 +100,7 @@ def test_conditions_reach_existing_collector_and_preserve_all_members() -> None:
         ("max_web_requests", -1),
         ("max_companies", 11),
         ("profile_workers", 8),
+        ("shared_listing", "true"),
         ("basis_by_corp", {"00000001": "consolidated"}),
     ],
 )
@@ -171,13 +173,24 @@ def test_typed_plan_cannot_silently_narrow_the_target_list() -> None:
         replace(bound, plan=replace(bound.plan, minimum_krw=Decimal(1)))
 
 
-@pytest.mark.parametrize("minimum,review,expected", [("600", True, 1), ("800", False, 0)])
+def test_shared_listing_and_earlier_checkpoint_format_cannot_be_enabled_together() -> None:
+    source = Sources()
+    with pytest.raises(ValueError, match="shared_listing_checkpoint_not_supported"):
+        prepared(source, control=settings(shared_listing=True, checkpoint={}))
+    assert source.calls == [] and source.web_calls == []
+
+
+@pytest.mark.parametrize(
+    "minimum,review,expected,shared_listing",
+    [("600", True, 1, False), ("800", False, 0, False), ("600", True, 1, True)],
+)
 def test_runtime_input_to_json_and_workbook_in_existing_runner(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     minimum: str,
     review: bool,
     expected: int,
+    shared_listing: bool,
 ) -> None:
     source = Sources()
     target = tmp_path / "run"
@@ -187,7 +200,9 @@ def test_runtime_input_to_json_and_workbook_in_existing_runner(
         json.dumps(
             {
                 "intake": json.loads(intake(minimum=minimum, include_review=review)),
-                "execution": json.loads(settings()),
+                "execution": json.loads(
+                    settings(**({"shared_listing": True} if shared_listing else {}))
+                ),
             }
         ),
     )
@@ -206,6 +221,17 @@ def test_runtime_input_to_json_and_workbook_in_existing_runner(
     assert report["intake"]["conditions"]["include_review"]["origin"] == "user_selection"
     assert report["intake"]["conditions"]["minimum_krw"]["value"] == minimum
     assert "request" not in report["intake"] and len(report["intake"]["intake_sha256"]) == 64
+    (list_params,) = (params for endpoint, params in source.calls if endpoint == "list.json")
+    if shared_listing:
+        assert "corp_code" not in list_params
+        assert report["shared_listing"]["request_count"] == 1
+        (page,) = (target / "raw").glob("*list.json")
+        (entry,) = report["shared_listing"]["responses"]
+        assert entry["parameters"] == list_params
+        assert entry["response_sha256"] == hashlib.sha256(page.read_bytes()).hexdigest()
+    else:
+        assert list_params["corp_code"] == "00000001"
+        assert "shared_listing" not in report
     book = load_workbook(target / "matches.xlsx")
     assert len(book.sheetnames) == (2 if review else 1)
     sheet = book.worksheets[0]

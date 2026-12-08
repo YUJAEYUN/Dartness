@@ -37,6 +37,8 @@
 
 `answers`의 최신/12개월은 실제 사용자 응답이 있을 때만 채웁니다. `financial_api_business_year`를 execution에 명시하면 기존 공식 재무 API 연결을 사용하며 총 API 예산 안에서 처리합니다. 생략하면 기존 원문 경로입니다. 연결 범위에서 확인된 basis가 없다면 기존 동작대로 확인 필요를 보존합니다.
 
+최신 현금 조회에서 전체 공시 목록을 한 묶음으로 받아 시험하려면 `execution.shared_listing`을 `true`로 설정합니다. 이 시험은 체크포인트를 선택하지 않은 실행에서 지원합니다. 결과의 `shared_listing`과 `raw/`에서 실제 요청 내역과 원본 페이지를 확인할 수 있습니다. [공유 목록 계약](../specs/universe-cash-run.md#shared-market-listing)
+
 ## 현재 런타임에서 실행
 
 에이전트는 위 JSON을 `/tmp/cash-run.json` 같은 작업 파일에 저장하고 기존 `dartness.universe_cash_runner`를 실행합니다. 키가 있는 실행 환경에서 다음처럼 파일 값을 구조화된 환경 변수로 전달할 수 있습니다.

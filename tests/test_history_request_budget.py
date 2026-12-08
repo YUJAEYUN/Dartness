@@ -169,6 +169,7 @@ def test_universe_remaining_budget_and_checkpoint_replay_support_twelve_months(
         assert result.api_requests == 30 and result.survey.counts["document_match"] == 2
         saved = state.sources["00000001"]
         assert isinstance(saved, CashSurveySources)
+        assert isinstance(saved.history, history.FilingHistory)
         assert saved.history.max_requests == 36
 
 
