@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#194 전체 공시 목록을 최신 현금 조회에 연결](0194-shared-cash-listing.md) | 원천 연결 |
 | [#192 이전 첨부 수정과 최신 현금 판정](0192-older-attachments.md) | 최신 원문 선택 |
 | [#191 점으로 쓴 공시 표지 날짜](0191-native-period-dates.md) | 원문 검증 |
 | [#188 전체 공시 목록과 법인별 목록 대조](0188-market-listing-comparison.md) | 실행 검증 |

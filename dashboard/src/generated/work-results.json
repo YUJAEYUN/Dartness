@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "03105bb141ba12085571fe25f25d0d745216f6112565d88cad653bece7d166e5",
+  "sha256": "a01fc0bdb6f9c7e5065ee4263b2c38518bfd0718162ae9b25e3b8170cc9b697f",
   "groups": [
+    {
+      "pr": 194,
+      "issue": 121,
+      "title": "전체 공시 목록을 최신 현금 조회에 연결",
+      "records": [
+        {
+          "pr": 194,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "합성 공시에서 전체 목록을 한 번 받아 법인별 조회와 같은 현금 판정·엑셀 생성",
+          "result": "확인됨",
+          "evidence": {
+            "label": "검증 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/194"
+          }
+        },
+        {
+          "pr": 194,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "사람의 개입",
+          "content": "기존 최신 현금 기준에서 공시 목록의 수집 방식을 시험",
+          "result": "없음",
+          "evidence": {
+            "label": "검증 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
+          }
+        },
+        {
+          "pr": 194,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/194"
+          }
+        }
+      ]
+    },
     {
       "pr": 192,
       "issue": 190,

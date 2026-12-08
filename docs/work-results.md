@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 194 | 121 | 2026-12-08 | 완료 조건 | 합성 공시에서 전체 목록을 한 번 받아 법인별 조회와 같은 현금 판정·엑셀 생성 | 확인됨 | [검증 PR](https://github.com/YUJAEYUN/Dartness/pull/194) |
+| 194 | 121 | 2026-12-08 | 사람의 개입 | 기존 최신 현금 기준에서 공시 목록의 수집 방식을 시험 | 없음 | [검증 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
+| 194 | 121 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/194) |
 | 192 | 190 | 2026-12-08 | 완료 조건 | 경동나비엔·KG케미칼 최신 원문과 실제 뷰어 확인, 전체 목록 재생과 엑셀 대조 | 확인됨 | [실제 원문과 뷰어](https://github.com/YUJAEYUN/Dartness/actions/runs/47998517976) |
 | 192 | 190 | 2026-12-08 | 사람의 개입 | 이전 기간 첨부 수정을 처리하는 조회 기준을 사용자가 선택 | 있음 | [결정 기록](https://github.com/YUJAEYUN/Dartness/issues/190) |
 | 192 | 190 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/192) |
