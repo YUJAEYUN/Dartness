@@ -18,6 +18,7 @@ class ListRequest:
     corp_code: str = ""
     corp_cls: str = ""
     disclosure_type: str = ""
+    full_period: bool = False
 
     def __post_init__(self) -> None:
         if type(self.start) is not date or type(self.end) is not date or self.start > self.end:
@@ -30,6 +31,10 @@ class ListRequest:
             raise ValueError("invalid_corp_class")
         if self.disclosure_type not in ("", *"ABCDEFGHIJ"):
             raise ValueError("invalid_disclosure_type")
+        if type(self.full_period) is not bool:
+            raise ValueError("full_period_must_be_boolean")
+        if self.full_period and (not self.corp_code or self.corp_cls or self.disclosure_type):
+            raise ValueError("full_period_requires_one_company_all_types")
 
 
 def month_windows(start: date, end: date) -> tuple[tuple[date, date], ...]:
@@ -129,7 +134,11 @@ def collect_list(request: ListRequest, *, max_requests: int | None, fetch: Fetch
     """Return checked listings only; failed windows never return partial data."""
     if max_requests is not None and (type(max_requests) is not int or max_requests < 1):
         raise ValueError("invalid_request_budget")
-    windows = month_windows(request.start, request.end)
+    windows = (
+        ((request.start, request.end),)
+        if request.full_period
+        else month_windows(request.start, request.end)
+    )
     if max_requests is not None and len(windows) > max_requests:
         raise CollectionError("listing_request_budget")
     calls = 0

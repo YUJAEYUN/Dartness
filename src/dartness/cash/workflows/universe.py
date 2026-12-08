@@ -26,8 +26,9 @@ from dartness.cash.workflows.survey import (
     CashSurveyResult,
     CashSurveySources,
     query_cash_survey,
+    validate_survey_universe,
 )
-from dartness.companies.universe import Clock, ListedCompany, collect_universe
+from dartness.companies.universe import Clock, ListedCompany, UniverseSnapshot, collect_universe
 from dartness.disclosures.bundle import load_history
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.listing import ListRequest, month_windows
@@ -215,6 +216,8 @@ def _collect_sources(
     clock: Clock,
     execution_date: date,
     market_history: MarketFilingHistory | None,
+    *,
+    full_company_history: bool,
 ) -> tuple[CashSurveySources, str | None]:
     initial = QueryRun(plan.request, clock())
     if initial.execution_date != execution_date:
@@ -228,7 +231,12 @@ def _collect_sources(
     else:
         manifest, files = collect_history(
             budget.api,
-            ListRequest(plan.history_start, initial.execution_date, company.corp_code),
+            ListRequest(
+                plan.history_start,
+                initial.execution_date,
+                company.corp_code,
+                full_period=full_company_history,
+            ),
             max_requests=budget.remaining_api(),
         )
         with tempfile.TemporaryDirectory(prefix="dartness-cash-source-") as temp:
@@ -311,16 +319,30 @@ def collect_universe_cash(
     web: Callable[[str], bytes],
     clock: Clock = _now,
     checkpoint: CashCheckpoint | None = None,
+    prepared_universe: UniverseSnapshot | None = None,
+    full_company_history: bool = False,
 ) -> UniverseCashResult:
     """Caller explicitly supplies providers and budgets; constructing a plan performs no I/O."""
     plan = replace(plan)
     if plan.shared_listing and checkpoint is not None:
         raise ValueError("shared_listing_checkpoint_not_supported")
+    if type(full_company_history) is not bool:
+        raise ValueError("full_company_history_must_be_boolean")
+    if (prepared_universe is not None or full_company_history) and (
+        checkpoint is not None or plan.shared_listing
+    ):
+        raise ValueError("prepared_batch_requires_direct_company_listing")
     initial = QueryRun(plan.request, clock())
+    if prepared_universe is not None:
+        if not plan.target_codes:
+            raise ValueError("prepared_universe_explicit_targets_required")
+        validate_survey_universe(initial, prepared_universe)
     if plan.history_start > initial.execution_date:
         raise ValueError("history_start_after_execution")
-    if plan.max_api_requests is not None and (
-        len(month_windows(plan.history_start, initial.execution_date)) > plan.max_api_requests
+    if (
+        not full_company_history
+        and plan.max_api_requests is not None
+        and len(month_windows(plan.history_start, initial.execution_date)) > plan.max_api_requests
     ):
         raise ValueError("history_windows_exceed_total_api_budget")
     if checkpoint is not None:
@@ -334,7 +356,7 @@ def collect_universe_cash(
         web_calls=checkpoint.web_reserved if checkpoint else 0,
         checkpoint=checkpoint,
     )
-    universe = checkpoint.universe if checkpoint else None
+    universe = checkpoint.universe if checkpoint else prepared_universe
     if universe is None:
         universe = collect_universe(
             initial.executed_at,
@@ -410,7 +432,14 @@ def collect_universe_cash(
             continue
         try:
             source, failure = _collect_sources(
-                company, basis, plan, budget, clock, initial.execution_date, market_history
+                company,
+                basis,
+                plan,
+                budget,
+                clock,
+                initial.execution_date,
+                market_history,
+                full_company_history=full_company_history,
             )
             sources[company.corp_code] = source
             if failure:

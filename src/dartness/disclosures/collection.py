@@ -39,7 +39,9 @@ def collect_history(
             raise CollectionError("history_listing_endpoint_required")
         payload = fetch(endpoint, params)
         total_bytes += len(payload)
-        if (max_requests is None or max_requests > 10) and total_bytes > MAX_HISTORY_BYTES:
+        if (request.full_period or max_requests is None or max_requests > 10) and (
+            total_bytes > MAX_HISTORY_BYTES
+        ):
             raise CollectionError("history_responses_too_large")
         filename = f"history/response-{len(responses) + 1:02}.json"
         files[filename] = payload
@@ -67,6 +69,7 @@ def collect_history(
             "end": request.end.isoformat(),
             "corp_cls": "",
             "disclosure_type": "",
+            **({"full_period": True} if request.full_period else {}),
         },
         "items": [{**asdict(item), "filed_on": item.filed_on.isoformat()} for item in result.items],
         "responses": responses,

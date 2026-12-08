@@ -165,6 +165,49 @@ def _snapshot(value: object) -> UniverseSnapshot:
     )
 
 
+def load_pinned_cash_roster(
+    path: Path, pin: str, original_plan: UniverseCashPlan, now: datetime
+) -> UniverseSnapshot:
+    """Read the complete roster from an exact initial checkpoint receipt."""
+    if path.name != "checkpoint.json" or any(parent.is_symlink() for parent in path.parents):
+        raise CheckpointError("checkpoint_regular_path_required")
+    if not isinstance(pin, str) or _DIGEST.fullmatch(pin) is None:
+        raise CheckpointError("checkpoint_external_digest_required")
+    if original_plan.target_codes:
+        raise CheckpointError("checkpoint_full_roster_plan_required")
+    payload = _read(path)
+    if hashlib.sha256(payload).hexdigest() != pin:
+        raise CheckpointError("checkpoint_external_hash_mismatch")
+    try:
+        data = _decode(payload)
+        if (
+            data.get("version") != "cash-checkpoint-v1"
+            or data.get("plan_sha256") != plan_fingerprint(original_plan)
+            or data.get("code_sha256") != code_fingerprint()
+        ):
+            raise CheckpointError("checkpoint_condition_or_code_changed")
+        run = QueryRun(original_plan.request, now)
+        if _text(data["execution_date"]) != run.execution_date.isoformat():
+            raise CheckpointError("checkpoint_same_execution_day_required")
+        if data["universe"] is None:
+            raise CheckpointError("checkpoint_universe_required")
+        universe = _snapshot(data["universe"])
+        validate_survey_universe(run, universe)
+        created = datetime.fromisoformat(_text(data["created_at"]))
+        updated = datetime.fromisoformat(_text(data["updated_at"]))
+        if (
+            any(
+                t.utcoffset() is None or t.astimezone(SEOUL).date() != run.execution_date
+                for t in (created, updated)
+            )
+            or not created <= universe.observed_from <= universe.observed_until <= updated <= now
+        ):
+            raise CheckpointError("checkpoint_observation_order")
+    except (KeyError, TypeError, ValueError, OverflowError) as error:
+        raise CheckpointError("checkpoint_roster_invalid") from error
+    return universe
+
+
 class CashCheckpoint:
     """One writer per filesystem root; no distributed fencing or authenticity claim."""
 
