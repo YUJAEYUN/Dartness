@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "a01fc0bdb6f9c7e5065ee4263b2c38518bfd0718162ae9b25e3b8170cc9b697f",
+  "sha256": "eb987d3f931775baa58a8c9dd99af83ad4f5e92daea9d5d61880878397a1f460",
   "groups": [
+    {
+      "pr": 197,
+      "issue": 195,
+      "title": "공시에 공개한 원화 참고표로 현금 판정",
+      "records": [
+        {
+          "pr": 197,
+          "issue": 195,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "저장한 JTC 원문에서 기말환율과 원화 참고표를 대조하고 500억 원 미충족 판정",
+          "result": "확인됨",
+          "evidence": {
+            "label": "원문과 검증",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/197"
+          }
+        },
+        {
+          "pr": 197,
+          "issue": 195,
+          "date": "2026-12-08",
+          "kind": "사람의 개입",
+          "content": "공시에 공개한 원화 참고표를 어떤 조건으로 사용할지 결정",
+          "result": "있음",
+          "evidence": {
+            "label": "조회 기준",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/195"
+          }
+        },
+        {
+          "pr": 197,
+          "issue": 195,
+          "date": "2026-12-08",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/197"
+          }
+        }
+      ]
+    },
     {
       "pr": 194,
       "issue": 121,

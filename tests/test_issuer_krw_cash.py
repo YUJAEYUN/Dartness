@@ -136,7 +136,9 @@ def test_period_discovery_keeps_both_verified_prepared_columns(excerpt: str) -> 
             id="wrong-native-account-tag",
         ),
         pytest.param(
+            'ACODE="ifrs-full_CashAndCashEquivalents" '
             'ACONTEXT="CFY2026eHYA_ifrs-full_ConsolidatedAndSeparateFinancialStatementsAxis_ifrs-full_SeparateMember"',
+            'ACODE="ifrs-full_CashAndCashEquivalents" '
             'ACONTEXT="PFY2025eHY_ifrs-full_ConsolidatedAndSeparateFinancialStatementsAxis_ifrs-full_SeparateMember"',
             1,
             id="comparative-native-context-marked-current",
