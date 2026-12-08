@@ -67,7 +67,8 @@ function issuerKrwTranslation(value: unknown, referenceAmount: string | null): I
       !/^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.0+)?$/.test(originalAmount) ||
       typeof closingRate !== "string" || closingRate.length > 32 ||
       !/^\d+(?:\.\d+)?(?:e[+-]?\d{1,2})?$/i.test(closingRate) || Number(closingRate) <= 0 ||
-      typeof ratePeriod !== "string" || !/^\d{4}\.(?:0[1-9]|1[0-2])~\d{4}\.(?:0[1-9]|1[0-2])$/.test(ratePeriod) ||
+      typeof ratePeriod !== "string" || ratePeriod.length > 200 ||
+      !ratePeriod.split(" / ").every(period => /^\d{4}\.(?:0[1-9]|1[0-2])~\d{4}\.(?:0[1-9]|1[0-2])$/.test(period)) ||
       typeof rateSource !== "string" || !rateSource.trim() || rateSource.length > 200) {
     throw Error("공시 원화 환산 근거가 올바르지 않습니다.");
   }
@@ -84,7 +85,7 @@ function row(company: Record<string, unknown>, code: string, sample: boolean): C
   const original = found.document_amount === undefined
     ? (typeof found.locator === "string" && !found.locator.startsWith("fnlttSinglAcntAll.json/") ? found : null)
     : record(found.document_amount);
-  const raw = original && typeof original.raw_amount === "string" && /^[\d,.-]{1,48}$/.test(original.raw_amount)
+  const raw = original && typeof original.raw_amount === "string" && /^[+\d,.-]{1,48}$/.test(original.raw_amount)
     && ["원", "천원", "백만원", "억원"].some(unit => unit === original.unit)
     ? `${original.raw_amount} ${original.unit}` : null;
   const translation = issuerKrwTranslation(found.issuer_krw_translation, original?.unit === "원" ? raw : null);

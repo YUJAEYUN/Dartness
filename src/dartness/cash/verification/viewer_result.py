@@ -29,6 +29,8 @@ def attach_verified_viewer(
         else verify_cash_viewer
     )
     try:
+        if report.issuer_krw_translation is not None:
+            raise ValueError("issuer_reference_table_link_unverified")
         link = verify(report.value, main_page, fetch_section, checked_at)
         report = replace(report, viewer_link=link, viewer_link_failure=None)
     except FinancialApiViewerConflict as error:

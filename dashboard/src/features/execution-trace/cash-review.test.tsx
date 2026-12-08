@@ -118,6 +118,9 @@ describe("현금 조회 결과", () => {
       expect(html).toContain("기말환율 1엔당 8.5927원");
       expect(html).toContain("환율 기간 2026.03~2026.08 · 서울외국환중개의 고시");
       expect(html).toContain("DART 공시 전체 보기");
+      const equalClosingPeriods = "2026.03~2026.08 / 2026.06~2026.08";
+      selectedReport.issuer_krw_translation = { ...translation, rate_period: equalClosingPeriods };
+      expect(parseCashReview(report)?.rows[0].translation?.ratePeriod).toBe(equalClosingPeriods);
       selectedReport.issuer_krw_translation = { ...translation, closing_rate_krw_per_jpy: "0" };
       expect(() => parseCashReview(report)).toThrow("공시 원화 환산 근거가 올바르지 않습니다.");
     }

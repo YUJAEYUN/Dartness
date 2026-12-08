@@ -15,6 +15,7 @@ from openpyxl import load_workbook
 from dartness.cash.contract import CashQuery, CashValue
 from dartness.cash.extraction.candidates import StoredCashReport, read_cash_candidates
 from dartness.cash.result import CashReportResult
+from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.latest import BodyObservation, query_latest_cash
@@ -226,6 +227,42 @@ def test_financial_api_cannot_rescue_an_unverified_issuer_reference(
     )
     assert result.report.status == "needs_review"
     assert result.report.to_dict()["amount_krw"] is None
+
+
+def test_checked_api_reference_keeps_the_link_to_the_full_filing(excerpt: str) -> None:
+    api_row = {
+        "rcept_no": REPORT.receipt,
+        "corp_code": REPORT.corp_code,
+        "bsns_year": "2026",
+        "reprt_code": "11012",
+        "fs_div": "OFS",
+        "sj_div": "BS",
+        "account_id": "ifrs-full_CashAndCashEquivalents",
+        "account_nm": "현금및현금성자산",
+        "currency": "KRW",
+        "thstrm_amount": "44169231806",
+    }
+    result = query_cash_financial_api(
+        REPORT,
+        CashQuery(REPORT.corp_code, CURRENT),
+        "separate",
+        CURRENT_KRW,
+        "2026",
+        packed(excerpt),
+        CHECKED_AT,
+        fetch=lambda endpoint, params: json.dumps({"status": "000", "list": [api_row]}).encode(),
+        report_code="11012",
+    )
+    assert result.fallback_reason is None and result.report.issuer_krw_translation is not None
+
+    def fetch_page(url: str) -> bytes:
+        pytest.fail("the primary JPY table is not the evidence link for the translated value")
+
+    linked, _ = attach_verified_viewer(result.report, result, b"", fetch_page, CHECKED_AT)
+    assert linked.status == "document_match"
+    assert linked.viewer_link is None
+    assert linked.viewer_link_failure == "issuer_reference_table_link_unverified"
+    assert linked.to_dict()["source_url"] == REPORT.source_url
 
 
 def synthetic_history() -> FilingHistory:
