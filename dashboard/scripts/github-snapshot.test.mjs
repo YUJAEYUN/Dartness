@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { collectSnapshot, refreshOnBuild } from "./github-snapshot.mjs";
+import { collectSnapshot } from "./github-snapshot.mjs";
+import { parseSnapshot, safeLink } from "./snapshot-schema.mjs";
 const issue = {
   number: 13,
   title: "관리 화면",
@@ -21,10 +22,18 @@ function responses(issues = [issue]) {
           : { workflow_runs: [] },
   }));
 }
-describe("배포 시 스냅샷 갱신", () => {
-  it("Vercel에서 갱신하고 일반 CI에서는 외부 조회하지 않는다", () => {
-    expect(refreshOnBuild({ VERCEL: "1" })).toBe(true);
-    expect(refreshOnBuild({ CI: "true" })).toBe(false);
+describe("수동 스냅샷 갱신", () => {
+  it("저장 전에 스냅샷의 목록·저장소·링크를 검사한다", async () => {
+    const collected = await collectSnapshot(responses());
+    expect(parseSnapshot(collected)).toEqual(collected);
+    expect(() => parseSnapshot({})).toThrow();
+    expect(() => parseSnapshot({ ...collected, repository: "other" })).toThrow();
+    for (const url of [
+      "javascript:alert(1)",
+      "https://github.com.evil.test/YUJAEYUN/Dartness/issues/1",
+      "https://github.com/other/repo/issues/1",
+    ]) expect(safeLink(url)).toBe(false);
+    expect(safeLink(issue.html_url)).toBe(true);
   });
   it("종료 상태를 유지하고 본문·토큰 필드를 배포하지 않는다", async () => {
     const fetcher = responses();

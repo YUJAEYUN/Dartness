@@ -35,6 +35,11 @@ function savedReport() {
 }
 
 describe("현금 조회 결과", () => {
+  it("BOM이 붙은 보관 JSON에서도 실행 기록과 현금 결과를 함께 읽는다", () => {
+    const text = JSON.stringify(sample);
+    expect(parseStoredExecution("\uFEFF" + text)).toEqual(parseStoredExecution(text));
+  });
+
   it("공개 보관본의 요청 순서와 두 결과를 같이 읽으며 조건 출처를 추정하지 않는다", () => {
     const { trace, review } = parseStoredExecution(JSON.stringify(sample));
     expect(trace?.steps).toHaveLength(15);

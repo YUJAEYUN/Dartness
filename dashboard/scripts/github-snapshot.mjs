@@ -1,10 +1,6 @@
 const repo = "YUJAEYUN/Dartness";
 const repository = `https://github.com/${repo}`;
 
-export function refreshOnBuild(env) {
-  return env.VERCEL === "1";
-}
-
 function item(
   value,
   state = value.state,

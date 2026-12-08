@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { parseTrace, visibleSteps, matchesWorkbook, MAX_BYTES } from "./trace";
+import { parseStoredExecution, visibleSteps, matchesWorkbook, MAX_BYTES } from "./trace";
 import { ExecutionTrace } from "./ExecutionTrace";
 import sample from "./sample.json";
 const stream = (...rows: unknown[]) => rows.map(row => JSON.stringify(row)).join("\n");
 const event = (type: string, item: object) => ({ type, item });
 const command = { id: "item_1", type: "command_execution", command: "SECRET", aggregated_output: "PRIVATE", status: "completed", exit_code: 0 };
+function parseTrace(text: string) {
+  const { trace } = parseStoredExecution(text);
+  if (!trace) throw Error("실행 요청 기록이 필요합니다.");
+  return trace;
+}
 describe("저장 실행 관측", () => {
   it("실제 저장15요청을 순서·시간과 읽으며 금융 성공으로 인증하지 않는다", () => {
     const result = parseTrace(JSON.stringify(sample));
@@ -13,7 +18,7 @@ describe("저장 실행 관측", () => {
     expect(result.steps.filter(s => s.title === "현금 재무 API 조회")).toHaveLength(2);
     expect(result.steps.every(s => s.state === "completed")).toBe(true);
     expect(result.steps[0].details).toContain("소요시간: 231.671초");
-    expect(result.steps[0].details).toContain("응답 크기: 3641627바이트");
+    expect(result.steps[0].responseDetails).toContain("응답 크기: 3641627바이트");
     expect(result.notes.join()).toContain("정확성 검증 통과와 다릅니다");
   });
   it("중단·실패를 완료로 만들지 않는다", () => {

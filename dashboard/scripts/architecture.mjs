@@ -4,13 +4,6 @@ import { resolve, relative, posix } from "node:path";
 import { root } from "./system-status.mjs";
 
 const source = "dashboard/src/";
-const bridges = new Map([
-  ["dashboard/src/shared/snapshot.ts", "dashboard/scripts/snapshot-schema.mjs"],
-  [
-    "dashboard/src/features/github-status/snapshot-loader.ts",
-    "dashboard/scripts/github-snapshot.mjs",
-  ],
-]);
 export function importTargets(file, text) {
   const { program, errors } = parseSync(file, text);
   if (errors.length)
@@ -54,11 +47,8 @@ export function importTargets(file, text) {
   return targets;
 }
 export function checkDirection(file, target) {
-  if (!target.startsWith(source)) {
-    if (bridges.get(file) !== target)
-      throw new Error(`${file}: 허용하지 않은 src 밖 참조 ${target}`);
-    return;
-  }
+  if (!target.startsWith(source))
+    throw new Error(`${file}: 허용하지 않은 src 밖 참조 ${target}`);
   const from = file.slice(source.length).split("/");
   const to = target.slice(source.length).split("/");
   if (

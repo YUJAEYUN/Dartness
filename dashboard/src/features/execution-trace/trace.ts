@@ -7,7 +7,7 @@ export type WorkbookEvidence = { bytes: number; sha256: string };
 export type Step = {
   id: string; title: string; state: "running" | "completed" | "failed" | "unknown";
   started: string | null; ended: string | null; actor: string;
-  details: string[]; sourceOrdinal: number; receipt?: string;
+  details: string[]; responseDetails?: string[]; sourceOrdinal: number; receipt?: string;
 };
 export type Trace = {
   source: "DART 도구 기록" | "Codex CLI 저장 이벤트" | "Claude Code 저장 훅";
@@ -55,7 +55,8 @@ function dart(records: unknown[]): Trace {
     if (started && ended && Date.parse(ended) < Date.parse(started)) throw Error("종료 시각이 시작보다 빠릅니다.");
     const hasResponse = typeof r.sha256 === "string" && /^[a-f0-9]{64}$/.test(r.sha256) && integer(r.bytes) && r.bytes >= 0;
     const state = r.failure !== undefined ? "failed" : hasResponse && ended ? "completed" : ended ? "unknown" : started ? "running" : "unknown";
-    const details = [`응답 해시: ${hasResponse ? r.sha256 : "미기록"}`, `응답 크기: ${integer(r.bytes) && r.bytes >= 0 ? `${r.bytes}바이트` : "미기록"}`];
+    const responseDetails = [`응답 해시: ${hasResponse ? r.sha256 : "미기록"}`, `응답 크기: ${integer(r.bytes) && r.bytes >= 0 ? `${r.bytes}바이트` : "미기록"}`];
+    const details: string[] = [];
     if (started && ended) details.push(`소요시간: ${((Date.parse(ended) - Date.parse(started)) / 1000).toFixed(3)}초`);
     let receipt: string | undefined;
     if (r.parameters !== undefined) {
@@ -69,7 +70,7 @@ function dart(records: unknown[]): Trace {
         }
       }
     }
-    return { id: `s${index}`, title, state, started, ended, actor: "조회 도구", details, sourceOrdinal: index + 1, receipt };
+    return { id: `s${index}`, title, state, started, ended, actor: "조회 도구", details, responseDetails, sourceOrdinal: index + 1, receipt };
   });
   return { source: "DART 도구 기록", steps, ignored: 0, notes: ["요청 순서는 실행 기록의 배열 순서입니다. 병렬 요청의 선후·인과관계를 뜻하지 않습니다.", "응답 수신 완료는 조회 결과의 정확성 검증 통과와 다릅니다."] };
 }
@@ -122,7 +123,7 @@ function native(records: unknown[]): Trace {
   if (!source || steps.length === 0) throw Error("표시할 지원 이벤트가 없습니다.");
   return { source, steps, ignored, notes: ["저장 이벤트의 관측 순서입니다. 부모 관계·의존성·분기 이유는 추론하지 않습니다.", "이 가져오기는 런타임 실행·기록 출처를 인증하지 않습니다. 실제 Cloud·Claude 자동 수집은 미연결입니다.", "기본 이벤트에 없는 시각은 만들지 않습니다. 명령·원시 출력·프롬프트·추론 내용은 표시하지 않습니다."] };
 }
-export function parseTrace(text: string): Trace {
+export function parseStoredExecution(text: string): { trace: Trace | null; review: CashReview | null } {
   if (new TextEncoder().encode(text).byteLength > MAX_BYTES) throw Error("2MiB 이하의 기록을 선택하세요.");
   const trimmed = text.trim();
   if (!trimmed) throw Error("빈 기록입니다.");
@@ -130,26 +131,20 @@ export function parseTrace(text: string): Trace {
   try { parsed = JSON.parse(trimmed); } catch { parsed = undefined; }
   if (parsed !== undefined) {
     const root = obj(parsed);
+    const review = parseCashReview(root);
     if (Array.isArray(root.requests)) {
       if (root.requests.length === 0 || root.requests.length > 500) throw Error("요청 1~500개가 필요합니다.");
       const trace = dart(root.requests);
       if (root.workbook !== undefined) trace.workbook = workbookEvidence(root.workbook);
-      return trace;
+      return { trace, review };
     }
-    return native([root]);
+    return { trace: review && !Object.hasOwn(root, "requests") ? null : native([root]), review };
   }
   const lines = trimmed.split(/\r?\n/).filter(line => line.trim());
   if (lines.length > 2000) throw Error("이벤트는 최대 2000줄입니다.");
   const result = native(lines.map(line => JSON.parse(line) as unknown));
   if (result.steps.length > 500) throw Error("단계는 최대 500개입니다.");
-  return result;
-}
-export function parseStoredExecution(text: string): { trace: Trace | null; review: CashReview | null } {
-  if (new TextEncoder().encode(text).byteLength > MAX_BYTES) throw Error("2MiB 이하의 기록을 선택하세요.");
-  let value: unknown;
-  try { value = JSON.parse(text); } catch { return { trace: parseTrace(text), review: null }; }
-  const review = parseCashReview(value);
-  return { trace: review && !Object.hasOwn(obj(value), "requests") ? null : parseTrace(text), review };
+  return { trace: result, review: null };
 }
 export function visibleSteps(steps: Step[], selected: number, limit = 16): Step[] {
   const start = Math.max(0, Math.min(selected - Math.floor(limit * 0.375), steps.length - limit));

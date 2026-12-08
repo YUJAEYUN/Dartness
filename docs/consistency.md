@@ -98,7 +98,7 @@ PR에서 바뀐 내용과 연결된 규칙을 확인합니다. 문서·위키·�
 
 ## 이슈 #13 관리 화면 검토
 
-기준은 사용자가 승인한 [조회용 관리 화면](design/management-screen.md)과 [위임 범위](guides/delegation.md)입니다. 화면의 결정 질문은 미확정 추천으로 표시하고 조회 로직의 기본값을 바꾸지 않았습니다. GitHub 스냅샷의 제목·시각·링크만 허용하고 원본으로 연결합니다. dashboard/src/features/github-status/data.test.ts에서 누락된 자료·다른 출처·위험한 링크·오래된 시각·과거 실패의 후속 성공을 검사합니다. 기존 Python 정답과 DART 기능은 변경하지 않았습니다.
+기준은 사용자가 승인한 [조회용 관리 화면](design/management-screen.md)과 [위임 범위](guides/delegation.md)입니다. 화면의 결정 질문은 미확정 추천으로 표시하고 조회 로직의 기본값을 바꾸지 않았습니다. GitHub 스냅샷의 제목·시각·링크만 허용하고 원본으로 연결합니다. [당시 화면 검사](https://github.com/YUJAEYUN/Dartness/blob/28d86aa8a542101bf27d0d23a12badd6bcfe3664/dashboard/src/features/github-status/data.test.ts)에서 누락된 자료·다른 출처·위험한 링크·오래된 시각·과거 실패의 후속 성공을 검사합니다. 기존 Python 정답과 DART 기능은 변경하지 않았습니다.
 
 위키에는 구현·검사 위치를 연결했고 CI에는 기존 필수 검사 안에서 UI 검사를 추가했습니다. 브라우저 시각 검토와 Sites 배포는 환경 도구 부족으로 미확인입니다. 질문 카드의 수동 동기화, 스냅샷 생성 이후 변경, 의미상 문서 충돌 전체를 자동 검출하지는 않습니다.
 
