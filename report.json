@@ -1,0 +1,172 @@
+{
+  "scope": "explicit_live_sample_not_market_universe",
+  "stocks": [
+    "950170"
+  ],
+  "started_at": "2026-12-08T08:17:30.725556+00:00",
+  "finished_at": "2026-12-08T08:18:04.865279+00:00",
+  "history_start": "2026-09-01",
+  "history_end": "2026-12-08",
+  "query_executed_at": "2026-12-08T08:18:04.856685+00:00",
+  "max_age_months": 12,
+  "basis": "separate",
+  "minimum_krw": "50000000000",
+  "api_requests": 5,
+  "reused_api_responses": 2,
+  "network_response_bytes": 1007,
+  "reused_response_bytes": 3879208,
+  "web_requests": 1,
+  "api_limit": 20,
+  "web_limit": 6,
+  "requests": [
+    {
+      "kind": "api",
+      "endpoint": "corpCode.xml",
+      "parameters": {},
+      "file": "raw/api-01-corpCode.xml.zip",
+      "transport": "reused",
+      "source_observed_at": "2026-12-08T07:22:44.802477+00:00",
+      "source_sha256": "c5723bd2c25d82229f8e9dd414390bec4ac1b88037695ec78778542f6b957d1f",
+      "source_file": "raw/api-01-corpCode.xml.zip",
+      "started_at": "2026-12-08T08:17:30.732435+00:00",
+      "finished_at": "2026-12-08T08:17:30.808595+00:00",
+      "bytes": 3642831,
+      "sha256": "c5723bd2c25d82229f8e9dd414390bec4ac1b88037695ec78778542f6b957d1f"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-02-company.json",
+      "transport": "network",
+      "started_at": "2026-12-08T08:17:31.587312+00:00",
+      "finished_at": "2026-12-08T08:17:32.239025+00:00",
+      "bytes": 515,
+      "sha256": "b6b0ad2ad1a4e44aa7cca4f9f973b32fceff560478e41621f77f16f6788b569d"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-03-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T08:17:32.239801+00:00",
+      "finished_at": "2026-12-08T08:17:32.834730+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-04-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T08:17:32.835408+00:00",
+      "finished_at": "2026-12-08T08:17:33.458122+00:00",
+      "bytes": 297,
+      "sha256": "830cb9fa933b4973114de1d472f7919b69f5604e3e2aa0c8638307d99b07a3ce"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-05-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T08:17:33.459059+00:00",
+      "finished_at": "2026-12-08T08:17:34.035069+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261208",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-06-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T08:17:34.035772+00:00",
+      "finished_at": "2026-12-08T08:17:34.636369+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261030000675"
+      },
+      "file": "raw/api-07-document.xml.zip",
+      "transport": "reused",
+      "source_observed_at": "2026-12-08T07:23:29.630789+00:00",
+      "source_sha256": "7cefa2e72f621a22c728dc9274e64a804f3eecbb5a9d7b452d05f948601a6c9f",
+      "source_file": "raw/api-14-document.xml.zip",
+      "started_at": "2026-12-08T08:17:34.638944+00:00",
+      "finished_at": "2026-12-08T08:17:34.645176+00:00",
+      "bytes": 236377,
+      "sha256": "7cefa2e72f621a22c728dc9274e64a804f3eecbb5a9d7b452d05f948601a6c9f"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261030000675",
+      "file": "raw/web-01.html",
+      "started_at": "2026-12-08T08:17:34.652863+00:00",
+      "failure": "viewer_transport_error",
+      "finished_at": "2026-12-08T08:18:04.856168+00:00"
+    }
+  ],
+  "companies": [
+    {
+      "stock_code": "950170",
+      "status": "needs_review",
+      "corp_code": "01041828",
+      "corp_name": "주식회사 제이티씨",
+      "market": "K",
+      "reason": "viewer_transport_error"
+    }
+  ],
+  "counts": {
+    "needs_review": 1
+  },
+  "all_values_verified": false,
+  "workbook": {
+    "bytes": 5477,
+    "sha256": "0d92d3c43c51fcaf8c789aed4fb13c3b667d65d3a878648b4c09ce8af979f3e5"
+  }
+}
