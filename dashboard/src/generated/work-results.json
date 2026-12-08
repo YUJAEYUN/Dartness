@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "3a1499d526e99aa7a307f9286d8f324ef0f94cbcd964af3f649af67d419a5eb9",
+  "sha256": "03105bb141ba12085571fe25f25d0d745216f6112565d88cad653bece7d166e5",
   "groups": [
+    {
+      "pr": 192,
+      "issue": 190,
+      "title": "이전 기간 첨부 수정과 최신 현금 판정",
+      "records": [
+        {
+          "pr": 192,
+          "issue": 190,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "경동나비엔·KG케미칼 최신 원문과 실제 뷰어 확인, 전체 목록 재생과 엑셀 대조",
+          "result": "확인됨",
+          "evidence": {
+            "label": "실제 원문과 뷰어",
+            "url": "https://github.com/YUJAEYUN/Dartness/actions/runs/47998517976"
+          }
+        },
+        {
+          "pr": 192,
+          "issue": 190,
+          "date": "2026-12-08",
+          "kind": "사람의 개입",
+          "content": "이전 기간 첨부 수정을 처리하는 조회 기준을 사용자가 선택",
+          "result": "있음",
+          "evidence": {
+            "label": "결정 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/190"
+          }
+        },
+        {
+          "pr": 192,
+          "issue": 190,
+          "date": "2026-12-08",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/192"
+          }
+        }
+      ]
+    },
     {
       "pr": 191,
       "issue": 189,
