@@ -7,9 +7,6 @@ import sample from "./sample.json";
 
 function savedReport() {
   const matched = structuredClone(sample.companies[0]);
-  Object.assign(matched.query_result.selected_report, {
-    document_amount: { raw_amount: "166,741,090,356", unit: "원" },
-  });
   return {
     run_scope: "current_opendart_universe_with_bounded_source_collection",
     survey: {
@@ -42,8 +39,15 @@ describe("현금 조회 결과", () => {
     const { trace, review } = parseStoredExecution(JSON.stringify(sample));
     expect(trace?.steps).toHaveLength(15);
     expect(review?.rows.map(item => item.amount)).toEqual(["1,667.41090356", "1,340.7087"]);
-    expect(review?.rows.every(item => item.table && item.original === null)).toBe(true);
+    expect(review?.rows.every(item => item.table)).toBe(true);
+    expect(review?.rows.map(item => item.original)).toEqual(["166,741,090,356 원", "134,070,870 천원"]);
     expect(review?.conditions.every(item => !item.origin)).toBe(true);
+  });
+
+  it("이전 보고서의 API 단위만 있는 금액을 원문 표기에 사용하지 않는다", () => {
+    const input = structuredClone(sample);
+    Reflect.deleteProperty(input.companies[0].query_result.selected_report, "document_amount");
+    expect(parseCashReview(input)?.rows[0].original).toBeNull();
   });
 
   it("확정한 조회 조건과 네 가지 처리 상태를 구분하고 원문 숫자는 펼쳐 볼 수 있다", () => {

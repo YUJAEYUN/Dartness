@@ -176,6 +176,7 @@
           "actual_as_of": "2026-09-30",
           "amount_krw": "166741090356",
           "locator": "fnlttSinglAcntAll.json/list[2]/thstrm_amount",
+          "document_amount": { "raw_amount": "166,741,090,356", "unit": "원" },
           "table_link": {
             "status": "verified_table_section",
             "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd"
@@ -199,6 +200,7 @@
           "actual_as_of": "2026-09-30",
           "amount_krw": "134070870000",
           "locator": "fnlttSinglAcntAll.json/list[3]/thstrm_amount",
+          "document_amount": { "raw_amount": "134,070,870", "unit": "천원" },
           "table_link": {
             "status": "verified_table_section",
             "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd"
