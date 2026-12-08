@@ -3,14 +3,15 @@ import { Archive, FileSpreadsheet, Route, Upload } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { GraphCanvas, type GraphPoint } from "../../components/GraphCanvas";
 import { repository } from "../../shared/repository";
-import { MAX_BYTES, matchesWorkbook, parseTrace, visibleSteps, type Step, type Trace } from "./trace";
+import { CashReview } from "./CashReview";
+import { MAX_BYTES, matchesWorkbook, parseStoredExecution, visibleSteps, type Step, type Trace } from "./trace";
 import sample from "./sample.json";
 import "./trace.css";
 
 const labels = { running: "종료 미기록", completed: "완료 기록", failed: "실패 기록", unknown: "상태 미확인" };
 const tones = { running: "partial", completed: "ready", failed: "failed", unknown: "missing" } as const;
 const time = (value: string | null) => value ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour12: false }) : "기록 없음";
-const initial = parseTrace(JSON.stringify(sample));
+const initial = parseStoredExecution(JSON.stringify(sample));
 const archiveRef = "e78e67e7ce357a917e5dd178010096539d48a195";
 
 function stepDetail(step: Step) {
@@ -84,14 +85,15 @@ function TraceView({ trace, selected, select, workbook }: {
 
 export function ExecutionTrace() {
   const [tab, setTab] = useState<"example" | "imported">("example");
-  const [imported, setImported] = useState<Trace | null>(null);
+  const [imported, setImported] = useState<(ReturnType<typeof parseStoredExecution> & { id: number }) | null>(null);
   const [selected, select] = useState(0);
   const [error, setError] = useState("");
   const [comparison, setComparison] = useState("");
   const loadSequence = useRef(0);
   const compareSequence = useRef(0);
   const example = tab === "example";
-  const trace = example ? initial : imported;
+  const execution = example ? initial : imported;
+  const trace = execution?.trace;
 
   function chooseTab(next: typeof tab) {
     setTab(next);
@@ -102,10 +104,10 @@ export function ExecutionTrace() {
     const current = ++loadSequence.current;
     try {
       if (file.size > MAX_BYTES) throw Error("2MiB 이하의 기록을 선택하세요.");
-      const result = parseTrace(await file.text());
+      const result = parseStoredExecution(await file.text());
       if (current !== loadSequence.current) return;
       compareSequence.current++;
-      setImported(result);
+      setImported({ ...result, id: current });
       setComparison("");
       chooseTab("imported");
       setError("");
@@ -115,11 +117,12 @@ export function ExecutionTrace() {
   }
 
   async function compare(file: File) {
-    if (!imported?.workbook) return;
+    const expected = imported?.trace?.workbook;
+    if (!expected) return;
     const current = ++compareSequence.current;
     setComparison("엑셀을 대조하고 있습니다.");
     try {
-      const matches = await matchesWorkbook(file, imported.workbook);
+      const matches = await matchesWorkbook(file, expected);
       if (current === compareSequence.current)
         setComparison(matches ? "기록과 같은 엑셀입니다." : "기록과 엑셀의 크기 또는 해시가 일치하지 않습니다.");
     } catch {
@@ -161,9 +164,10 @@ export function ExecutionTrace() {
           : imported && <span>가져온 파일 · 출처 미인증</span>}
       </div>
       {error && <p className="workspace-alert" role="alert">{error}</p>}
-      {trace
-        ? <TraceView trace={trace} selected={selected} select={select} workbook={workbook} />
-        : <div className="workspace-empty"><Archive size={25} /><h3>가져온 실행 기록이 없습니다</h3><p>실행 후 저장한 JSON 또는 JSONL을 열면 여기에 표시됩니다.</p></div>}
+      {execution?.review && <CashReview key={example ? "example" : imported?.id} review={execution.review} />}
+      {trace && <TraceView trace={trace} selected={selected} select={select} workbook={workbook} />}
+      {!trace && execution?.review && <p className="workspace-note">이 보고서에는 도구 단계가 없습니다. 도구 단계는 해당 실행의 기록 파일에서 확인할 수 있습니다.</p>}
+      {!execution && <div className="workspace-empty"><Archive size={25} /><h3>가져온 실행 기록이 없습니다</h3><p>실행 후 저장한 JSON 또는 JSONL을 열면 여기에 표시됩니다.</p></div>}
       <p className="workspace-note">저장 파일은 브라우저에서만 처리합니다. Cloud 실시간 연결은 아직 없습니다.</p>
     </section>
   );

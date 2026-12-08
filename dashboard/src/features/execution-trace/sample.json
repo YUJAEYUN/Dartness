@@ -146,5 +146,65 @@
       "sha256": "6f9cb77da0ecc7e1b8c0c2e985cdce423d2204b46c8513ef9f5ff008d7e13dc9",
       "bytes": 11446
     }
+  ],
+  "scope": "explicit_live_sample_not_market_universe",
+  "stocks": [
+    "005290",
+    "267270"
+  ],
+  "query_executed_at": "2026-12-03T04:52:12.915462+00:00",
+  "max_age_months": 12,
+  "basis": "separate",
+  "minimum_krw": "50000000000",
+  "counts": {
+    "document_match": 2
+  },
+  "companies": [
+    {
+      "corp_code": "00118804",
+      "corp_name": "(주)동진쎄미켐",
+      "status": "document_match",
+      "query_result": {
+        "status": "document_match",
+        "selected_receipt": "20261116000630",
+        "selected_report": {
+          "corp_code": "00118804",
+          "receipt": "20261116000630",
+          "status": "document_match",
+          "basis": "separate",
+          "currency": "KRW",
+          "actual_as_of": "2026-09-30",
+          "amount_krw": "166741090356",
+          "locator": "fnlttSinglAcntAll.json/list[2]/thstrm_amount",
+          "table_link": {
+            "status": "verified_table_section",
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd"
+          }
+        }
+      }
+    },
+    {
+      "corp_code": "01205842",
+      "corp_name": "에이치디건설기계(주)",
+      "status": "document_match",
+      "query_result": {
+        "status": "document_match",
+        "selected_receipt": "20261116001470",
+        "selected_report": {
+          "corp_code": "01205842",
+          "receipt": "20261116001470",
+          "status": "document_match",
+          "basis": "separate",
+          "currency": "KRW",
+          "actual_as_of": "2026-09-30",
+          "amount_krw": "134070870000",
+          "locator": "fnlttSinglAcntAll.json/list[3]/thstrm_amount",
+          "table_link": {
+            "status": "verified_table_section",
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd"
+          }
+        }
+      }
+    }
   ]
 }
