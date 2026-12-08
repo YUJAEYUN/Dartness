@@ -61,7 +61,12 @@ def run(latest: bool = False) -> QueryRun:
 
 
 def source(
-    company: ListedCompany, amount: str = "600", unit: str = "원", half: bool = False
+    company: ListedCompany,
+    amount: str = "600",
+    unit: str = "원",
+    half: bool = False,
+    *,
+    dotted_cover: bool = False,
 ) -> CashSurveySources:
     base = synthetic(True, amount)
     receipt = "20261116" + company.corp_code[-6:]
@@ -78,6 +83,12 @@ def source(
     raw = raw.replace(CORP.encode(), company.corp_code.encode()).replace(
         "(단위:원)".encode(), f"(단위:{unit})".encode()
     )
+    if dotted_cover:
+        raw = raw.replace("2026년01월01일".encode(), b"2026.01.01").replace(
+            "2026년09월30일".encode(), b"2026.09.30"
+        )
+        assert b'AUNITVALUE="20260101">2026.01.01</TU>' in raw
+        assert b'AUNITVALUE="20260930">2026.09.30</TU>' in raw
     if half:
         raw = (
             raw.replace("분기보고서".encode(), "반기보고서".encode())
@@ -224,10 +235,14 @@ def test_all_verified_includes_nonmatching_values_without_adding_them_to_excel(
     assert sheet["A4"].font.underline == "single"
 
 
-def test_each_row_keeps_its_own_date_unit_scope_and_source_comment(tmp_path: Path) -> None:
+@pytest.mark.parametrize("dotted_cover", [False, True], ids=["korean-cover", "dotted-cover"])
+def test_each_row_keeps_its_own_date_unit_scope_and_source_comment(
+    tmp_path: Path, dotted_cover: bool
+) -> None:
     u = roster()
     a, b, c = u.companies
-    first, second = source(a, "600"), source(b, "1", "천원", half=True)
+    first = replace(source(a, "600", dotted_cover=dotted_cover), latest_period_only=True)
+    second = source(b, "1", "천원", half=True)
     second = replace(second, basis="individual")
     result = query_cash_survey(
         run(True),
@@ -237,9 +252,12 @@ def test_each_row_keeps_its_own_date_unit_scope_and_source_comment(tmp_path: Pat
         {a.corp_code: first, b.corp_code: second},
         max_companies=3,
     )
+    assert result.counts["document_match"] == 2
     path = tmp_path / "different.xlsx"
     write_cash_survey_workbook(result, path)
     sheet = load_workbook(path).worksheets[0]
+    assert [sheet["A3"].value, sheet["A4"].value] == [a.name, b.name]
+    assert sheet["A3"].hyperlink.target == first.reports[0].disclosure.source_url
     assert "2026.09.30" in sheet["C3"].value and "별도" in sheet["C3"].value
     assert "2026.06.30" in sheet["C4"].value and "개별" in sheet["C4"].value
     assert sheet["B3"].value == 0.000007 and sheet["B4"].value == 0.007
