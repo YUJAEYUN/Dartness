@@ -3,7 +3,7 @@
 import hashlib
 import re
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Self
 from zoneinfo import ZoneInfo
@@ -25,6 +25,12 @@ from dartness.disclosures.history import FilingHistory
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.query_contract import QueryRun, SelectedDate, select_date
+
+_PERIODIC_TITLE = r"(?:사업|반기|분기)보고서 \((?P<year>[0-9]{4})\.(?P<month>[0-9]{2})\)"
+_REGULAR_TITLE = re.compile(r"(?:\[기재정정\])?" + _PERIODIC_TITLE)
+_LATEST_TITLE = re.compile(
+    r"(?:\[기재정정\]|(?P<attachment>\[(?:첨부정정|첨부추가)\]))?" + _PERIODIC_TITLE
+)
 
 
 @dataclass(frozen=True)
@@ -128,38 +134,48 @@ def _metadata(report: StoredCashReport) -> NativeReportMetadata:
     return meta
 
 
-def _periodic_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
+def _periodic_title_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
     if any(
         any(word in row.report_name for word in ("철회", "정정명령", "제출요구")) for row in items
     ):
         raise ValueError("withdrawal_or_order_requires_review")
-    rows = tuple(
+    return tuple(
         row for row in items if any(kind in row.report_name for kind in PERIODIC_KINDS.values())
     )
-    if any(
-        re.fullmatch(
-            r"(?:\[기재정정\])?(?:사업|반기|분기)보고서 \([0-9]{4}\.[0-9]{2}\)", row.report_name
-        )
-        is None
-        for row in rows
-    ):
+
+
+def _periodic_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
+    rows = _periodic_title_rows(items)
+    if any(_REGULAR_TITLE.fullmatch(row.report_name) is None for row in rows):
         raise ValueError("unsupported_periodic_filing")
     return rows
 
 
 def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
     """Listing periods narrow downloads only; native dates and relationships still certify facts."""
-    rows = _periodic_rows(items)
+    rows = _periodic_title_rows(items)
     if not rows:
         raise ValueError("no_periodic_sources_in_captured_history")
-    periods: dict[str, tuple[int, int]] = {}
+    regular: list[tuple[Disclosure, date]] = []
+    attachments: list[date] = []
     for row in rows:
-        match = re.search(r"\(([0-9]{4})\.([0-9]{2})\)$", row.report_name)
+        match = _LATEST_TITLE.fullmatch(row.report_name)
         if match is None:
             raise ValueError("unsupported_periodic_filing")
-        periods[row.receipt] = (int(match[1]), int(match[2]))
-    latest = max(periods.values())
-    return tuple(row for row in rows if periods[row.receipt] == latest)
+        try:
+            period = date(int(match["year"]), int(match["month"]), 1)
+        except ValueError:
+            raise ValueError("unsupported_periodic_filing") from None
+        if match["attachment"] is None:
+            regular.append((row, period))
+        else:
+            attachments.append(period)
+    if not regular:
+        raise ValueError("unsupported_periodic_filing")
+    latest = max(period for _, period in regular)
+    if any(period >= latest for period in attachments):
+        raise ValueError("unsupported_periodic_filing")
+    return tuple(row for row, period in regular if period == latest)
 
 
 def _validity(

@@ -14,7 +14,12 @@ from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.contract import CashBasis, CashScope, FinancialApiConfig, validate_business_year
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer import balance_viewer_url
-from dartness.cash.workflows.latest import BodyObservation, latest_period_rows, query_latest_cash
+from dartness.cash.workflows.latest import (
+    BodyObservation,
+    _periodic_rows,
+    latest_period_rows,
+    query_latest_cash,
+)
 from dartness.cash.workflows.survey import (
     CashSourceFailure,
     CashSurveyResult,
@@ -220,7 +225,6 @@ def _collect_sources(
         if any(kind in r.report_name for kind in ("사업보고서", "반기보고서", "분기보고서"))
     )
     latest_period_only = plan.request.mode == "latest"
-    all_periodic = periodic
     if latest_period_only:
         periodic = latest_period_rows(rows)
     if not periodic:
@@ -241,6 +245,7 @@ def _collect_sources(
         latest_period_only=latest_period_only,
     )
     if latest_period_only and choice.reason == "latest_period_current_column_required":
+        all_periodic = _periodic_rows(rows)
         if len(all_periodic) > plan.max_reports_per_company:
             raise ValueError("company_report_budget_exceeded")
         known = {r.disclosure.receipt for r in reports}

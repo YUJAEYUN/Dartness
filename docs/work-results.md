@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 192 | 190 | 2026-12-08 | 완료 조건 | 경동나비엔·KG케미칼 최신 원문과 실제 뷰어 확인, 전체 목록 재생과 엑셀 대조 | 확인됨 | [실제 원문과 뷰어](https://github.com/YUJAEYUN/Dartness/actions/runs/47998517976) |
+| 192 | 190 | 2026-12-08 | 사람의 개입 | 이전 기간 첨부 수정을 처리하는 조회 기준을 사용자가 선택 | 있음 | [결정 기록](https://github.com/YUJAEYUN/Dartness/issues/190) |
+| 192 | 190 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/192) |
 | 191 | 189 | 2026-12-08 | 완료 조건 | 경방·경동제약 저장 원문에서 표시일과 속성 일치, 500억 원 조건 충족·미충족을 수정 전후 재생 | 확인됨 | [원문 대조 및 검사](https://github.com/YUJAEYUN/Dartness/pull/191) |
 | 191 | 189 | 2026-12-08 | 사람의 개입 | 기존 날짜 확인 기준 안에서 표기 형식을 보완 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/189) |
 | 191 | 189 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/191) |
