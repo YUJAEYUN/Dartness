@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "275a2cd4034ad45f24369a03caef7af2fbf77e559a68dd92fce513d76b87d237",
+  "sha256": "e315e6f4a8e65bab4ac6397286d232f8b64206aeeb0744ed62345410df55154e",
   "groups": [
+    {
+      "pr": 188,
+      "issue": 121,
+      "title": "전체 공시 목록과 법인별 목록 대조 검사",
+      "records": [
+        {
+          "pr": 188,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "완료 조건",
+          "content": "하루치 전체 목록 22페이지를 받고 삼성전자와 동진쎄미켐의 법인별 목록과 대조",
+          "result": "확인됨",
+          "evidence": {
+            "label": "성공 실행",
+            "url": "https://github.com/YUJAEYUN/Dartness/actions/runs/47997278709"
+          }
+        },
+        {
+          "pr": 188,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "사람의 개입",
+          "content": "실제 조회에 쓸 가용 호출 한도 승인",
+          "result": "있음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/121"
+          }
+        },
+        {
+          "pr": 188,
+          "issue": 121,
+          "date": "2026-12-08",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/188"
+          }
+        }
+      ]
+    },
     {
       "pr": 180,
       "issue": 179,

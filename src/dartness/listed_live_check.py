@@ -23,6 +23,7 @@ from dartness.companies.universe import (
 )
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.listing import ListRequest, _page, _row
+from dartness.disclosures.listing_comparison import SEARCH_DATE, compare_public_listings
 from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.types import Fetch
 
@@ -58,6 +59,10 @@ def _shape(endpoint: str, body: bytes) -> dict[str, object]:
         "list",
     )
     result["field_types"] = {field: type(decoded.get(field)).__name__ for field in fields}
+    if endpoint == "list.json":
+        for field in ("total_count", "total_page"):
+            if type(decoded.get(field)) is int:
+                result[field] = decoded[field]
     return result
 
 
@@ -113,19 +118,22 @@ def run_check(
     save_registry: Callable[[bytes], None] | None = None,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> dict[str, object]:
-    if mode not in {"probe", "full"} or type(max_requests) is not int:
+    limit = {"probe": 20, "full": MAX_REQUESTS, "compare": 100}.get(mode)
+    if limit is None or type(max_requests) is not int:
         raise ValueError("invalid_live_check_input")
-    if not 1 <= max_requests <= (20 if mode == "probe" else MAX_REQUESTS):
+    if not 1 <= max_requests <= limit:
         raise ValueError("invalid_live_check_budget")
     day = _execution_day(executed_at)
-    previous_day = day - timedelta(days=1)
-    search = ListRequest(previous_day, previous_day)
+    search_day = SEARCH_DATE if mode == "compare" else day - timedelta(days=1)
+    if search_day >= day:
+        raise ValueError("past_search_date_required")
+    search = ListRequest(search_day, search_day)
     report: dict[str, object] = {
         "mode": mode,
         "status": "running",
         "executed_at": executed_at.isoformat(),
         "execution_date": day.isoformat(),
-        "search_date": previous_day.isoformat(),
+        "search_date": search_day.isoformat(),
         "max_requests": max_requests,
         "requests_attempted": 0,
         "responses_received": 0,
@@ -180,7 +188,7 @@ def run_check(
                         "sha256": hashlib.sha256(body).hexdigest(),
                     }
                 )
-            encoded = f"{previous_day.year:04d}{previous_day.month:02d}{previous_day.day:02d}"
+            encoded = f"{search_day.year:04d}{search_day.month:02d}{search_day.day:02d}"
             body = observed_fetch(
                 "list.json",
                 {
@@ -195,7 +203,7 @@ def run_check(
             )
             total, pages, rows = _page(body, 1)
             for value in rows:
-                _row(value, search, previous_day, previous_day)
+                _row(value, search, search_day, search_day)
             report.update(
                 {
                     "status": "probe_only",
@@ -208,6 +216,9 @@ def run_check(
                     "full_population_or_pagination_complete": False,
                 }
             )
+        elif mode == "compare":
+            report.update(compare_public_listings(max_requests, fetch=observed_fetch))
+            report["full_population_or_pagination_complete"] = False
         else:
             result = collect_listed_filings(
                 executed_at, search, max_requests=max_requests, fetch=observed_fetch, clock=clock
@@ -266,12 +277,24 @@ def main() -> int:
             "company_count",
             "matched_filing_count",
             "error_code",
+            "market_rows",
+            "market_requests",
+            "direct_requests",
+            "comparison_count",
+            "matched_comparison_count",
+            "no_result_case_observed",
+            "correction_marker_case_observed",
         )
         print(
             "Live check summary: "
             + json.dumps({field: report[field] for field in summary_fields if field in report}),
             flush=True,
         )
+        if "comparison_evidence" in report:
+            print(
+                "Listing comparison evidence: " + json.dumps(report["comparison_evidence"]),
+                flush=True,
+            )
 
     def save_registry(body: bytes) -> None:
         if key and key.encode() in body:
@@ -290,11 +313,11 @@ def main() -> int:
             executed_at,
             fetch=lambda endpoint, params: fetch_bytes(endpoint, params, key),
             clock=lambda: datetime.now(UTC),
-            progress=write_report,
+            progress=None if mode == "compare" else write_report,
             save_registry=save_registry,
         )
         write_report(report)
-        return int(report["status"] == "failed")
+        return int(report["status"] not in ("probe_only", "complete_listing", "comparison_matched"))
     except (ValueError, CollectionError, OSError):
         # Never print credential-bearing exception messages or transport objects.
         (output / "report.json").write_text(
