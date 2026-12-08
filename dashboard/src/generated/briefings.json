@@ -3,13 +3,13 @@
   "briefings": [
     {
       "file": "docs/briefings/0197-issuer-krw-cash.md",
-      "sha256": "435041d6bd32c71eb20383b989aba2c5f6687ffac0c1bd7a5ddd4b8f315a7fb8",
+      "sha256": "67ed96bc6989556438e87aa35f9d9596c3d3d91937a6136b86a02aeeef7d0cd2",
       "pr": 197,
       "issue": 195,
       "date": "2026-12-08",
       "stages": [
         "D",
-        "E"
+        "F"
       ],
       "title": "공시에 공개한 원화 참고표로 현금 판정",
       "sections": {

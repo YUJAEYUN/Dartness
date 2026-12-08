@@ -2,7 +2,7 @@
 pr: 197
 issue: 195
 date: 2026-12-08
-stages: [D, E]
+stages: [D, F]
 ---
 
 # 공시에 공개한 원화 참고표로 현금 판정
@@ -16,10 +16,10 @@ stages: [D, E]
 ```mermaid
 flowchart LR
   C[최신 공시 원문] --> D[엔화 현금·원화 참고표·기말환율 대조]
-  D -->|근거 일치| E[회사 표시액으로 조건 비교]
+  D -->|근거 일치| F[회사 표시액으로 조건 비교]
   D -->|근거 부족| R[확인 필요]
   classDef changed fill:#dbeafe,stroke:#2563eb,stroke-width:3px
-  class D changed
+  class D,F changed
 ```
 
 ## 무엇이 달라졌나
