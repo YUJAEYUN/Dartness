@@ -42,12 +42,16 @@ describe("현금 조회 결과", () => {
     expect(review?.rows.every(item => item.table)).toBe(true);
     expect(review?.rows.map(item => item.original)).toEqual(["166,741,090,356 원", "134,070,870 천원"]);
     expect(review?.conditions.every(item => !item.origin)).toBe(true);
+    expect(review?.rows.map(item => decodeURIComponent(item.textFragment))).toEqual([
+      "#:~:text=현금및현금성자산,166,741,090,356",
+      "#:~:text=현금및현금성자산,134,070,870",
+    ]);
   });
 
   it("이전 보고서의 API 단위만 있는 금액을 원문 표기에 사용하지 않는다", () => {
     const input = structuredClone(sample);
     Reflect.deleteProperty(input.companies[0].query_result.selected_report, "document_amount");
-    expect(parseCashReview(input)?.rows[0].original).toBeNull();
+    expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: null, textFragment: "" });
   });
 
   it("확정한 조회 조건과 네 가지 처리 상태를 구분하고 원문 숫자는 펼쳐 볼 수 있다", () => {
@@ -62,6 +66,7 @@ describe("현금 조회 결과", () => {
     const html = renderToStaticMarkup(<CashReview review={review} />);
     expect(html).toContain("원문 금액 166,741,090,356 원");
     expect(html).toContain("DART 해당 표 열기");
+    expect(html).toContain("166%2C741%2C090%2C356");
   });
 
   it("올바른 행만 남아 있더라도 대상 누락·중복·집계 불일치를 거절한다", () => {
@@ -94,7 +99,7 @@ describe("현금 조회 결과", () => {
       const input = structuredClone(sample);
       input.companies[0].query_result.selected_report.table_link.url = url;
       expect(parseCashReview(input)?.rows[0]).toMatchObject({
-        table: false, source: "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000630",
+        table: false, source: "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000630", textFragment: "",
       });
     }
   });
