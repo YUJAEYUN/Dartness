@@ -1,0 +1,485 @@
+{
+  "scope": "explicit_live_sample_not_market_universe",
+  "stocks": [
+    "033780",
+    "950170"
+  ],
+  "started_at": "2026-12-08T07:19:22.002352+00:00",
+  "finished_at": "2026-12-08T07:23:33.438320+00:00",
+  "history_start": "2026-09-01",
+  "history_end": "2026-12-08",
+  "query_executed_at": "2026-12-08T07:23:30.751696+00:00",
+  "max_age_months": 12,
+  "basis": "separate",
+  "minimum_krw": "50000000000",
+  "api_requests": 13,
+  "reused_api_responses": 0,
+  "network_response_bytes": 4478114,
+  "reused_response_bytes": 0,
+  "web_requests": 3,
+  "api_limit": 20,
+  "web_limit": 6,
+  "requests": [
+    {
+      "kind": "api",
+      "endpoint": "corpCode.xml",
+      "parameters": {},
+      "file": "raw/api-01-corpCode.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T07:19:22.002597+00:00",
+      "finished_at": "2026-12-08T07:22:44.802477+00:00",
+      "bytes": 3642831,
+      "sha256": "c5723bd2c25d82229f8e9dd414390bec4ac1b88037695ec78778542f6b957d1f"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "00244455"
+      },
+      "file": "raw/api-02-company.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:22:45.651232+00:00",
+      "finished_at": "2026-12-08T07:22:46.330236+00:00",
+      "bytes": 485,
+      "sha256": "a83e905496a3f09b7d1cca8a4eeafce0e2dd3e9056f63da949d3e4aed309e2bc"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00244455"
+      },
+      "file": "raw/api-03-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:22:46.331294+00:00",
+      "finished_at": "2026-12-08T07:22:47.182293+00:00",
+      "bytes": 1092,
+      "sha256": "d7062219b2095477dc400aa2abee4182837f5b244880da459f2e3234fe8bfbec"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00244455"
+      },
+      "file": "raw/api-04-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:22:47.183498+00:00",
+      "finished_at": "2026-12-08T07:22:47.885462+00:00",
+      "bytes": 595,
+      "sha256": "a64c6ba58395f8ef6eb76bbe11e39601c416a2efcee133709257daacf2bc62d6"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00244455"
+      },
+      "file": "raw/api-05-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:22:47.886479+00:00",
+      "finished_at": "2026-12-08T07:22:48.757654+00:00",
+      "bytes": 1577,
+      "sha256": "6a828cb7a6602bd168551ddc154d57196facb4c76ebd6a9c9496290338ed7cc2"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261208",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00244455"
+      },
+      "file": "raw/api-06-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:22:48.774611+00:00",
+      "finished_at": "2026-12-08T07:22:49.509385+00:00",
+      "bytes": 570,
+      "sha256": "fad199099d17ab5f44f21e58f33be5d0d3aac4d89cc2cd606c10e6a0e2dfd2a4"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261113001553"
+      },
+      "file": "raw/api-07-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T07:22:49.512724+00:00",
+      "finished_at": "2026-12-08T07:23:10.992879+00:00",
+      "bytes": 365737,
+      "sha256": "e9322a1231f9c163ba774d105ed707f58fc9c1f847bd8c1a32df0b1f0a16da44"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001553",
+      "file": "raw/web-01.html",
+      "started_at": "2026-12-08T07:23:11.004987+00:00",
+      "finished_at": "2026-12-08T07:23:12.047309+00:00",
+      "bytes": 101934,
+      "sha256": "c03a054518ac13501cae2da72d33069b50d0b0d1f11c061ee5a02694d7b56bc4"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-09-company.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:23:12.048353+00:00",
+      "finished_at": "2026-12-08T07:23:12.732062+00:00",
+      "bytes": 515,
+      "sha256": "b6b0ad2ad1a4e44aa7cca4f9f973b32fceff560478e41621f77f16f6788b569d"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-10-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:23:12.733056+00:00",
+      "finished_at": "2026-12-08T07:23:13.416525+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-11-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:23:13.417521+00:00",
+      "finished_at": "2026-12-08T07:23:14.087434+00:00",
+      "bytes": 297,
+      "sha256": "830cb9fa933b4973114de1d472f7919b69f5604e3e2aa0c8638307d99b07a3ce"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-12-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:23:14.088469+00:00",
+      "finished_at": "2026-12-08T07:23:14.883371+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261208",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01041828"
+      },
+      "file": "raw/api-13-list.json",
+      "transport": "network",
+      "started_at": "2026-12-08T07:23:14.884362+00:00",
+      "finished_at": "2026-12-08T07:23:15.574089+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261030000675"
+      },
+      "file": "raw/api-14-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-08T07:23:15.583074+00:00",
+      "finished_at": "2026-12-08T07:23:29.630789+00:00",
+      "bytes": 236377,
+      "sha256": "7cefa2e72f621a22c728dc9274e64a804f3eecbb5a9d7b452d05f948601a6c9f"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261030000675",
+      "file": "raw/web-02.html",
+      "started_at": "2026-12-08T07:23:29.638766+00:00",
+      "finished_at": "2026-12-08T07:23:30.750596+00:00",
+      "bytes": 112948,
+      "sha256": "d9d70d78fc9e198ebaa1c0432c6d45f4528b3c49a80cec3a52e53c67835c236f"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001553&dcmNo=11656365&eleId=52&offset=2508373&length=40351&dtd=dart4.xsd",
+      "file": "raw/web-03.html",
+      "started_at": "2026-12-08T07:23:32.131945+00:00",
+      "finished_at": "2026-12-08T07:23:32.734829+00:00",
+      "bytes": 12961,
+      "sha256": "0f6d4471a26e655f4d7e2437af63b44d98e5049716f7540c8a63644c2d4e0b4f"
+    }
+  ],
+  "companies": [
+    {
+      "stock_code": "033780",
+      "status": "document_match",
+      "corp_code": "00244455",
+      "corp_name": "(주)케이티앤지",
+      "market": "Y",
+      "history": {
+        "start": "2026-09-01",
+        "end": "2026-12-08",
+        "corp_code": "00244455",
+        "started_at": "2026-12-08T07:22:46.331241+00:00",
+        "collected_at": "2026-12-08T07:22:49.510568+00:00",
+        "response_sha256": [
+          "d7062219b2095477dc400aa2abee4182837f5b244880da459f2e3234fe8bfbec",
+          "a64c6ba58395f8ef6eb76bbe11e39601c416a2efcee133709257daacf2bc62d6",
+          "6a828cb7a6602bd168551ddc154d57196facb4c76ebd6a9c9496290338ed7cc2",
+          "fad199099d17ab5f44f21e58f33be5d0d3aac4d89cc2cd606c10e6a0e2dfd2a4"
+        ]
+      },
+      "reason": null,
+      "query_result": {
+        "run_scope": "captured_history_periodic_reports",
+        "status": "document_match",
+        "reason": null,
+        "selection_policy": "latest_valid_publication_at_selected_financial_date",
+        "requested_as_of": "2026-12-08",
+        "earliest_date": "2025-12-08",
+        "executed_at": "2026-12-08T07:23:30.751696+00:00",
+        "basis": "separate",
+        "minimum_krw": "50000000000",
+        "history": {
+          "start": "2026-09-01",
+          "end": "2026-12-08",
+          "corp_code": "00244455",
+          "started_at": "2026-12-08T07:22:46.331241+00:00",
+          "collected_at": "2026-12-08T07:22:49.510568+00:00",
+          "response_sha256": [
+            "d7062219b2095477dc400aa2abee4182837f5b244880da459f2e3234fe8bfbec",
+            "a64c6ba58395f8ef6eb76bbe11e39601c416a2efcee133709257daacf2bc62d6",
+            "6a828cb7a6602bd168551ddc154d57196facb4c76ebd6a9c9496290338ed7cc2",
+            "fad199099d17ab5f44f21e58f33be5d0d3aac4d89cc2cd606c10e6a0e2dfd2a4"
+          ]
+        },
+        "input_archives": [
+          {
+            "receipt": "20261113001553",
+            "corp_code": "00244455",
+            "company_name": "케이티앤지",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-13",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001553",
+            "archive_sha256": "e9322a1231f9c163ba774d105ed707f58fc9c1f847bd8c1a32df0b1f0a16da44",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          }
+        ],
+        "sources": [
+          {
+            "receipt": "20261113001553",
+            "corp_code": "00244455",
+            "company_name": "케이티앤지",
+            "report_name": "분기보고서 (2026.09)",
+            "remarks": "",
+            "published_on": "2026-11-13",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001553",
+            "archive_sha256": "e9322a1231f9c163ba774d105ed707f58fc9c1f847bd8c1a32df0b1f0a16da44",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 2
+          }
+        ],
+        "validity": {
+          "scope": "selected_periodic_family_in_captured_history",
+          "body_response_sha256": "c03a054518ac13501cae2da72d33069b50d0b0d1f11c061ee5a02694d7b56bc4",
+          "body_observed_at": "2026-12-08T07:23:12.048313+00:00",
+          "family_receipts": [
+            "20261113001553"
+          ]
+        },
+        "latest_correction_verified": true,
+        "selected_receipt": "20261113001553",
+        "selected_report": {
+          "run_scope": "specified_report_only",
+          "latest_correction_verified": false,
+          "status": "document_match",
+          "corp_code": "00244455",
+          "company_name": "케이티앤지",
+          "receipt": "20261113001553",
+          "published_on": "2026-11-13",
+          "requested_as_of": "2026-12-08",
+          "request_mode": "latest",
+          "is_prior": true,
+          "actual_as_of": "2026-09-30",
+          "basis": "separate",
+          "basis_origin": "supplied_upstream",
+          "minimum_krw": "50000000000",
+          "amount_krw": "4.02901E+11",
+          "raw_amount": "402,901",
+          "unit": "백만원",
+          "requested_currency": "KRW",
+          "currency": "KRW",
+          "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001553",
+          "table_link": {
+            "status": "verified_table_section",
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001553&dcmNo=11656365&eleId=52&offset=2508373&length=40351&dtd=dart4.xsd",
+            "main_response_sha256": "c03a054518ac13501cae2da72d33069b50d0b0d1f11c061ee5a02694d7b56bc4",
+            "section_response_sha256": "0f6d4471a26e655f4d7e2437af63b44d98e5049716f7540c8a63644c2d4e0b4f",
+            "verification": "same_receipt_company_basis_date_unit_amount"
+          },
+          "document_sha256": "434532a09044f74a0017682139f547efee50339a37545ed3cbc5fb6266b6cc2f",
+          "section_sha256": "5eac2e91bd62a811b784b05fbc13abc186bcaf01125772033a08957c03680449",
+          "locator": "TABLE-GROUP[{XBRL}BS_S] / line 26831:0 / table[2]/tr[4]/td[2]",
+          "context": "재무상태표\n제 40 기 3분기말 2026.09.30 현재\n제 39 기말          2025.12.31 현재\n(단위 : 백만원)\n입력 범위: separate; 선택 열: 제 40 기 3분기말",
+          "failure": null,
+          "detail": null,
+          "checked_at": "2026-12-08T07:23:30.751696+00:00"
+        }
+      }
+    },
+    {
+      "stock_code": "950170",
+      "status": "needs_review",
+      "corp_code": "01041828",
+      "corp_name": "주식회사 제이티씨",
+      "market": "K",
+      "history": {
+        "start": "2026-09-01",
+        "end": "2026-12-08",
+        "corp_code": "01041828",
+        "started_at": "2026-12-08T07:23:12.733010+00:00",
+        "collected_at": "2026-12-08T07:23:15.575037+00:00",
+        "response_sha256": [
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "830cb9fa933b4973114de1d472f7919b69f5604e3e2aa0c8638307d99b07a3ce",
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+          "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+        ]
+      },
+      "reason": "source_incomplete:cash_column_unavailable:2026-08-31:extraction_failed:현금 금액이나 적용 단위를 해석할 수 없습니다",
+      "query_result": {
+        "run_scope": "captured_history_periodic_reports",
+        "status": "needs_review",
+        "reason": "source_incomplete:cash_column_unavailable:2026-08-31:extraction_failed:현금 금액이나 적용 단위를 해석할 수 없습니다",
+        "selection_policy": "latest_valid_publication_at_selected_financial_date",
+        "requested_as_of": "2026-12-08",
+        "earliest_date": "2025-12-08",
+        "executed_at": "2026-12-08T07:23:30.751696+00:00",
+        "basis": "separate",
+        "minimum_krw": "50000000000",
+        "history": {
+          "start": "2026-09-01",
+          "end": "2026-12-08",
+          "corp_code": "01041828",
+          "started_at": "2026-12-08T07:23:12.733010+00:00",
+          "collected_at": "2026-12-08T07:23:15.575037+00:00",
+          "response_sha256": [
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+            "830cb9fa933b4973114de1d472f7919b69f5604e3e2aa0c8638307d99b07a3ce",
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b",
+            "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+          ]
+        },
+        "input_archives": [
+          {
+            "receipt": "20261030000675",
+            "corp_code": "01041828",
+            "company_name": "JTC",
+            "report_name": "반기보고서 (2026.08)",
+            "remarks": "",
+            "published_on": "2026-10-30",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261030000675",
+            "archive_sha256": "7cefa2e72f621a22c728dc9274e64a804f3eecbb5a9d7b452d05f948601a6c9f",
+            "failure": null,
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          }
+        ],
+        "sources": [
+          {
+            "receipt": "20261030000675",
+            "corp_code": "01041828",
+            "company_name": "JTC",
+            "report_name": "반기보고서 (2026.08)",
+            "remarks": "",
+            "published_on": "2026-10-30",
+            "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261030000675",
+            "archive_sha256": "7cefa2e72f621a22c728dc9274e64a804f3eecbb5a9d7b452d05f948601a6c9f",
+            "failure": "cash_column_unavailable:2026-08-31:extraction_failed:현금 금액이나 적용 단위를 해석할 수 없습니다",
+            "excluded_after_cutoff": false,
+            "candidate_count": 0
+          }
+        ],
+        "validity": null,
+        "latest_correction_verified": false,
+        "selected_receipt": null,
+        "selected_report": null
+      }
+    }
+  ],
+  "counts": {
+    "document_match": 1,
+    "needs_review": 1
+  },
+  "all_values_verified": false,
+  "workbook": {
+    "bytes": 7286,
+    "sha256": "2d42ec1dbb0c8c37833ef9e09dcf240f694c0c46ab7cc14230fd86e46c0a0095"
+  }
+}
