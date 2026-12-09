@@ -113,7 +113,9 @@ def test_shared_and_direct_listings_produce_the_same_cash_results_and_workbook(
         sheet = load_workbook(path).worksheets[0]
         assert (sheet.max_row, sheet.max_column) == (3, 3)
         assert sheet["A3"].value == matched.company.name
-        assert sheet["A3"].hyperlink.target == (
+        assert sheet["A3"].hyperlink is None
+        assert "근거 위치 확인 필요" in sheet["B3"].comment.text
+        assert matched.result.report.to_dict()["source_url"] == (
             f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={provider.match_receipt}"
         )
         assert sheet["B3"].value == 0.000007

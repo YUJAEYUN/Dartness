@@ -133,7 +133,9 @@ def test_saved_producer_outputs_run_to_json_and_three_column_workbook(
     assert "지정 이력 내 최신 선택" in sheet["A1"].value
     assert "전수 미완료" in sheet["A1"].value
     assert sheet.max_column == 3 and sheet["A3"].value == "HD건설기계"
-    assert sheet["B3"].value == 0.000006 and sheet["A3"].hyperlink.target == b.disclosure.source_url
+    assert sheet["B3"].value == 0.000006 and sheet["A3"].hyperlink is None
+    assert "근거 위치 확인 필요" in sheet["B3"].comment.text
+    assert result["selected_report"]["source_url"] == b.disclosure.source_url
     assert sheet["A3"].font.sz == 10 and sheet["A3"].alignment.horizontal == "left"
 
 

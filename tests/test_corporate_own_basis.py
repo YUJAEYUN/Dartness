@@ -30,8 +30,9 @@ def test_real_report_own_scope_keeps_existing_gold_and_honest_label(tmp_path: Pa
     assert sheet.max_column == 3
     assert sheet["C3"].value == "2025.12.31 · 법인 자체"
     assert Decimal(str(sheet["B3"].value)) == Decimal("439.72786132")
-    assert sheet["A3"].hyperlink is not None
-    assert sheet["A3"].hyperlink.target == D.source_url
+    assert sheet["A3"].hyperlink is None
+    assert "근거 위치 확인 필요" in sheet["B3"].comment.text
+    assert result.to_dict()["source_url"] == D.source_url
     assert sheet["A3"].alignment.horizontal == "left"
     assert sheet["A3"].font.sz == 10
 
