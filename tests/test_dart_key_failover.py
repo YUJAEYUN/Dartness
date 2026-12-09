@@ -6,11 +6,12 @@ from pathlib import Path
 from threading import Barrier, Lock
 
 import pytest
-from test_dart_collect import KEY
+from test_dart_collect import KEY, archive
 from test_market_discovery import FIRST_PAGE, REGISTRY, SECOND_PAGE
 
 from dartness import filing_tools
 from dartness.disclosures.key_failover import DartKeyPool
+from dartness.disclosures.receipts import ensure_no_credential
 from dartness.disclosures.responses import CollectionError, check_provider_error
 
 SECOND_KEY = "B" * 40
@@ -118,6 +119,42 @@ def test_other_responses_leave_the_backup_unused(
     else:
         assert request() == response
     assert keys_used == [KEY]
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "response"),
+    [
+        ("list.json", b'{"status":"010","status":"020"}'),
+        ("document.xml", b"<result><status>020</status><status>010</status></result>"),
+        ("document.xml", b'<?xml version="1.0"?><DOCUMENT><status>020</status></DOCUMENT>'),
+    ],
+)
+def test_ambiguous_quota_message_cannot_switch_keys(endpoint: str, response: bytes) -> None:
+    pool = DartKeyPool.from_environment(CONFIGURED_KEYS)
+    used: list[str] = []
+
+    def send(endpoint: str, params: dict[str, str], key: str) -> bytes:
+        used.append(key)
+        return response
+
+    assert pool.request(endpoint, {}, send, lambda: None) == response
+    assert used == [KEY]
+    with pytest.raises(CollectionError, match="invalid_response"):
+        check_provider_error(endpoint, response)
+
+
+@pytest.mark.parametrize(
+    "member",
+    [
+        f"<DOCUMENT><!--{SECOND_KEY}--></DOCUMENT>".encode("utf-16"),
+        ("<DOCUMENT>" + "&#66;" * 40 + "</DOCUMENT>").encode(),
+    ],
+)
+def test_archive_guard_catches_an_encoded_backup_key(member: bytes) -> None:
+    pool = DartKeyPool.from_environment(CONFIGURED_KEYS)
+    assert SECOND_KEY.encode() not in member
+    with pytest.raises(CollectionError, match="credential_in_output"):
+        ensure_no_credential("", {"document.zip": archive({"report.xml": member})}, pool.keys)
 
 
 def test_concurrent_quota_responses_for_the_same_key_advance_only_once() -> None:

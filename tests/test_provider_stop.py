@@ -277,7 +277,12 @@ def test_runner_records_quota_and_continues_only_with_a_backup(
 
     source = ThreeCompanies()
     data = config()
-    data.update(max_api_requests=None, max_web_requests=None)
+    data.update(
+        max_api_requests=None,
+        max_web_requests=None,
+        max_companies=3,
+        target_codes=["00000001", "00000002", "00000003"],
+    )
     primary, secondary = "A" * 40, "B" * 40
     api_calls: list[tuple[str, dict[str, str], str]] = []
 
