@@ -154,6 +154,8 @@ def discover_market_filings(
                     }
                 )
 
+    unmatched = filers - registered
+    registered_filers = len(filers) - len(unmatched)
     return {
         "mode": "market_discovery",
         "complete": True,
@@ -166,13 +168,13 @@ def discover_market_filings(
         "counts": {
             "filing_count": len(receipts),
             "registered_company_count": len(registered),
-            "registered_filing_company_count": len(registered & filers),
-            "registered_no_filing_count": len(registered - filers),
-            "unmatched_company_count": len(filers - registered),
+            "registered_filing_company_count": registered_filers,
+            "registered_no_filing_count": len(registered) - registered_filers,
+            "unmatched_company_count": len(unmatched),
             "candidate_company_count": len(candidate_codes),
             "candidate_filing_count": len(candidates),
         },
-        "unmatched_company_codes": sorted(filers - registered),
+        "unmatched_company_codes": sorted(unmatched),
         "candidate_filings": candidates,
         "windows": completed_windows,
     }

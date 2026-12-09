@@ -155,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_requests=args.max_requests,
                 save=lambda name, payload: _save_discovery_source(output, name, payload, key),
             )
-            files = {}
+            files: dict[str, bytes] = {}
             result.update(cast(dict[str, int], manifest["counts"]))
         elif tool == "list":
             manifest, files = collect_history(fetch, request, max_requests=args.max_requests)
