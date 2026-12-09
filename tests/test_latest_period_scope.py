@@ -126,6 +126,75 @@ def test_older_attachment_does_not_hide_a_withdrawal_or_order(title: str) -> Non
         latest_period_rows((attachment, current, order))
 
 
+def test_separate_insider_plan_withdrawal_does_not_block_cash_review() -> None:
+    current = synthetic(True)
+    notice = replace(
+        current.disclosure,
+        receipt="20261120000001",
+        filed_on=date(2026, 11, 20),
+        report_name="임원ㆍ주요주주특정증권등거래계획철회보고서",
+    )
+    history = history_for((current.disclosure, notice))
+    for latest_period_only in (False, True):
+        result = query_latest_cash(
+            request(None),
+            CORP,
+            "separate",
+            Decimal(650),
+            history,
+            (current,),
+            (body(current),),
+            latest_period_only=latest_period_only,
+        )
+        assert result.status == "document_match"
+        assert result.report is not None and result.report.disclosure == current.disclosure
+        assert notice in result.history.replay(result.request.run.executed_at).items
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "[기재정정]임원ㆍ주요주주특정증권등거래계획철회보고서",
+        "임원ㆍ주요주주특정증권등거래계획철회보고서 및 분기보고서 철회",
+        "분기보고서 철회 (2026.09)",
+    ],
+)
+def test_only_the_confirmed_separate_withdrawal_title_can_pass(title: str) -> None:
+    current = synthetic(True).disclosure
+    notice = replace(current, receipt="20261120000001", report_name=title)
+    with pytest.raises(ValueError, match="withdrawal_or_order_requires_review"):
+        latest_period_rows((current, notice))
+
+
+@pytest.mark.parametrize("remarks", ["철", "코연철"])
+def test_withdrawn_periodic_filing_never_sets_cash_even_with_a_separate_notice(
+    remarks: str,
+) -> None:
+    older, current = synthetic(False), synthetic(True)
+    withdrawn = replace(current.disclosure, remarks=remarks)
+    separate_notice = replace(
+        current.disclosure,
+        receipt="20261120000001",
+        filed_on=date(2026, 11, 20),
+        report_name="임원ㆍ주요주주특정증권등거래계획철회보고서",
+    )
+    history = history_for((older.disclosure, withdrawn, separate_notice))
+    for latest_period_only in (False, True):
+        result = query_latest_cash(
+            request(None),
+            CORP,
+            "separate",
+            Decimal(650),
+            history,
+            (older, replace(current, disclosure=withdrawn)),
+            (body(older), body(current)),
+            latest_period_only=latest_period_only,
+        )
+        assert result.status == "needs_review"
+        assert result.reason == "withdrawal_or_order_requires_review"
+        assert result.report is None
+
+
 @pytest.mark.parametrize("mode", ["missing", "corrupt", "body", "missing_correction"])
 def test_newest_source_failure_never_returns_an_older_amount(mode: str) -> None:
     old, current = synthetic(False), synthetic(True)
