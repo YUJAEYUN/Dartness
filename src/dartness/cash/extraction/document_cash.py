@@ -14,6 +14,7 @@ from dartness.cash.contract import (
     IssuerKrwTranslation,
 )
 from dartness.cash.extraction.issuer_fx import issuer_krw_reference
+from dartness.cash.extraction.own_statement import read_own_statement_cell
 from dartness.cash.extraction.table import cash_table_review, normalize_cash_cell, read_cash_cell
 from dartness.disclosures.types import ReportSection
 
@@ -28,6 +29,11 @@ def extract_document_cash(
     evidence: CashEvidence,
     checked_at: datetime,
 ) -> CashResult:
+    if section.kind == "own_statement":
+        native = read_own_statement_cell(query, section.text, evidence, checked_at)
+        if isinstance(native, CashNeedsReview):
+            return native
+        return normalize_cash_cell(query, basis, native, evidence, checked_at)
     native = read_cash_cell(query, section.text, basis, evidence, checked_at)
     if isinstance(native, CashNeedsReview):
         if _EXPLICIT_JPY_UNIT.search(section.text):

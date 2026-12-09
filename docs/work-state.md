@@ -15,6 +15,7 @@
 - 전체 등록법인의 정기보고서 후보는 월별 전체 공시 목록에서 찾습니다. 2026-11-27 공개 공시 2,189건으로 후보 탐색을 검증했습니다. 저장한 목록에서 접수번호를 확인해 기존 원문 도구에 전달할 수 있습니다. [후보 탐색 계약](specs/filing-tools.md#discover) · [실행 기록](https://github.com/YUJAEYUN/Dartness/actions/runs/48200271427)
 - 12월 8일 실조회에서 발견한 점 표기 [표지 날짜](specs/latest-cash-source.md#native-cover-dates)를 읽도록 보강했습니다. 경방·경동제약의 원문 재생에서 이를 확인했습니다. [이슈 #189](https://github.com/YUJAEYUN/Dartness/issues/189)
 - 엔화로 표시한 재무상태표는 같은 공시의 [원화 참고표](specs/cash-query-contract.md#issuer-krw-reference)와 기말환율이 맞을 때 원화 조건을 판정합니다. JTC 반기보고서의 2026-08-31 별도 현금 44,169,231,806원으로 확인했습니다. [이슈 #195](https://github.com/YUJAEYUN/Dartness/issues/195)
+- 연간 보고서의 [공식 재무제표 절](specs/cash-table-extraction.md#standalone-annual-format)에서 법인 자체 재무상태표의 날짜·단위·금액 칸을 확인할 수 있습니다. 질경이·프로젠·제노텍의 현금과 판도라티비의 기간 충돌을 저장 원문으로 검증했습니다. [작업 브리핑](briefings/0208-own-balance-format.md)
 - 에이전트 런타임은 Codex·Claude Code를 활용하는 방향이며 현재 네이티브 연결 근거는 Codex 사례입니다. 전체 도구 권한 제한·모든 어려운 공시의 자동 검토는 [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)에 남습니다.
 
 ## 진행 중인 작업

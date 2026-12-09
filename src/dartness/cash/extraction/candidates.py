@@ -7,6 +7,7 @@ from datetime import date, datetime
 
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashScope, CashValue
 from dartness.cash.extraction.document_cash import extract_document_cash
+from dartness.cash.extraction.own_statement import own_statement_dates
 from dartness.cash.extraction.table import cash_table_dates
 from dartness.disclosure_candidate import CandidateKey, CandidateSource, DisclosureCandidate
 from dartness.disclosures.responses import CollectionError, read_archive
@@ -88,7 +89,8 @@ def read_cash_candidates(
             "지정 공시 본문의 명시적 재무상태표 구역",
             disclosure.receipt,
         )
-        for actual_date in cash_table_dates(section.text):
+        read_dates = own_statement_dates if section.kind == "own_statement" else cash_table_dates
+        for actual_date in read_dates(section.text):
             scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
             value = extract_document_cash(
                 CashQuery(key.corp_code, actual_date, scope),

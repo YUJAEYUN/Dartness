@@ -6,7 +6,7 @@ M1의 첫 체크포인트입니다. [상위 목표](https://github.com/YUJAEYUN/
 
 기존 Disclosure·CashQuery, 명시적 CashBasis·확인 시각·0 이상의 정확한 원화 최소 금액을 받습니다. 별도/개별 기본 정책은 유지하며 basis는 상위 단계가 확인해 전달합니다. 별도와 개별을 DART 표 태그만 보고 자동 구분하지 않습니다.
 
-원문은 기존 read_archive의 크기/중복 제한을 거칩니다. 본문은 접수번호와 정확히 같은 이름의 XML 하나이며 첨부 XML을 대신 읽지 않습니다. 첫 지원은 UTF-8 사업보고서(ACODE 11011)의 DOCUMENT·COMPANY-NAME 법인 식별과 TABLE-GROUP ACLASS {XBRL}BS_S 또는 {XBRL}BS_C입니다. 해당 구역이 없거나 중복·중첩·미완성이면 확인 필요입니다. 모든 공시가 이 형식이라는 뜻은 아닙니다.
+원문은 기존 read_archive의 크기/중복 제한을 거칩니다. 본문은 접수번호와 정확히 같은 이름의 XML 하나입니다. 원문에서 법인 식별자와 보고서 종류를 확인하고 {XBRL}BS_S 또는 {XBRL}BS_C 재무상태표 그룹을 찾습니다. 법인 자체 요청의 연간 보고서에는 [공식 재무제표 절로 찾는 서식](cash-table-extraction.md#standalone-annual-format)도 있습니다. 구역을 확인하지 못했거나 구역이 중복·중첩·미완성이면 보류합니다.
 
 원문 전체가 일반 XML 문법에 맞지 않는 실제 공시가 있어 HTMLParser로 명시적 구조를 읽습니다. 원문을 자동 보정하거나 정규식으로 첫 금액을 고르지 않습니다. 선언된 외부 엔티티/DOCTYPE는 지원하지 않습니다. 원본 바이트 SHA-256과 UTF-8 텍스트의 구역 위치·구역 해시를 구분해 보존합니다. 기존 표 추출기는 선택 구역의 날짜·단위·행/열·범위를 검사합니다.
 
@@ -107,7 +107,7 @@ if snapshot.report is not None:
 
 ## 세부 명칭 없는 법인 자체 실행
 
---basis standalone은 별도/개별을 추정하지 않고 법인 자체 범위를 요청합니다. 기존 BS_S 그룹·법인·보고서 종류·날짜·단위·금액 검증을 그대로 적용합니다. 검증 후 엑셀 기준은 “법인 자체”이며 다른 세 열·왼쪽 정렬·10포인트·근거 링크는 유지합니다. 기존 --basis separate/individual/consolidated도 유지합니다. 구체적인 명칭은 명시적으로 받은 기존 입력을 보존하며 이 변경은 명칭 자동 판독 기능이 아닙니다.
+`--basis standalone`은 법인 자체 범위를 요청합니다. 원문 재무상태표 그룹이나 [지원하는 공식 연간 재무제표 절](cash-table-extraction.md#standalone-annual-format)에서 범위를 확인한 뒤 법인·보고서 종류·날짜·단위·금액을 검증합니다. 검증 후 엑셀 기준은 “법인 자체”입니다. `--basis separate/individual/consolidated`는 명시적으로 받은 범위로 확인합니다.
 
 
 ## 공식 API 실행 연결
