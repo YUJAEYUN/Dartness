@@ -1,0 +1,32 @@
+{
+  "purpose": "all-type one-company filing history; no correction or financial selection",
+  "mode": "filing_history",
+  "complete": true,
+  "started_at": "2026-12-09T00:57:22.462542+00:00",
+  "collected_at": "2026-12-09T00:57:23.401249+00:00",
+  "request_count": 1,
+  "request": {
+    "corp_code": "00118804",
+    "start": "2026-11-27",
+    "end": "2026-11-27",
+    "corp_cls": "",
+    "disclosure_type": ""
+  },
+  "items": [],
+  "responses": [
+    {
+      "file": "history/response-01.json",
+      "parameters": {
+        "bgn_de": "20261127",
+        "end_de": "20261127",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00118804"
+      },
+      "response_sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    }
+  ]
+}
