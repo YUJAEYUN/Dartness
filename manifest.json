@@ -1,0 +1,44 @@
+{
+  "purpose": "all-type one-company filing history; no correction or financial selection",
+  "mode": "filing_history",
+  "complete": true,
+  "started_at": "2026-12-09T00:57:20.536655+00:00",
+  "collected_at": "2026-12-09T00:57:21.659912+00:00",
+  "request_count": 1,
+  "request": {
+    "corp_code": "01547845",
+    "start": "2026-11-27",
+    "end": "2026-11-27",
+    "corp_cls": "",
+    "disclosure_type": ""
+  },
+  "items": [
+    {
+      "receipt": "20261127000285",
+      "corp_code": "01547845",
+      "corp_name": "당근마켓",
+      "corp_cls": "E",
+      "stock_code": "",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-11-27",
+      "filer_name": "당근마켓",
+      "remarks": ""
+    }
+  ],
+  "responses": [
+    {
+      "file": "history/response-01.json",
+      "parameters": {
+        "bgn_de": "20261127",
+        "end_de": "20261127",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01547845"
+      },
+      "response_sha256": "fece85b1df1906d9b38a999c587c54a486a245e0fc26eb7c5f2922112816befb"
+    }
+  ]
+}
