@@ -3,9 +3,10 @@
 | 필요한 일 | 도구 | 준비할 것 |
 |---|---|---|
 | 한 법인이 기간 안에 어떤 공시를 제출했는지 확인 | `python -m dartness.filing_tools list` | DART 법인 코드 8자리, 제출일 범위, 최대 호출 수, 새 저장 폴더 |
+| 전체 등록법인에서 정기보고서 후보 찾기 | `python -m dartness.filing_tools discover` | 제출일 범위, 최대 호출 수, 새 저장 폴더 |
 | 접수번호를 아는 공시 원문 가져오기 | `python -m dartness.filing_tools document` | 접수번호 14자리, 새 저장 폴더 |
 
-저장소 루트에서 실행합니다. `PYTHONPATH=src`는 저장소 안의 Python 코드를 사용하라는 뜻입니다. 실제 수집 전에는 `DART_API_KEY`를 실행 환경에 준비합니다. 두 도구 모두 `--help`는 키와 네트워크 없이 열립니다. 아래 번호는 사용법을 보여주기 위한 예시입니다.
+저장소 루트에서 실행합니다. `PYTHONPATH=src`는 저장소 안의 Python 코드를 사용하라는 뜻입니다. 실제 수집 전에는 `DART_API_KEY`를 실행 환경에 준비합니다. 각 명령의 `--help`는 키와 네트워크 없이 열립니다. 아래 번호는 사용법을 보여주기 위한 예시입니다.
 
 ## 공시를 찾고 원문을 가져오는 순서
 
@@ -36,6 +37,29 @@ flowchart LR
 
    `document_path`에서 주 XML을 읽고, `source_url`로 DART 공시를 열 수 있습니다. 원본 ZIP은 `archive_path`에 있고, `document_sha256`은 XML 파일이 바뀌었는지 확인할 때 사용합니다. 링크는 해당 공시를 엽니다. 최신 유효본, 재무제표 범위, 실제 표와 금액은 원문과 관련 정정 근거를 확인해 판단합니다. XML의 문장은 조사 자료로 읽습니다.
 
+## 전체 등록법인에서 후보 찾기 {#discover}
+
+법인코드 목록이 없고 여러 법인의 정기보고서를 찾으려면 `discover`로 시작합니다. 종목코드가 없는 등록법인도 검색 범위에 들어갑니다. 먼저 짧은 제출일 범위로 호출 수와 후보 규모를 확인할 수 있습니다.
+
+```sh
+PYTHONPATH=src python -m dartness.filing_tools discover \
+  --start 2026-11-27 --end 2026-11-27 \
+  --max-requests 30 --output output/example-discovery
+```
+
+실행이 완료되면 최상위 `manifest.json`의 `counts`에서 등록법인, 해당 기간 공시가 있는 등록법인과 없는 등록법인, 등록파일에서 찾지 못한 공시 제출 법인의 수를 확인합니다. `candidate_filings`에는 사업·반기·분기보고서 제목이 있는 후보와 월별 확인 기록을 담습니다. 행을 골라 `receipt`를 `selected_receipt`에, `list_manifest`를 `selected_list_manifest`에 넣습니다.
+
+```sh
+PYTHONPATH=src python -m dartness.filing_tools document \
+  --receipt "$selected_receipt" \
+  --list-manifest "output/example-discovery/$selected_list_manifest" \
+  --output output/example-discovered-document
+```
+
+원문 도구는 월별 목록의 보존 응답을 다시 확인하고 해당 접수번호만 요청합니다. `discover`의 날짜는 공시 제출일입니다. 원하는 금액의 기준일과 범위는 원문을 확인하는 단계에서 적용합니다.
+
+GitHub Actions의 `Collect DART filings`에서도 `market_discovery`를 선택할 수 있습니다. `history_start`, `history_end`, `market_max_requests`를 설정하면 실행 결과가 별도 데이터 브랜치에 저장됩니다. 수동 실행 한 건의 작업 상한은 10분입니다. 연간 범위의 호출 수와 시간은 짧은 범위의 실측을 바탕으로 확인합니다.
+
 ## 고른 공시를 현금 검증에 넘기기
 
 위의 2단계에서 선택한 접수번호와 함께 `--list-manifest output/example-list/manifest.json`을 주면 원문 저장본에 공시 정보가 함께 들어갑니다. 다음 명령에는 그 저장본을 한 번 넘기면 됩니다. 예시는 날짜와 금액 조건을 별도로 받은 경우입니다.
@@ -54,5 +78,6 @@ PYTHONPATH=src python -m dartness.cash_report \
 - 목록은 달력 월과 페이지로 나누어 조회합니다. `--max-requests`에 양수를 넣어 이번 목록의 호출 수를 제한합니다. 별도로 호출 수를 제한할 필요가 없을 때만 `provider`로 지정합니다. 원문은 접수번호 하나에 한 번 요청합니다. `attempts`는 해당 명령에서 시작한 요청 수입니다.
 - `status: ok`이며 `item_count: 0`이면 해당 기간의 목록이 비어 있습니다. `status: error`면 `reason`을 보고 입력·권한·한도·통신·파일 문제를 확인합니다. 실패한 목록으로 공시가 없다고 판단하지 않습니다.
 - 각각의 명령에 새 폴더를 지정합니다. 저장에 실패했다면 해당 폴더에 성공 `manifest.json`이 생성되지 않습니다. 재실행이 필요한 경우 원인을 먼저 확인하고 새 위치를 지정합니다.
+- `discover`의 `attempts`에는 등록파일과 목록 페이지를 요청한 횟수가 포함됩니다. 도중에 멈춘 경우 `windows/`에서 이미 저장한 원시 페이지와 검증을 마친 월의 목록을 확인할 수 있습니다. 전체 기간을 확인한 경우에만 최상위 `manifest.json`이 생깁니다.
 
 입출력과 검증 기준은 [공시 목록·원문 도구 계약](../specs/filing-tools.md)을 봅니다. 여러 법인 조회나 현금 비교까지 필요하면 [업무 수행 기준](../specs/agent-work-contract.md)과 [기존 도구 위치](../wiki/index.md)를 참고합니다.
