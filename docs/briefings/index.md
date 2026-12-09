@@ -8,6 +8,7 @@
 
 | 브리핑 | 종류 |
 |---|---|
+| [#210 같은 공시의 현금흐름표 기말 현금 확인](0210-closing-cash-flow.md) | 원문 현금 검증 |
 | [#209 같은 날 제출된 분기보고서의 정정본 확인](0209-same-day-quarterly-correction.md) | 최신 원문 선택 |
 | [#208 법인 자체 재무상태표의 다른 서식에서 현금 확인](0208-own-balance-format.md) | 원문 현금 검증 |
 | [#207 현금 근거를 원문 금액 위치로 연결](0207-cash-evidence-highlight.md) | 근거와 출력 |

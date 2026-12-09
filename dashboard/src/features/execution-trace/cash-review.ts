@@ -7,7 +7,7 @@ type IssuerKrwTranslation = {
 type CashRow = {
   code: string; name: string; amount: string; date: string; basis: string;
   original: string | null; receipt: string; evidenceUrl: string | null;
-  translation: IssuerKrwTranslation | null;
+  translation: IssuerKrwTranslation | null; cashFlow: boolean;
 };
 export type CashReview = {
   conditions: Conditions; counts: Record<Outcome, number>; total: number; rows: CashRow[];
@@ -86,6 +86,10 @@ function row(company: Record<string, unknown>, code: string, sample: boolean): C
   const query = record(company.query_result);
   const found = record(query.selected_report);
   const { receipt } = found;
+  const statement = found.source_statement;
+  if (statement !== undefined && statement !== "cash_flow" && statement !== "balance_sheet") {
+    throw Error("금액이 나온 재무제표 기록이 올바르지 않습니다.");
+  }
   const basis = typeof found.basis === "string" ? bases.get(found.basis) : undefined;
   if (typeof receipt !== "string" || !/^\d{14}$/.test(receipt) || query.selected_receipt !== receipt ||
       found.corp_code !== code || query.status !== "document_match" || found.status !== "document_match" ||
@@ -101,7 +105,8 @@ function row(company: Record<string, unknown>, code: string, sample: boolean): C
   return {
     code, name: name(sample ? company.corp_name : company.current_name), amount,
     date: date(found.actual_as_of), basis, original: translation ? `${translation.originalAmount}엔` : raw,
-    receipt, translation, evidenceUrl: translation ? null : amountLink(found.table_link, receipt, amount),
+    receipt, translation, cashFlow: statement === "cash_flow",
+    evidenceUrl: translation ? null : amountLink(found.table_link, receipt, amount),
   };
 }
 

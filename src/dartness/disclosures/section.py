@@ -1,6 +1,7 @@
 """Find a supported DART balance-sheet section without rewriting its bytes."""
 
 import hashlib
+from dataclasses import replace
 from html.parser import HTMLParser
 
 from dartness.disclosures.own_balance import find_own_balance_section
@@ -73,14 +74,9 @@ class _Groups(HTMLParser):
             self.active, self.group_depth = None, 0
 
 
-def find_balance_section(
-    document: bytes, corp_code: str, basis: FinancialBasis, *, report_code: str = "11011"
-) -> ReportSection:
-    """Prefer explicit BS_S/BS_C groups, then a verified annual own-statement section."""
+def _document_groups(document: bytes, corp_code: str, report_code: str, group: str) -> _Groups:
     if report_code not in ("11011", "11012", "11013"):
         raise ValueError("unsupported_report_kind")
-    if basis not in ("separate", "individual", "standalone", "consolidated"):
-        raise ValueError("unsupported_basis")
     if len(document) > 32 * 1024 * 1024:
         raise ValueError("document_too_large")
     if b"<!DOCTYPE" in document.upper() or b"<!ENTITY" in document.upper():
@@ -89,7 +85,6 @@ def find_balance_section(
         text = document.decode("utf-8")
     except UnicodeError as error:
         raise ValueError("unsupported_document_encoding") from error
-    group = "{XBRL}BS_C" if basis == "consolidated" else "{XBRL}BS_S"
     parser = _Groups(text, group)
     parser.feed(text)
     parser.close()
@@ -99,11 +94,36 @@ def find_balance_section(
         raise ValueError("document_company_mismatch")
     if parser.report_codes != [report_code]:
         raise ValueError("unsupported_report_kind")
+    return parser
+
+
+def find_balance_section(
+    document: bytes, corp_code: str, basis: FinancialBasis, *, report_code: str = "11011"
+) -> ReportSection:
+    """Prefer explicit BS_S/BS_C groups, then a verified annual own-statement section."""
+    if basis not in ("separate", "individual", "standalone", "consolidated"):
+        raise ValueError("unsupported_basis")
+    group = "{XBRL}BS_C" if basis == "consolidated" else "{XBRL}BS_S"
+    parser = _document_groups(document, corp_code, report_code, group)
     if not parser.sections and basis == "standalone" and report_code == "11011":
-        return find_own_balance_section(text)
+        return find_own_balance_section(parser.text)
     if len(parser.sections) != 1:
         raise ValueError("missing_or_ambiguous_balance_group")
     section = parser.sections[0]
     if len(section.text.encode()) > 256 * 1024:
         raise ValueError("balance_group_too_large")
     return section
+
+
+def find_cash_flow_section(
+    document: bytes, corp_code: str, basis: FinancialBasis, *, report_code: str
+) -> ReportSection | None:
+    if basis not in ("separate", "individual", "standalone", "consolidated"):
+        raise ValueError("unsupported_basis")
+    group = "{XBRL}CF_C" if basis == "consolidated" else "{XBRL}CF_S"
+    sections = _document_groups(document, corp_code, report_code, group).sections
+    if not sections:
+        return None
+    if len(sections) != 1 or len(sections[0].text.encode()) > 256 * 1024:
+        raise ValueError("ambiguous_or_oversized_cash_flow_group")
+    return replace(sections[0], kind="cash_flow")

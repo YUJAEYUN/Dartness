@@ -24,6 +24,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 from dartness.cash.checkpoint import _decode, _snapshot
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
+from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.verification.viewer import verify_cash_viewer
 from dartness.cash.workbook import (
     _cash_evidence_note,
@@ -35,6 +36,7 @@ from dartness.cash.workbook import (
 from dartness.cash.workflows.survey import validate_survey_universe
 from dartness.companies.universe import ListedCompany
 from dartness.disclosures.bundle import collection_array, collection_integer, collection_object
+from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.history import HistoryResponse, _replay_pages
 from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.responses import read_archive
@@ -223,6 +225,7 @@ class _WorkbookRow:
     url: str | None
     worker_url: str | None
     receipt: str
+    cash_flow: bool
 
 
 def _listing_scope(
@@ -346,6 +349,9 @@ def _checked_row(
     report = collection_object(result.get("selected_report"))
     receipt = _string(report.get("receipt"))
     basis = _string(report.get("basis"))
+    statement = report.get("source_statement", "balance_sheet")
+    locator = _string(report.get("locator"))
+    cash_flow = statement == "cash_flow"
     value_date = date.fromisoformat(_string(report.get("actual_as_of")))
     amount = _won(report.get("amount_krw"))
     raw_amount = AmountInput(_string(report.get("raw_amount")), _string(report.get("unit")))
@@ -354,6 +360,8 @@ def _checked_row(
     if (
         _RECEIPT.fullmatch(receipt) is None
         or basis not in _BASES
+        or statement not in ("balance_sheet", "cash_flow")
+        or cash_flow != locator.startswith("TABLE-GROUP[{XBRL}CF_")
         or _won(report.get("minimum_krw")) != run.minimum
         or (amount >= run.minimum) != (status == "document_match")
         or not isinstance(quote, NormalizedAmount)
@@ -437,14 +445,35 @@ def _checked_row(
         raise ValueError("cash_assembly_selected_document_or_body_mismatch")
 
     table = collection_object(report.get("table_link"))
-    value = CashValue(
-        CashQuery(company.corp_code, value_date),
-        cast(CashBasis, basis),
-        value_date,
-        raw_amount,
-        amount,
-        CashEvidence(source, _sha(document), _string(report.get("locator")), "재무상태표", receipt),
-    )
+    query = CashQuery(company.corp_code, value_date)
+    financial_basis = cast(CashBasis, basis)
+    if cash_flow:
+        cover = read_native_metadata(document, periodic=True)
+        section = find_cash_source(
+            document, company.corp_code, financial_basis, report_code=cover.report_code
+        )
+        evidence = CashEvidence(source, _sha(document), section.locator, "현금흐름표", receipt)
+        parsed = extract_document_cash(
+            query, document, section, financial_basis, evidence, run.query.executed_at
+        )
+        if (
+            not isinstance(parsed, CashValue)
+            or parsed.source_statement != statement
+            or parsed.raw_amount != raw_amount
+            or parsed.amount_krw != amount
+            or parsed.evidence.locator != locator
+        ):
+            raise ValueError("cash_assembly_confirmed_source_statement_mismatch")
+        value = parsed
+    else:
+        value = CashValue(
+            query,
+            financial_basis,
+            value_date,
+            raw_amount,
+            amount,
+            CashEvidence(source, _sha(document), locator, "재무상태표", receipt),
+        )
     url, worker_url = _checked_table_link(audit, table, value, main_hash, run.query.executed_at)
     if url is not None and report.get("issuer_krw_translation") is not None:
         raise ValueError(_VIEWER_INPUT_ERROR)
@@ -455,14 +484,16 @@ def _checked_row(
         return None
     prior = " · 이전 자료" if value_date < run.query.anchor_date else ""
     translated = " · 공시 원화 참고표" if report.get("issuer_krw_translation") is not None else ""
+    evidence_label = " · 현금흐름표 기말" if cash_flow else ""
     return _WorkbookRow(
         company.name,
         _numeric_eok(amount),
         amount,
-        f"{value_date:%Y.%m.%d} · {_BASES[basis]}{prior}{translated}",
+        f"{value_date:%Y.%m.%d} · {_BASES[basis]}{prior}{translated}{evidence_label}",
         url,
         worker_url,
         receipt,
+        cash_flow,
     )
 
 
@@ -509,11 +540,12 @@ def _checked_workbook(
             ):
                 raise ValueError(_BATCH_INPUT_ERROR)
             saved_note = copy(note)
+            verified_note = _cash_evidence_note(expected.url, expected.cash_flow).strip()
             if expected.worker_url != expected.url:
                 for line in _LEGACY_EVIDENCE_NOTES:
                     saved_note.text = saved_note.text.replace(line, "")
-                saved_note.text += "\n" + _cash_evidence_note(expected.url).rstrip()
-            elif _cash_evidence_note(expected.url).strip() not in note.text:
+                saved_note.text += "\n" + verified_note
+            elif verified_note not in note.text:
                 raise ValueError(_BATCH_INPUT_ERROR)
             checked.append((expected, saved_note))
         return checked

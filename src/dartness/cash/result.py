@@ -119,6 +119,8 @@ class CashReportResult:
             "detail": review.detail if review else None,
             "checked_at": self.checked_at.isoformat(),
         }
+        if value is not None and value.source_statement == "cash_flow":
+            result["source_statement"] = value.source_statement
         if self.document_value is not None:
             native = self.document_value
             result["document_amount"] = {

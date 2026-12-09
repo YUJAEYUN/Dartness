@@ -151,6 +151,7 @@ class CashValue:
     evidence: CashEvidence
     currency: Literal["KRW"] = "KRW"
     issuer_krw_translation: IssuerKrwTranslation | None = None
+    source_statement: Literal["balance_sheet", "cash_flow"] = "balance_sheet"
     status: Literal["value"] = field(default="value", init=False)
 
     def __post_init__(self) -> None:
@@ -167,6 +168,10 @@ class CashValue:
             raise ValueError("financial basis must match the request")
         if self.currency != "KRW" or not isinstance(self.raw_amount, AmountInput):
             raise ValueError("v1 requires explicit KRW amount input")
+        if self.source_statement not in ("balance_sheet", "cash_flow"):
+            raise ValueError("supported_cash_source_statement_required")
+        if self.source_statement == "cash_flow" and self.issuer_krw_translation is not None:
+            raise ValueError("cash_flow_requires_native_krw")
         if not isinstance(self.amount_krw, Decimal) or not self.amount_krw.is_finite():
             raise ValueError("finite exact decimal required")
         if not isinstance(self.raw_amount.raw_value, str) or (

@@ -50,4 +50,4 @@ class ReportSection:
     text: str
     locator: str
     sha256: str
-    kind: Literal["tagged_balance", "own_statement"] = "tagged_balance"
+    kind: Literal["tagged_balance", "own_statement", "cash_flow"] = "tagged_balance"

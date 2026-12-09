@@ -11,9 +11,15 @@ from decimal import Decimal
 from pathlib import Path
 
 from dartness.cash.checkpoint import CashCheckpoint
-from dartness.cash.contract import CashBasis, CashScope, FinancialApiConfig, validate_business_year
+from dartness.cash.contract import (
+    CashBasis,
+    CashScope,
+    CashValue,
+    FinancialApiConfig,
+    validate_business_year,
+)
 from dartness.cash.extraction.candidates import StoredCashReport
-from dartness.cash.verification.viewer import balance_viewer_url
+from dartness.cash.verification.viewer import balance_viewer_url, cash_flow_viewer_url
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
@@ -299,8 +305,14 @@ def _collect_sources(
     if choice.report is not None:
         try:
             main = next(b.payload for b in bodies if b.receipt == choice.report.disclosure.receipt)
+            value = choice.report.value
+            viewer_url = (
+                cash_flow_viewer_url
+                if isinstance(value, CashValue) and value.source_statement == "cash_flow"
+                else balance_viewer_url
+            )
             table = budget.page(
-                balance_viewer_url(main, choice.report.disclosure.receipt, company.corp_code, basis)
+                viewer_url(main, choice.report.disclosure.receipt, company.corp_code, basis)
             )
         except (ValueError, CollectionError) as error:
             failure = str(error)
