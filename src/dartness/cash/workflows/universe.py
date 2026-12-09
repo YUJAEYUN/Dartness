@@ -35,7 +35,7 @@ from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.market_history import MarketFilingHistory, collect_market_history
 from dartness.disclosures.receipts import collect_receipts
 from dartness.disclosures.responses import CollectionError, ProviderStopped, check_provider_error
-from dartness.disclosures.types import Disclosure, Fetch
+from dartness.disclosures.types import Disclosure, FetchSource, fetch_with_reservation
 from dartness.query_contract import QueryRun, SnapshotRequest
 
 
@@ -103,7 +103,7 @@ class UniverseCashPlan:
 
 @dataclass
 class _Budget:
-    fetch: Fetch
+    fetch: FetchSource
     web: Callable[[str], bytes]
     api_limit: int | None
     web_limit: int | None
@@ -121,11 +121,7 @@ class _Budget:
             raise CollectionError("universe_cash_api_budget")
         return remaining
 
-    def api(self, endpoint: str, params: dict[str, str]) -> bytes:
-        if self.checkpoint is not None:
-            saved = self.checkpoint.cached_financial(endpoint, params)
-            if saved is not None:
-                return saved
+    def _reserve_api(self) -> None:
         with self.lock:
             if self.stop_reason is not None:
                 raise ProviderStopped(self.stop_reason)
@@ -134,11 +130,17 @@ class _Budget:
             if self.checkpoint is not None:
                 self.checkpoint.reserve("api")
             self.api_calls += 1
+
+    def api(self, endpoint: str, params: dict[str, str]) -> bytes:
+        if self.checkpoint is not None:
+            saved = self.checkpoint.cached_financial(endpoint, params)
+            if saved is not None:
+                return saved
         try:
-            payload = self.fetch(endpoint, params)
+            payload = fetch_with_reservation(self.fetch, endpoint, params, self._reserve_api)
             check_provider_error(endpoint, payload)
         except CollectionError as error:
-            if str(error) in ("no_data", "missing_file"):
+            if str(error) in ("no_data", "missing_file", "universe_cash_api_budget"):
                 raise
             raise self._provider_stop(str(error)) from error
         if self.checkpoint is not None:
@@ -315,7 +317,7 @@ def _collect_sources(
 def collect_universe_cash(
     plan: UniverseCashPlan,
     *,
-    fetch: Fetch,
+    fetch: FetchSource,
     web: Callable[[str], bytes],
     clock: Clock = _now,
     checkpoint: CashCheckpoint | None = None,

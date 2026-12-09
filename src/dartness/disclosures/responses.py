@@ -19,6 +19,20 @@ class ProviderStopped(CollectionError):
     """No new network requests may start in this execution after a provider failure."""
 
 
+class DartQuotaExceeded(CollectionError):
+    """OpenDART explicitly returned status 020 for the credential in use."""
+
+    def __init__(self) -> None:
+        super().__init__("rate_limit")
+
+
+def _provider_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields = dict(pairs)
+    if fields.get("status") == "020" and sum(name == "status" for name, _ in pairs) != 1:
+        raise CollectionError("invalid_response")
+    return fields
+
+
 def check_provider_error(endpoint: str, payload: bytes) -> None:
     """Inspect official error envelopes; JSON's BOM support must match downstream parsers."""
     raw = payload.lstrip()
@@ -38,12 +52,15 @@ def check_provider_error(endpoint: str, payload: bytes) -> None:
             break
     if endpoint.endswith(".json") or raw.startswith(b"{") or (text and text.startswith("{")):
         try:
-            data = json.loads(text if text is not None else raw)
+            data = json.loads(text if text is not None else raw, object_pairs_hook=_provider_fields)
         except (ValueError, UnicodeError):
             raise CollectionError("invalid_response") from None
         status = data.get("status") if isinstance(data, dict) else None
     elif raw.startswith((b"<?xml", b"<result")) or (text and text.startswith("<")):
-        status = _xml(text if text is not None else raw).findtext("status")
+        envelope = _xml(text if text is not None else raw)
+        status = envelope.findtext("status")
+        if status == "020" and (envelope.tag != "result" or len(envelope.findall("status")) != 1):
+            raise CollectionError("invalid_response")
     else:
         return
     if status not in ("000", "013", "014"):
@@ -70,13 +87,14 @@ def _api_status(status: object) -> None:
         raise CollectionError("invalid_response")
     if status == "000":
         return
+    if status == "020":
+        raise DartQuotaExceeded()
     groups = {
         "010": "authentication",
         "011": "authentication",
         "012": "ip_restricted",
         "013": "no_data",
         "014": "missing_file",
-        "020": "rate_limit",
         "800": "maintenance",
         "901": "authentication",
     }

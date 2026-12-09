@@ -17,6 +17,7 @@
 
 ## 진행 중인 작업
 
+- 전체 등록법인의 공시 후보 탐색과 현금 전수 조회에서 DART가 호출 한도 초과를 반환하면 다음 키로 이어갑니다. 예산과 체크포인트에는 전환에 사용한 모든 요청을 포함합니다. [키 전환 계약](specs/filing-tools.md#api-key-failover) · [작업 이슈 #203](https://github.com/YUJAEYUN/Dartness/issues/203)
 - 실제 업무에서 도구를 조합해 필요한 공시 근거에 도달하는지 확인합니다. [실제 표 구조 평가](evaluations/cash-cell-review-2026.md#public-table-structure)에서 병합 머리글과 단위 표의 위치를 확인했습니다. 중첩·긴 병합의 거절과 추가 검증 범위는 [도구 개선 이슈 #172](https://github.com/YUJAEYUN/Dartness/issues/172)에서 이어갑니다.
 - 기존 도구로 수행 가능한 부분부터 확인하고 범용 엔진·등록형 모듈·고정 기능 목록을 먼저 구현하지 않습니다. 반복 가치나 정확성 필요가 확인된 처리만 검증 후 코드로 남깁니다.
 - 현금 M1에서 어려운 공시의 자동 검토와 에이전트 권한 확인은 #126에서 이어갑니다. [M1](https://github.com/YUJAEYUN/Dartness/milestone/1) · [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)

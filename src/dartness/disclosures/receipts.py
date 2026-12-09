@@ -1,9 +1,11 @@
 """Bounded source collection for explicitly supplied receipts; no filing selection."""
 
 import hashlib
+import json
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from html import unescape
 
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Fetch
@@ -59,14 +61,44 @@ def collect_receipts(
     }, files
 
 
-def ensure_no_credential(rendered: str, files: Mapping[str, bytes], key: str) -> None:
+def _decode_xml_for_credential_scan(data: bytes) -> str:
+    for markers, encoding in (
+        ((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff"), "utf-32"),
+        ((b"\xff\xfe", b"\xfe\xff"), "utf-16"),
+        ((b"<\x00\x00\x00",), "utf-32-le"),
+        ((b"\x00\x00\x00<",), "utf-32-be"),
+        ((b"<\x00",), "utf-16-le"),
+        ((b"\x00<",), "utf-16-be"),
+    ):
+        if data.startswith(markers):
+            return unescape(data.decode(encoding, errors="replace"))
+    return unescape(data.decode("utf-8", errors="replace"))
+
+
+def ensure_no_credential(
+    rendered: str, files: Mapping[str, bytes], key: str | tuple[str, ...]
+) -> None:
     """Check ZIP members too: compressed output must not hide a key from the wire scan."""
-    if key in rendered:
+    keys = (key,) if isinstance(key, str) else key
+    if any(value in rendered for value in keys):
         raise CollectionError("credential_in_output")
+    encoded = tuple(value.encode() for value in keys)
     for name, data in files.items():
-        if key.encode() in data:
+        if any(value in data for value in encoded):
             raise CollectionError("credential_in_output")
-        if name.endswith(".zip") and any(
-            key.encode() in member for member in read_archive(data).values()
-        ):
-            raise CollectionError("credential_in_output")
+        if name.endswith(".zip"):
+            members = read_archive(data)
+            if any(value in member for member in members.values() for value in encoded):
+                raise CollectionError("credential_in_output")
+            for member_name, member in members.items():
+                if member_name.lower().endswith(".xml") and (b"&#" in member or b"\x00" in member):
+                    text = _decode_xml_for_credential_scan(member)
+                    if any(value in text for value in keys):
+                        raise CollectionError("credential_in_output")
+        if name.endswith(".json") and (b"\\u" in data or b"\x00" in data):
+            try:
+                text = json.dumps(json.loads(data, object_pairs_hook=list), ensure_ascii=False)
+            except ValueError:
+                raise CollectionError("invalid_response") from None
+            if any(value in text for value in keys):
+                raise CollectionError("credential_in_output")

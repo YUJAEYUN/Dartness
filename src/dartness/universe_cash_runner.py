@@ -23,8 +23,10 @@ from dartness.cash.workflows.intake import (
 from dartness.cash.workflows.survey import write_cash_survey_workbook
 from dartness.cash.workflows.universe import UniverseCashPlan, collect_universe_cash
 from dartness.disclosures.client import fetch_bytes
+from dartness.disclosures.key_failover import DartKeyPool
 from dartness.disclosures.receipts import ensure_no_credential
-from dartness.disclosures.responses import CollectionError
+from dartness.disclosures.responses import CollectionError, check_provider_error
+from dartness.disclosures.types import GuardedFetch
 from dartness.disclosures.viewer_client import fetch_dart_viewer
 from dartness.query_contract import SnapshotMode, SnapshotRequest
 
@@ -156,8 +158,9 @@ def claim_checkpoint_parent(pin: str) -> None:
 
 
 def main() -> int:
-    key = os.environ.get("DART_API_KEY", "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9]{40}", key):
+    try:
+        pool = DartKeyPool.from_environment(os.environ)
+    except CollectionError:
         print("Universe cash failed: missing_or_invalid_key")
         return 1
     target = Path(os.environ.get("OUTPUT_DIR", "work/universe-cash"))
@@ -175,7 +178,7 @@ def main() -> int:
         is_slice_source = slice_options is not None and name.startswith("raw/")
         if is_slice_source and raw_bytes + len(payload) > 512 * 1024 * 1024:
             raise CollectionError("cash_slice_storage_budget")
-        ensure_no_credential("", {name: payload}, key)
+        ensure_no_credential("", {name: payload}, pool.keys)
         path = target / name
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_suffix(path.suffix + ".part")
@@ -203,13 +206,14 @@ def main() -> int:
                 ).encode(),
             )
 
-    def api(endpoint: str, params: dict[str, str]) -> bytes:
+    def send_api(endpoint: str, params: dict[str, str], key: str) -> bytes:
         record: dict[str, object] = {"endpoint": endpoint, "parameters": dict(params)}
         with record_lock:
             calls.append(record)
             request_number = len(calls)
         try:
             payload = fetch_bytes(endpoint, params, key)
+            check_provider_error(endpoint, payload)
             with record_lock:
                 record.update(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
             # Full company profiles contain fields outside this evaluation's retained scope.
@@ -243,13 +247,17 @@ def main() -> int:
             progress("collecting")
 
     try:
+        api = GuardedFetch(
+            lambda endpoint, params, reserve: pool.request(endpoint, params, send_api, reserve)
+        )
+        ensure_no_credential(str(target.absolute()), {}, pool.keys)
         raw_config, slice_options = parse_cash_slice_config(
             os.environ.get("UNIVERSE_CASH_CONFIG", "")
         )
         raw_intake, execution_settings = split_intake_execution(raw_config)
         bound = None
         if raw_intake:
-            ensure_no_credential("", {"intake": raw_intake.encode()}, key)
+            ensure_no_credential("", {"intake": raw_intake.encode()}, pool.keys)
             bound = prepare_intake_execution(
                 raw_intake,
                 execution_settings,
@@ -288,7 +296,9 @@ def main() -> int:
                     clock=_now,
                     resume_from=Path(reuse) / "checkpoint" if reuse else None,
                     expected_sha256=bound.resume_sha256,
-                    guard=lambda payload: ensure_no_credential("", {"checkpoint": payload}, key),
+                    guard=lambda payload: ensure_no_credential(
+                        "", {"checkpoint": payload}, pool.keys
+                    ),
                     remote_claim=remote,
                 ) as checkpoint:
                     result = execute_intake_cash(

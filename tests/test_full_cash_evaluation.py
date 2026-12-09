@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Self
@@ -22,6 +23,7 @@ from dartness.cash.workflows.survey import CashSurveyEntry
 from dartness.cash.workflows.universe import UniverseCashPlan
 from dartness.companies.universe import UniverseSnapshot, collect_universe
 from dartness.disclosures import collection
+from dartness.disclosures.types import GuardedFetch
 
 PIN = "a" * 64
 NOW = datetime(2026, 12, 8, 3, tzinfo=UTC)
@@ -198,6 +200,50 @@ def test_provider_limit_stops_later_requests_and_preserves_only_completed_prefix
     continued = json.loads(resumed["slice.json"])
     assert continued["status"] == "complete_slice" and continued["next_index"] == 3
     assert [e["corp_code"] for e in continued["companies"]] == companies_requested
+
+
+@pytest.mark.parametrize("retry_after_deadline", [False, True])
+def test_slice_counts_key_retries_and_rechecks_time_before_sending(
+    retry_after_deadline: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    checkpoint = tmp_path / "checkpoint.json"
+    request = bound()
+    source, _ = pinned_setup(monkeypatch, checkpoint, request)
+    artifacts: dict[str, bytes] = {}
+    clock = NOW
+
+    def send(endpoint: str, params: dict[str, str], reserve: Callable[[], None]) -> bytes:
+        nonlocal clock
+        reserve()
+        if not source.calls:
+            # The quota response has already used the first attempt.
+            source.calls.append((endpoint, dict(params)))
+            if retry_after_deadline:
+                clock += timedelta(minutes=49)
+            reserve()
+        return source.fetch(endpoint, params)
+
+    stop = full_evaluation.run_cash_slice(
+        request,
+        CashSliceOptions(PIN, 0, 2),
+        checkpoint,
+        fetch=GuardedFetch(send),
+        web=source.web,
+        clock=lambda: clock,
+        save=artifacts.__setitem__,
+    )
+    report = json.loads(artifacts["slice.json"])
+    assert report["api_requests"] == len(source.calls)
+    if retry_after_deadline:
+        assert stop == "cash_slice_time_budget"
+        assert report["api_requests"] == 1 and report["next_index"] == 0
+    else:
+        assert stop is None
+        assert report["api_requests"] == 7 and report["next_index"] == 3
+        assert source.calls[0] == source.calls[1]
+        assert [batch["api_requests"] for batch in report["batches"]] == [5, 2]
 
 
 def test_slice_rejects_a_result_after_a_missing_earlier_target(

@@ -16,7 +16,7 @@ from dartness.cash.workflows.universe import (
     collect_universe_cash,
 )
 from dartness.companies.universe import Clock
-from dartness.disclosures.types import Fetch
+from dartness.disclosures.types import FetchSource, GuardedFetch, fetch_with_reservation
 from dartness.query_contract import QueryRun
 from dartness.query_intake import IntakeResult, evaluate_intake, load_intake
 
@@ -203,7 +203,7 @@ def prepare_intake_execution(
 def execute_intake_cash(
     bound: IntakeExecution,
     *,
-    fetch: Fetch,
+    fetch: FetchSource,
     web: FetchWeb,
     clock: Clock,
     checkpoint: CashCheckpoint | None = None,
@@ -220,9 +220,12 @@ def execute_intake_cash(
         bound.check_time(now)
         return now
 
-    def api(endpoint: str, params: dict[str, str]) -> bytes:
-        checked_clock()
-        payload = fetch(endpoint, params)
+    def api(endpoint: str, params: dict[str, str], reserve: Callable[[], None]) -> bytes:
+        def checked_reserve() -> None:
+            checked_clock()
+            reserve()
+
+        payload = fetch_with_reservation(fetch, endpoint, params, checked_reserve)
         checked_clock()
         return payload
 
@@ -234,7 +237,11 @@ def execute_intake_cash(
 
     checked_clock()
     result = collect_universe_cash(
-        bound.plan, fetch=api, web=page, clock=checked_clock, checkpoint=checkpoint
+        bound.plan,
+        fetch=GuardedFetch(api),
+        web=page,
+        clock=checked_clock,
+        checkpoint=checkpoint,
     )
     checked_clock()
     return result
