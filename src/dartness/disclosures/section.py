@@ -1,8 +1,9 @@
-"""Find a supported explicit DART balance-sheet group without rewriting its bytes."""
+"""Find a supported DART balance-sheet section without rewriting its bytes."""
 
 import hashlib
 from html.parser import HTMLParser
 
+from dartness.disclosures.own_balance import find_own_balance_section
 from dartness.disclosures.types import FinancialBasis
 from dartness.disclosures.types import ReportSection as ReportSection
 
@@ -75,7 +76,7 @@ class _Groups(HTMLParser):
 def find_balance_section(
     document: bytes, corp_code: str, basis: FinancialBasis, *, report_code: str = "11011"
 ) -> ReportSection:
-    """Explicit BS_S/BS_C groups for the requested periodic code; annual is the legacy default."""
+    """Prefer explicit BS_S/BS_C groups, then a verified annual own-statement section."""
     if report_code not in ("11011", "11012", "11013"):
         raise ValueError("unsupported_report_kind")
     if basis not in ("separate", "individual", "standalone", "consolidated"):
@@ -98,6 +99,8 @@ def find_balance_section(
         raise ValueError("document_company_mismatch")
     if parser.report_codes != [report_code]:
         raise ValueError("unsupported_report_kind")
+    if not parser.sections and basis == "standalone" and report_code == "11011":
+        return find_own_balance_section(text)
     if len(parser.sections) != 1:
         raise ValueError("missing_or_ambiguous_balance_group")
     section = parser.sections[0]

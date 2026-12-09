@@ -210,6 +210,7 @@ nav:
   - 전체 공시 목록에서 후보 탐색 브리핑: briefings/0202-market-discovery.md
   - DART 호출 한도에 따른 키 전환: briefings/0204-dart-key-failover.md
   - 별개 거래계획 철회와 최신 현금 조회: briefings/0205-cash-withdrawal.md
+  - 법인 자체 재무상태표의 다른 서식에서 현금 확인: briefings/0208-own-balance-format.md
   - 현금 근거를 원문 금액 위치로 연결: briefings/0207-cash-evidence-highlight.md
   - 선택 공시 연결 브리핑: briefings/0180-filing-selection-handoff.md
   - 실행 경로와 시스템 지도 브리핑: briefings/0176-dashboard-execution-map.md

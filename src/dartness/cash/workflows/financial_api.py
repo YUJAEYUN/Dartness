@@ -108,6 +108,8 @@ def query_cash_financial_api(
         section = find_balance_section(
             document, query.corp_code, basis, report_code=_NATIVE[report_code]
         )
+        if section.kind == "own_statement":
+            raise ValueError("api_own_statement_native_only")
         native_evidence = CashEvidence(
             disclosure.source_url,
             hashlib.sha256(document).hexdigest(),

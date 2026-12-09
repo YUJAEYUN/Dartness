@@ -73,6 +73,7 @@ def inspect_cash_report(
         value = extract_document_cash(query, document, section, basis, evidence, checked_at)
         if (
             isinstance(value, CashNeedsReview)
+            and section.kind == "tagged_balance"
             and value.reason != "issuer_reference_unverified"
             and interpreter is not None
         ):
@@ -81,6 +82,7 @@ def inspect_cash_report(
             )
         if (
             isinstance(value, CashNeedsReview)
+            and section.kind == "tagged_balance"
             and value.reason == "extraction_failed"
             and cell_reviewer is not None
         ):

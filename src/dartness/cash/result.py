@@ -173,6 +173,13 @@ class FinancialCashResult:
 
     def to_dict(self) -> dict[str, object]:
         result = self.report.to_dict()
+        scope_origin = "request_fs_div_and_native_balance_group"
+        if self.report.section is not None and self.report.section.kind == "own_statement":
+            scope_origin = (
+                "native_own_statement_section"
+                if isinstance(self.report.value, CashValue)
+                else "unverified"
+            )
         result["financial_api"] = {
             "endpoint": FINANCIAL_API_ENDPOINT,
             "parameters": {
@@ -198,6 +205,6 @@ class FinancialCashResult:
             if self.fallback_reason
             else "same_receipt_native_report",
             "responses_received": int(self.response_sha256 is not None),
-            "scope_origin": "request_fs_div_and_native_balance_group",
+            "scope_origin": scope_origin,
         }
         return result

@@ -118,4 +118,4 @@ receipt_number는 확인한 DART 접수번호만 기록합니다. KIND 문서와
 
 ## 법인 자체 일반 기준
 
-CashBasis의 standalone은 법인 자체 범위이며 별도/개별 세부 명칭을 주장하지 않습니다. separate/individual은 기존 명칭을 보존하며 consolidated는 그룹 전체입니다. standalone 요청에서 세 종류를 허용하고 consolidated 요청에서는 consolidated만 허용합니다. 범위 확인 책임은 원문 실행기의 BS_S·법인 검사에 있으며 CashValue 생성 자체는 원문 의미 검증이 아닙니다. 계산·기준일·단위·공시 근거 검사는 동일합니다. 승인 근거는 [요구사항](requirements.md#own-basis)입니다.
+CashBasis의 standalone은 법인 자체 범위입니다. separate/individual은 확인한 명칭을 보존하며 consolidated는 그룹 전체입니다. standalone 요청에서 세 종류를 허용하고 consolidated 요청에서는 consolidated만 허용합니다. 원문 실행기가 법인과 [재무 범위](requirements.md#own-basis)를 확인합니다. CashValue는 확인한 범위에서 계산·기준일·단위·공시 근거를 기록합니다.
