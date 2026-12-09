@@ -5,6 +5,7 @@
 ## 현재 상태
 
 - 대시보드에서 [실행 경로](design/execution-observation.md)와 [시스템 지도](system-status.md#system-map)를 볼 수 있습니다. 실행 경로에는 공개 표본의 요청과 엑셀, 직접 가져온 기록을 표시합니다. 현금 보고서에서는 조건·처리 건수·충족 법인의 공시 근거를 확인할 수 있습니다. 개별 결과 셀의 경로와 Cloud 자동 관측은 미연결입니다.
+- 현금 결과의 엑셀과 대시보드는 검증 기록에서 원문 금액의 정확한 위치를 읽습니다. 보관된 공식 표 418개에 금액 강조 링크를 적용한 보완 엑셀을 다시 열어 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
 - 공시 목록과 원문 가져오기는 [도구 목록과 사용법](guides/filing-tools.md)에서 시작합니다. 한 법인의 목록에서 고른 접수번호를 원문과 함께 저장하고, 같은 저장본을 현금 검증에 전달할 수 있습니다. [선택 공시 연결 브리핑](briefings/0180-filing-selection-handoff.md)
 - 현재 구현은 공통 DART 수집과 현금 추출/API 대조·최신 선택·날짜/단위/금액 검사·엑셀·같은 실행의 저장/재개·제한된 원문 해석 연결입니다. 현금500억원은 사용자 입력 조건이며 첫 검증 사례입니다.
 - 최신 현금 조회는 제목에서 명확히 이전 기간으로 확인된 첨부정정·첨부추가를 전체 제출 이력에 남기고, 최신 기간의 원문을 고를 때만 제외합니다. [최신 공시 선택 기준](specs/latest-cash-source.md#older-attachments)
@@ -18,7 +19,6 @@
 
 ## 진행 중인 작업
 
-- 현금 결과의 엑셀·대시보드에 공통 금액 위치를 연결합니다. 12월 9일 보완 결과에 보관한 공식 표 응답 418개에서 결과에 사용한 원문 금액 문자열이 각 페이지에 한 번만 나타나는 것을 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
 - 전체 등록법인의 공시 후보 탐색과 현금 전수 조회에서 DART가 호출 한도 초과를 반환하면 다음 키로 이어갑니다. 예산과 체크포인트에는 전환에 사용한 모든 요청을 포함합니다. [키 전환 계약](specs/filing-tools.md#api-key-failover) · [작업 이슈 #203](https://github.com/YUJAEYUN/Dartness/issues/203)
 - 실제 업무에서 도구를 조합해 필요한 공시 근거에 도달하는지 확인합니다. [실제 표 구조 평가](evaluations/cash-cell-review-2026.md#public-table-structure)에서 병합 머리글과 단위 표의 위치를 확인했습니다. 중첩·긴 병합의 거절과 추가 검증 범위는 [도구 개선 이슈 #172](https://github.com/YUJAEYUN/Dartness/issues/172)에서 이어갑니다.
 - 기존 도구로 수행 가능한 부분부터 확인하고 범용 엔진·등록형 모듈·고정 기능 목록을 먼저 구현하지 않습니다. 반복 가치나 정확성 필요가 확인된 처리만 검증 후 코드로 남깁니다.

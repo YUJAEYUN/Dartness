@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0207-cash-evidence-highlight.md",
+      "sha256": "45a67afc6c71b32e663448aa9190e5a7c841f183c8633ef3eb3cd3699dbdc16d",
+      "pr": 207,
+      "issue": 206,
+      "date": "2026-12-09",
+      "stages": [
+        "F",
+        "I"
+      ],
+      "title": "현금 근거를 원문 금액 위치로 연결",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "법인명에 붙은 근거 링크를 열면 공식 DART의 검증한 금액으로 이동하고 숫자가 강조됩니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "앞선 작업은 대시보드 화면에서만 강조 주소를 만들었습니다. 엑셀 작성과 전수 결과 합치기는 표 주소까지 확인했습니다. 이제 공식 표의 금액과 단위를 대조한 기록에서 정확한 강조 주소를 만들고, 엑셀과 대시보드가 그 주소를 사용합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 공시 근거가 실제 금액 위치에 바로 닿도록 요청했습니다. 같은 숫자가 반복돼 위치를 한 곳으로 확인하기 어려우면 엑셀과 화면에 위치 확인이 필요하다고 표시합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "브라우저가 지원하는 텍스트 강조가 적용됩니다. 엑셀의 링크 저장과 브라우저 이동은 각각 검증합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "저장한 공식 표 418건 모두 원문 금액과 링크를 대조해 새 보완 엑셀에 적용했습니다. Chromium에서 저장 표 418건을 재생하고 공식 DART 온라인 표본 4건에서 해당 금액이 강조되는 것을 확인했습니다. Microsoft Excel 앱의 링크 실행 검증은 남았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[근거 금액 바로가기 계약](../specs/cash-report-slice.md#table-link)",
+              "[기존 대시보드 강조 PR #184](https://github.com/YUJAEYUN/Dartness/pull/184)",
+              "[작업 이슈 #206](https://github.com/YUJAEYUN/Dartness/issues/206)",
+              "[PR #207](https://github.com/YUJAEYUN/Dartness/pull/207)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0205-cash-withdrawal.md",
       "sha256": "192744a4be751eb02a2a81bba724d76679fbd1bd856ae8e25021a3266216235c",
       "pr": 205,
