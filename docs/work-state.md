@@ -18,6 +18,7 @@
 
 ## 진행 중인 작업
 
+- 현금 결과의 엑셀·대시보드에 공통 금액 위치를 연결합니다. 12월 9일 보완 결과에 보관한 공식 표 응답 418개에서 결과에 사용한 원문 금액 문자열이 각 페이지에 한 번만 나타나는 것을 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
 - 전체 등록법인의 공시 후보 탐색과 현금 전수 조회에서 DART가 호출 한도 초과를 반환하면 다음 키로 이어갑니다. 예산과 체크포인트에는 전환에 사용한 모든 요청을 포함합니다. [키 전환 계약](specs/filing-tools.md#api-key-failover) · [작업 이슈 #203](https://github.com/YUJAEYUN/Dartness/issues/203)
 - 실제 업무에서 도구를 조합해 필요한 공시 근거에 도달하는지 확인합니다. [실제 표 구조 평가](evaluations/cash-cell-review-2026.md#public-table-structure)에서 병합 머리글과 단위 표의 위치를 확인했습니다. 중첩·긴 병합의 거절과 추가 검증 범위는 [도구 개선 이슈 #172](https://github.com/YUJAEYUN/Dartness/issues/172)에서 이어갑니다.
 - 기존 도구로 수행 가능한 부분부터 확인하고 범용 엔진·등록형 모듈·고정 기능 목록을 먼저 구현하지 않습니다. 반복 가치나 정확성 필요가 확인된 처리만 검증 후 코드로 남깁니다.

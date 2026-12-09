@@ -202,7 +202,8 @@ def test_sample_writes_a_confirmed_match_in_the_existing_workbook() -> None:
     sheet = workbook.active
     assert sheet is not None and sheet.max_row == 3
     assert sheet["A3"].value == "시험법인" and sheet["B3"].value == 600
-    assert sheet["A3"].hyperlink is not None
+    assert sheet["A3"].hyperlink is None
+    assert "근거 위치 확인 필요" in sheet["B3"].comment.text
     assert sheet["B3"].alignment.horizontal == "left" and sheet["B3"].font.sz == 10
 
 

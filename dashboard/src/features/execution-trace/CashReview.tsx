@@ -35,7 +35,9 @@ export function CashReview({ review }: { review: Review }) {
                 <p>환율 기간 {item.translation.ratePeriod} · {item.translation.rateSource}</p>
               </>}
               <p>접수번호 {item.receipt}</p>
-              <a href={item.source + item.textFragment} target="_blank" rel="noreferrer">{item.table ? "DART 해당 표 열기" : "DART 공시 전체 보기"} ↗</a>
+              {item.evidenceUrl
+                ? <a href={item.evidenceUrl} target="_blank" rel="noreferrer">DART 금액 위치 열기 ↗</a>
+                : <p>근거 위치 확인 필요</p>}
             </details>
           </th>
           <td>{item.amount}</td><td>{item.date} · {item.basis}{item.translation && " · 공시 원화 참고표"}</td>

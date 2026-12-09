@@ -6,10 +6,12 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
+from html import unescape
 from html.parser import HTMLParser
 
 from dartness.cash.contract import CashBasis, CashValue
 from dartness.cash.evidence import CashViewerLink as CashViewerLink
+from dartness.cash.evidence import supports_cash_highlight
 from dartness.cash.extraction.table import extract_cash_table
 from dartness.disclosures.viewer import decode_viewer_page, viewer_section_url
 
@@ -35,6 +37,7 @@ class _Tables(HTMLParser):
         self.parts: list[str] | None = None
         self.heading: list[str] | None = None
         self.titles: list[str] = []
+        self.page_text: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "p" and dict(attrs).get("class") == "table-group-xbrl":
@@ -64,6 +67,7 @@ class _Tables(HTMLParser):
             self.parts = None
 
     def handle_data(self, data: str) -> None:
+        self.page_text.append(data)
         if self.heading is not None:
             self.heading.append(data)
         if self.parts is not None:
@@ -125,8 +129,16 @@ def _verify_cash_viewer(
         or rendered.as_of != value.as_of
     ):
         raise ValueError("viewer_cash_value_mismatch")
+    displayed = rendered.raw_amount
+    # Require a single occurrence anywhere in the page before targeting just this amount.
+    highlight = (
+        displayed
+        if supports_cash_highlight(displayed.raw_value)
+        and unescape("".join(tables.page_text)).count(displayed.raw_value) == 1
+        else None
+    )
     return CashViewerLink(
-        url, value, hashlib.sha256(main).hexdigest(), hashlib.sha256(payload).hexdigest()
+        url, value, hashlib.sha256(main).hexdigest(), hashlib.sha256(payload).hexdigest(), highlight
     )
 
 

@@ -11,8 +11,13 @@ import pytest
 from openpyxl import load_workbook
 from test_cash_report import ARCHIVE, NOW, QUERY, D
 
+from dartness.amounts import AmountInput
 from dartness.cash.contract import CashValue
-from dartness.cash.verification.viewer import balance_viewer_url, verify_cash_viewer
+from dartness.cash.verification.viewer import (
+    balance_viewer_url,
+    verify_cash_viewer,
+    verify_financial_api_viewer,
+)
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash_report import inspect_cash_report
 from dartness.disclosures.viewer_client import fetch_dart_viewer
@@ -44,6 +49,13 @@ def test_real_viewer_table_matches_preexisting_source_answer_and_workbook(tmp_pa
     assert calls == [URL]
     assert link.value.amount_krw == Decimal("43972786132")
     assert link.url == URL
+    highlighted = URL + "#:~:text=43%2C972%2C786%2C132"
+    assert link.highlight_url == highlighted
+    assert link.to_dict()["amount_highlight"] == {
+        "text": "43,972,786,132",
+        "unit": "원",
+        "url": highlighted,
+    }
     for name, payload in (("main", MAIN), ("balance", BALANCE)):
         assert hashlib.sha256(payload).hexdigest() == ORIGIN["files"][name]["response_sha256"]
     result = replace(result, viewer_link=link)
@@ -54,11 +66,39 @@ def test_real_viewer_table_matches_preexisting_source_answer_and_workbook(tmp_pa
     path = tmp_path / "direct.xlsx"
     write_cash_report_workbook(result, path)
     sheet = load_workbook(path).worksheets[0]
-    assert sheet["A3"].hyperlink is not None and sheet["A3"].hyperlink.target == URL
+    assert sheet["A3"].hyperlink is not None and sheet["A3"].hyperlink.target == highlighted
     assert sheet["B3"].value == 439.72786132
     assert sheet["B3"].comment is not None
-    assert "대조한 재무상태표 구간" in sheet["B3"].comment.text
+    assert "검증한 원문 금액을 강조" in sheet["B3"].comment.text
     assert sheet["A3"].font.sz == 10 and sheet["A3"].alignment.horizontal == "left"
+
+
+def test_repeated_visible_number_is_not_exported_as_a_precise_link(tmp_path: Path) -> None:
+    result = inspect_cash_report(D, QUERY, "individual", Decimal("40000000000"), ARCHIVE, NOW)
+    assert isinstance(result.value, CashValue)
+    duplicated = b"<p>43,972,786,132</p>" + BALANCE
+    link = verify_cash_viewer(result.value, MAIN, lambda url: duplicated, NOW)
+    assert link.url == URL and link.to_dict()["amount_highlight"] is None
+    path = tmp_path / "ambiguous.xlsx"
+    write_cash_report_workbook(replace(result, viewer_link=link), path)
+    sheet = load_workbook(path).worksheets[0]
+    assert sheet["A3"].hyperlink is None
+    assert "근거 위치 확인 필요" in sheet["B3"].comment.text
+    assert sheet["B3"].value == 439.72786132
+
+
+def test_api_link_uses_the_displayed_number_and_unit(value: CashValue) -> None:
+    api = replace(value, raw_amount=AmountInput("43972786132", "원"))
+    scaled = BALANCE.replace(b"43,972,786,132", b"43,972.786132").replace(
+        "단위 : 원".encode(), "단위 : 백만원".encode()
+    )
+    link = verify_financial_api_viewer(api, MAIN, lambda url: scaled, NOW)
+    assert link.value == api
+    assert link.to_dict()["amount_highlight"] == {
+        "text": "43,972.786132",
+        "unit": "백만원",
+        "url": URL + "#:~:text=43%2C972.786132",
+    }
 
 
 @pytest.mark.parametrize(

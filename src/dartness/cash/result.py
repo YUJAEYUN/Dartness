@@ -104,7 +104,11 @@ class CashReportResult:
             "source_url": self.disclosure.source_url,
             "table_link": self.viewer_link.to_dict()
             if self.viewer_link
-            else {"status": "unverified", "failure": self.viewer_link_failure},
+            else {
+                "status": "unverified",
+                "failure": self.viewer_link_failure,
+                "amount_highlight": None,
+            },
             "document_sha256": self.document_sha256,
             "section_sha256": self.section.sha256 if self.section else None,
             "locator": value.evidence.locator

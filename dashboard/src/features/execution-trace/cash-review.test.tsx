@@ -44,19 +44,33 @@ describe("현금 조회 결과", () => {
     const { trace, review } = parseStoredExecution(JSON.stringify(sample));
     expect(trace?.steps).toHaveLength(15);
     expect(review?.rows.map(item => item.amount)).toEqual(["1,667.41090356", "1,340.7087"]);
-    expect(review?.rows.every(item => item.table)).toBe(true);
     expect(review?.rows.map(item => item.original)).toEqual(["166,741,090,356 원", "134,070,870 천원"]);
     expect(review?.conditions.every(item => !item.origin)).toBe(true);
-    expect(review?.rows.map(item => decodeURIComponent(item.textFragment))).toEqual([
-      "#:~:text=현금및현금성자산,166,741,090,356",
-      "#:~:text=현금및현금성자산,134,070,870",
+    expect(review?.rows.map(item => item.evidenceUrl)).toEqual([
+      "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd#:~:text=166%2C741%2C090%2C356",
+      "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd#:~:text=134%2C070%2C870",
     ]);
   });
 
   it("이전 보고서의 API 단위만 있는 금액을 원문 표기에 사용하지 않는다", () => {
     const input = structuredClone(sample);
-    Reflect.deleteProperty(input.companies[0].query_result.selected_report, "document_amount");
-    expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: null, textFragment: "" });
+    const selected = input.companies[0].query_result.selected_report;
+    Reflect.deleteProperty(selected, "document_amount");
+    Reflect.deleteProperty(selected.table_link, "amount_highlight");
+    expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: null, evidenceUrl: null });
+  });
+
+  it("이전 보고서의 원문 금액은 표시하고 위치가 없으면 근거 링크를 만들지 않는다", () => {
+    const saved = structuredClone(sample);
+    for (const company of saved.companies) {
+      Reflect.deleteProperty(company.query_result.selected_report.table_link, "amount_highlight");
+    }
+    const review = parseCashReview(saved);
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    expect(review.rows[0]).toMatchObject({ original: "166,741,090,356 원", evidenceUrl: null });
+    const html = renderToStaticMarkup(<CashReview review={review} />);
+    expect(html).toContain("근거 위치 확인 필요");
+    expect(html).not.toContain("href=");
   });
 
   it("확정한 조회 조건과 네 가지 처리 상태를 구분하고 원문 숫자는 펼쳐 볼 수 있다", () => {
@@ -70,11 +84,11 @@ describe("현금 조회 결과", () => {
     if (!review) throw Error("현금 결과가 필요합니다.");
     const html = renderToStaticMarkup(<CashReview review={review} />);
     expect(html).toContain("원문 금액 166,741,090,356 원");
-    expect(html).toContain("DART 해당 표 열기");
-    expect(html).toContain("166%2C741%2C090%2C356");
+    expect(html).toContain("DART 금액 위치 열기");
+    expect(html).toContain("#:~:text=166%2C741%2C090%2C356");
   });
 
-  it("공시 원화 참고표와 엔화 원문을 구분해 표시하고 공시 전체로 이동한다", () => {
+  it("공시 원화 참고표와 엔화 원문을 구분하고 근거 위치 확인 필요를 표시한다", () => {
     // The JTC public report meets this synthetic display threshold.
     const original = structuredClone(sample.companies[0]);
     const receipt = "20261030000675";
@@ -108,16 +122,15 @@ describe("현금 조회 결과", () => {
       const review = parseCashReview(report);
       if (!review) throw Error("현금 결과가 필요합니다.");
       expect(review.rows[0]).toMatchObject({
-        original: `${yen}엔`, amount: "441.69231806", table: false, textFragment: "",
-        source: `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${receipt}`,
+        original: `${yen}엔`, amount: "441.69231806", evidenceUrl: null,
       });
-      expect(review.rows[1].table).toBe(true);
+      expect(review.rows[1].evidenceUrl).toBeTruthy();
       const html = renderToStaticMarkup(<CashReview review={review} />);
       expect(html).toContain("원문 금액 5,140,320,482엔");
       expect(html).toContain("공시 원화 참고표 44,169,231,806 원");
       expect(html).toContain("기말환율 1엔당 8.5927원");
       expect(html).toContain("환율 기간 2026.03~2026.08 · 서울외국환중개의 고시");
-      expect(html).toContain("DART 공시 전체 보기");
+      expect(html).toContain("근거 위치 확인 필요");
       const equalClosingPeriods = "2026.03~2026.08 / 2026.06~2026.08";
       selectedReport.issuer_krw_translation = { ...translation, rate_period: equalClosingPeriods };
       expect(parseCashReview(report)?.rows[0].translation?.ratePeriod).toBe(equalClosingPeriods);
@@ -145,7 +158,7 @@ describe("현금 조회 결과", () => {
     expect(parseCashReview(precise)?.rows[0].amount).toBe("90,071,992.54740993");
   });
 
-  it("잘못된 접수번호·호스트·쿼리의 표 링크를 공시 전체 링크로 대체한다", () => {
+  it("잘못된 접수번호·호스트·쿼리의 표 주소를 근거 링크로 표시하지 않는다", () => {
     const source = sample.companies[0].query_result.selected_report.table_link.url;
     const bad = [
       source.replace("20261116000630", "20261116001470"),
@@ -155,9 +168,25 @@ describe("현금 조회 결과", () => {
     for (const url of bad) {
       const input = structuredClone(sample);
       input.companies[0].query_result.selected_report.table_link.url = url;
-      expect(parseCashReview(input)?.rows[0]).toMatchObject({
-        table: false, source: "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000630", textFragment: "",
-      });
+      expect(parseCashReview(input)?.rows[0].evidenceUrl).toBeNull();
+    }
+  });
+
+  it("금액이나 단위가 다르거나 다른 위치를 가리키는 강조 링크는 표시하지 않는다", () => {
+    const link = sample.companies[0].query_result.selected_report.table_link;
+    const highlight = link.amount_highlight;
+    const bad = [
+      { ...highlight, url: `${link.url}#:~:text=1` },
+      { ...highlight, url: `${highlight.url}&text=1` },
+      { ...highlight, url: highlight.url.replace("dart.fss.or.kr", "example.com") },
+      { ...highlight, text: "1", url: `${link.url}#:~:text=1` },
+      { ...highlight, unit: "천원" },
+      { ...highlight, unit: "JPY" },
+    ];
+    for (const amount_highlight of bad) {
+      const input = structuredClone(sample);
+      input.companies[0].query_result.selected_report.table_link.amount_highlight = amount_highlight;
+      expect(parseCashReview(input)?.rows[0].evidenceUrl).toBeNull();
     }
   });
 });
