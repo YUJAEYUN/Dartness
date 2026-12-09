@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "3fb760d3e8de94d4d41968f438c1c07b6620bcf3e7c2e3fbeb6d8f08f6d6926d",
+  "sourceSha256": "d9b0bc852ae4550a325a1e95eea7d37d97a22176c4d74f63e8078ecc4212670b",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "architecture": {
     "points": [
@@ -174,8 +174,8 @@
         "status": "일부",
         "column": 2,
         "row": 0,
-        "scope": "먼저 구현한 업무입니다. 지원하는 원문에서 날짜·법인 범위·단위·금액을 대조합니다. 실제 전수 검증과 일부 표 읽기는 남아 있습니다.",
-        "evidence": "[최신 자료 선택 계약](specs/latest-cash-source.md), [표본 공식 API 평가](evaluations/sample-financial-api-2026.md)"
+        "scope": "먼저 구현한 업무입니다. 12월 9일 전수 조회에는 보류가 남았고, 저장 자료에서 같은 날 정정본을 확인하는 경로를 보강했습니다.",
+        "evidence": "[최신 자료 선택 계약](specs/latest-cash-source.md), [작업 상태](work-state.md)"
       },
       {
         "id": "gates",

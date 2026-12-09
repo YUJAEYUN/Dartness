@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0209-same-day-quarterly-correction.md",
+      "sha256": "25c81a1a6498b29c22a21af07e45d76f713cf0831ce493a4a9a75c0a33ba1167",
+      "pr": 209,
+      "issue": 196,
+      "date": "2026-12-09",
+      "stages": [
+        "C",
+        "D"
+      ],
+      "title": "같은 날 제출된 분기보고서의 정정본 확인",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "정정 관계가 공식 이력과 두 원문에 명시된 분기보고서는 정정본에서 현금을 확인합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "DART 본문 두 개가 원본과 정정본 한 쌍을 가리키고 목록과 원문도 같은 법인·분기말을 확인하면 정정표를 대조합니다. 뷰어의 줄바꿈은 정정 위치 표기의 공백 차이만 허용합니다. 금액은 정정본의 재무상태표에서 다시 읽습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 이미 정한 금액·근거 기준의 범위에서 보류 사유를 해결하도록 승인했습니다. 별도 세션이 원문과 반례를 확인하고 구현 전에 기대 결과를 고정했습니다. [선행 테스트](https://github.com/YUJAEYUN/Dartness/commit/cc159fd695877e366a701cd114f8cab4afce92be)"
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "계양전기의 2026년 9월 30일 법인 자체 현금 10,755,725,263원을 정정본에서 확인했습니다. 500억 원 조건에 미충족합니다. 정정 관계, 기준일, 단위 또는 금액 근거가 부족하면 확인 필요로 남깁니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "같은 날 제출돼 보류됐던 20곳을 저장 공시와 별도로 확보한 정정표로 재검증했습니다. 충족 1곳, 미충족 5곳, 확인 필요 14곳입니다. 확정한 6곳의 접수번호·기간·범위·단위·금액을 원문에서 별도로 읽은 값과 대조했습니다. 최초 전수의 집계와 엑셀은 그대로 보존했습니다. 전수 수집기에 정정표를 자동 요청하고 재개에 저장하는 연결은 남아 있습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[같은 날 제출된 분기보고서 정정](../specs/latest-cash-source.md#same-day-quarterly-correction)",
+              "[당일 정정 이슈 #196](https://github.com/YUJAEYUN/Dartness/issues/196)",
+              "[PR #209](https://github.com/YUJAEYUN/Dartness/pull/209)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0208-own-balance-format.md",
       "sha256": "5be2ade516bf62b85a3d2406554f536d0cdfbf6a05254dce2a6b04f4cb57ae62",
       "pr": 208,

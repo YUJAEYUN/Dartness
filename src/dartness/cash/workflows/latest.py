@@ -185,6 +185,42 @@ def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
     return tuple(row for row, period in regular if period == latest)
 
 
+def _same_day_correction_candidate(
+    latest: tuple[DisclosureCandidate, ...], metadata: dict[str, NativeReportMetadata]
+) -> DisclosureCandidate:
+    if len(latest) != 2:
+        raise ValueError("same_day_publication_ambiguous")
+    left, right = (metadata[c.source.document_id.removesuffix(".xml")] for c in latest)
+    if (
+        left.report_code != "11013"
+        or right.report_code != left.report_code
+        or left.period_start != right.period_start
+        or left.period_end != right.period_end
+        or left.period_end != latest[0].actual_date
+        or (left.correction is None) == (right.correction is None)
+    ):
+        raise ValueError("same_day_publication_ambiguous")
+    # Direction must still be confirmed by _validity against the official relationship.
+    return latest[0] if left.correction is not None else latest[1]
+
+
+def _body_observation(
+    request: CandidateRequest, receipt: str, bodies: tuple[BodyObservation, ...]
+) -> BodyObservation:
+    proofs = tuple(body for body in bodies if body.receipt == receipt)
+    if len(proofs) != 1:
+        raise ValueError("selected_body_observation_required")
+    proof = proofs[0]
+    if (
+        not isinstance(proof.observed_at, datetime)
+        or proof.observed_at.utcoffset() is None
+        or proof.observed_at > request.run.executed_at
+        or proof.observed_at.astimezone(ZoneInfo("Asia/Seoul")).date() != request.run.execution_date
+    ):
+        raise ValueError("body_observation_execution_day_required")
+    return proof
+
+
 def _validity(
     request: CandidateRequest,
     chosen: DisclosureCandidate,
@@ -201,17 +237,7 @@ def _validity(
         if (metadata[key].report_code, metadata[key].period_start, metadata[key].period_end)
         == (meta.report_code, meta.period_start, meta.period_end)
     )
-    proofs = tuple(body for body in bodies if body.receipt == receipt)
-    if len(proofs) != 1:
-        raise ValueError("selected_body_observation_required")
-    proof = proofs[0]
-    if (
-        not isinstance(proof.observed_at, datetime)
-        or proof.observed_at.utcoffset() is None
-        or proof.observed_at > request.run.executed_at
-        or proof.observed_at.astimezone(ZoneInfo("Asia/Seoul")).date() != request.run.execution_date
-    ):
-        raise ValueError("body_observation_execution_day_required")
+    proof = _body_observation(request, receipt, bodies)
     entries = read_body_history(
         proof.payload, request.key.corp_code, receipt, report_kind=PERIODIC_KINDS[meta.report_code]
     )
@@ -236,7 +262,14 @@ def _validity(
         ):
             raise ValueError("correction_unresolved")
         return audit
-    if len(family) != 2 or meta.report_code != "11011" or meta.correction is None:
+    same_day_quarter = meta.report_code == "11013" and all(
+        report.disclosure.filed_on == stored.disclosure.filed_on for report in family
+    )
+    if (
+        len(family) != 2
+        or (meta.report_code != "11011" and not same_day_quarter)
+        or meta.correction is None
+    ):
         raise ValueError("unsupported_correction_family")
     originals = tuple(r for r in family if metadata[r.disclosure.receipt].correction is None)
     if len(originals) != 1:
@@ -249,7 +282,18 @@ def _validity(
     )
     if len(links) != 1:
         raise ValueError("correction_pair_evidence_required")
-    binding = bind_native_correction(request, chosen.actual_date, original, stored, links[0].web)
+    web = links[0].web
+    if same_day_quarter:
+        original_body = _body_observation(request, original.disclosure.receipt, bodies)
+        if (original_body.payload, proof.payload) != (web.original_main, web.correction_main):
+            raise ValueError("correction_observed_bodies_mismatch")
+        if original.disclosure.report_name.startswith("[기재정정]") or not (
+            stored.disclosure.report_name.startswith("[기재정정]")
+        ):
+            raise ValueError("listing_native_correction_mismatch")
+    binding = bind_native_correction(
+        request, chosen.actual_date, original, stored, web, report_code=meta.report_code
+    )
     if binding.status not in ("amounts_equal", "amounts_differ") or binding.observation is None:
         raise ValueError("correction_binding_unresolved:" + str(binding.failure))
     if {(e.receipt, e.filed_on) for e in binding.observation.correction_history} != expected:
@@ -331,9 +375,7 @@ def query_latest_cash(
         eligible = tuple(c for c in all_candidates if c.actual_date == selected_date.actual_date)
         latest_day = max(c.source.published_on for c in eligible)
         latest = tuple(dict.fromkeys(c for c in eligible if c.source.published_on == latest_day))
-        if len(latest) != 1:
-            raise ValueError("same_day_publication_ambiguous")
-        chosen = latest[0]
+        chosen = latest[0] if len(latest) == 1 else _same_day_correction_candidate(latest, metadata)
         validity = _validity(request, chosen, archives, metadata, bodies, pairs)
         receipt = chosen.source.document_id.removesuffix(".xml")
         selected = archives[receipt]

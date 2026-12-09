@@ -1,0 +1,69 @@
+{
+  "classification": "Public real development case for #196. Exact prior filing history and reports, previously captured official main pages, and same-day official correction section captured for offline replay. One company and one report family.",
+  "source_run": "https://github.com/YUJAEYUN/Dartness/actions/runs/48093033417",
+  "archive_commit": "abe2e5cad7b8c7270cdc89e8ba991070156dbb1d",
+  "listing": {
+    "file": "list.json",
+    "source_file": "raw/api-00018-list.json",
+    "parameters": {
+      "bgn_de": "20251209",
+      "end_de": "20261209",
+      "page_no": "1",
+      "page_count": "100",
+      "sort": "date",
+      "sort_mth": "asc",
+      "last_reprt_at": "N",
+      "corp_code": "00102618"
+    },
+    "sha256": "1b0747e90d596156978d4d08959b5c465fffb4ac4588b522caf0f53e2e5c40f3",
+    "started_at": "2026-12-08T15:25:26.182938+00:00",
+    "collected_at": "2026-12-08T15:25:27.991712+00:00"
+  },
+  "body_observed_by": "2026-12-08T15:27:28.300496+00:00",
+  "reports": [
+    {
+      "receipt": "20261116002103",
+      "archive_file": "20261116002103.zip",
+      "archive_sha256": "51a62f631c1263118f955238818bb26b80fd070b596e506bedf506dd3e24d9ea",
+      "source_archive": "raw/api-00019-document.xml.zip",
+      "main_sha256": "8cc3a803b5db67ae1037291642b05a31c4e08de83dc3476bcf35d848210cc4b7",
+      "cash_cell_xml_line": 13459,
+      "viewer_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002103",
+      "viewer_file": "20261116002103-main.html.gz",
+      "source_viewer": "raw/web-00021.html",
+      "viewer_sha256": "919d415b1208cf3563e3488b9a9fb7a00f5c70ab6dda294b08d05c80dacd3b81"
+    },
+    {
+      "receipt": "20261116002257",
+      "archive_file": "20261116002257.zip",
+      "archive_sha256": "695f66c9ac6a507be55a41ecf2b1f85a95ff533c7d567d3684f6e7af88b4604d",
+      "source_archive": "raw/api-00020-document.xml.zip",
+      "main_sha256": "ba5f31e68dbbaa51c826b7521c2b64968f475ed1f83e3494cf2527940a3f71d9",
+      "cash_cell_xml_line": 13602,
+      "viewer_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257",
+      "viewer_file": "20261116002257-main.html.gz",
+      "source_viewer": "raw/web-00022.html",
+      "viewer_sha256": "f3f9f61b4a77eeebd32b72c54991807eb1b2bfa1852e948c3d1fa5ccdc27fede"
+    }
+  ],
+  "errata": {
+    "file": "correction-errata.html.gz",
+    "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116002257&dcmNo=11662645&eleId=1&offset=947&length=3660&dtd=dart4.xsd",
+    "observed_at": "2026-12-09T09:33:52.698003+00:00",
+    "sha256": "62393a0d9ef38a8e486aca69a2aa721715c79582e30e27167e5c837cf387d569"
+  },
+  "expected": {
+    "corp_code": "00102618",
+    "publication_date": "2026-11-16",
+    "original_receipt": "20261116002103",
+    "correction_receipt": "20261116002257",
+    "actual_as_of": "2026-09-30",
+    "basis": "standalone",
+    "unit": "원",
+    "raw_amount": "10,755,725,263",
+    "amount_krw": "10755725263",
+    "minimum_krw": "50000000000",
+    "status": "document_non_match",
+    "source_review": "Each original ZIP receipt member has one BS_S group. The context ties the 50th third-quarter end to 2026-09-30 in won. The cash account is under that header. Official web and native errata show 2026-11-16 as both dates and only income-statement label changes from 영업수익 to 매출액."
+  }
+}

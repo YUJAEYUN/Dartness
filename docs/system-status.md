@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|---|
 | runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
 | collection | 공시 목록과 원문 | 구현 | 1 | 0 | 한 법인과 제출 기간으로 공시를 조회하고, 선택한 접수번호의 원문을 받습니다. 공식 DART를 사용합니다. | [공시 도구 계약](specs/filing-tools.md), src/dartness/filing_tools.py, tests/test_filing_tools.py |
-| cash | 현금 확인 | 일부 | 2 | 0 | 먼저 구현한 업무입니다. 지원하는 원문에서 날짜·법인 범위·단위·금액을 대조합니다. 실제 전수 검증과 일부 표 읽기는 남아 있습니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [표본 공식 API 평가](evaluations/sample-financial-api-2026.md) |
+| cash | 현금 확인 | 일부 | 2 | 0 | 먼저 구현한 업무입니다. 12월 9일 전수 조회에는 보류가 남았고, 저장 자료에서 같은 날 정정본을 확인하는 경로를 보강했습니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [작업 상태](work-state.md) |
 | gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
 | trace | 실행 근거 | 일부 | 1 | 1 | 기록된 요청과 원문을 표시합니다. 표본 실행의 결과 파일은 기록에 있는 해시와 대조할 수 있습니다. | [실행 기록](design/execution-observation.md), [표본 공식 API 평가](evaluations/sample-financial-api-2026.md) |
 | result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 조회 전체·다른 업무의 출력 검증은 남아 있습니다. | [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
