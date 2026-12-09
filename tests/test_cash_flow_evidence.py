@@ -91,7 +91,7 @@ def test_official_current_quarter_cash_flow_end_amount_and_report_attribution(
     assert value.evidence.receipt_number == RECEIPT
     assert value.evidence.document_sha256 == ORIGIN["document_sha256"]
     assert "{XBRL}CF_S" in value.evidence.locator
-    assert "/table[2]/" in value.evidence.locator
+    assert value.evidence.locator.endswith("table[2]/tr[66]/td[2]")
 
     output = tmp_path / "cash-flow.xlsx"
     write_cash_report_workbook(result, output)
