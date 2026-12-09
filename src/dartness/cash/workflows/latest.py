@@ -34,6 +34,7 @@ _REGULAR_TITLE = re.compile(r"(?:\[기재정정\])?" + _PERIODIC_TITLE)
 _LATEST_TITLE = re.compile(
     r"(?:\[기재정정\]|(?P<attachment>\[(?:첨부정정|첨부추가)\]))?" + _PERIODIC_TITLE
 )
+_INSIDER_PLAN_WITHDRAWAL_TITLE = "임원ㆍ주요주주특정증권등거래계획철회보고서"
 
 
 @dataclass(frozen=True)
@@ -138,13 +139,16 @@ def _metadata(report: StoredCashReport) -> NativeReportMetadata:
 
 
 def _periodic_title_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
-    if any(
-        any(word in row.report_name for word in ("철회", "정정명령", "제출요구")) for row in items
-    ):
-        raise ValueError("withdrawal_or_order_requires_review")
-    return tuple(
+    periodic = tuple(
         row for row in items if any(kind in row.report_name for kind in PERIODIC_KINDS.values())
     )
+    if any(
+        row.report_name != _INSIDER_PLAN_WITHDRAWAL_TITLE
+        and any(word in row.report_name for word in ("철회", "정정명령", "제출요구"))
+        for row in items
+    ) or any("철" in row.remarks for row in periodic):
+        raise ValueError("withdrawal_or_order_requires_review")
+    return periodic
 
 
 def _periodic_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
