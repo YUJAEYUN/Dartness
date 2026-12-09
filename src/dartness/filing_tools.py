@@ -1,4 +1,4 @@
-"""Collect a company's filing list or one receipt's original document."""
+"""Discover and save checked DART listings and explicit receipt originals."""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ from typing import NoReturn, cast
 
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
+from dartness.disclosures.market_discovery import discover_market_filings, parse_discovery_dates
 from dartness.disclosures.receipts import collect_receipts, ensure_no_credential
 from dartness.disclosures.responses import CollectionError, check_provider_error
 from dartness.disclosures.selected_filing import select_filing
@@ -43,15 +44,23 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="tool", required=True)
     listing = commands.add_parser("list", help="list filings for one company", allow_abbrev=False)
     listing.add_argument("--corp-code", required=True, help="eight-digit DART company code")
-    listing.add_argument("--start", required=True, help="first submission date (YYYY-MM-DD)")
-    listing.add_argument("--end", required=True, help="last submission date (YYYY-MM-DD)")
-    listing.add_argument("--max-requests", required=True, type=_request_limit, metavar="N|provider")
+    discovery = commands.add_parser(
+        "discover",
+        help="find periodic filing candidates across registered companies",
+        allow_abbrev=False,
+    )
+    for command in (listing, discovery):
+        command.add_argument("--start", required=True, help="first submission date (YYYY-MM-DD)")
+        command.add_argument("--end", required=True, help="last submission date (YYYY-MM-DD)")
+        command.add_argument(
+            "--max-requests", required=True, type=_request_limit, metavar="N|provider"
+        )
     document = commands.add_parser(
         "document", help="save one original filing by receipt", allow_abbrev=False
     )
     document.add_argument("--receipt", required=True, help="14-digit receipt number")
     document.add_argument("--list-manifest", type=Path, help="saved list containing this receipt")
-    for command in (listing, document):
+    for command in (listing, discovery, document):
         command.add_argument("--output", required=True, type=Path, help="new output directory")
     return parser
 
@@ -79,6 +88,16 @@ def _save(output: Path, manifest: str, files: dict[str, bytes]) -> None:
     temporary.rename(output / "manifest.json")
 
 
+def _save_discovery_source(output: Path, name: str, payload: bytes, key: str) -> None:
+    ensure_no_credential("", {name: payload}, key)
+    path = output / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".part")
+    with temporary.open("xb") as stream:
+        stream.write(payload)
+    temporary.rename(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     tool = None
     attempts = 0
@@ -86,7 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = _parser().parse_args(argv)
         tool = args.tool
-        if tool == "list":
+        if tool == "discover":
+            first, last = parse_discovery_dates(args.start, args.end)
+        elif tool == "list":
             if not re.fullmatch(r"[0-9]{8}", args.corp_code) or not all(
                 re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day) for day in (args.start, args.end)
             ):
@@ -117,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
             nonlocal attempts
             attempts += 1
             payload = fetch_bytes(endpoint, params, key)
-            if endpoint == "document.xml":
+            if endpoint in ("corpCode.xml", "document.xml"):
                 check_provider_error(endpoint, payload)
             return payload
 
@@ -126,7 +147,17 @@ def main(argv: list[str] | None = None) -> int:
             "tool": tool,
             "manifest_path": str(output / "manifest.json"),
         }
-        if tool == "list":
+        if tool == "discover":
+            manifest = discover_market_filings(
+                fetch,
+                first,
+                last,
+                max_requests=args.max_requests,
+                save=lambda name, payload: _save_discovery_source(output, name, payload, key),
+            )
+            files = {}
+            result.update(cast(dict[str, int], manifest["counts"]))
+        elif tool == "list":
             manifest, files = collect_history(fetch, request, max_requests=args.max_requests)
             items = cast(list[dict[str, str]], manifest["items"])
             result.update(

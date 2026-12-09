@@ -7,7 +7,7 @@ on:
       collection_mode:
         description: '수집 방식: 기존 연간 평가 자료 또는 지정 접수번호 원문'
         type: choice
-        options: [annual, exact_receipts, filing_history, small_cash_e2e, universe_cash, company_history_compare, profile_speed_probe, profile_speed_probe_20, profile_speed_probe_4]
+        options: [annual, exact_receipts, filing_history, market_discovery, small_cash_e2e, universe_cash, company_history_compare, profile_speed_probe, profile_speed_probe_20, profile_speed_probe_4]
         default: annual
       universe_cash_config:
         description: 'universe_cash 전용: 명시적 조건·예산 JSON (공개 평가 자료만)'
@@ -30,11 +30,15 @@ on:
         required: false
         default: ''
       history_start:
-        description: 'filing_history 전용: 공시 검색 시작일 YYYY-MM-DD'
+        description: 'filing_history 또는 market_discovery: 공시 검색 시작일 YYYY-MM-DD'
         required: false
         default: ''
       history_end:
-        description: 'filing_history 전용: 공시 검색 종료일 YYYY-MM-DD'
+        description: 'filing_history 또는 market_discovery: 공시 검색 종료일 YYYY-MM-DD'
+        required: false
+        default: ''
+      market_max_requests:
+        description: 'market_discovery 전용: 호출 한도 (양수 또는 provider)'
         required: false
         default: ''
       stock_codes:
@@ -112,8 +116,21 @@ jobs:
           OUTPUT_DIR: ${{ runner.temp }}/filings
           PYTHONPATH: src
         run: timeout --signal=TERM --kill-after=5s 360s python -m dartness.company_listing_comparison
+      - name: Discover periodic filing candidates from public market lists
+        if: inputs.collection_mode == 'market_discovery'
+        env:
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          HISTORY_START: ${{ inputs.history_start }}
+          HISTORY_END: ${{ inputs.history_end }}
+          MARKET_MAX_REQUESTS: ${{ inputs.market_max_requests }}
+          OUTPUT_DIR: ${{ runner.temp }}/filings
+          PYTHONPATH: src
+        run: |
+          timeout --signal=TERM --kill-after=5s 480s python -m dartness.filing_tools discover \
+            --start "$HISTORY_START" --end "$HISTORY_END" \
+            --max-requests "$MARKET_MAX_REQUESTS" --output "$OUTPUT_DIR"
       - name: Collect filings with the repository OpenDART key
-        if: inputs.collection_mode != 'small_cash_e2e' && inputs.collection_mode != 'universe_cash' && inputs.collection_mode != 'company_history_compare' && inputs.collection_mode != 'profile_speed_probe' && inputs.collection_mode != 'profile_speed_probe_20' && inputs.collection_mode != 'profile_speed_probe_4'
+        if: inputs.collection_mode == 'annual' || inputs.collection_mode == 'exact_receipts' || inputs.collection_mode == 'filing_history'
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           COLLECTION_MODE: ${{ inputs.collection_mode }}
@@ -127,7 +144,7 @@ jobs:
           PYTHONPATH: src
         run: python -m dartness.dart_collect
       - name: Push to a data branch
-        if: success() || (always() && (inputs.collection_mode == 'small_cash_e2e' || inputs.collection_mode == 'universe_cash' || inputs.collection_mode == 'company_history_compare' || inputs.collection_mode == 'profile_speed_probe' || inputs.collection_mode == 'profile_speed_probe_20' || inputs.collection_mode == 'profile_speed_probe_4'))
+        if: success() || (always() && (inputs.collection_mode == 'small_cash_e2e' || inputs.collection_mode == 'universe_cash' || inputs.collection_mode == 'market_discovery' || inputs.collection_mode == 'company_history_compare' || inputs.collection_mode == 'profile_speed_probe' || inputs.collection_mode == 'profile_speed_probe_20' || inputs.collection_mode == 'profile_speed_probe_4'))
         env:
           FILINGS: ${{ runner.temp }}/filings
         run: |
