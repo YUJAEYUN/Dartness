@@ -1,0 +1,27 @@
+{
+  "purpose": "exact receipt source collection; no extraction, relation or version selection",
+  "mode": "exact_receipts",
+  "complete": true,
+  "collected_at": "2026-12-09T02:04:44.948592+00:00",
+  "request_count": 1,
+  "requested_receipts": [
+    "20261116000702"
+  ],
+  "reports": [
+    {
+      "receipt": "20261116000702",
+      "status": "collected",
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000702",
+      "archive_sha256": "8e492b47f2c6efedf8a158d71167ed2f541d8c9416fe79f5e60b02e5743017c7",
+      "main_document": "20261116000702.xml",
+      "main_document_sha256": "4cdd28292154ec7f931d5d74b0741a6aabd5c03a1fe4caf9e426b79681c3c4e7",
+      "documents": [
+        {
+          "name": "20261116000702.xml",
+          "bytes": 1128812,
+          "sha256": "4cdd28292154ec7f931d5d74b0741a6aabd5c03a1fe4caf9e426b79681c3c4e7"
+        }
+      ]
+    }
+  ]
+}
