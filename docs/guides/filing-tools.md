@@ -6,7 +6,7 @@
 | 전체 등록법인에서 정기보고서 후보 찾기 | `python -m dartness.filing_tools discover` | 제출일 범위, 최대 호출 수, 새 저장 폴더 |
 | 접수번호를 아는 공시 원문 가져오기 | `python -m dartness.filing_tools document` | 접수번호 14자리, 새 저장 폴더 |
 
-저장소 루트에서 실행합니다. `PYTHONPATH=src`는 저장소 안의 Python 코드를 사용하라는 뜻입니다. 실제 수집 전에는 `DART_API_KEY`를 실행 환경에 준비합니다. 각 명령의 `--help`는 키와 네트워크 없이 열립니다. 아래 번호는 사용법을 보여주기 위한 예시입니다.
+저장소 루트에서 실행합니다. `PYTHONPATH=src`는 저장소 안의 Python 코드를 사용하라는 뜻입니다. 실제 수집 전에는 `DART_API_KEY`를 실행 환경에 준비합니다. 예비 키가 있으면 `DART_API_KEY_2`, `DART_API_KEY_3`로 추가합니다. 각 명령의 `--help`는 키와 네트워크 없이 열립니다. 아래 번호는 사용법을 보여주기 위한 예시입니다.
 
 ## 공시를 찾고 원문을 가져오는 순서
 
@@ -58,7 +58,7 @@ PYTHONPATH=src python -m dartness.filing_tools document \
 
 원문 도구는 월별 목록의 보존 응답을 다시 확인하고 해당 접수번호만 요청합니다. `discover`의 날짜는 공시 제출일입니다. 원하는 금액의 기준일과 범위는 원문을 확인하는 단계에서 적용합니다.
 
-GitHub Actions의 `Collect DART filings`에서도 `market_discovery`를 선택할 수 있습니다. `history_start`, `history_end`, `market_max_requests`를 설정하면 실행 결과가 별도 데이터 브랜치에 저장됩니다. 수동 실행 한 건의 작업 상한은 10분입니다. 연간 범위의 호출 수와 시간은 짧은 범위의 실측을 바탕으로 확인합니다.
+GitHub Actions의 `Collect DART filings`에서도 `market_discovery`를 선택할 수 있습니다. `history_start`, `history_end`, `market_max_requests`를 설정하면 실행 결과가 별도 데이터 브랜치에 저장됩니다. 키는 이름이 같은 저장소 시크릿에서 읽습니다. 수동 실행 한 건의 작업 상한은 10분입니다. 연간 범위의 호출 수와 시간은 짧은 범위의 실측을 바탕으로 확인합니다.
 
 ## 고른 공시를 현금 검증에 넘기기
 
@@ -75,7 +75,8 @@ PYTHONPATH=src python -m dartness.cash_report \
 
 ## 호출 수와 실패 처리
 
-- 목록은 달력 월과 페이지로 나누어 조회합니다. `--max-requests`에 양수를 넣어 이번 목록의 호출 수를 제한합니다. 별도로 호출 수를 제한할 필요가 없을 때만 `provider`로 지정합니다. 원문은 접수번호 하나에 한 번 요청합니다. `attempts`는 해당 명령에서 시작한 요청 수입니다.
+- 목록은 달력 월과 페이지로 나누어 조회합니다. `--max-requests`에 양수를 넣으면 이번 실행의 API 요청 수를 제한합니다. 별도 횟수 제한 없이 진행하려면 `provider`를 사용합니다. 원문 명령은 지정한 접수번호 하나를 수집합니다.
+- DART가 한도 초과 코드 `020`을 반환하면 등록한 다음 키로 같은 요청을 이어갑니다. 한도 초과로 끝난 요청도 `attempts`와 실행 예산에 포함됩니다. 등록한 키가 모두 한도에 도달하거나 설정한 예산을 다 쓰면 실행을 멈춥니다. [키 전환 계약](../specs/filing-tools.md#api-key-failover)
 - `status: ok`이며 `item_count: 0`이면 해당 기간의 목록이 비어 있습니다. `status: error`면 `reason`을 보고 입력·권한·한도·통신·파일 문제를 확인합니다. 실패한 목록으로 공시가 없다고 판단하지 않습니다.
 - 각각의 명령에 새 폴더를 지정합니다. 저장에 실패했다면 해당 폴더에 성공 `manifest.json`이 생성되지 않습니다. 재실행이 필요한 경우 원인을 먼저 확인하고 새 위치를 지정합니다.
 - `discover`의 `attempts`에는 등록파일과 목록 페이지를 요청한 횟수가 포함됩니다. 도중에 멈춘 경우 `windows/`에서 이미 저장한 원시 페이지와 검증을 마친 월의 목록을 확인할 수 있습니다. 전체 기간을 확인한 경우에만 최상위 `manifest.json`이 생깁니다.

@@ -1,6 +1,7 @@
 """Provider stop and nullable execution limits; synthetic, no real quota consumption."""
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ from dartness.disclosures.bundle import load_history
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.listing import ListRequest
 from dartness.disclosures.responses import CollectionError, ProviderStopped
+from dartness.disclosures.types import GuardedFetch
 
 
 def now() -> datetime:
@@ -118,6 +120,38 @@ def test_partial_stop_is_saved_and_manual_resume_keeps_cumulative_calls(tmp_path
         result = collect_universe_cash(plan, fetch=source.fetch, web=source.web, checkpoint=state)
         assert result.stop_reason is None and result.survey.counts["document_match"] == 3
         assert result.api_requests == 11 and state.api_reserved == 11
+
+
+@pytest.mark.parametrize("limit", [5, 7])
+def test_rotated_attempts_reserve_checkpoint_and_respect_total_cap(
+    tmp_path: Path, limit: int
+) -> None:
+    source = ThreeCompanies()
+    plan = replace(source.plan(), max_api_requests=limit)
+
+    def send(endpoint: str, params: dict[str, str], reserve: Callable[[], None]) -> bytes:
+        reserve()
+        if endpoint == "list.json":
+            # The first key received a quota response. The adapter asks to send again.
+            source.calls.append((endpoint, dict(params)))
+            reserve()
+        return source.fetch(endpoint, params)
+
+    with CashCheckpoint(tmp_path / "checkpoint", plan, clock=now) as state:
+        result = collect_universe_cash(
+            plan, fetch=GuardedFetch(send), web=source.web, checkpoint=state
+        )
+        assert result.api_requests == state.api_reserved == len(source.calls) == limit
+        assert result.stop_reason is None
+        assert state.audit()["last_provider_stop"] is None
+
+    listings = [params for endpoint, params in source.calls if endpoint == "list.json"]
+    if limit == 5:
+        assert len(listings) == 1
+        assert result.survey.entries[0].reason == "universe_cash_api_budget"
+    else:
+        assert len(listings) == 2 and listings[0] == listings[1]
+        assert result.survey.counts["document_match"] == 1
 
 
 def test_financial_api_stop_keeps_first_verified_result_and_no_third_request() -> None:
@@ -233,8 +267,9 @@ def test_viewer_transport_stop_does_not_request_later_companies(reason: str) -> 
     assert result.stop_reason == reason and result.survey.counts["not_processed"] == 3
 
 
-def test_runner_exports_partial_stop_and_distinct_exit_status(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("backup", [False, True])
+def test_runner_records_quota_and_continues_only_with_a_backup(
+    backup: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from test_universe_cash_runner import config
 
@@ -243,27 +278,45 @@ def test_runner_exports_partial_stop_and_distinct_exit_status(
     source = ThreeCompanies()
     data = config()
     data.update(max_api_requests=None, max_web_requests=None)
+    primary, secondary = "A" * 40, "B" * 40
+    api_calls: list[tuple[str, dict[str, str], str]] = []
 
     def fetch(endpoint: str, params: dict[str, str], key: str) -> bytes:
-        if endpoint == "list.json":
-            return b'{"status":"020"}'
+        api_calls.append((endpoint, dict(params), key))
+        if endpoint == "list.json" and key == primary:
+            return json.dumps({"status": "020", "message": f"diagnostic {secondary}"}).encode()
         return source.fetch(endpoint, params)
 
     target = tmp_path / "output"
     monkeypatch.setattr(runner, "fetch_bytes", fetch)
     monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
-    monkeypatch.setenv("DART_API_KEY", "A" * 40)
+    monkeypatch.setenv("DART_API_KEY", primary)
+    monkeypatch.setenv("DART_API_KEY_2", secondary if backup else "")
+    monkeypatch.setenv("DART_API_KEY_3", "")
     monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(data))
     monkeypatch.setenv("OUTPUT_DIR", str(target))
     monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
-    assert runner.main() == 2
+    assert runner.main() == (0 if backup else 2)
     report = json.loads((target / "report.json").read_text())
     progress = json.loads((target / "progress.json").read_text())
-    assert (
-        report["stop_reason"] == "rate_limit" and report["survey"]["all_targets_processed"] is False
-    )
-    assert report["survey"]["counts"]["not_processed"] == 3
-    assert progress["status"] == "stopped:rate_limit"
+    (quota,) = [item for item in progress["requests"] if item.get("failure") == "rate_limit"]
+    assert "file" not in quota
+    assert report["api_requests"] == len(api_calls)
+    assert all(secondary.encode() not in path.read_bytes() for path in target.rglob("*.json"))
+    if backup:
+        quota_index = next(
+            i
+            for i, (name, _, key) in enumerate(api_calls)
+            if name == "list.json" and key == primary
+        )
+        assert api_calls[quota_index + 1] == (*api_calls[quota_index][:2], secondary)
+        assert all(key == secondary for _, _, key in api_calls[quota_index + 1 :])
+        assert report["survey"]["all_targets_processed"] is True
+        assert progress["status"] == "completed_bounded_run"
+    else:
+        assert report["stop_reason"] == "rate_limit"
+        assert report["survey"]["counts"]["not_processed"] == 3
+        assert progress["status"] == "stopped:rate_limit"
     assert (target / "matches.xlsx").exists()
 
 

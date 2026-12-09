@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
+from dartness.disclosures.key_failover import DartKeyPool
 from dartness.disclosures.market_discovery import (
     discover_market_filings,
     parse_discovery_dates,
@@ -100,13 +101,13 @@ def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return fields
 
 
-def _save_discovery_source(output: Path, name: str, payload: bytes, key: str) -> None:
+def _save_discovery_source(output: Path, name: str, payload: bytes, keys: tuple[str, ...]) -> None:
     if name.endswith(".json"):
         data = json.loads(payload, object_pairs_hook=_unique_fields)
         rendered = json.dumps(data, ensure_ascii=False)
     else:
         rendered = ElementTree.tostring(read_registry_xml(payload), encoding="unicode")
-    ensure_no_credential(rendered, {name: payload}, key)
+    ensure_no_credential(rendered, {name: payload}, keys)
     path = output / name
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".part")
@@ -136,25 +137,27 @@ def main(argv: list[str] | None = None) -> int:
             if args.list_manifest is not None:
                 selected = select_filing(args.list_manifest, args.receipt)
 
-        key = os.environ.get("DART_API_KEY", "").strip()
-        if not re.fullmatch(r"[A-Za-z0-9]{40}", key):
-            raise CollectionError("missing_or_invalid_key")
+        pool = DartKeyPool.from_environment(os.environ)
+        limit = args.max_requests if tool in ("list", "discover") else None
         output: Path = args.output
         try:
             resolved = output.resolve()
         except RuntimeError:
             raise CollectionError("output_error") from None
-        if key in str(output.absolute()) or key in str(resolved):
-            raise CollectionError("credential_in_output")
+        ensure_no_credential(f"{output.absolute()}\n{resolved}", {}, pool.keys)
         try:
             output.mkdir(parents=True)
         except FileExistsError:
             raise CollectionError("output_exists") from None
 
-        def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        def reserve() -> None:
             nonlocal attempts
+            if limit is not None and attempts >= limit:
+                raise CollectionError("listing_request_budget")
             attempts += 1
-            payload = fetch_bytes(endpoint, params, key)
+
+        def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+            payload = pool.request(endpoint, params, fetch_bytes, reserve)
             if endpoint in ("corpCode.xml", "document.xml"):
                 check_provider_error(endpoint, payload)
             return payload
@@ -170,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
                 first,
                 last,
                 max_requests=args.max_requests,
-                save=lambda name, payload: _save_discovery_source(output, name, payload, key),
+                save=lambda name, payload: _save_discovery_source(output, name, payload, pool.keys),
             )
             files: dict[str, bytes] = {}
             result.update(cast(dict[str, int], manifest["counts"]))
@@ -196,9 +199,10 @@ def main(argv: list[str] | None = None) -> int:
                 source_url=report["dart_url"],
             )
         result["attempts"] = attempts
+        manifest["api_attempt_count"] = attempts
         rendered = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
         summary = json.dumps(result, ensure_ascii=False)
-        ensure_no_credential(rendered + summary, files, key)
+        ensure_no_credential(rendered + summary, files, pool.keys)
         _save(output, rendered, files)
     except (CollectionError, OSError) as error:
         reason = str(error) if isinstance(error, CollectionError) else "output_error"

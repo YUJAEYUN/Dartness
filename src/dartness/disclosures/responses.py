@@ -19,6 +19,13 @@ class ProviderStopped(CollectionError):
     """No new network requests may start in this execution after a provider failure."""
 
 
+class DartQuotaExceeded(CollectionError):
+    """OpenDART explicitly returned status 020 for the credential in use."""
+
+    def __init__(self) -> None:
+        super().__init__("rate_limit")
+
+
 def check_provider_error(endpoint: str, payload: bytes) -> None:
     """Inspect official error envelopes; JSON's BOM support must match downstream parsers."""
     raw = payload.lstrip()
@@ -70,13 +77,14 @@ def _api_status(status: object) -> None:
         raise CollectionError("invalid_response")
     if status == "000":
         return
+    if status == "020":
+        raise DartQuotaExceeded()
     groups = {
         "010": "authentication",
         "011": "authentication",
         "012": "ip_restricted",
         "013": "no_data",
         "014": "missing_file",
-        "020": "rate_limit",
         "800": "maintenance",
         "901": "authentication",
     }

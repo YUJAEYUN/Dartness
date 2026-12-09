@@ -16,7 +16,7 @@ from dartness.cash.workflows.survey import CashSurveyEntry, write_cash_survey_wo
 from dartness.cash.workflows.universe import collect_universe_cash
 from dartness.companies.universe import Clock
 from dartness.disclosures.responses import CollectionError
-from dartness.disclosures.types import Fetch
+from dartness.disclosures.types import FetchSource, GuardedFetch, fetch_with_reservation
 from dartness.query_contract import SEOUL
 
 
@@ -65,7 +65,7 @@ def run_cash_slice(
     options: CashSliceOptions,
     root_checkpoint: Path,
     *,
-    fetch: Fetch,
+    fetch: FetchSource,
     web: Callable[[str], bytes],
     clock: Clock,
     save: Callable[[str, bytes], None],
@@ -112,12 +112,15 @@ def run_cash_slice(
             return "cash_slice_time_budget"
         return None
 
-    def checked_fetch(endpoint: str, params: dict[str, str]) -> bytes:
-        nonlocal api_requests
-        if reason := time_stop(clock(), between_batches=False):
-            raise CollectionError(reason)
-        api_requests += 1
-        return fetch(endpoint, params)
+    def checked_fetch(endpoint: str, params: dict[str, str], reserve: Callable[[], None]) -> bytes:
+        def checked_reserve() -> None:
+            nonlocal api_requests
+            if reason := time_stop(clock(), between_batches=False):
+                raise CollectionError(reason)
+            reserve()
+            api_requests += 1
+
+        return fetch_with_reservation(fetch, endpoint, params, checked_reserve)
 
     def checked_web(url: str) -> bytes:
         nonlocal web_requests
@@ -170,7 +173,7 @@ def run_cash_slice(
         try:
             result = collect_universe_cash(
                 replace(plan, target_codes=selected),
-                fetch=checked_fetch,
+                fetch=GuardedFetch(checked_fetch),
                 web=checked_web,
                 clock=clock,
                 prepared_universe=roster,

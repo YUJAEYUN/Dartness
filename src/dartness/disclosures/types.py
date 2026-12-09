@@ -10,6 +10,25 @@ type FinancialBasis = Literal["separate", "individual", "standalone", "consolida
 
 
 @dataclass(frozen=True)
+class GuardedFetch:
+    """A fetch that reserves capacity separately for each physical request."""
+
+    send: Callable[[str, dict[str, str], Callable[[], None]], bytes]
+
+
+type FetchSource = Fetch | GuardedFetch
+
+
+def fetch_with_reservation(
+    fetch: FetchSource, endpoint: str, params: dict[str, str], reserve: Callable[[], None]
+) -> bytes:
+    if isinstance(fetch, GuardedFetch):
+        return fetch.send(endpoint, params, reserve)
+    reserve()
+    return fetch(endpoint, params)
+
+
+@dataclass(frozen=True)
 class Disclosure:
     receipt: str
     corp_code: str

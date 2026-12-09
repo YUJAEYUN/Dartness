@@ -90,6 +90,8 @@ jobs:
         if: inputs.collection_mode == 'universe_cash'
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          DART_API_KEY_2: ${{ secrets.DART_API_KEY_2 }}
+          DART_API_KEY_3: ${{ secrets.DART_API_KEY_3 }}
           UNIVERSE_CASH_CONFIG: ${{ inputs.universe_cash_config }}
           REUSE_DIR: ${{ inputs.reuse_run_id != '' && format('{0}/reuse-sources', runner.temp) || '' }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -120,6 +122,8 @@ jobs:
         if: inputs.collection_mode == 'market_discovery'
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          DART_API_KEY_2: ${{ secrets.DART_API_KEY_2 }}
+          DART_API_KEY_3: ${{ secrets.DART_API_KEY_3 }}
           HISTORY_START: ${{ inputs.history_start }}
           HISTORY_END: ${{ inputs.history_end }}
           MARKET_MAX_REQUESTS: ${{ inputs.market_max_requests }}
