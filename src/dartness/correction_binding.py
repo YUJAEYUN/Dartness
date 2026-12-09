@@ -26,7 +26,7 @@ from dartness.disclosure_candidate import (
     CandidateSource,
     DisclosureCandidate,
 )
-from dartness.disclosures.document import NativeReportMetadata, read_native_metadata
+from dartness.disclosures.document import PERIODIC_KINDS, NativeReportMetadata, read_native_metadata
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.query_contract import SelectedDate
 
@@ -114,10 +114,17 @@ def _version(
     return ReportVersion(
         DisclosureCandidate(key, value.as_of, source),
         report.disclosure,
-        "사업보고서",
+        PERIODIC_KINDS[meta.report_code],
         meta.period_start,
         meta.period_end,
     )
+
+
+def _compact_change_locations(
+    changes: tuple[tuple[str, ...], ...],
+) -> tuple[tuple[str, ...], ...]:
+    # The viewer can insert line breaks into the location without changing any other cell.
+    return tuple(("".join(row[0].split()), *row[1:]) for row in changes)
 
 
 def bind_native_correction(
@@ -126,6 +133,8 @@ def bind_native_correction(
     original: StoredCashReport,
     correction: StoredCashReport,
     web: CorrectionWebInputs,
+    *,
+    report_code: str = "11011",
 ) -> NativeCorrectionBinding:
     if not isinstance(request, CandidateRequest) or request.key != CandidateKey(
         request.key.corp_code, "cash", "cash-and-cash-equivalents", request.key.basis, "KRW"
@@ -145,12 +154,25 @@ def bind_native_correction(
     comparison = None
     failure: str | None = None
     try:
+        same_day_quarter = (
+            report_code == "11013"
+            and original.disclosure.filed_on == correction.disclosure.filed_on
+        )
+        if report_code != "11011" and not same_day_quarter:
+            raise ValueError("unsupported_correction_report_kind")
         if (
             max(source.disclosure.filed_on for source in (original, correction))
             > request.run.execution_date
         ):
             raise ValueError("after_cutoff")
-        if web.observed_at.astimezone(ZoneInfo("Asia/Seoul")).date() > request.run.execution_date:
+        observation_day = web.observed_at.astimezone(ZoneInfo("Asia/Seoul")).date()
+        if observation_day > request.run.execution_date or (
+            same_day_quarter
+            and (
+                web.observed_at > request.run.executed_at
+                or observation_day != request.run.execution_date
+            )
+        ):
             raise ValueError("observation_after_run")
         observation = observe_correction_web(
             original.disclosure,
@@ -160,6 +182,7 @@ def bind_native_correction(
             web.errata_html,
             web.observed_at,
             errata_url=web.errata_url,
+            report_kind=PERIODIC_KINDS[report_code],
         )
         documents = []
         for source in (original, correction):
@@ -168,31 +191,45 @@ def bind_native_correction(
             if filename not in members:
                 raise ValueError("main_document_missing")
             documents.append(members[filename])
-        metadata = tuple(read_native_metadata(document) for document in documents)
+        metadata = tuple(
+            read_native_metadata(document, periodic=same_day_quarter) for document in documents
+        )
         ma, mb = metadata
+        if any(meta.report_code != report_code for meta in metadata):
+            raise ValueError("native_correction_report_kind_mismatch")
         if ma.correction is not None or mb.correction is None:
             raise ValueError("native_correction_pair_shape")
         if not all(meta.period_start <= actual_date <= meta.period_end for meta in metadata):
             raise ValueError("comparative_period_not_supported_by_version_v1")
         native_errata = read_errata(mb.correction.text.encode(), native=True)
         observed = observation.errata
+        native_changes, observed_changes = native_errata.changes, observed.changes
+        if same_day_quarter:
+            native_changes = _compact_change_locations(native_changes)
+            observed_changes = _compact_change_locations(observed_changes)
         if (
             native_errata.corrected_on,
             native_errata.first_submitted_on,
             native_errata.report_kind,
-            native_errata.changes,
+            native_changes,
         ) != (
             observed.corrected_on,
             observed.first_submitted_on,
             observed.report_kind,
-            observed.changes,
+            observed_changes,
         ):
             raise ValueError("native_web_errata_mismatch")
         basis = cast(CashBasis, request.key.basis)
         scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
         query = CashQuery(request.key.corp_code, actual_date, scope)
         a = inspect_cash_report(
-            original.disclosure, query, basis, Decimal(0), original.archive, request.run.executed_at
+            original.disclosure,
+            query,
+            basis,
+            Decimal(0),
+            original.archive,
+            request.run.executed_at,
+            report_code=report_code,
         )
         b = inspect_cash_report(
             correction.disclosure,
@@ -201,6 +238,7 @@ def bind_native_correction(
             Decimal(0),
             correction.archive,
             request.run.executed_at,
+            report_code=report_code,
         )
         va, vb = _version(a, ma, request.key), _version(b, mb, request.key)
         errata_source = CandidateSource(
@@ -213,7 +251,10 @@ def bind_native_correction(
             + "\n".join(" | ".join(row) for row in native_errata.changes),
         )
         proof = CorrectionEvidence(
-            native_errata.first_submitted_on, errata_source, observation.viewer_relation
+            native_errata.first_submitted_on,
+            errata_source,
+            observation.viewer_relation,
+            (web.original_main, web.correction_main) if same_day_quarter else None,
         )
         relation = assess_correction(request, va, vb, proof)
         comparison = CorrectionCashComparison(

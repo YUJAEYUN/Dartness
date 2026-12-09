@@ -1,11 +1,13 @@
 """Check prepared correction metadata, not source semantics or version selection."""
 
+import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 
+from dartness.correction_html import read_body_history
 from dartness.disclosure_candidate import CandidateRequest, CandidateSource, DisclosureCandidate
 from dartness.disclosures.types import Disclosure
 
@@ -85,6 +87,7 @@ class CorrectionEvidence:
     first_submitted_on: date
     errata_source: CandidateSource
     viewer: ViewerRelation
+    same_day_bodies: tuple[bytes, bytes] | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if type(self.first_submitted_on) is not date:
@@ -93,6 +96,12 @@ class CorrectionEvidence:
             self.viewer, ViewerRelation
         ):
             raise ValueError("full-document errata and viewer evidence required")
+        if self.same_day_bodies is not None and (
+            not isinstance(self.same_day_bodies, tuple)
+            or len(self.same_day_bodies) != 2
+            or any(not isinstance(body, bytes) for body in self.same_day_bodies)
+        ):
+            raise ValueError("two original viewer responses required")
 
 
 @dataclass(frozen=True)
@@ -103,6 +112,33 @@ class CorrectionAssessment:
     evidence: CorrectionEvidence | None
     status: Literal["metadata_consistent", "needs_review"]
     reason: Literal["missing_evidence", "after_cutoff", "unclear_order"] | None
+
+
+def _official_same_day_order(
+    original: ReportVersion, correction: ReportVersion, evidence: CorrectionEvidence | None
+) -> bool:
+    if (
+        original.report_kind != "분기보고서"
+        or original.candidate.actual_date != original.period_end
+        or evidence is None
+        or evidence.same_day_bodies is None
+    ):
+        return False
+    a, b = original.disclosure, correction.disclosure
+    original_main, correction_main = evidence.same_day_bodies
+    if hashlib.sha256(original_main).hexdigest() != evidence.viewer.response_sha256:
+        return False
+    expected = {(a.receipt, a.filed_on, False), (b.receipt, b.filed_on, True)}
+    for disclosure, payload in ((a, original_main), (b, correction_main)):
+        try:
+            entries = read_body_history(
+                payload, disclosure.corp_code, disclosure.receipt, report_kind=original.report_kind
+            )
+        except ValueError:
+            return False
+        if {(entry.receipt, entry.filed_on, entry.is_correction) for entry in entries} != expected:
+            return False
+    return True
 
 
 def assess_correction(
@@ -148,7 +184,10 @@ def assess_correction(
     reason: Literal["missing_evidence", "after_cutoff", "unclear_order"] | None = None
     if max(a.source.published_on, b.source.published_on) > request.run.execution_date:
         reason = "after_cutoff"
-    elif a.source.published_on >= b.source.published_on:
+    elif a.source.published_on > b.source.published_on or (
+        a.source.published_on == b.source.published_on
+        and not _official_same_day_order(original, correction, evidence)
+    ):
         reason = "unclear_order"
     elif evidence is None:
         reason = "missing_evidence"

@@ -85,10 +85,15 @@ def observe_correction_web(
     observed_at: datetime,
     *,
     errata_url: str,
+    report_kind: str = "사업보고서",
 ) -> CorrectionWebObservation:
     _validate_metadata(original, correction, observed_at)
-    a = read_body_history(original_main, original.corp_code, original.receipt)
-    b = read_body_history(correction_main, correction.corp_code, correction.receipt)
+    a = read_body_history(
+        original_main, original.corp_code, original.receipt, report_kind=report_kind
+    )
+    b = read_body_history(
+        correction_main, correction.corp_code, correction.receipt, report_kind=report_kind
+    )
     if set(a) != set(b):
         raise ValueError("body_history_conflict")
     wanted = {original.receipt: original, correction.receipt: correction}
@@ -108,9 +113,7 @@ def observe_correction_web(
         raise ValueError("first_submission_mismatch")
     if errata.corrected_on != correction.filed_on:
         raise ValueError("correction_date_mismatch")
-    if errata.report_kind != "사업보고서" or any(
-        entry.report_kind != errata.report_kind for entry in a
-    ):
+    if errata.report_kind != report_kind:
         raise ValueError("report_kind_mismatch")
     if max(entry.filed_on for entry in a) > observed_at.astimezone(ZoneInfo("Asia/Seoul")).date():
         raise ValueError("history_after_observation_time")

@@ -16,6 +16,7 @@
 - 12월 8일 실조회에서 발견한 점 표기 [표지 날짜](specs/latest-cash-source.md#native-cover-dates)를 읽도록 보강했습니다. 경방·경동제약의 원문 재생에서 이를 확인했습니다. [이슈 #189](https://github.com/YUJAEYUN/Dartness/issues/189)
 - 엔화로 표시한 재무상태표는 같은 공시의 [원화 참고표](specs/cash-query-contract.md#issuer-krw-reference)와 기말환율이 맞을 때 원화 조건을 판정합니다. JTC 반기보고서의 2026-08-31 별도 현금 44,169,231,806원으로 확인했습니다. [이슈 #195](https://github.com/YUJAEYUN/Dartness/issues/195)
 - 연간 보고서의 [공식 재무제표 절](specs/cash-table-extraction.md#standalone-annual-format)에서 법인 자체 재무상태표의 날짜·단위·금액 칸을 확인할 수 있습니다. 질경이·프로젠·제노텍의 현금과 판도라티비의 기간 충돌을 저장 원문으로 검증했습니다. [작업 브리핑](briefings/0208-own-balance-format.md)
+- 같은 날 제출된 분기보고서 두 건의 공식 정정 관계가 확인되면 저장 원문 조회에서 정정본의 현금을 검증합니다. 전수 수집의 정정표 자동 수집과 재개 연결은 남아 있습니다. [같은 날의 분기보고서 정정](specs/latest-cash-source.md#same-day-quarterly-correction) · [작업 이슈 #196](https://github.com/YUJAEYUN/Dartness/issues/196)
 - 에이전트 런타임은 Codex·Claude Code를 활용하는 방향이며 현재 네이티브 연결 근거는 Codex 사례입니다. 전체 도구 권한 제한·모든 어려운 공시의 자동 검토는 [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)에 남습니다.
 
 ## 진행 중인 작업
