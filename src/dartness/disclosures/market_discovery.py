@@ -5,6 +5,7 @@ import json
 import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime
+from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
 from dartness.disclosures.document import PERIODIC_KINDS
@@ -29,15 +30,23 @@ def parse_discovery_dates(start: str, end: str) -> tuple[date, date]:
     return first, last
 
 
-def _registered_codes(payload: bytes) -> set[str]:
+def read_registry_xml(payload: bytes) -> ElementTree.Element:
     files = read_archive(payload)
     if len(files) != 1 or any(not name.lower().endswith(".xml") for name in files):
         raise CollectionError("invalid_registry_archive")
-    root = _xml(next(iter(files.values())))
+    try:
+        source = next(iter(files.values())).decode("utf-8-sig")
+    except UnicodeError:
+        raise CollectionError("invalid_registry_archive") from None
+    root = _xml(source)
     if root.tag != "result":
         raise CollectionError("invalid_registry_archive")
+    return root
+
+
+def _registered_codes(payload: bytes) -> set[str]:
     codes: set[str] = set()
-    for row in root.findall("list"):
+    for row in read_registry_xml(payload).findall("list"):
         code = row.findtext("corp_code", "").strip()
         if not re.fullmatch(r"[0-9]{8}", code) or code in codes:
             raise CollectionError("invalid_or_duplicate_registry_code")
@@ -60,9 +69,8 @@ def _collect_window(
     captured_bytes = 0
     started_at = datetime.now(UTC)
 
-    def capture(endpoint: str, params: dict[str, str]) -> bytes:
+    def capture(params: dict[str, str], payload: bytes) -> None:
         nonlocal captured_bytes
-        payload = fetch(endpoint, params)
         captured_bytes += len(payload)
         if captured_bytes > MAX_HISTORY_BYTES:
             raise CollectionError("market_window_too_large")
@@ -75,9 +83,8 @@ def _collect_window(
                 "response_sha256": hashlib.sha256(payload).hexdigest(),
             }
         )
-        return payload
 
-    result = collect_list(request, max_requests=remaining, fetch=capture)
+    result = collect_list(request, max_requests=remaining, fetch=fetch, save_page=capture)
     manifest = {
         "mode": MARKET_WINDOW_MODE,
         "complete": True,
@@ -109,6 +116,7 @@ def discover_market_filings(
         raise CollectionError("listing_request_budget")
     started_at = datetime.now(UTC)
     registry = fetch("corpCode.xml", {})
+    registry_observed_at = datetime.now(UTC)
     registered = _registered_codes(registry)
     save("registry.zip", registry)
     calls = 1
@@ -164,7 +172,11 @@ def discover_market_filings(
         "started_at": started_at.isoformat(),
         "collected_at": datetime.now(UTC).isoformat(),
         "request_count": calls,
-        "registry": {"file": "registry.zip", "sha256": hashlib.sha256(registry).hexdigest()},
+        "registry": {
+            "file": "registry.zip",
+            "sha256": hashlib.sha256(registry).hexdigest(),
+            "observed_at": registry_observed_at.isoformat(),
+        },
         "counts": {
             "filing_count": len(receipts),
             "registered_company_count": len(registered),

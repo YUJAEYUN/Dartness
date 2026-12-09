@@ -6,10 +6,15 @@ import os
 import re
 from pathlib import Path
 from typing import NoReturn, cast
+from xml.etree import ElementTree
 
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
-from dartness.disclosures.market_discovery import discover_market_filings, parse_discovery_dates
+from dartness.disclosures.market_discovery import (
+    discover_market_filings,
+    parse_discovery_dates,
+    read_registry_xml,
+)
 from dartness.disclosures.receipts import collect_receipts, ensure_no_credential
 from dartness.disclosures.responses import CollectionError, check_provider_error
 from dartness.disclosures.selected_filing import select_filing
@@ -88,8 +93,20 @@ def _save(output: Path, manifest: str, files: dict[str, bytes]) -> None:
     temporary.rename(output / "manifest.json")
 
 
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise CollectionError("invalid_response")
+    return fields
+
+
 def _save_discovery_source(output: Path, name: str, payload: bytes, key: str) -> None:
-    ensure_no_credential("", {name: payload}, key)
+    if name.endswith(".json"):
+        data = json.loads(payload, object_pairs_hook=_unique_fields)
+        rendered = json.dumps(data, ensure_ascii=False)
+    else:
+        rendered = ElementTree.tostring(read_registry_xml(payload), encoding="unicode")
+    ensure_no_credential(rendered, {name: payload}, key)
     path = output / name
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".part")

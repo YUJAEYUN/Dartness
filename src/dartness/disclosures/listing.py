@@ -3,6 +3,7 @@
 import calendar
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -130,7 +131,13 @@ def _page(payload: bytes, page: int) -> tuple[int, int, list[object]]:
     return total, pages, rows
 
 
-def collect_list(request: ListRequest, *, max_requests: int | None, fetch: Fetch) -> ListResult:
+def collect_list(
+    request: ListRequest,
+    *,
+    max_requests: int | None,
+    fetch: Fetch,
+    save_page: Callable[[dict[str, str], bytes], None] | None = None,
+) -> ListResult:
     """Return checked listings only; failed windows never return partial data."""
     if max_requests is not None and (type(max_requests) is not int or max_requests < 1):
         raise ValueError("invalid_request_budget")
@@ -167,7 +174,8 @@ def collect_list(request: ListRequest, *, max_requests: int | None, fetch: Fetch
                 if filter_value:
                     params[key] = filter_value
             calls += 1
-            total, pages, rows = _page(fetch("list.json", params), page)
+            payload = fetch("list.json", params)
+            total, pages, rows = _page(payload, page)
             if expected is not None and expected != (total, pages):
                 raise CollectionError("listing_changed_during_collection")
             expected = (total, pages)
@@ -178,9 +186,11 @@ def collect_list(request: ListRequest, *, max_requests: int | None, fetch: Fetch
                     raise CollectionError("conflicting_listing_receipt")
                 items[row.receipt] = row
                 window_receipts.add(row.receipt)
+            if page >= pages and len(window_receipts) != total:
+                raise CollectionError("duplicate_or_missing_listing")
+            if save_page is not None:
+                save_page(params, payload)
             if page >= pages:
-                if len(window_receipts) != total:
-                    raise CollectionError("duplicate_or_missing_listing")
                 break
             page += 1
     return ListResult(

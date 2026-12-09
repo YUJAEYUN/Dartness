@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -95,6 +96,7 @@ def _read_json(path: Path) -> dict[str, Any]:
 class Source:
     def __init__(self, pages: dict[tuple[str, str, str], bytes]) -> None:
         self.pages = pages
+        self.registry = REGISTRY
         self.calls: list[tuple[str, dict[str, str]]] = []
 
     def fetch(self, endpoint: str, params: dict[str, str], key: str) -> bytes:
@@ -103,7 +105,7 @@ class Source:
         if endpoint == "corpCode.xml":
             assert params == {}
             assert len(self.calls) == 1
-            return REGISTRY
+            return self.registry
         if endpoint == "document.xml":
             assert params == {"rcept_no": ANNUAL_RECEIPT}
             return archive({ANNUAL_RECEIPT + ".xml": DOCUMENT})
@@ -161,6 +163,11 @@ def test_discovery_uses_all_verified_pages_and_includes_blank_stock(
     registry = manifest["registry"]
     assert (out / registry["file"]).read_bytes() == REGISTRY
     assert registry["sha256"] == hashlib.sha256(REGISTRY).hexdigest()
+    assert (
+        datetime.fromisoformat(manifest["started_at"])
+        <= datetime.fromisoformat(registry["observed_at"])
+        <= datetime.fromisoformat(manifest["collected_at"])
+    )
     assert manifest["counts"] == {
         "filing_count": 102,
         "registered_company_count": 4,
@@ -235,7 +242,72 @@ def test_incomplete_page_and_provider_stop_are_not_empty_or_complete(
     summary = json.loads(captured)
     assert summary["status"] == "error" and summary["reason"] == reason
     assert summary["attempts"] == len(provider.calls) == 3
+    saved_pages = [
+        path for path in (out / "windows").rglob("*.json") if path.name != "manifest.json"
+    ]
+    assert [path.read_bytes() for path in saved_pages] == [FIRST_PAGE]
     assert not (out / "manifest.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("response", "reason"),
+    [
+        (b'{"status":"020","message":"diagnostic-marker"}', "rate_limit"),
+        (
+            _page(1, 1, [_row(LISTED, "20260331", 1, "diagnostic-marker")]),
+            "credential_in_output",
+        ),
+        (
+            _page(1, 1, [_row(LISTED, "20260331", 1, "분기보고서")]).replace(
+                b'"status":', b'"status":"diagnostic-marker","status":'
+            ),
+            "invalid_response",
+        ),
+    ],
+)
+def test_discovery_never_saves_json_with_an_escaped_credential(
+    response: bytes,
+    reason: str,
+    provider: Source,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    escaped = "".join(f"\\u{ord(character):04x}" for character in KEY).encode()
+    provider.pages[(*MARCH, "1")] = response.replace(b"diagnostic-marker", escaped)
+    assert KEY.encode() not in provider.pages[(*MARCH, "1")]
+    out = tmp_path / "no-list"
+    assert filing_tools.main(_discover(out)) == 1
+    captured = capsys.readouterr().out
+    assert KEY not in captured and escaped.decode() not in captured
+    assert json.loads(captured)["reason"] == reason
+    assert (out / "registry.zip").exists()
+    assert not any(out.rglob("*.json"))
+
+
+@pytest.mark.parametrize(
+    ("text", "encoding", "reason"),
+    [
+        ("<corp_name>" + "&#65;" * 40 + "</corp_name>", "utf-8", "credential_in_output"),
+        (f"<!--{KEY}-->", "utf-16", "invalid_registry_archive"),
+    ],
+)
+def test_discovery_does_not_save_registry_with_hidden_credentials(
+    text: str,
+    encoding: str,
+    reason: str,
+    provider: Source,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    registry = f"<result><list><corp_code>{LISTED}</corp_code>{text}</list></result>"
+    provider.registry = archive({"CORPCODE.xml": registry.encode(encoding)})
+    out = tmp_path / "no-registry"
+    assert filing_tools.main(_discover(out)) == 1
+    captured = capsys.readouterr().out
+    assert KEY not in captured
+    assert json.loads(captured)["reason"] == reason
+    assert provider.calls == [("corpCode.xml", {})]
+    assert list(out.iterdir()) == []
 
 
 def test_complete_empty_month_retains_registry_and_no_filing_count(

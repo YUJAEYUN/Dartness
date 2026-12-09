@@ -58,6 +58,8 @@ PYTHONPATH=src python -m dartness.filing_tools document \
 
 원문 도구는 월별 목록의 보존 응답을 다시 확인하고 해당 접수번호만 요청합니다. `discover`의 날짜는 공시 제출일입니다. 원하는 금액의 기준일과 범위는 원문을 확인하는 단계에서 적용합니다.
 
+GitHub Actions의 `Collect DART filings`에서도 `market_discovery`를 선택할 수 있습니다. `history_start`, `history_end`, `market_max_requests`를 설정하면 실행 결과가 별도 데이터 브랜치에 저장됩니다. 수동 실행 한 건의 작업 상한은 10분입니다. 연간 범위의 호출 수와 시간은 짧은 범위의 실측을 바탕으로 확인합니다.
+
 ## 고른 공시를 현금 검증에 넘기기
 
 위의 2단계에서 선택한 접수번호와 함께 `--list-manifest output/example-list/manifest.json`을 주면 원문 저장본에 공시 정보가 함께 들어갑니다. 다음 명령에는 그 저장본을 한 번 넘기면 됩니다. 예시는 날짜와 금액 조건을 별도로 받은 경우입니다.
