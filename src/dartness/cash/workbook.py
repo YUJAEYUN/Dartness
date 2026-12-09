@@ -142,6 +142,11 @@ def _cash_evidence_note(target: str | None, cash_flow: bool) -> str:
     return "근거 위치 확인 필요: 원문에서 금액 위치를 검증해야 합니다.\n"
 
 
+def _exact_won_note(krw: Decimal, cash_flow: bool) -> str:
+    display = format(krw, ",f" if cash_flow else ",")
+    return f"정확한 원화 금액: {display}원"
+
+
 def _write_match_row(
     sheet: Worksheet, row_index: int, display_name: str, result: CashReportResult
 ) -> None:
@@ -175,7 +180,8 @@ def _write_match_row(
     _text(sheet, row_index, 3, f"{value.as_of:%Y.%m.%d} · {basis}{prior}{translated}{statement}")
     sheet.cell(row_index, 2).comment = Comment(
         _amount_source_note(result, value)
-        + f"정확한 원화 금액: {value.amount_krw:,}원\n공시일: {result.disclosure.filed_on}\n"
+        + _exact_won_note(value.amount_krw, cash_flow)
+        + f"\n공시일: {result.disclosure.filed_on}\n"
         f"접수번호: {result.disclosure.receipt}\n"
         "표시는 억원 단위 소수 둘째 자리이며 조건은 정확한 원화 값으로 비교했습니다.\n"
         + _cash_evidence_note(target, cash_flow)

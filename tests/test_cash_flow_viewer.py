@@ -14,7 +14,7 @@ from test_cash_flow_evidence import ARCHIVE, CHECKED, DISCLOSURE, FIXTURE, MINIM
 from dartness.cash.contract import CashValue
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer import verify_cash_viewer
-from dartness.cash.workbook import write_cash_report_workbook
+from dartness.cash.workbook import write_cash_matches_workbook, write_cash_report_workbook
 from dartness.cash.workflows.latest import BodyObservation, query_latest_cash
 from dartness.cash.workflows.survey import attach_cash_table
 from dartness.companies.universe import ListedCompany
@@ -68,6 +68,7 @@ def test_official_cash_flow_section_link_and_workbook(tmp_path: Path) -> None:
         assert sheet["A3"].hyperlink.target == highlight
         assert "현금흐름표 기말" in str(sheet["C3"].value)
         assert "현금흐름표에서 검증한 원문 금액" in sheet["B3"].comment.text
+        assert "정확한 원화 금액: 1,663,409,515,000원" in sheet["B3"].comment.text
 
 
 @pytest.mark.parametrize(
@@ -161,8 +162,8 @@ def test_assembler_accepts_cash_flow_row_with_verified_native_and_rendered_evide
     assert row.url == bound.report.viewer_link.highlight_url
 
     workbook = tmp_path / "cash-flow.xlsx"
-    write_cash_report_workbook(
-        bound.report, workbook, source_scope="captured_history_periodic_reports"
+    write_cash_matches_workbook(
+        ((d.corp_name, bound.report),), workbook, run=run, minimum_krw=MINIMUM, summary="시험"
     )
     [(verified_row, note)] = _checked_workbook(workbook.read_bytes(), [row])
     assert verified_row == row

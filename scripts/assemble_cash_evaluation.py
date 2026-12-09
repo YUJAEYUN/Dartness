@@ -28,6 +28,7 @@ from dartness.cash.extraction.document_cash import extract_document_cash, find_c
 from dartness.cash.verification.viewer import verify_cash_viewer
 from dartness.cash.workbook import (
     _cash_evidence_note,
+    _exact_won_note,
     _new_cash_sheet,
     _numeric_eok,
     _save_cash_sheet,
@@ -536,7 +537,7 @@ def _checked_workbook(
                 or caption.data_type != "s"
                 or note is None
                 or f"접수번호: {expected.receipt}" not in note.text
-                or f"정확한 원화 금액: {expected.note_amount:,}원" not in note.text
+                or _exact_won_note(expected.note_amount, expected.cash_flow) not in note.text
             ):
                 raise ValueError(_BATCH_INPUT_ERROR)
             saved_note = copy(note)

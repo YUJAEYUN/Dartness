@@ -176,7 +176,10 @@ class FinancialCashResult:
     def to_dict(self) -> dict[str, object]:
         result = self.report.to_dict()
         scope_origin = "request_fs_div_and_native_balance_group"
-        if self.report.section is not None and self.report.section.kind == "own_statement":
+        value = self.report.value
+        if isinstance(value, CashValue) and value.source_statement == "cash_flow":
+            scope_origin = "native_cash_flow_section"
+        elif self.report.section is not None and self.report.section.kind == "own_statement":
             scope_origin = (
                 "native_own_statement_section"
                 if isinstance(self.report.value, CashValue)
