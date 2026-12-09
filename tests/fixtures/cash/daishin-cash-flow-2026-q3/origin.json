@@ -1,0 +1,18 @@
+{
+  "source_kind": "real-dev",
+  "receipt": "20261113001261",
+  "archive_sha256": "66f1c145d6f0c3979b1d0914801b3506a6a25651a81d51c98f3bcda6a318d9db",
+  "document_sha256": "8a5f16671d51d0dcdc11b8d3fcd0d7e7947f09ff45471a99d8bb4c635a39226f",
+  "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001261",
+  "document_archive": "https://github.com/YUJAEYUN/Dartness/blob/abe2e5cad7b8c7270cdc89e8ba991070156dbb1d/raw/api-00380-document.xml.zip",
+  "standalone_cash_flow_url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001261&dcmNo=11655511&eleId=75&offset=6930626&length=51820&dtd=dart4.xsd",
+  "source_check": {
+    "scope": "법인 자체",
+    "financial_date": "2026-09-30",
+    "filing_date": "2026-11-13",
+    "balance_sheet": "BS_S line 76941. The cash account is absent; the distinct 현금및예치금 row is on lines 76996–76998.",
+    "cash_flow_period_and_unit": "CF_S lines 78168–78180. 제 66 기 3분기 2026.01.01 부터 2026.09.30 까지, (단위 : 천원).",
+    "cash_flow_cash": "CF_S lines 78589–78591. Ⅶ.기말현금및현금성자산 (주33); 1,663,409,515천원 in the current column; 1,611,184,439천원 in the prior-year quarter column.",
+    "note": "Separate note 33 line 108423 explains that the cash flow value excludes deposits included in the balance sheet's distinct account. The queried value is taken directly from the cash flow statement."
+  }
+}
