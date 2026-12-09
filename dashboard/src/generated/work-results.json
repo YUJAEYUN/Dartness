@@ -3,6 +3,12 @@
   "sha256": "44cd47314c1fe4a1838377798f3ea8ec2aad2f146252e8084d0a8baaf09505d6",
   "groups": [
     {
+      "pr": 205,
+      "issue": 200,
+      "title": "별개 거래계획 철회와 최신 현금 조회",
+      "records": []
+    },
+    {
       "pr": 204,
       "issue": 203,
       "title": "DART 호출 한도 초과 시 예비 키로 이어서 조회",
