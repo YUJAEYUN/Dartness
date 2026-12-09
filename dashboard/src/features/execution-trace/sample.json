@@ -179,7 +179,14 @@
           "document_amount": { "raw_amount": "166,741,090,356", "unit": "원" },
           "table_link": {
             "status": "verified_table_section",
-            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd"
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd",
+            "main_response_sha256": "3eea4cf6f43d35ca8a113769ff2718a9ba856b150e92093b774e3c93a7e33ad9",
+            "section_response_sha256": "5d0c23b187ad96316e81e4c0c104e0ae278dbf1563e11212d98da600e75d0dc8",
+            "amount_highlight": {
+              "text": "166,741,090,356",
+              "unit": "원",
+              "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd#:~:text=166%2C741%2C090%2C356"
+            }
           }
         }
       }
@@ -203,7 +210,14 @@
           "document_amount": { "raw_amount": "134,070,870", "unit": "천원" },
           "table_link": {
             "status": "verified_table_section",
-            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd"
+            "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd",
+            "main_response_sha256": "02df1787028f96259cae207aa500e90d660712da7ea12f842842d2c0fdf91879",
+            "section_response_sha256": "6f9cb77da0ecc7e1b8c0c2e985cdce423d2204b46c8513ef9f5ff008d7e13dc9",
+            "amount_highlight": {
+              "text": "134,070,870",
+              "unit": "천원",
+              "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd#:~:text=134%2C070%2C870"
+            }
           }
         }
       }

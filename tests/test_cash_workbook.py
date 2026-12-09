@@ -41,13 +41,14 @@ def test_three_columns_keep_amount_date_basis_and_accessible_source(
         "조회 기준",
     ]
     assert sheet["A3"].value == "대한약품"
-    assert sheet["A3"].hyperlink is not None
-    assert sheet["A3"].hyperlink.target == D.source_url
+    assert sheet["A3"].hyperlink is None
     assert sheet["B3"].data_type == "n"
     assert Decimal(str(sheet["B3"].value)) == Decimal("439.72786132")
     assert sheet["C3"].value == "2025.12.31 · 법인 자체(개별)"
     assert sheet["B3"].comment is not None
     assert "43,972,786,132" in sheet["B3"].comment.text and "단위: 원" in sheet["B3"].comment.text
+    assert "근거 위치 확인 필요" in sheet["B3"].comment.text
+    assert before["source_url"] == D.source_url
     assert "개발용" in str(sheet["A1"].value)
     assert "SHA" not in " ".join(str(cell.value) for row in sheet for cell in row)
     assert result.to_dict() == before
@@ -205,17 +206,19 @@ def test_cli_fetches_direct_link_by_default_and_marks_failure(
     assert main() == 0
     record = json.loads(output.read_text())
     sheet = load_workbook(output.with_suffix(".xlsx")).worksheets[0]
-    assert sheet["A3"].hyperlink is not None and sheet["B3"].comment is not None
+    assert sheet["B3"].comment is not None
     assert calls[0] == D.source_url
     assert record["amount_krw"] == "43972786132" and sheet["B3"].value == 439.72786132
     if failed:
         assert len(calls) == 1
         assert record["table_link"]["status"] == "unverified"
         assert record["table_link"]["failure"] == "viewer_transport_error"
-        assert sheet["A3"].hyperlink.target == D.source_url
-        assert "표 바로가기 미확인" in sheet["B3"].comment.text
+        assert sheet["A3"].hyperlink is None
+        assert record["source_url"] == D.source_url
+        assert "근거 위치 확인 필요" in sheet["B3"].comment.text
     else:
         assert len(calls) == 2
         assert record["table_link"]["status"] == "verified_table_section"
-        assert sheet["A3"].hyperlink.target == record["table_link"]["url"]
+        assert sheet["A3"].hyperlink is not None
+        assert sheet["A3"].hyperlink.target == record["table_link"]["amount_highlight"]["url"]
         assert "/report/viewer.do?" in calls[1]

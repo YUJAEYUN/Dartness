@@ -231,8 +231,8 @@ def test_all_verified_includes_nonmatching_values_without_adding_them_to_excel(
         for cell in row
         if cell.value is not None
     )
-    assert sheet["A3"].hyperlink.target != sheet["A4"].hyperlink.target
-    assert sheet["A4"].font.underline == "single"
+    assert sheet["A3"].hyperlink is None and sheet["A4"].hyperlink is None
+    assert "근거 위치 확인 필요" in sheet["B4"].comment.text
 
 
 @pytest.mark.parametrize("dotted_cover", [False, True], ids=["korean-cover", "dotted-cover"])
@@ -257,7 +257,7 @@ def test_each_row_keeps_its_own_date_unit_scope_and_source_comment(
     write_cash_survey_workbook(result, path)
     sheet = load_workbook(path).worksheets[0]
     assert [sheet["A3"].value, sheet["A4"].value] == [a.name, b.name]
-    assert sheet["A3"].hyperlink.target == first.reports[0].disclosure.source_url
+    assert sheet["A3"].hyperlink is None
     assert "2026.09.30" in sheet["C3"].value and "별도" in sheet["C3"].value
     assert "2026.06.30" in sheet["C4"].value and "개별" in sheet["C4"].value
     assert sheet["B3"].value == 0.000007 and sheet["B4"].value == 0.007
@@ -375,8 +375,8 @@ def test_bad_table_link_does_not_change_a_verified_cash_value(tmp_path: Path) ->
     path = tmp_path / "fallback.xlsx"
     write_cash_survey_workbook(result, path)
     sheet = load_workbook(path).worksheets[0]
-    assert sheet["A3"].hyperlink.target == report.disclosure.source_url
-    assert "표 바로가기 미확인" in sheet["B3"].comment.text
+    assert sheet["A3"].hyperlink is None
+    assert "근거 위치 확인 필요" in sheet["B3"].comment.text
 
 
 def test_one_company_source_error_is_preserved_while_other_companies_continue() -> None:

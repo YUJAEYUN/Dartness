@@ -312,9 +312,9 @@ def main() -> int:
     print(f"Specified report checkpoint: {result.status}; latest correction not verified")
     if result.status == "document_match":
         print(
-            "Table link: verified"
-            if result.viewer_link
-            else f"Table link: unverified ({result.viewer_link_failure})"
+            "Amount location: verified"
+            if result.viewer_link and result.viewer_link.highlight_url
+            else "Amount location: needs review"
         )
     return 2 if result.status == "needs_review" else 0
 

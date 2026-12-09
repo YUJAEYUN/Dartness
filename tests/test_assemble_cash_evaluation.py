@@ -7,6 +7,7 @@ import shutil
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from openpyxl import load_workbook
@@ -23,6 +24,33 @@ class WithNoFiling(ThreeCompanies):
             self.calls.append((endpoint, dict(params)))
             return b'{"status":"013"}'
         return super().fetch(endpoint, params)
+
+    def web(self, url: str) -> bytes:
+        receipt = self.receipt(2)
+        if urlsplit(url).path == "/report/viewer.do":
+            self.web_calls.append(url)
+            return (
+                '<p class="table-group-xbrl">4-1. 재무상태표</p>'
+                "<table><tr><td>재무상태표</td></tr>"
+                f"<tr><td>제9기 {self.today.year - 1}.12.31 현재</td></tr>"
+                f"<tr><td>제8기 {self.today.year - 2}.12.31 현재</td></tr>"
+                "<tr><td>(단위:원)</td></tr></table>"
+                "<table><tr><th></th><th>제9기</th><th>제8기</th></tr>"
+                "<tr><td>현금및현금성자산</td><td>700</td><td>600</td></tr></table>"
+            ).encode()
+        main = super().web(url)
+        if not url.endswith(f"rcpNo={receipt}"):
+            return main
+        return (
+            main
+            + (
+                "<script>var node1 = {};"
+                "node1['text'] = \"4-1. 재무상태표\";"
+                f"node1['rcpNo'] = \"{receipt}\";"
+                "node1['dcmNo'] = \"1\";node1['eleId'] = \"2\";node1['offset'] = \"0\";"
+                "node1['length'] = \"3\";node1['dtd'] = \"dart4.xsd\";</script>"
+            ).encode()
+        )
 
 
 @dataclass(frozen=True)
@@ -94,7 +122,12 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
         sheet = book["현금 조건 조회"]
         worker = worker_book["현금 조건 조회"]
         assert (sheet.max_row, sheet.max_column) == (4, 3)
+        assert sheet["A3"].hyperlink is None
+        assert "근거 위치 확인 필요" in sheet["B3"].comment.text
+        assert urlsplit(sheet["A4"].hyperlink.target).fragment == ":~:text=700"
         assert sheet["A4"].hyperlink.target == worker["A3"].hyperlink.target
+        link = report["survey"]["companies"][1]["query_result"]["selected_report"]["table_link"]
+        assert link["amount_highlight"]["url"] == sheet["A4"].hyperlink.target
         assert sheet["B4"].value == worker["B3"].value
         assert sheet["B4"].comment.text == worker["B3"].comment.text
         assert sheet["C4"].value == worker["C3"].value
@@ -103,6 +136,70 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
     finally:
         book.close()
         worker_book.close()
+
+
+def _change_batch_evidence(inputs: _Inputs, *, legacy: bool, forged: bool = False) -> str:
+    manifest_path = inputs.first / "slice.json"
+    manifest = json.loads(manifest_path.read_text())
+    table = manifest["companies"][0]["query_result"]["selected_report"]["table_link"]
+    canonical = table["url"]
+    assert isinstance(canonical, str)
+    if legacy:
+        del table["amount_highlight"]
+    if forged:
+        table["amount_highlight"] = {"text": "600", "unit": "원", "url": canonical + "#:~:text=600"}
+    workbook = inputs.first / "batches/000001/matches.xlsx"
+    book = load_workbook(workbook)
+    try:
+        sheet = book["현금 조건 조회"]
+        sheet["A3"].hyperlink.target = table["amount_highlight"]["url"] if forged else canonical
+        if legacy:
+            note = sheet["B3"].comment
+            note.text = note.text.replace(
+                "법인명 링크: 재무상태표에서 검증한 원문 금액을 강조합니다.\n",
+                "법인명 링크: 금액·기준일·단위를 대조한 재무상태표 구간입니다.\n",
+            )
+        book.save(workbook)
+    finally:
+        book.close()
+    manifest["batches"][0]["workbook_sha256"] = hashlib.sha256(workbook.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest))
+    return canonical
+
+
+@pytest.mark.parametrize(
+    ("forged", "reason"),
+    [(False, "batch_or_workbook_mismatch"), (True, "viewer_evidence_mismatch")],
+)
+def test_rejects_stripped_or_forged_precise_evidence_even_with_new_workbook_hash(
+    inputs: _Inputs, tmp_path: Path, forged: bool, reason: str
+) -> None:
+    _change_batch_evidence(inputs, legacy=False, forged=forged)
+    output = tmp_path / "rejected"
+    with pytest.raises(ValueError, match=reason):
+        assemble_cash_evaluation(
+            inputs.root, inputs.pin, inputs.history_start, (inputs.first,), output
+        )
+    assert not output.exists()
+
+
+def test_replays_legacy_table_to_recover_same_precise_link_in_report_and_workbook(
+    inputs: _Inputs, tmp_path: Path
+) -> None:
+    canonical = _change_batch_evidence(inputs, legacy=True)
+    output = tmp_path / "replayed"
+    assemble_cash_evaluation(inputs.root, inputs.pin, inputs.history_start, (inputs.first,), output)
+    expected = canonical + "#:~:text=700"
+    book = load_workbook(output / "matches.xlsx")
+    try:
+        assert book["현금 조건 조회"]["A4"].hyperlink.target == expected
+        assert "원문 금액을 강조합니다" in book["현금 조건 조회"]["B4"].comment.text
+    finally:
+        book.close()
+    report = json.loads((output / "report.json").read_text())
+    table = report["survey"]["companies"][1]["query_result"]["selected_report"]["table_link"]
+    assert table["url"] == canonical
+    assert table["amount_highlight"] == {"text": "700", "unit": "원", "url": expected}
 
 
 def test_rejects_gaps_overlap_conditions_and_bad_pins_before_output(

@@ -135,6 +135,12 @@ def _amount_source_note(result: CashReportResult, value: CashValue) -> str:
     return f"원문 숫자: {value.raw_amount.raw_value}\n적용 단위: {value.raw_amount.unit}\n"
 
 
+def _cash_evidence_note(target: str | None) -> str:
+    if target is not None:
+        return "법인명 링크: 재무상태표에서 검증한 원문 금액을 강조합니다.\n"
+    return "근거 위치 확인 필요: 원문에서 금액 위치를 검증해야 합니다.\n"
+
+
 def _write_match_row(
     sheet: Worksheet, row_index: int, display_name: str, result: CashReportResult
 ) -> None:
@@ -145,8 +151,9 @@ def _write_match_row(
     _text(sheet, row_index, 1, display_name)
     if result.viewer_link is not None and result.viewer_link.value != value:
         raise ValueError("viewer_link_value_mismatch")
-    target = result.viewer_link.url if result.viewer_link else value.evidence.source_url
-    sheet.cell(row_index, 1).hyperlink = Hyperlink(ref=f"A{row_index}", target=target)
+    target = result.viewer_link.highlight_url if result.viewer_link else None
+    if target is not None:
+        sheet.cell(row_index, 1).hyperlink = Hyperlink(ref=f"A{row_index}", target=target)
     sheet.cell(row_index, 2, amount)
     # Display rounding never participates in condition comparison.
     sheet.cell(row_index, 2).number_format = "#,##0.00"
@@ -168,11 +175,7 @@ def _write_match_row(
         + f"정확한 원화 금액: {value.amount_krw:,}원\n공시일: {result.disclosure.filed_on}\n"
         f"접수번호: {result.disclosure.receipt}\n"
         "표시는 억원 단위 소수 둘째 자리이며 조건은 정확한 원화 값으로 비교했습니다.\n"
-        + (
-            "법인명 링크: 금액·기준일·단위를 대조한 재무상태표 구간입니다.\n"
-            if result.viewer_link
-            else "표 바로가기 미확인: 법인명 링크는 공시 전체를 엽니다.\n"
-        )
+        + _cash_evidence_note(target)
         + "이 미리보기의 재무 범위는 입력 기준입니다.",
         "Dartness",
     )

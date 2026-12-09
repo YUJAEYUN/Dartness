@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import cast
 from urllib.parse import urlsplit
 
 from openpyxl import load_workbook
@@ -22,7 +23,15 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 from dartness.cash.checkpoint import _decode, _snapshot
-from dartness.cash.workbook import _new_cash_sheet, _numeric_eok, _save_cash_sheet, _text
+from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
+from dartness.cash.verification.viewer import verify_cash_viewer
+from dartness.cash.workbook import (
+    _cash_evidence_note,
+    _new_cash_sheet,
+    _numeric_eok,
+    _save_cash_sheet,
+    _text,
+)
 from dartness.cash.workflows.survey import validate_survey_universe
 from dartness.companies.universe import ListedCompany
 from dartness.disclosures.bundle import collection_array, collection_integer, collection_object
@@ -41,6 +50,11 @@ _BASES = {"standalone": "법인 자체", "separate": "법인 자체(별도)", "i
 _HEADERS = ("법인명", "현금및현금성자산(억원)", "조회 기준")
 _EMPTY_NOTICE = "확인된 조건 충족 법인이 없습니다. 처리 범위는 상단과 내부 기록을 확인하세요."
 _BATCH_INPUT_ERROR = "cash_assembly_batch_or_workbook_mismatch"
+_VIEWER_INPUT_ERROR = "cash_assembly_viewer_evidence_mismatch"
+_LEGACY_EVIDENCE_NOTES = (
+    "법인명 링크: 금액·기준일·단위를 대조한 재무상태표 구간입니다.\n",
+    "표 바로가기 미확인: 법인명 링크는 공시 전체를 엽니다.\n",
+)
 
 
 def _sha(payload: bytes) -> str:
@@ -206,7 +220,8 @@ class _WorkbookRow:
     amount: Decimal
     note_amount: Decimal
     caption: str
-    url: str
+    url: str | None
+    worker_url: str | None
     receipt: str
 
 
@@ -262,6 +277,54 @@ def _listing_scope(
     return request, records
 
 
+def _checked_table_link(
+    audit: _Audit,
+    table: dict[str, object],
+    value: CashValue,
+    main_hash: str,
+    checked_at: datetime,
+) -> tuple[str | None, str | None]:
+    legacy = "amount_highlight" not in table
+    source = value.evidence.source_url
+    if table.get("status") == "unverified":
+        if table.get("amount_highlight") is not None:
+            raise ValueError(_VIEWER_INPUT_ERROR)
+        table["amount_highlight"] = None
+        return None, source if legacy else None
+    if table.get("status") != "verified_table_section":
+        raise ValueError(_VIEWER_INPUT_ERROR)
+
+    url = _string(table.get("url"))
+    section_hash = _digest(table.get("section_response_sha256"))
+    if (
+        urlsplit(url).path != "/report/viewer.do"
+        or viewer_parameters(url).get("rcpNo") != [value.evidence.receipt_number]
+        or _digest(table.get("main_response_sha256")) != main_hash
+        or (url, section_hash) not in audit.raw
+    ):
+        raise ValueError(_VIEWER_INPUT_ERROR)
+
+    main = _bounded_read(audit.folder, audit.raw[source, main_hash])
+    section = _bounded_read(audit.folder, audit.raw[url, section_hash])
+    if _sha(main) != main_hash or _sha(section) != section_hash:
+        raise ValueError(_VIEWER_INPUT_ERROR)
+    try:
+        checked = verify_cash_viewer(value, main, lambda _: section, checked_at)
+    except ValueError as error:
+        if not legacy:
+            raise ValueError(_VIEWER_INPUT_ERROR) from error
+        # Older results can keep their financial outcome if replay cannot recover a location.
+        table["amount_highlight"] = None
+        return None, url
+    if checked.url != url:
+        raise ValueError(_VIEWER_INPUT_ERROR)
+    highlight = checked.to_dict().get("amount_highlight")
+    if not legacy and table["amount_highlight"] != highlight:
+        raise ValueError(_VIEWER_INPUT_ERROR)
+    table["amount_highlight"] = highlight
+    return checked.highlight_url, url if legacy else checked.highlight_url
+
+
 def _checked_row(
     entry: dict[str, object], company: ListedCompany, run: _Run, audit: _Audit
 ) -> _WorkbookRow | None:
@@ -285,9 +348,8 @@ def _checked_row(
     basis = _string(report.get("basis"))
     value_date = date.fromisoformat(_string(report.get("actual_as_of")))
     amount = _won(report.get("amount_krw"))
-    quote = normalize_krw_amount(
-        AmountInput(_string(report.get("raw_amount")), _string(report.get("unit")))
-    )
+    raw_amount = AmountInput(_string(report.get("raw_amount")), _string(report.get("unit")))
+    quote = normalize_krw_amount(raw_amount)
     source = f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
     if (
         _RECEIPT.fullmatch(receipt) is None
@@ -375,19 +437,20 @@ def _checked_row(
         raise ValueError("cash_assembly_selected_document_or_body_mismatch")
 
     table = collection_object(report.get("table_link"))
-    if table.get("status") == "verified_table_section":
-        url = _string(table.get("url"))
-        if (
-            urlsplit(url).path != "/report/viewer.do"
-            or viewer_parameters(url).get("rcpNo") != [receipt]
-            or _digest(table.get("main_response_sha256")) != main_hash
-            or (url, _digest(table.get("section_response_sha256"))) not in audit.raw
-        ):
-            raise ValueError("cash_assembly_viewer_evidence_mismatch")
-    elif table.get("status") == "unverified":
-        url = source
-    else:
-        raise ValueError("cash_assembly_viewer_evidence_mismatch")
+    value = CashValue(
+        CashQuery(company.corp_code, value_date),
+        cast(CashBasis, basis),
+        value_date,
+        raw_amount,
+        amount,
+        CashEvidence(source, _sha(document), _string(report.get("locator")), "재무상태표", receipt),
+    )
+    url, worker_url = _checked_table_link(audit, table, value, main_hash, run.query.executed_at)
+    if url is not None and report.get("issuer_krw_translation") is not None:
+        raise ValueError(_VIEWER_INPUT_ERROR)
+    report["table_link"] = table
+    result["selected_report"] = report
+    entry["query_result"] = result
     if status == "document_non_match":
         return None
     prior = " · 이전 자료" if value_date < run.query.anchor_date else ""
@@ -398,6 +461,7 @@ def _checked_row(
         amount,
         f"{value_date:%Y.%m.%d} · {_BASES[basis]}{prior}{translated}",
         url,
+        worker_url,
         receipt,
     )
 
@@ -424,11 +488,17 @@ def _checked_workbook(
         for row_index, expected in enumerate(wanted, 3):
             name, value, caption = (sheet.cell(row_index, i) for i in (1, 2, 3))
             note = value.comment
+            link_matches = (
+                name.hyperlink is None
+                if expected.worker_url is None
+                else name.hyperlink is not None
+                and name.hyperlink.target == expected.worker_url
+                and not name.hyperlink.location
+            )
             if (
                 name.value != expected.name
                 or name.data_type != "s"
-                or name.hyperlink is None
-                or name.hyperlink.target != expected.url
+                or not link_matches
                 or type(value.value) not in (float, int)
                 or Decimal(str(value.value)) != expected.amount
                 or caption.value != expected.caption
@@ -438,7 +508,14 @@ def _checked_workbook(
                 or f"정확한 원화 금액: {expected.note_amount:,}원" not in note.text
             ):
                 raise ValueError(_BATCH_INPUT_ERROR)
-            checked.append((expected, copy(note)))
+            saved_note = copy(note)
+            if expected.worker_url != expected.url:
+                for line in _LEGACY_EVIDENCE_NOTES:
+                    saved_note.text = saved_note.text.replace(line, "")
+                saved_note.text += "\n" + _cash_evidence_note(expected.url).rstrip()
+            elif _cash_evidence_note(expected.url).strip() not in note.text:
+                raise ValueError(_BATCH_INPUT_ERROR)
+            checked.append((expected, saved_note))
         return checked
     finally:
         book.close()
@@ -697,7 +774,8 @@ def _write_workbook(
     else:
         for index, (row, note) in enumerate(rows, 3):
             _text(sheet, index, 1, row.name)
-            sheet.cell(index, 1).hyperlink = Hyperlink(ref=f"A{index}", target=row.url)
+            if row.url is not None:
+                sheet.cell(index, 1).hyperlink = Hyperlink(ref=f"A{index}", target=row.url)
             value = sheet.cell(index, 2, row.amount)
             value.number_format = "#,##0.00"
             value.comment = note

@@ -149,8 +149,9 @@ def test_selected_filing_flows_to_exact_threshold_and_workbook(
     workbook = load_workbook(output.with_suffix(".xlsx"))
     assert workbook.active is not None
     company = workbook.active["A3"]
-    assert company.value == FILING.corp_name and company.hyperlink is not None
-    assert company.hyperlink.target == FILING.source_url
+    assert company.value == FILING.corp_name and company.hyperlink is None
+    assert "근거 위치 확인 필요" in workbook.active["B3"].comment.text
+    assert result["source_url"] == FILING.source_url
     workbook.close()
 
 

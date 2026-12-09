@@ -6,7 +6,7 @@ type IssuerKrwTranslation = {
 };
 type CashRow = {
   code: string; name: string; amount: string; date: string; basis: string;
-  original: string | null; receipt: string; source: string; table: boolean; textFragment: string;
+  original: string | null; receipt: string; evidenceUrl: string | null;
   translation: IssuerKrwTranslation | null;
 };
 export type CashReview = {
@@ -20,11 +20,12 @@ const origins = new Map([
 const bases = new Map([
   ["standalone", "법인 자체"], ["separate", "별도"], ["individual", "개별"], ["consolidated", "연결"],
 ]);
-function money(value: unknown): string {
+const wonUnitScale = new Map([["원", 0], ["천원", 3], ["백만원", 6], ["억원", 8]]);
+function money(value: unknown, scale = 0): string {
   const parts = typeof value === "string" && /^(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(value);
   if (!parts || value.length > 48 || Math.abs(Number(parts[3] ?? 0)) > 24) throw Error("현금 금액 기록이 올바르지 않습니다.");
   const digits = parts[1] + (parts[2] ?? "");
-  const point = parts[1].length + Number(parts[3] ?? 0) - 8;
+  const point = parts[1].length + Number(parts[3] ?? 0) + scale - 8;
   const whole = point > 0 ? digits.padEnd(point, "0").slice(0, point) : "0";
   const fraction = ("0".repeat(Math.max(-point, 0)) + digits.slice(Math.max(point, 0))).replace(/0+$/, "");
   return BigInt(whole).toLocaleString("ko-KR") + (fraction ? `.${fraction}` : "");
@@ -43,19 +44,26 @@ function name(value: unknown): string {
   if (typeof value !== "string" || !value.trim() || value.length > 200) throw Error("법인명이 올바르지 않습니다.");
   return value;
 }
-function tableLink(value: unknown, receipt: string): string | null {
-  if (!value || typeof value !== "object") return null;
+function amountLink(value: unknown, receipt: string, amount: string): string | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const link = record(value);
   if (link.status !== "verified_table_section" || typeof link.url !== "string") return null;
   let url: URL;
   try { url = new URL(link.url); } catch { return null; }
   if (url.origin !== "https://dart.fss.or.kr" || url.pathname !== "/report/viewer.do" ||
-      url.username || url.password || url.hash) return null;
+      url.username || url.password || url.hash || url.href !== link.url) return null;
   const params = url.searchParams;
   const locations = ["dcmNo", "eleId", "offset", "length"];
   if (params.size !== 6 || params.get("rcpNo") !== receipt || params.get("dtd") !== "dart4.xsd" ||
       locations.some(key => !/^\d{1,10}$/.test(params.get(key) ?? "")) || Number(params.get("length")) < 1) return null;
-  return url.href;
+  const highlight = link.amount_highlight;
+  if (!highlight || typeof highlight !== "object" || Array.isArray(highlight)) return null;
+  const { text, unit, url: target } = record(highlight);
+  const scale = typeof unit === "string" ? wonUnitScale.get(unit) : undefined;
+  if (scale === undefined || typeof text !== "string" || text.length > 48 ||
+      !/^\d+(?:,\d{3})*(?:\.\d+)?$/.test(text)) return null;
+  const expected = `${url.href}#:~:text=${encodeURIComponent(text)}`;
+  return target === expected && money(text.replaceAll(",", ""), scale) === amount ? expected : null;
 }
 function issuerKrwTranslation(value: unknown, referenceAmount: string | null): IssuerKrwTranslation | null {
   if (value === undefined) return null;
@@ -86,18 +94,14 @@ function row(company: Record<string, unknown>, code: string, sample: boolean): C
     ? (typeof found.locator === "string" && !found.locator.startsWith("fnlttSinglAcntAll.json/") ? found : null)
     : record(found.document_amount);
   const raw = original && typeof original.raw_amount === "string" && /^[+\d,.-]{1,48}$/.test(original.raw_amount)
-    && ["원", "천원", "백만원", "억원"].some(unit => unit === original.unit)
+    && typeof original.unit === "string" && wonUnitScale.has(original.unit)
     ? `${original.raw_amount} ${original.unit}` : null;
   const translation = issuerKrwTranslation(found.issuer_krw_translation, original?.unit === "원" ? raw : null);
-  const table = translation ? null : tableLink(found.table_link, receipt);
-  const rawAmount = original?.raw_amount;
-  const textFragment = table && raw && typeof rawAmount === "string" && /^\d+(?:,\d{3})*(?:\.\d+)?$/.test(rawAmount)
-    ? `#:~:text=${encodeURIComponent("현금및현금성자산")},${encodeURIComponent(rawAmount)}` : "";
+  const amount = money(found.amount_krw);
   return {
-    code, name: name(sample ? company.corp_name : company.current_name), amount: money(found.amount_krw), textFragment,
+    code, name: name(sample ? company.corp_name : company.current_name), amount,
     date: date(found.actual_as_of), basis, original: translation ? `${translation.originalAmount}엔` : raw,
-    receipt, table: Boolean(table), translation,
-    source: table ?? `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${receipt}`,
+    receipt, translation, evidenceUrl: translation ? null : amountLink(found.table_link, receipt, amount),
   };
 }
 

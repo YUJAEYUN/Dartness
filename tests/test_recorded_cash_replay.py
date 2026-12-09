@@ -122,7 +122,7 @@ def test_cli_grounded_replay_writes_existing_cash_answer_and_three_column_excel(
     assert data["table_link"]["status"] == "verified_table_section"
 
 
-def test_replay_without_viewer_files_is_offline_and_keeps_unverified_original_link(
+def test_replay_without_viewer_files_is_offline_and_marks_amount_location(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     archive = modified_archive()
@@ -136,8 +136,9 @@ def test_replay_without_viewer_files_is_offline_and_keeps_unverified_original_li
     assert data["table_link"]["failure"] == "offline_viewer_inputs_unavailable"
     assert data["amount_krw"] == "43972786132"
     sheet = load_workbook(output.with_suffix(".xlsx")).worksheets[0]
-    assert sheet["A3"].hyperlink is not None
-    assert sheet["A3"].hyperlink.target == D.source_url
+    assert sheet["A3"].hyperlink is None
+    assert data["source_url"] == D.source_url
+    assert "근거 위치 확인 필요" in sheet["B3"].comment.text
 
 
 def test_code_success_never_consults_recorded_agents(

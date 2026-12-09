@@ -345,9 +345,10 @@ def test_latest_issuer_reference_reaches_workbook_with_rate_and_source(
     sheet = load_workbook(result_path).active
     assert sheet is not None and sheet.max_row == 3 and sheet.max_column == 3
     name, amount, basis = sheet[3]
-    assert name.hyperlink is not None and name.hyperlink.target == REPORT.source_url
+    assert name.hyperlink is None
     assert Decimal(str(amount.value)) == Decimal("441.69231806")
     assert "2026.08.31 · 법인 자체(별도)" in str(basis.value)
     assert amount.comment is not None
+    assert "근거 위치 확인 필요" in amount.comment.text
     for evidence in ("44,169,231,806", "5,140,320,482", "8.5927", "서울외국환중개"):
         assert evidence in amount.comment.text
