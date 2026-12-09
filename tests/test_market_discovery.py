@@ -4,7 +4,7 @@ import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import TypedDict, cast
 
 import pytest
 from test_dart_collect import KEY, archive
@@ -88,9 +88,29 @@ def _discover(output: Path, *, limit: str = "4", end: str = "2026-04-02") -> lis
     ]
 
 
-def _read_json(path: Path) -> dict[str, Any]:
-    result: dict[str, Any] = json.loads(path.read_bytes())
-    return result
+class DiscoveryManifest(TypedDict):
+    mode: str
+    complete: bool
+    request_count: int
+    started_at: str
+    collected_at: str
+    registry: dict[str, str]
+    counts: dict[str, int]
+    unmatched_company_codes: list[str]
+    candidate_filings: list[dict[str, str]]
+    windows: list[object]
+
+
+class WindowManifest(TypedDict):
+    responses: list[dict[str, str]]
+
+
+def _discovery_manifest(path: Path) -> DiscoveryManifest:
+    return cast(DiscoveryManifest, json.loads(path.read_bytes()))
+
+
+def _saved_pages(path: Path) -> list[dict[str, str]]:
+    return cast(WindowManifest, json.loads(path.read_bytes()))["responses"]
 
 
 class Source:
@@ -157,7 +177,7 @@ def test_discovery_uses_all_verified_pages_and_includes_blank_stock(
         "list.json",
         "list.json",
     ]
-    manifest = _read_json(out / "manifest.json")
+    manifest = _discovery_manifest(out / "manifest.json")
     assert manifest["mode"] == "market_discovery" and manifest["complete"] is True
     assert manifest["request_count"] == 4 and len(manifest["windows"]) == 2
     registry = manifest["registry"]
@@ -194,7 +214,7 @@ def test_discovery_uses_all_verified_pages_and_includes_blank_stock(
     assert candidates[QUARTERLY_RECEIPT]["list_manifest"] == "windows/2026-04/manifest.json"
     for month, responses in (("2026-03", [FIRST_PAGE, SECOND_PAGE]), ("2026-04", [APRIL_PAGE])):
         window = out / "windows" / month
-        records = _read_json(window / "manifest.json")["responses"]
+        records = _saved_pages(window / "manifest.json")
         assert len(records) == len(responses)
         for record, original in zip(records, responses, strict=True):
             assert (window / record["file"]).read_bytes() == original
@@ -318,7 +338,7 @@ def test_complete_empty_month_retains_registry_and_no_filing_count(
     assert filing_tools.main(_discover(out, end="2026-03-31", limit="2")) == 0
     summary = json.loads(capsys.readouterr().out)
     assert summary["status"] == "ok" and summary["attempts"] == len(provider.calls) == 2
-    manifest = _read_json(out / "manifest.json")
+    manifest = _discovery_manifest(out / "manifest.json")
     assert manifest["complete"] is True
     assert manifest["counts"] == {
         "filing_count": 0,
@@ -338,7 +358,7 @@ def test_document_handoff_revalidates_even_a_page_without_the_selected_receipt(
     out = tmp_path / "discovery"
     assert filing_tools.main(_discover(out)) == 0
     capsys.readouterr()
-    manifest = _read_json(out / "manifest.json")
+    manifest = _discovery_manifest(out / "manifest.json")
     candidate = next(
         item for item in manifest["candidate_filings"] if item["receipt"] == ANNUAL_RECEIPT
     )
@@ -348,13 +368,13 @@ def test_document_handoff_revalidates_even_a_page_without_the_selected_receipt(
     assert filing_tools.main([*args, "--output", str(valid_output)]) == 0
     valid = json.loads(capsys.readouterr().out)
     assert valid["attempts"] == 1 and Path(valid["document_path"]).read_bytes() == DOCUMENT
-    selected = _read_json(valid_output / "manifest.json")["selected_filing"]
+    selected = json.loads((valid_output / "manifest.json").read_bytes())["selected_filing"]
     assert selected["corp_code"] == BLANK_STOCK and selected["receipt"] == ANNUAL_RECEIPT
     assert provider.calls[-1] == ("document.xml", {"rcept_no": ANNUAL_RECEIPT})
 
     # Appending whitespace leaves the second page's JSON and every row unchanged.
     # The exact captured SHA must still be checked before any document request.
-    other_page = source_path.parent / _read_json(source_path)["responses"][1]["file"]
+    other_page = source_path.parent / _saved_pages(source_path)[1]["file"]
     other_page.write_bytes(other_page.read_bytes() + b"\n")
     call_count = len(provider.calls)
     invalid_output = tmp_path / "invalid-document"
