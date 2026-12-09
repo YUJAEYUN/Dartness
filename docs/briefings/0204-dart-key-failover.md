@@ -18,8 +18,11 @@ flowchart LR
   B[OpenDART 요청] --> C{공식 한도 초과 응답}
   C -->|다음 키 있음| D[호출 예산과 시간 확인]
   D -->|요청 가능| B
+  D -->|예산이나 시간 소진| G[실행 기준에 따라 저장하고 종료]
   C -->|모든 키 소진| E[한도 초과로 종료]
   C -->|다른 응답| F[기존 응답 검사]
+  classDef changed fill:#dbeafe,stroke:#2563eb,stroke-width:3px
+  class B changed
 ```
 
 ## 무엇이 달라졌나
