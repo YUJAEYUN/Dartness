@@ -25,7 +25,7 @@ from dartness.disclosures.history import FilingHistory
 from dartness.disclosures.market_history import MarketCompanyHistory
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
-from dartness.disclosures.viewer import viewer_section_url
+from dartness.disclosures.viewer import MAX_VIEWER_PAGE_BYTES, viewer_section_url
 from dartness.query_contract import QueryRun, SelectedDate, select_date
 
 type CashFilingHistory = FilingHistory | MarketCompanyHistory
@@ -61,7 +61,7 @@ class CorrectionLookup:
     errata_url: str
 
     def with_errata(self, payload: bytes, observed_at: datetime) -> CorrectionPair:
-        if len(payload) > 2 * 1024 * 1024:
+        if len(payload) > MAX_VIEWER_PAGE_BYTES:
             raise ValueError("correction_errata_too_large")
         if (
             observed_at.utcoffset() is None
