@@ -55,6 +55,12 @@ function compactReport() {
   };
 }
 
+function selectedReport(input: ReturnType<typeof savedReport>) {
+  const [matched] = input.survey.companies;
+  if (!("query_result" in matched) || !matched.query_result) throw Error("조건 충족 결과가 필요합니다.");
+  return matched.query_result.selected_report;
+}
+
 function companyRow(html: string, name: string) {
   return html.match(/<tr>[\s\S]*?<\/tr>/gu)?.find(row => row.includes(name));
 }
@@ -132,6 +138,7 @@ describe("현금 조회 결과", () => {
     const selected = input.companies[0].query_result.selected_report;
     Reflect.deleteProperty(selected, "document_amount");
     Reflect.deleteProperty(selected.table_link, "amount_highlight");
+    Object.assign(selected, { raw_amount: "166741090356", unit: "원" });
     expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: null, evidenceUrl: null });
   });
 
@@ -210,7 +217,7 @@ describe("현금 조회 결과", () => {
     expect(exact).toContain(`href="${sample.companies[0].query_result.selected_report.table_link.amount_highlight.url.replaceAll("&", "&amp;")}"`);
   });
 
-  it("공시 원화 참고표와 엔화 원문을 구분하고 공시 숫자 위치가 없는 경우를 표시한다", () => {
+  it.each([false, true])("공시 원화 참고표와 엔화 원문을 구분하고 공시 숫자 위치가 없는 경우를 표시한다 (API %s)", viaApi => {
     // The JTC public report meets this synthetic display threshold.
     const original = structuredClone(sample.companies[0]);
     const receipt = "20261030000675";
@@ -220,45 +227,46 @@ describe("현금 조회 결과", () => {
       closing_rate_krw_per_jpy: "8.5927", rate_period: "2026.03~2026.08", rate_source: "서울외국환중개의 고시",
     };
     const native = { raw_amount: "44,169,231,806", unit: "원" };
-    for (const viaApi of [false, true]) {
-      const selectedReport = {
-        ...original.query_result.selected_report, corp_code: "01041828", receipt,
-        amount_krw: "44169231806", actual_as_of: "2026-08-31", issuer_krw_translation: translation,
-        raw_amount: viaApi ? "44169231806" : native.raw_amount, unit: "원",
-        locator: viaApi ? "fnlttSinglAcntAll.json/BS/Cash" : "공시 원화 참고표",
-        document_amount: viaApi ? native : undefined,
-        table_link: {
-          ...original.query_result.selected_report.table_link,
-          url: original.query_result.selected_report.table_link.url.replace("20261116000630", receipt),
+    const selectedReport = {
+      ...original.query_result.selected_report, corp_code: "01041828", receipt,
+      amount_krw: "44169231806", actual_as_of: "2026-08-31", issuer_krw_translation: translation,
+      raw_amount: viaApi ? "44169231806" : native.raw_amount, unit: "원",
+      locator: viaApi ? "fnlttSinglAcntAll.json/BS/Cash" : "공시 원화 참고표",
+      document_amount: viaApi ? native : undefined,
+      table_link: {
+        ...original.query_result.selected_report.table_link,
+        url: original.query_result.selected_report.table_link.url.replace("20261116000630", receipt),
+      },
+    };
+    const report = {
+      ...sample, minimum_krw: "40000000000",
+      companies: [{
+        ...original, corp_code: "01041828", corp_name: "제이티씨",
+        query_result: {
+          ...original.query_result, selected_receipt: receipt, selected_report: selectedReport,
         },
-      };
-      const report = {
-        ...sample, minimum_krw: "40000000000",
-        companies: [{
-          ...original, corp_code: "01041828", corp_name: "제이티씨",
-          query_result: {
-            ...original.query_result, selected_receipt: receipt, selected_report: selectedReport,
-          },
-        }, sample.companies[1]],
-      };
-      const review = parseCashReview(report);
-      if (!review) throw Error("현금 결과가 필요합니다.");
-      expect(review.rows[0]).toMatchObject({
-        original: `${yen}엔`, amount: "441.69231806", evidenceUrl: null,
-      });
-      expect(review.rows[1].evidenceUrl).toBeTruthy();
-      const html = renderToStaticMarkup(<CashReview review={review} />);
-      expect(html).toContain("원문 금액 5,140,320,482엔");
-      expect(html).toContain("공시 원화 참고표 44,169,231,806 원");
-      expect(html).toContain("기말환율 1엔당 8.5927원");
-      expect(html).toContain("환율 기간 2026.03~2026.08 · 서울외국환중개의 고시");
-      expect(html).toContain("금액은 확인했어요. 공시에서 숫자 위치를 찾지 못했어요.");
-      const equalClosingPeriods = "2026.03~2026.08 / 2026.06~2026.08";
-      selectedReport.issuer_krw_translation = { ...translation, rate_period: equalClosingPeriods };
-      expect(parseCashReview(report)?.rows[0].translation?.ratePeriod).toBe(equalClosingPeriods);
-      selectedReport.issuer_krw_translation = { ...translation, closing_rate_krw_per_jpy: "0" };
-      expect(() => parseCashReview(report)).toThrow("공시 원화 환산 근거가 올바르지 않습니다.");
-    }
+      }, sample.companies[1]],
+    };
+    const review = parseCashReview(report);
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    expect(review.rows[0]).toMatchObject({
+      original: `${yen}엔`, amount: "441.69231806", evidenceUrl: null,
+    });
+    expect(review.rows[1].evidenceUrl).toBeTruthy();
+    const html = renderToStaticMarkup(<CashReview review={review} />);
+    expect(html).toContain("원문 금액 5,140,320,482엔");
+    expect(html).toContain("공시 원화 참고표 44,169,231,806 원");
+    expect(html).toContain("기말환율 1엔당 8.5927원");
+    expect(html).toContain("환율 기간 2026.03~2026.08 · 서울외국환중개의 고시");
+    expect(html).toContain("금액은 확인했어요. 공시에서 숫자 위치를 찾지 못했어요.");
+    const equalClosingPeriods = "2026.03~2026.08 / 2026.06~2026.08";
+    selectedReport.issuer_krw_translation = { ...translation, rate_period: equalClosingPeriods };
+    expect(parseCashReview(report)?.rows[0].translation?.ratePeriod).toBe(equalClosingPeriods);
+    selectedReport.issuer_krw_translation = { ...translation, closing_rate_krw_per_jpy: "0" };
+    expect(() => parseCashReview(report)).toThrow("공시 원화 환산 근거가 올바르지 않습니다.");
+    selectedReport.issuer_krw_translation = translation;
+    selectedReport.amount_krw = "44169231807";
+    expect(() => parseCashReview(report)).toThrow(/원문.*금액|금액.*단위/u);
   });
 
   it("올바른 행만 남아 있더라도 대상 누락·중복·집계 불일치를 거절한다", () => {
@@ -276,7 +284,9 @@ describe("현금 조회 결과", () => {
     wrong.intake.conditions.max_age_months.value = 3;
     expect(() => parseCashReview(wrong)).toThrow();
     const precise = structuredClone(sample);
-    precise.companies[0].query_result.selected_report.amount_krw = "9.007199254740993E+15";
+    const result = precise.companies[0].query_result.selected_report;
+    result.amount_krw = "9.007199254740993E+15";
+    result.document_amount.raw_amount = "9,007,199,254,740,993";
     expect(parseCashReview(precise)?.rows[0].amount).toBe("90,071,992.54740993");
   });
 
@@ -299,16 +309,101 @@ describe("현금 조회 결과", () => {
 
   it("큰 금액에서 원 단위 차이를 비교하고 정확히 기준과 같은 금액을 포함한다", () => {
     const input = compactReport();
-    const matched = input.survey.companies[0];
-    if (!("query_result" in matched) || !matched.query_result) throw Error("조건 충족 결과가 필요합니다.");
     input.survey.minimum_krw = "9007199254740993";
     input.intake.conditions.minimum_krw.value = "9007199254740993";
-    const row = matched.query_result.selected_report;
+    const row = selectedReport(input);
     row.amount_krw = "9.007199254740993e15";
+    row.document_amount.raw_amount = "9,007,199,254,740,993";
     row.actual_as_of = input.survey.requested_as_of;
     expect(parseCashReview(input)?.rows[0].amount).toBe("90,071,992.54740993");
     row.amount_krw = "9007199254740992";
-    expect(() => parseCashReview(input)).toThrow();
+    row.document_amount.raw_amount = "9,007,199,254,740,992";
+    expect(() => parseCashReview(input)).toThrow("조건 충족으로 기록된 금액이 조회 기준보다 낮아요.");
+  });
+
+  describe.each([
+    { format: "원본 보고서", fixture: () => {
+      const input = savedReport();
+      return { input, row: selectedReport(input) };
+    } },
+    { format: "현금 요약", fixture: () => {
+      const input = compactReport();
+      return { input, row: selectedReport(input) };
+    } },
+    { format: "공개 보관본", fixture: () => {
+      const input = structuredClone(sample);
+      return { input, row: input.companies[0].query_result.selected_report };
+    } },
+  ])("$format", ({ fixture }) => {
+    // Synthetic mutations of the public sample, with the other fields intact.
+    it.each([
+      ["허용 기간보다 이른 잔액", (row: ReturnType<typeof selectedReport>) => { row.actual_as_of = "2025-12-02"; }, /허용 기간/u],
+      ["다른 재무 범위", (row: ReturnType<typeof selectedReport>) => { row.basis = "consolidated"; }, /재무 범위/u],
+      ["원문과 다른 원화 값", (row: ReturnType<typeof selectedReport>) => { row.amount_krw = "9999999999999"; }, /원문.*금액|금액.*단위/u],
+      ["잘못된 원문 단위", (row: ReturnType<typeof selectedReport>) => { row.document_amount.unit = "천원"; }, /원문.*금액|금액.*단위/u],
+      ["지원하지 않는 원문 단위", (row: ReturnType<typeof selectedReport>) => { row.document_amount.unit = "JPY"; }, /원문.*단위/u],
+      ["원문 금액은 있지만 단위가 빠진", (row: ReturnType<typeof selectedReport>) => { Reflect.deleteProperty(row.document_amount, "unit"); }, /원문.*단위/u],
+    ])("%s 입력을 거절한다", (_label, mutate, message) => {
+      const { input, row } = fixture();
+      mutate(row);
+      const parse = () => parseStoredExecution(JSON.stringify(input));
+      expect(parse).toThrow(CashReviewConditionError);
+      expect(parse).toThrow(message);
+    });
+  });
+
+  // Calendar examples from docs/specs/common-query-contract.md.
+  it.each([
+    { anchor: "2026-09-30", months: 0, earliest: "2026-09-30", before: "2026-09-29" },
+    { anchor: "2026-09-30", months: 6, earliest: "2026-03-30", before: "2026-03-29" },
+    { anchor: "2026-08-31", months: 6, earliest: "2026-02-28", before: "2026-02-27" },
+    { anchor: "2024-08-31", months: 6, earliest: "2024-02-29", before: "2024-02-28" },
+  ])("허용 시작일을 포함하고 전날은 거절한다 ($anchor / $months)", ({ anchor, months, earliest, before }) => {
+    const input = compactReport();
+    input.survey.requested_as_of = anchor;
+    input.survey.max_age_months = months;
+    input.intake.conditions.max_age_months.value = months;
+    const row = selectedReport(input);
+    row.actual_as_of = earliest;
+    expect(parseCashReview(input)?.rows[0].date).toBe(earliest);
+    row.actual_as_of = before;
+    expect(() => parseCashReview(input)).toThrow(/허용 기간/u);
+  });
+
+  it.each([
+    ["standalone", "standalone", "법인 자체"],
+    ["standalone", "separate", "별도"],
+    ["standalone", "individual", "개별"],
+    ["consolidated", "consolidated", "연결"],
+  ])("%s 요청에서 확인된 %s 범위를 표시한다", (scope, basis, label) => {
+    const input = savedReport();
+    input.survey.scope = scope;
+    input.intake.conditions.scope.value = scope;
+    selectedReport(input).basis = basis;
+    expect(parseCashReview(input)?.rows[0].basis).toBe(label);
+  });
+
+  it("연결 요청에 별도 재무제표 값을 섞지 않는다", () => {
+    const input = compactReport();
+    input.survey.scope = "consolidated";
+    input.intake.conditions.scope.value = "consolidated";
+    expect(() => parseCashReview(input)).toThrow(/재무 범위/u);
+  });
+
+  it("공개 보관본의 명시적인 별도 범위를 개별로 바꾸면 거절한다", () => {
+    const input = structuredClone(sample);
+    input.companies[0].query_result.selected_report.basis = "individual";
+    expect(() => parseCashReview(input)).toThrow(/재무 범위/u);
+  });
+
+  it("억원 단위의 소수 원문도 원 단위까지 정확히 대조한다", () => {
+    const input = savedReport();
+    const row = selectedReport(input);
+    row.amount_krw = "50000000001";
+    row.document_amount = { raw_amount: "+500.00000001", unit: "억원" };
+    expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: "+500.00000001 억원", amount: "500.00000001" });
+    row.amount_krw = "50000000002";
+    expect(() => parseCashReview(input)).toThrow(/원문.*금액|금액.*단위/u);
   });
 
   it("원본과 요약의 보류 이유와 같은 법인의 공식 공시 후보를 동일하게 읽는다", () => {
