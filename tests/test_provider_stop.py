@@ -379,7 +379,9 @@ def test_table_transport_stop_at_explicit_api_limit_keeps_remaining_unprocessed(
 
     source = ThreeCompanies()
     monkeypatch.setattr(
-        universe, "balance_viewer_url", lambda *args: "https://dart.fss.or.kr/report/viewer.do"
+        universe,
+        "cash_statement_viewer_url",
+        lambda *args, **kwargs: "https://dart.fss.or.kr/report/viewer.do",
     )
 
     def web(url: str) -> bytes:

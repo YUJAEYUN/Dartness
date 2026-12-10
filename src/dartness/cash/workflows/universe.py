@@ -16,7 +16,7 @@ from dartness.cash.contract import (
     validate_business_year,
 )
 from dartness.cash.extraction.candidates import StoredCashReport
-from dartness.cash.verification.viewer import balance_viewer_url, cash_flow_viewer_url
+from dartness.cash.verification.viewer import cash_statement_viewer_url
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
@@ -313,13 +313,16 @@ def _collect_sources(
         try:
             main = next(b.payload for b in bodies if b.receipt == choice.report.disclosure.receipt)
             value = choice.report.value
-            viewer_url = (
-                cash_flow_viewer_url
-                if isinstance(value, CashValue) and value.source_statement == "cash_flow"
-                else balance_viewer_url
-            )
             table = budget.page(
-                viewer_url(main, choice.report.disclosure.receipt, company.corp_code, basis)
+                cash_statement_viewer_url(
+                    main,
+                    choice.report.disclosure.receipt,
+                    company.corp_code,
+                    basis,
+                    source_statement=value.source_statement
+                    if isinstance(value, CashValue)
+                    else "balance_sheet",
+                )
             )
         except (ValueError, CollectionError) as error:
             failure = str(error)

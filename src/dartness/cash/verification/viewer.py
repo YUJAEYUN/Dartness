@@ -8,6 +8,7 @@ from datetime import datetime
 from decimal import Decimal
 from html import unescape
 from html.parser import HTMLParser
+from typing import Literal
 
 from dartness.cash.contract import CashBasis, CashValue
 from dartness.cash.evidence import CashViewerLink as CashViewerLink
@@ -25,11 +26,18 @@ def _statement_title(basis: CashBasis, cash_flow: bool) -> str:
     )
 
 
-def _statement_viewer_url(
-    main: bytes, receipt: str, corp_code: str, basis: CashBasis, *, cash_flow: bool
+def cash_statement_viewer_url(
+    main: bytes,
+    receipt: str,
+    corp_code: str,
+    basis: CashBasis,
+    *,
+    source_statement: Literal["balance_sheet", "cash_flow"],
 ) -> str:
+    """Find the official table for the cash source and requested financial basis."""
     if not re.fullmatch(r"[0-9]{14}", receipt) or not re.fullmatch(r"[0-9]{8}", corp_code):
         raise ValueError("viewer_identity_required")
+    cash_flow = source_statement == "cash_flow"
     url = viewer_section_url(main, receipt, corp_code, _statement_title(basis, cash_flow))
     if url is None:
         raise ValueError(
@@ -41,11 +49,13 @@ def _statement_viewer_url(
 
 
 def balance_viewer_url(main: bytes, receipt: str, corp_code: str, basis: CashBasis) -> str:
-    return _statement_viewer_url(main, receipt, corp_code, basis, cash_flow=False)
+    return cash_statement_viewer_url(
+        main, receipt, corp_code, basis, source_statement="balance_sheet"
+    )
 
 
 def cash_flow_viewer_url(main: bytes, receipt: str, corp_code: str, basis: CashBasis) -> str:
-    return _statement_viewer_url(main, receipt, corp_code, basis, cash_flow=True)
+    return cash_statement_viewer_url(main, receipt, corp_code, basis, source_statement="cash_flow")
 
 
 class _Tables(HTMLParser):
@@ -121,8 +131,8 @@ def _verify_cash_viewer(
     if receipt is None:
         raise ValueError("viewer_receipt_required")
     cash_flow = value.source_statement == "cash_flow"
-    url = _statement_viewer_url(
-        main, receipt, value.query.corp_code, value.basis, cash_flow=cash_flow
+    url = cash_statement_viewer_url(
+        main, receipt, value.query.corp_code, value.basis, source_statement=value.source_statement
     )
     payload = fetch(url)
     text = decode_viewer_page(payload)
