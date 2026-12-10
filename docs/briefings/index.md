@@ -11,6 +11,7 @@
 | [#215 확정한 현금 조건과 공시 검색 범위 확인](0215-confirmed-cash-search.md) | 입력·실행 연결 |
 | [#218 전수 현금 조회에서 공식 정정표 자동 확인과 재개](0218-auto-cash-correction.md) | 공시 수집과 재개 |
 | [#217 최신 공시의 보류 셀 재검사](0217-latest-cash-cell-recheck.md) | 원문 현금 검증 |
+| [#216 현금 전수 결과와 같은 엑셀 확인](0216-cash-run-review.md) | 근거와 출력 |
 | [#210 같은 공시의 현금흐름표 기말 현금 확인](0210-closing-cash-flow.md) | 원문 현금 검증 |
 | [#209 같은 날 제출된 분기보고서의 정정본 확인](0209-same-day-quarterly-correction.md) | 최신 원문 선택 |
 | [#208 법인 자체 재무상태표의 다른 서식에서 현금 확인](0208-own-balance-format.md) | 원문 현금 검증 |

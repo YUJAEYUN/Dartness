@@ -1,9 +1,12 @@
-import { parseCashReview, type CashReview } from "./cash-review";
+import { CASH_REVIEW_SCHEMA, parseCashReview, type CashReview } from "./cash-review";
 
 /** Read stored observations only. Input order is not a causal dependency graph. */
 export const MAX_BYTES = 2 * 1024 * 1024;
 export const MAX_WORKBOOK_BYTES = 32 * 1024 * 1024;
 export type WorkbookEvidence = { bytes: number; sha256: string };
+type ReviewFiles = {
+  source: WorkbookEvidence; workbook: WorkbookEvidence; binding: "same_output" | "matching_rows";
+};
 export type Step = {
   id: string; title: string; state: "running" | "completed" | "failed" | "unknown";
   started: string | null; ended: string | null; actor: string;
@@ -123,7 +126,7 @@ function native(records: unknown[]): Trace {
   if (!source || steps.length === 0) throw Error("표시할 지원 이벤트가 없습니다.");
   return { source, steps, ignored, notes: ["저장 이벤트의 관측 순서입니다. 부모 관계·의존성·분기 이유는 추론하지 않습니다.", "이 가져오기는 런타임 실행·기록 출처를 인증하지 않습니다. 실제 Cloud·Claude 자동 수집은 미연결입니다.", "기본 이벤트에 없는 시각은 만들지 않습니다. 명령·원시 출력·프롬프트·추론 내용은 표시하지 않습니다."] };
 }
-export function parseStoredExecution(text: string): { trace: Trace | null; review: CashReview | null } {
+export function parseStoredExecution(text: string): { trace: Trace | null; review: CashReview | null; reviewFiles?: ReviewFiles } {
   if (new TextEncoder().encode(text).byteLength > MAX_BYTES) throw Error("2MiB 이하의 기록을 선택하세요.");
   const trimmed = text.trim();
   if (!trimmed) throw Error("빈 기록입니다.");
@@ -132,6 +135,17 @@ export function parseStoredExecution(text: string): { trace: Trace | null; revie
   if (parsed !== undefined) {
     const root = obj(parsed);
     const review = parseCashReview(root);
+    if (root.schema === CASH_REVIEW_SCHEMA) {
+      const binding = root.workbook_binding;
+      if (!review || Object.hasOwn(root, "requests") || (binding !== "same_output" && binding !== "matching_rows"))
+        throw Error("요약 기록과 엑셀의 확인 정보가 필요합니다.");
+      const source = workbookEvidence(root.source_report);
+      const workbook = workbookEvidence(root.workbook);
+      if (workbook.bytes > MAX_WORKBOOK_BYTES) throw Error("엑셀 대조 한도를 넘었습니다.");
+      return { trace: null, review, reviewFiles: { source, workbook, binding } };
+    }
+    if (typeof root.schema === "string" && root.schema.startsWith("cash-run-review-"))
+      throw Error("지원하지 않는 현금 요약 버전입니다.");
     if (Array.isArray(root.requests)) {
       if (root.requests.length === 0 || root.requests.length > 500) throw Error("요청 1~500개가 필요합니다.");
       const trace = dart(root.requests);

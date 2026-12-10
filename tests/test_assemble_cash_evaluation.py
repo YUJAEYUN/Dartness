@@ -17,6 +17,7 @@ from test_checkpoint_runner import configure
 from dartness import universe_cash_runner as runner
 from dartness.disclosures.listing import month_windows
 from scripts.assemble_cash_evaluation import assemble_cash_evaluation
+from scripts.export_cash_run_review import export_cash_run_review
 
 
 class WithNoFiling(ThreeCompanies):
@@ -139,6 +140,63 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
     finally:
         book.close()
         worker_book.close()
+
+    review = json.loads((final / "cash-review.json").read_text())
+    assert review["schema"] == "cash-run-review-v1"
+    assert review["workbook_binding"] == "same_output"
+    for label, path in (("source_report", "report.json"), ("workbook", "matches.xlsx")):
+        original = (final / path).read_bytes()
+        assert review[label] == {
+            "bytes": len(original),
+            "sha256": hashlib.sha256(original).hexdigest(),
+        }
+    assert review["survey"]["counts"] == report["survey"]["counts"]
+    assert (
+        review["survey"]["companies"][2]["review_reason"]
+        == "no_periodic_sources_in_captured_history"
+    )
+    assert review["survey"]["companies"][1]["query_result"]["selected_report"]["table_link"] == {
+        key: link[key] for key in ("status", "url", "amount_highlight")
+    }
+    assert "requests" not in review and "assembly" not in review
+
+    archived = tmp_path / "archived-review.json"
+    export_cash_run_review(final, archived)
+    assert json.loads(archived.read_text()) == {**review, "workbook_binding": "matching_rows"}
+    with pytest.raises(FileExistsError):
+        export_cash_run_review(final, archived)
+    assert json.loads(archived.read_text())["workbook_binding"] == "matching_rows"
+
+    source_path = final / "report.json"
+    report["survey"]["counts"]["extra"] = {"raw_error": "unused private text"}
+    source_path.write_text(json.dumps(report))
+    projected = tmp_path / "projected-review.json"
+    export_cash_run_review(final, projected)
+    assert "unused private text" not in projected.read_text()
+    report["intake"] = {"source": {"raw_error": "unused private text"}, "conditions": {}}
+    source_path.write_text(json.dumps(report))
+    rejected = tmp_path / "invalid-review.json"
+    with pytest.raises(ValueError, match="cash_review_scalar_required"):
+        export_cash_run_review(final, rejected)
+    assert not rejected.exists()
+
+
+def test_exports_runner_report_but_rejects_replacing_its_workbook(
+    inputs: _Inputs, tmp_path: Path
+) -> None:
+    review = tmp_path / "runner-review.json"
+    export_cash_run_review(inputs.root, review)
+    assert json.loads(review.read_text())["workbook_binding"] == "matching_rows"
+
+    assembled = tmp_path / "complete"
+    assemble_cash_evaluation(
+        inputs.root, inputs.pin, inputs.history_start, (inputs.first, inputs.second), assembled
+    )
+    shutil.copyfile(assembled / "matches.xlsx", inputs.root / "matches.xlsx")
+    rejected = tmp_path / "mismatched-review.json"
+    with pytest.raises(ValueError, match="workbook.*mismatch"):
+        export_cash_run_review(inputs.root, rejected)
+    assert not rejected.exists()
 
 
 def _change_batch_evidence(inputs: _Inputs, *, legacy: bool, forged: bool = False) -> str:

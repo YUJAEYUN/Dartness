@@ -94,6 +94,8 @@ export function ExecutionTrace() {
   const example = tab === "example";
   const execution = example ? initial : imported;
   const trace = execution?.trace;
+  const reviewFiles = execution?.reviewFiles;
+  const expectedWorkbook = reviewFiles?.workbook ?? trace?.workbook;
 
   function chooseTab(next: typeof tab) {
     setTab(next);
@@ -117,12 +119,11 @@ export function ExecutionTrace() {
   }
 
   async function compare(file: File) {
-    const expected = imported?.trace?.workbook;
-    if (!expected) return;
+    if (!expectedWorkbook) return;
     const current = ++compareSequence.current;
     setComparison("엑셀을 대조하고 있습니다.");
     try {
-      const matches = await matchesWorkbook(file, expected);
+      const matches = await matchesWorkbook(file, expectedWorkbook);
       if (current === compareSequence.current)
         setComparison(matches ? "기록과 같은 엑셀입니다." : "기록과 엑셀의 크기 또는 해시가 일치하지 않습니다.");
     } catch {
@@ -130,21 +131,26 @@ export function ExecutionTrace() {
     }
   }
 
-  const workbook = trace && <div className="trace-artifact">
+  const workbook = (trace || reviewFiles) && <div className="trace-artifact">
     <FileSpreadsheet size={22} />
     <div>
       <h3>실행 결과물</h3>
       {example
         ? <><p>공개 표본 실행과 같은 보관본에 있는 엑셀입니다. 개별 요청과 엑셀 셀의 연결은 기록에 없습니다.</p>
           <a href={`${repository}/blob/${archiveRef}/matches.xlsx`}>엑셀 원본 열기 ↗</a></>
-        : trace.workbook
-          ? <><p>같은 실행에서 받은 엑셀을 선택해 기록과 대조할 수 있습니다.</p>
+        : expectedWorkbook
+          ? <><p>{reviewFiles?.binding === "matching_rows"
+            ? "엑셀에 표시된 검색 날짜·기준 금액·처리 건수·충족 결과를 보고서와 대조했습니다. 파일을 선택하면 같은 엑셀인지 확인합니다."
+            : "같은 실행에서 받은 엑셀을 선택해 기록과 대조할 수 있습니다."}</p>
             <label className="workspace-file"><Upload size={15} /> 엑셀 선택
               <input type="file" accept=".xlsx" onChange={event => { const file = event.target.files?.[0]; if (file) void compare(file); event.target.value = ""; }} />
             </label>
             {comparison && <p className="trace-comparison" role="status">{comparison}</p>}</>
           : <p>이 기록에는 결과 파일 대조 정보가 없습니다.</p>}
-      {trace.workbook && <details><summary>파일 확인 정보</summary><p>{trace.workbook.bytes.toLocaleString("ko-KR")}바이트 · SHA-256 <code>{trace.workbook.sha256}</code></p></details>}
+      {expectedWorkbook && <details><summary>파일 확인 정보</summary>
+        <p>엑셀 {expectedWorkbook.bytes.toLocaleString("ko-KR")}바이트 · SHA-256 <code>{expectedWorkbook.sha256}</code></p>
+        {reviewFiles && <p>원본 보고서 {reviewFiles.source.bytes.toLocaleString("ko-KR")}바이트 · SHA-256 <code>{reviewFiles.source.sha256}</code></p>}
+      </details>}
     </div>
   </div>;
 
@@ -166,7 +172,10 @@ export function ExecutionTrace() {
       {error && <p className="workspace-alert" role="alert">{error}</p>}
       {execution?.review && <CashReview key={example ? "example" : imported?.id} review={execution.review} />}
       {trace && <TraceView trace={trace} selected={selected} select={select} workbook={workbook} />}
-      {!trace && execution?.review && <p className="workspace-note">이 보고서에는 도구 단계가 없습니다. 도구 단계는 해당 실행의 기록 파일에서 확인할 수 있습니다.</p>}
+      {!trace && execution?.review && <>
+        {workbook}
+        <p className="workspace-note">이 보고서에는 도구 단계가 없습니다. 도구 단계는 해당 실행의 기록 파일에서 확인할 수 있습니다.</p>
+      </>}
       {!execution && <div className="workspace-empty"><Archive size={25} /><h3>가져온 실행 기록이 없습니다</h3><p>실행 후 저장한 JSON 또는 JSONL을 열면 여기에 표시됩니다.</p></div>}
       <p className="workspace-note">저장 파일은 브라우저에서만 처리합니다. Cloud 실시간 연결은 아직 없습니다.</p>
     </section>
