@@ -12,7 +12,7 @@ from test_native_correction import INPUTS
 from dartness import cash_bundle_runner
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.workflows.bundle import load_correction_pair, load_reports
-from dartness.disclosures.bundle import load_history
+from dartness.disclosures.bundle import load_captured_history, load_history
 from dartness.disclosures.receipts import collect_receipts
 
 
@@ -67,6 +67,22 @@ def bundle(root: Path) -> tuple[Path, Path, Path, StoredCashReport]:
     main = root / "viewer.html"
     main.write_bytes(body(b).payload)
     return history, sources, main, b
+
+
+def test_saved_and_in_memory_history_reject_the_same_missing_response(tmp_path: Path) -> None:
+    history, _, _, _ = bundle(tmp_path)
+    manifest = json.loads((history / "manifest.json").read_bytes())
+    payloads = {
+        record["file"]: (history / record["file"]).read_bytes() for record in manifest["responses"]
+    }
+    assert load_captured_history(manifest, payloads, NOW) == load_history(history, NOW)
+    missing = next(iter(payloads))
+    del payloads[missing]
+    (history / missing).unlink()
+    with pytest.raises(FileNotFoundError):
+        load_captured_history(manifest, payloads, NOW)
+    with pytest.raises(FileNotFoundError):
+        load_history(history, NOW)
 
 
 def invoke(

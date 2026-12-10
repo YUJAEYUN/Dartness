@@ -153,7 +153,9 @@ def load_captured_history(
         raise ValueError("collection_file_too_large")
 
     def read_payload(name: str, limit: int) -> bytes:
-        payload = payloads[name]
+        payload = payloads.get(name)
+        if payload is None:
+            raise FileNotFoundError(name)
         if len(payload) > limit:
             raise ValueError("collection_file_too_large")
         return payload
