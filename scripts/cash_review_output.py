@@ -48,6 +48,8 @@ _REASON_CODES = {
     "source_bundle_missing",
     "unsupported_correction_family",
     "unsupported_periodic_filing",
+    "viewer_rate_limit",
+    "viewer_transport_error",
     "withdrawal_or_order_requires_review",
 }
 
@@ -125,7 +127,14 @@ def _review_reason(reason: object) -> str:
         if reason.endswith("현금 금액이나 적용 단위를 해석할 수 없습니다"):
             return "cash_amount_unit_unresolved"
         return "cash_column_unresolved"
-    if code in ("correction_binding_unresolved", "quarterly_correction_unverified"):
+    if code in (
+        "correction_binding_unresolved",
+        "correction_errata_observation_order",
+        "correction_family_history_mismatch",
+        "errata_location_required",
+        "further_correction_unresolved",
+        "quarterly_correction_unverified",
+    ):
         return "correction_pair_evidence_required"
     return "other"
 

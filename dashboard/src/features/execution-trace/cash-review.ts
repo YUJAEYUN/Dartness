@@ -38,6 +38,8 @@ const reviewReasons = new Map([
   ["source_bundle_missing", ["조회 대기", "이 실행 기록에 처리할 공시 자료가 없습니다."]],
   ["unsupported_correction_family", ["정정 확인", "정정본의 연결 관계를 검증할 수 없는 유형입니다."]],
   ["unsupported_periodic_filing", ["공시 판별", "수집한 정기공시의 종류나 표기를 현재 규칙으로 판별하지 못했습니다."]],
+  ["viewer_rate_limit", ["원문 접속", "DART 원문 화면의 접속 한도에 도달했습니다."]],
+  ["viewer_transport_error", ["원문 접속", "DART 원문 화면을 불러오지 못했습니다."]],
   ["withdrawal_or_order_requires_review", ["공시 판별", "철회나 정정명령이 해당 공시에 미치는 영향을 확인해야 합니다."]],
   ["balance_group_unresolved", ["재무제표 확인", "요청한 범위의 재무상태표를 찾지 못했거나 어느 표인지 확정하지 못했습니다."]],
   ["cash_account_unresolved", ["계정 확인", "현금및현금성자산 행이 없거나 여러 행이 있어 하나로 확정하지 못했습니다."]],
