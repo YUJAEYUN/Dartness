@@ -4,6 +4,8 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -207,6 +209,24 @@ def test_exports_runner_report_but_rejects_replacing_its_workbook(
     with pytest.raises(ValueError, match="workbook.*mismatch"):
         export_cash_run_review(inputs.root, rejected)
     assert not rejected.exists()
+
+
+def test_cash_review_export_loads_without_assembly_or_checkpoint() -> None:
+    root = Path(__file__).resolve().parents[1]
+    program = """
+import sys
+from scripts.export_cash_run_review import main
+
+assert callable(main)
+assert "scripts.assemble_cash_evaluation" not in sys.modules
+assert "dartness.cash.checkpoint" not in sys.modules
+"""
+    subprocess.run(
+        [sys.executable, "-B", "-c", program],
+        cwd=root,
+        env={**os.environ, "PYTHONPATH": str(root / "src")},
+        check=True,
+    )
 
 
 def _change_batch_evidence(inputs: _Inputs, *, legacy: bool, forged: bool = False) -> str:
