@@ -7,7 +7,7 @@ import json
 import os
 import re
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from datetime import date, datetime
 from decimal import Decimal
@@ -16,7 +16,13 @@ from typing import TYPE_CHECKING, Self, cast
 
 from dartness.cash.contract import CashBasis
 from dartness.cash.extraction.candidates import StoredCashReport
-from dartness.cash.workflows.latest import BodyObservation, latest_period_rows
+from dartness.cash.workflows.latest import (
+    BodyObservation,
+    CorrectionLookup,
+    CorrectionPair,
+    latest_period_rows,
+    same_day_correction_lookup,
+)
 from dartness.cash.workflows.survey import (
     CashSourceFailure,
     CashSurveySources,
@@ -206,6 +212,38 @@ def load_pinned_cash_roster(
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise CheckpointError("checkpoint_roster_invalid") from error
     return universe
+
+
+def _checkpoint_correction_lookup(
+    original: str,
+    correction: str,
+    reports: Sequence[StoredCashReport],
+    bodies: Sequence[BodyObservation],
+) -> CorrectionLookup:
+    disclosures = {r.disclosure.receipt: r.disclosure for r in reports}
+    observations = {b.receipt: b for b in bodies}
+    if len(disclosures) != len(reports) or len(observations) != len(bodies):
+        raise CheckpointError("checkpoint_correction_duplicate_receipt")
+    try:
+        return same_day_correction_lookup(
+            disclosures[original],
+            disclosures[correction],
+            observations[original],
+            observations[correction],
+        )
+    except (KeyError, ValueError) as error:
+        raise CheckpointError("checkpoint_correction_relation_invalid") from error
+
+
+def _checkpoint_pair(
+    lookup: CorrectionLookup, payload: bytes, observed_at: datetime, saved_by: datetime
+) -> CorrectionPair:
+    if observed_at.utcoffset() is None or observed_at > saved_by:
+        raise CheckpointError("checkpoint_correction_observation_order")
+    try:
+        return lookup.with_errata(payload, observed_at)
+    except ValueError as error:
+        raise CheckpointError("checkpoint_correction_observation_invalid") from error
 
 
 class CashCheckpoint:
@@ -452,9 +490,29 @@ class CashCheckpoint:
         self._state["universe"] = asdict(universe)
         self._commit()
 
+    def _save_correction(self, source: CashSurveySources) -> dict[str, object] | None:
+        if not source.pairs:
+            return None
+        if len(source.pairs) != 1:
+            raise CheckpointError("checkpoint_single_same_day_correction_required")
+        pair = source.pairs[0]
+        lookup = _checkpoint_correction_lookup(
+            pair.original_receipt, pair.correction_receipt, source.reports, source.bodies
+        )
+        if (
+            _checkpoint_pair(lookup, pair.web.errata_html, pair.web.observed_at, self.clock())
+            != pair
+        ):
+            raise CheckpointError("checkpoint_correction_body_or_url_mismatch")
+        return {
+            "original_receipt": pair.original_receipt,
+            "correction_receipt": pair.correction_receipt,
+            "errata_blob": self._blob(pair.web.errata_html),
+            "errata_url": pair.web.errata_url,
+            "observed_at": pair.web.observed_at.isoformat(),
+        }
+
     def _save_source(self, source: CashSurveySources) -> dict[str, object]:
-        if source.pairs:
-            raise CheckpointError("checkpoint_pair_capture_not_supported")
         history = source.history
         if not isinstance(history, FilingHistory):
             raise CheckpointError("checkpoint_requires_company_history")
@@ -485,6 +543,7 @@ class CashCheckpoint:
                 }
                 for b in source.bodies
             ],
+            "same_day_correction": self._save_correction(source),
             "table": self._blob(source.table_section) if source.table_section is not None else None,
         }
 
@@ -518,7 +577,7 @@ class CashCheckpoint:
         return {k: _text(v) for k, v in _obj(self._state["table_failures"]).items()}
 
     def _load_source(
-        self, value: object, now: datetime, base: Path
+        self, value: object, now: datetime, base: Path, *, saved_by: datetime | None = None
     ) -> CashSurveySources | CashSourceFailure:
         data = _obj(value)
         if set(data) == {"failure"}:
@@ -614,11 +673,36 @@ class CashCheckpoint:
         )
         if basis not in allowed:
             raise CheckpointError("checkpoint_basis_required")
+        pairs: tuple[CorrectionPair, ...] = ()
+        if (raw_correction := data.get("same_day_correction")) is not None:
+            pair = _obj(raw_correction)
+            if set(pair) != {
+                "original_receipt",
+                "correction_receipt",
+                "errata_blob",
+                "errata_url",
+                "observed_at",
+            }:
+                raise CheckpointError("checkpoint_correction_fields_required")
+            lookup = _checkpoint_correction_lookup(
+                _text(pair["original_receipt"]), _text(pair["correction_receipt"]), reports, bodies
+            )
+            if lookup.errata_url != _text(pair["errata_url"]):
+                raise CheckpointError("checkpoint_correction_body_or_url_mismatch")
+            pairs = (
+                _checkpoint_pair(
+                    lookup,
+                    self._get_blob(pair["errata_blob"], base),
+                    datetime.fromisoformat(_text(pair["observed_at"])),
+                    saved_by or now,
+                ),
+            )
         return CashSurveySources(
             cast(CashBasis, basis),
             history,
             tuple(reports),
             tuple(bodies),
+            pairs=pairs,
             table_section=self._get_blob(data["table"], base)
             if data["table"] is not None
             else None,
@@ -699,7 +783,7 @@ class CashCheckpoint:
             raise CheckpointError("checkpoint_unexpected_company")
         try:
             for code, record in records.items():
-                item = self._load_source(record, now, source)
+                item = self._load_source(record, now, source, saved_by=updated)
                 if isinstance(item, CashSurveySources) and item.history.request.corp_code != code:
                     raise CheckpointError("checkpoint_history_company_mismatch")
                 self.sources[code] = item
