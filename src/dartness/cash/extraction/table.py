@@ -243,3 +243,41 @@ def cash_table_dates(html_section: str) -> tuple[date, ...]:
     context, _ = _read_section(html_section)
     periods, _ = _periods_and_unit(context)
     return tuple(periods.values())
+
+
+def balance_cash_absent(html_section: str, basis: CashBasis) -> bool:
+    """Distinguish a fully readable sheet without the account from a failed cell lookup."""
+    try:
+        context, rows = _read_section(html_section)
+        periods, unit = _periods_and_unit(context)
+    except ValueError:
+        return False
+    title = "연결재무상태표" if basis == "consolidated" else "재무상태표"
+    if (
+        not context
+        or len(context[0]) != 1
+        or _compact(context[0][0].text) != title
+        or not isinstance(normalize_krw_amount(AmountInput("1", unit)), NormalizedAmount)
+        or len(rows) < 2
+        or not all(cell.header for cell in rows[0])
+    ):
+        return False
+    header = [_compact(cell.text) for cell in rows[0]]
+    if (
+        len(header) < 2
+        or header[0]
+        or len(set(header)) != len(header)
+        or set(header[1:]) != periods.keys()
+        or len(set(periods.values())) != len(periods)
+    ):
+        return False
+    for row in rows[1:]:
+        if (
+            len(row) != len(header)
+            or not row[0].text
+            or any(cell.header for cell in row)
+            or _CASH_ACCOUNT in _compact(row[0].text)
+            or any(("acode", "ifrs-full_CashAndCashEquivalents") in c.attributes for c in row)
+        ):
+            return False
+    return True

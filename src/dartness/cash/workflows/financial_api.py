@@ -18,14 +18,13 @@ from dartness.cash.contract import (
 )
 from dartness.cash.contract import FinancialApiConfig as FinancialApiConfig
 from dartness.cash.contract import validate_business_year as validate_business_year
-from dartness.cash.extraction.document_cash import extract_document_cash
+from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.extraction.financial_payload import read_cash_row
 from dartness.cash.result import CashReportResult
 from dartness.cash.result import FinancialCashResult as FinancialCashResult
 from dartness.cash.workflows.report import inspect_cash_report
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.responses import CollectionError, read_archive
-from dartness.disclosures.section import find_balance_section
 from dartness.disclosures.types import Disclosure, Fetch
 from dartness.interpretation import AgentExecutor
 
@@ -105,11 +104,13 @@ def query_cash_financial_api(
             or months != {"11011": 12, "11012": 6, "11013": 3, "11014": 9}[report_code]
         ):
             raise ValueError("api_native_report_duration_mismatch")
-        section = find_balance_section(
+        section = find_cash_source(
             document, query.corp_code, basis, report_code=_NATIVE[report_code]
         )
         if section.kind == "own_statement":
             raise ValueError("api_own_statement_native_only")
+        if section.kind == "cash_flow":
+            raise ValueError("api_cash_flow_document_only")
         native_evidence = CashEvidence(
             disclosure.source_url,
             hashlib.sha256(document).hexdigest(),

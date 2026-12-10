@@ -135,10 +135,16 @@ def _amount_source_note(result: CashReportResult, value: CashValue) -> str:
     return f"원문 숫자: {value.raw_amount.raw_value}\n적용 단위: {value.raw_amount.unit}\n"
 
 
-def _cash_evidence_note(target: str | None) -> str:
+def _cash_evidence_note(target: str | None, cash_flow: bool) -> str:
     if target is not None:
-        return "법인명 링크: 재무상태표에서 검증한 원문 금액을 강조합니다.\n"
+        title = "현금흐름표" if cash_flow else "재무상태표"
+        return f"법인명 링크: {title}에서 검증한 원문 금액을 강조합니다.\n"
     return "근거 위치 확인 필요: 원문에서 금액 위치를 검증해야 합니다.\n"
+
+
+def _exact_won_note(krw: Decimal, cash_flow: bool) -> str:
+    display = format(krw, ",f" if cash_flow else ",")
+    return f"정확한 원화 금액: {display}원"
 
 
 def _write_match_row(
@@ -169,13 +175,16 @@ def _write_match_row(
         else ""
     )
     translated = " · 공시 원화 참고표" if result.issuer_krw_translation is not None else ""
-    _text(sheet, row_index, 3, f"{value.as_of:%Y.%m.%d} · {basis}{prior}{translated}")
+    cash_flow = value.source_statement == "cash_flow"
+    statement = " · 현금흐름표 기말" if cash_flow else ""
+    _text(sheet, row_index, 3, f"{value.as_of:%Y.%m.%d} · {basis}{prior}{translated}{statement}")
     sheet.cell(row_index, 2).comment = Comment(
         _amount_source_note(result, value)
-        + f"정확한 원화 금액: {value.amount_krw:,}원\n공시일: {result.disclosure.filed_on}\n"
+        + _exact_won_note(value.amount_krw, cash_flow)
+        + f"\n공시일: {result.disclosure.filed_on}\n"
         f"접수번호: {result.disclosure.receipt}\n"
         "표시는 억원 단위 소수 둘째 자리이며 조건은 정확한 원화 값으로 비교했습니다.\n"
-        + _cash_evidence_note(target)
+        + _cash_evidence_note(target, cash_flow)
         + "이 미리보기의 재무 범위는 입력 기준입니다.",
         "Dartness",
     )

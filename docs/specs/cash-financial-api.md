@@ -75,3 +75,5 @@ FinancialApiConfig(사업연도, Fetch)를 query_latest_cash와 query_cash_surve
 ## 엑셀의 공시 숫자와 API 숫자
 
 API의 KRW 응답과 공시 표의 백만원/천원/원은 별개입니다. 이미 금액을 대조한 원문 CashValue를 결과의 document_value에 보존하고 document_amount 감사 필드에 원문 숫자·단위·금액·문서 해시·위치를 기록합니다. 엑셀 메모는 원문 숫자/단위와 API 응답 숫자/단위를 구분합니다. 원문 값이 없으면 API 응답으로 표시하며 공시 숫자라고 부르지 않습니다. 기존 API raw_amount/unit·정확한 조건 비교·충돌 보류는 유지합니다. 다른 문서/접수/범위/금액의 원문 값은 결합하지 않습니다.
+
+[현금흐름표 기말](cash-table-extraction.md#closing-cash-flow)이 조회 근거인 경우 재무상태표 금액을 가져오는 API 호출을 생략합니다. 원문 조회 경로로 검증하고 `api_cash_flow_document_only`를 기록합니다.

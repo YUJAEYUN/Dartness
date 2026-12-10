@@ -12,20 +12,40 @@ from html.parser import HTMLParser
 from dartness.cash.contract import CashBasis, CashValue
 from dartness.cash.evidence import CashViewerLink as CashViewerLink
 from dartness.cash.evidence import supports_cash_highlight
+from dartness.cash.extraction.cash_flow import read_cash_flow_cash
 from dartness.cash.extraction.table import extract_cash_table
 from dartness.disclosures.viewer import decode_viewer_page, viewer_section_url
 
 
-def balance_viewer_url(main: bytes, receipt: str, corp_code: str, basis: CashBasis) -> str:
-    if not re.fullmatch(r"[0-9]{14}", receipt) or not re.fullmatch(r"[0-9]{8}", corp_code):
-        raise ValueError("viewer_identity_required")
+def _statement_title(basis: CashBasis, cash_flow: bool) -> str:
     if basis not in ("separate", "individual", "standalone", "consolidated"):
         raise ValueError("viewer_basis_required")
-    title = "연결재무상태표" if basis == "consolidated" else "재무상태표"
-    url = viewer_section_url(main, receipt, corp_code, title)
+    return ("연결" if basis == "consolidated" else "") + (
+        "현금흐름표" if cash_flow else "재무상태표"
+    )
+
+
+def _statement_viewer_url(
+    main: bytes, receipt: str, corp_code: str, basis: CashBasis, *, cash_flow: bool
+) -> str:
+    if not re.fullmatch(r"[0-9]{14}", receipt) or not re.fullmatch(r"[0-9]{8}", corp_code):
+        raise ValueError("viewer_identity_required")
+    url = viewer_section_url(main, receipt, corp_code, _statement_title(basis, cash_flow))
     if url is None:
-        raise ValueError("missing_or_ambiguous_viewer_balance_sheet")
+        raise ValueError(
+            "missing_or_ambiguous_viewer_cash_flow"
+            if cash_flow
+            else "missing_or_ambiguous_viewer_balance_sheet"
+        )
     return url
+
+
+def balance_viewer_url(main: bytes, receipt: str, corp_code: str, basis: CashBasis) -> str:
+    return _statement_viewer_url(main, receipt, corp_code, basis, cash_flow=False)
+
+
+def cash_flow_viewer_url(main: bytes, receipt: str, corp_code: str, basis: CashBasis) -> str:
+    return _statement_viewer_url(main, receipt, corp_code, basis, cash_flow=True)
 
 
 class _Tables(HTMLParser):
@@ -100,22 +120,30 @@ def _verify_cash_viewer(
     receipt = value.evidence.receipt_number
     if receipt is None:
         raise ValueError("viewer_receipt_required")
-    url = balance_viewer_url(main, receipt, value.query.corp_code, value.basis)
+    cash_flow = value.source_statement == "cash_flow"
+    url = _statement_viewer_url(
+        main, receipt, value.query.corp_code, value.basis, cash_flow=cash_flow
+    )
     payload = fetch(url)
     text = decode_viewer_page(payload)
     tables = _Tables()
     tables.feed(text)
     tables.close()
-    expected_title = "연결재무상태표" if value.basis == "consolidated" else "재무상태표"
+    expected_title = _statement_title(value.basis, cash_flow)
     titles = ["".join(re.sub(r"^[0-9.\-\s]+", "", title).split()) for title in tables.titles]
     if titles != [expected_title] or tables.heading is not None:
         raise ValueError("viewer_section_basis_mismatch")
     if tables.parts is not None or len(tables.tables) != 2:
-        raise ValueError("incomplete_viewer_balance_sheet")
+        raise ValueError(
+            "incomplete_viewer_cash_flow" if cash_flow else "incomplete_viewer_balance_sheet"
+        )
     # Reuse the existing strict period/unit/row/column checks, preserving full-source hash.
     evidence = replace(value.evidence, source_url=url)
-    rendered = extract_cash_table(
-        value.query, "\n".join(tables.tables), value.basis, evidence, checked_at
+    section = "\n".join(tables.tables)
+    rendered = (
+        read_cash_flow_cash(value.query, section, value.basis, evidence, checked_at, rendered=True)
+        if cash_flow
+        else extract_cash_table(value.query, section, value.basis, evidence, checked_at)
     )
     if (
         not compare_raw

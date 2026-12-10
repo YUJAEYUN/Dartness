@@ -78,6 +78,7 @@
 | 올인원 조회 유형·분기 설계 | [유형별 입력·결과·근거·미결](../specs/query-types.md), [공통/개별 책임](../design/architecture.md). 현금 외 모듈·라우터는 미구현 |
 | 현금 표 추출 | [선정 구간의 지원 범위](../specs/cash-table-extraction.md). src/dartness/cash/extraction/table.py, tests/test_cash_table.py. 계정명 정리는 src/dartness/account_label.py, tests/test_account_label.py |
 | 현금 조회 범위·계약 | [확정한 범위와 CASH-001~003](../specs/requirements.md#cash-scope), [규칙별 예시](../specs/cash-query-contract.md#examples), [Python 계약 v1과 한계](../specs/cash-query-contract.md). src/dartness/cash/contract.py, tests/test_cash_contract.py |
+| 현금흐름표 기말 현금 | [근거 조건과 원문 사례](../specs/cash-table-extraction.md#closing-cash-flow). `cash/extraction/document_cash.py`, `cash/extraction/cash_flow.py`, `tests/test_cash_flow_evidence.py`. 재무상태표의 계정 부재를 확인한 같은 공시의 당기말만 검증 |
 | 공시에 공개한 원화 참고표 | [기말환율·원화 표시액 검증](../specs/cash-query-contract.md#issuer-krw-reference). src/dartness/cash/extraction/document_cash.py·issuer_fx.py, tests/test_issuer_krw_cash.py |
 | 기능·데이터 계약 설계 | [요구사항](../specs/requirements.md), [판단 경계](../design/architecture.md) |
 | 엑셀 양식·근거 금액 바로가기 | [출력 예시](../specs/output-example.md), [금액 위치 검증](../specs/cash-report-slice.md#table-link). src/dartness/cash/verification/viewer.py에서 공식 표를 대조하고 src/dartness/cash/workbook.py에서 기록된 강조 주소를 사용합니다. tests/test_cash_viewer.py, tests/test_cash_workbook.py |

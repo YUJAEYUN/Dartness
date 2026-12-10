@@ -40,7 +40,7 @@ export function CashReview({ review }: { review: Review }) {
                 : <p>근거 위치 확인 필요</p>}
             </details>
           </th>
-          <td>{item.amount}</td><td>{item.date} · {item.basis}{item.translation && " · 공시 원화 참고표"}</td>
+          <td>{item.amount}</td><td>{item.date} · {item.basis}{item.translation && " · 공시 원화 참고표"}{item.cashFlow && " · 현금흐름표 기말"}</td>
         </tr>)}</tbody>
       </table>
     </div> : <p>이 기록에서 조건 충족으로 확인한 법인이 없습니다.</p>}

@@ -119,6 +119,8 @@ class CashReportResult:
             "detail": review.detail if review else None,
             "checked_at": self.checked_at.isoformat(),
         }
+        if value is not None and value.source_statement == "cash_flow":
+            result["source_statement"] = value.source_statement
         if self.document_value is not None:
             native = self.document_value
             result["document_amount"] = {
@@ -174,7 +176,10 @@ class FinancialCashResult:
     def to_dict(self) -> dict[str, object]:
         result = self.report.to_dict()
         scope_origin = "request_fs_div_and_native_balance_group"
-        if self.report.section is not None and self.report.section.kind == "own_statement":
+        value = self.report.value
+        if isinstance(value, CashValue) and value.source_statement == "cash_flow":
+            scope_origin = "native_cash_flow_section"
+        elif self.report.section is not None and self.report.section.kind == "own_statement":
             scope_origin = (
                 "native_own_statement_section"
                 if isinstance(self.report.value, CashValue)

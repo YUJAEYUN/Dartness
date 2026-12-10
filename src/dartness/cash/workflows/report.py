@@ -12,12 +12,11 @@ from dartness.cash.contract import (
     CashNeedsReview,
     CashQuery,
 )
-from dartness.cash.extraction.document_cash import extract_document_cash
+from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import CashReportResult
 from dartness.cash.verification.cell_review import CellExecutor, cell_task, review_cells
 from dartness.cash.verification.interpretation import interpret_cash_section
 from dartness.disclosures.responses import CollectionError, read_archive
-from dartness.disclosures.section import find_balance_section
 from dartness.disclosures.types import Disclosure
 from dartness.interpretation import AgentExecutor
 
@@ -62,7 +61,7 @@ def inspect_cash_report(
             raise CollectionError("main_document_missing")
         document = files[main_name]
         digest = hashlib.sha256(document).hexdigest()
-        section = find_balance_section(document, query.corp_code, basis, report_code=report_code)
+        section = find_cash_source(document, query.corp_code, basis, report_code=report_code)
         evidence = CashEvidence(
             disclosure.source_url,
             digest,

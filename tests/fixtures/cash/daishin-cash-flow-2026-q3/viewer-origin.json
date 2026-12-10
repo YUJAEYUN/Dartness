@@ -1,0 +1,14 @@
+{
+  "main": {
+    "file": "main.html.gz",
+    "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113001261",
+    "sha256": "1b06741329ade7262afd7d11c5878342677ba507e259a7ac42e325033f21cc08",
+    "record": "https://github.com/YUJAEYUN/Dartness/blob/abe2e5cad7b8c7270cdc89e8ba991070156dbb1d/raw/web-00381.html"
+  },
+  "cash_flow": {
+    "file": "cash-flow-viewer.html.gz",
+    "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001261&dcmNo=11655511&eleId=75&offset=6930626&length=51820&dtd=dart4.xsd",
+    "sha256": "15b6e55599bedb72dde82a7410e0cf482f68c52e5789e70e8a07a672a1a190f9",
+    "observed_at": "2026-12-09T23:37:35.663568+00:00"
+  }
+}

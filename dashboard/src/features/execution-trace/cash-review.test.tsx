@@ -60,6 +60,16 @@ describe("현금 조회 결과", () => {
     expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: null, evidenceUrl: null });
   });
 
+  it("현금흐름표 금액의 출처를 조회 기준에 표시한다", () => {
+    const input = structuredClone(sample);
+    const selected = input.companies[0].query_result.selected_report;
+    Reflect.set(selected, "source_statement", "cash_flow");
+    const review = parseCashReview(input);
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    expect(review.rows.map(row => row.cashFlow)).toEqual([true, false]);
+    expect(renderToStaticMarkup(<CashReview review={review} />)).toContain("현금흐름표 기말");
+  });
+
   it("이전 보고서의 원문 금액은 표시하고 위치가 없으면 근거 링크를 만들지 않는다", () => {
     const saved = structuredClone(sample);
     for (const company of saved.companies) {

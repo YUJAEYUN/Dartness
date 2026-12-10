@@ -17,6 +17,7 @@
 - 엔화로 표시한 재무상태표는 같은 공시의 [원화 참고표](specs/cash-query-contract.md#issuer-krw-reference)와 기말환율이 맞을 때 원화 조건을 판정합니다. JTC 반기보고서의 2026-08-31 별도 현금 44,169,231,806원으로 확인했습니다. [이슈 #195](https://github.com/YUJAEYUN/Dartness/issues/195)
 - 연간 보고서의 [공식 재무제표 절](specs/cash-table-extraction.md#standalone-annual-format)에서 법인 자체 재무상태표의 날짜·단위·금액 칸을 확인할 수 있습니다. 질경이·프로젠·제노텍의 현금과 판도라티비의 기간 충돌을 저장 원문으로 검증했습니다. [작업 브리핑](briefings/0208-own-balance-format.md)
 - 같은 날 제출된 분기보고서 두 건의 공식 정정 관계가 확인되면 저장 원문 조회에서 정정본의 현금을 검증합니다. 전수 수집의 정정표 자동 수집과 재개 연결은 남아 있습니다. [같은 날의 분기보고서 정정](specs/latest-cash-source.md#same-day-quarterly-correction) · [작업 이슈 #196](https://github.com/YUJAEYUN/Dartness/issues/196)
+- 재무상태표에서 계정 부재를 확인하면 같은 공시의 [현금흐름표 당기말](specs/cash-table-extraction.md#closing-cash-flow)을 검증합니다. 엑셀에 근거가 된 표를 표시하고 해당 금액으로 연결합니다. [금융업 현금 기준 #57](https://github.com/YUJAEYUN/Dartness/issues/57)
 - 에이전트 런타임은 Codex·Claude Code를 활용하는 방향이며 현재 네이티브 연결 근거는 Codex 사례입니다. 전체 도구 권한 제한·모든 어려운 공시의 자동 검토는 [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)에 남습니다.
 
 ## 진행 중인 작업
@@ -31,7 +32,6 @@
 
 - 주식보상·위탁 증권사 조사 요청이 들어오면 제도/부여/지급 중 찾을 사실, 기간, 증권사의 역할 중 결과를 바꾸는 조건을 확인합니다.
 - 한 업무 안의 복합 조건은 같은 법인·시점·범위인지와 AND/OR·정보 누락의 의미를 확인합니다. 현재 단일 조회 도구의 입력 제약은 유지합니다.
-- 실제 금융회사 공시에서 재무상태표에 현금및현금성자산 행이 없는 경우를 확인했습니다. 현금흐름표의 기말 현금을 사용할지 #57에서 검토합니다. [금융업 현금 기준](https://github.com/YUJAEYUN/Dartness/issues/57)
 
 ## 알려진 한계
 

@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashScope, CashValue
-from dartness.cash.extraction.document_cash import extract_document_cash
+from dartness.cash.extraction.cash_flow import cash_flow_period
+from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.extraction.own_statement import own_statement_dates
 from dartness.cash.extraction.table import cash_table_dates
 from dartness.disclosure_candidate import CandidateKey, CandidateSource, DisclosureCandidate
 from dartness.disclosures.responses import CollectionError, read_archive
-from dartness.disclosures.section import find_balance_section
 from dartness.disclosures.types import Disclosure
 
 
@@ -81,7 +81,7 @@ def read_cash_candidates(
             raise ValueError("main_document_missing")
         document = files[document_id]
         digest = hashlib.sha256(document).hexdigest()
-        section = find_balance_section(document, key.corp_code, basis, report_code=report_code)
+        section = find_cash_source(document, key.corp_code, basis, report_code=report_code)
         evidence = CashEvidence(
             disclosure.source_url,
             digest,
@@ -89,8 +89,15 @@ def read_cash_candidates(
             "지정 공시 본문의 명시적 재무상태표 구역",
             disclosure.receipt,
         )
-        read_dates = own_statement_dates if section.kind == "own_statement" else cash_table_dates
-        for actual_date in read_dates(section.text):
+        dates: tuple[date, ...]
+        if section.kind == "cash_flow":
+            dates = (cash_flow_period(section.text, basis)[1],)
+        else:
+            read_dates = (
+                own_statement_dates if section.kind == "own_statement" else cash_table_dates
+            )
+            dates = read_dates(section.text)
+        for actual_date in dates:
             scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
             value = extract_document_cash(
                 CashQuery(key.corp_code, actual_date, scope),

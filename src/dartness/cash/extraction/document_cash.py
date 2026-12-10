@@ -13,12 +13,39 @@ from dartness.cash.contract import (
     CashResult,
     IssuerKrwTranslation,
 )
+from dartness.cash.extraction.cash_flow import cash_flow_period, read_cash_flow_cash
 from dartness.cash.extraction.issuer_fx import issuer_krw_reference
 from dartness.cash.extraction.own_statement import read_own_statement_cell
-from dartness.cash.extraction.table import cash_table_review, normalize_cash_cell, read_cash_cell
+from dartness.cash.extraction.table import (
+    balance_cash_absent,
+    cash_table_dates,
+    cash_table_review,
+    normalize_cash_cell,
+    read_cash_cell,
+)
+from dartness.disclosures.document import read_native_metadata
+from dartness.disclosures.section import find_balance_section, find_cash_flow_section
 from dartness.disclosures.types import ReportSection
 
 _EXPLICIT_JPY_UNIT = re.compile(r"\(\s*(?:단위|Unit)\s*:\s*JPY\s*\)", re.IGNORECASE)
+
+
+def find_cash_source(
+    document: bytes, corp_code: str, basis: CashBasis, *, report_code: str
+) -> ReportSection:
+    balance = find_balance_section(document, corp_code, basis, report_code=report_code)
+    if balance.kind != "tagged_balance" or not balance_cash_absent(balance.text, basis):
+        return balance
+    flow = find_cash_flow_section(document, corp_code, basis, report_code=report_code)
+    if flow is None:
+        return balance
+    cover = read_native_metadata(document, periodic=True)
+    if (
+        cash_flow_period(flow.text, basis) != (cover.period_start, cover.period_end)
+        or max(cash_table_dates(balance.text)) != cover.period_end
+    ):
+        raise ValueError("cash_flow_reporting_period_mismatch")
+    return flow
 
 
 def extract_document_cash(
@@ -29,6 +56,8 @@ def extract_document_cash(
     evidence: CashEvidence,
     checked_at: datetime,
 ) -> CashResult:
+    if section.kind == "cash_flow":
+        return read_cash_flow_cash(query, section.text, basis, evidence, checked_at)
     if section.kind == "own_statement":
         native = read_own_statement_cell(query, section.text, evidence, checked_at)
         if isinstance(native, CashNeedsReview):
