@@ -171,8 +171,8 @@ function row(company: Record<string, unknown>, code: string, sample: boolean, co
   const translation = issuerKrwTranslation(found.issuer_krw_translation, original?.unit === "원" ? raw : null);
   const parsedAmount = parseMoney(found.amount_krw);
   const actualDate = date(found.actual_as_of);
-  if (belowMinimum(parsedAmount, minimum) || actualDate > anchor)
-    throw Error("충족 결과의 금액과 기준일이 조회 조건에 맞지 않습니다.");
+  if (belowMinimum(parsedAmount, minimum)) throw Error("조건 충족으로 기록된 금액이 조회 기준보다 낮아요.");
+  if (actualDate > anchor) throw Error("조건 충족으로 기록된 잔액 기준일이 조회 기준일보다 늦어요.");
   const amount = formatMoney(parsedAmount);
   const table = translation ? null : verifiedTable(found.table_link, receipt);
   return {
