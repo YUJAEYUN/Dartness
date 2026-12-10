@@ -13,12 +13,13 @@ from typing import Literal, cast
 from dartness.cash.contract import CashBasis, FinancialApiConfig
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash.workflows.bundle import load_body, load_correction_pair, load_reports
-from dartness.cash.workflows.latest import query_latest_cash
+from dartness.cash.workflows.latest import latest_period_rows, query_latest_cash
 from dartness.cash.workflows.survey import attach_cash_table
 from dartness.disclosures.bundle import load_history, read_web_file
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.responses import CollectionError
 from dartness.query_contract import QueryRun, SnapshotRequest
+from dartness.subagent_handoff import read_recorded_subagents
 
 
 def main() -> int:
@@ -41,7 +42,15 @@ def main() -> int:
     parser.add_argument("--table-section", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--financial-api-business-year")
+    parser.add_argument("--latest-period-only", action="store_true")
+    parser.add_argument("--recorded-cell-review", type=Path)
     args = parser.parse_args()
+    if args.latest_period_only and args.mode != "latest":
+        parser.error("--latest-period-only requires --mode latest")
+    if args.recorded_cell_review is not None and (
+        not args.latest_period_only or args.financial_api_business_year is not None
+    ):
+        parser.error("--recorded-cell-review requires --latest-period-only and no financial API")
     financial_api = None
     if args.financial_api_business_year is not None:
         key = os.environ.get("DART_API_KEY", "")
@@ -69,12 +78,18 @@ def main() -> int:
         history, rows = load_history(args.history_dir, run.executed_at)
         if history.request.corp_code != args.corp_code:
             raise ValueError("history_company_mismatch")
-        reports = load_reports(tuple(args.source_dir), rows)
+        report_rows = latest_period_rows(rows) if args.latest_period_only else rows
+        reports = load_reports(tuple(args.source_dir), report_rows)
         bodies = tuple(
             load_body(receipt, Path(filename), datetime.fromisoformat(observed))
             for receipt, filename, observed in args.body
         )
         pairs = tuple(load_correction_pair(path) for path in args.correction_input)
+        recorded = (
+            read_recorded_subagents(args.recorded_cell_review)
+            if args.recorded_cell_review is not None
+            else None
+        )
         result = query_latest_cash(
             run,
             args.corp_code,
@@ -85,6 +100,8 @@ def main() -> int:
             bodies,
             pairs,
             financial_api=financial_api,
+            latest_period_only=args.latest_period_only,
+            recorded_cell_review=recorded,
         )
         if result.report is not None:
             report = result.report
@@ -116,6 +133,10 @@ def main() -> int:
     }
     if args.financial_api_business_year is not None:
         requested["financial_api_business_year"] = args.financial_api_business_year
+    if args.latest_period_only:
+        requested["latest_period_only"] = True
+    if args.recorded_cell_review is not None:
+        requested["recorded_cell_review"] = True
     data["requested"] = requested
     data["input_locations"] = {
         "history_dir": str(args.history_dir),
