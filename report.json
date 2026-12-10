@@ -1,0 +1,262 @@
+{
+  "scope": "explicit_live_sample_not_market_universe",
+  "stocks": [
+    "003540",
+    "005290"
+  ],
+  "started_at": "2026-12-10T00:25:32.188144+00:00",
+  "finished_at": "2026-12-10T00:27:10.822950+00:00",
+  "history_start": "2026-10-01",
+  "history_end": "2026-12-10",
+  "query_executed_at": "2026-12-10T00:27:10.812895+00:00",
+  "max_age_months": 12,
+  "basis": "separate",
+  "minimum_krw": "50000000000",
+  "api_requests": 12,
+  "reused_api_responses": 0,
+  "network_response_bytes": 5576449,
+  "reused_response_bytes": 0,
+  "web_requests": 2,
+  "api_limit": 20,
+  "web_limit": 6,
+  "requests": [
+    {
+      "kind": "api",
+      "endpoint": "corpCode.xml",
+      "parameters": {},
+      "file": "raw/api-01-corpCode.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-10T00:25:32.188406+00:00",
+      "finished_at": "2026-12-10T00:25:55.099603+00:00",
+      "bytes": 3644774,
+      "sha256": "f254f76d4acbfdc7c1ce2fb18fbdc18767efa5d2b3b845165b0734848613cbbb"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "00110893"
+      },
+      "file": "raw/api-02-company.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:25:55.842880+00:00",
+      "finished_at": "2026-12-10T00:25:56.416583+00:00",
+      "bytes": 495,
+      "sha256": "cd40bc13ff180b4b9aaee003721023f7981cbf439a198750f1b504f2901531ad"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00110893"
+      },
+      "file": "raw/api-03-list.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:25:56.417406+00:00",
+      "finished_at": "2026-12-10T00:25:57.260450+00:00",
+      "bytes": 16903,
+      "sha256": "f49135bea26c3e8aecefde975b9b2e30e5bbb573b94fe25ba4707eab4816c1d4"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00110893"
+      },
+      "file": "raw/api-04-list.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:25:57.262048+00:00",
+      "finished_at": "2026-12-10T00:25:58.206022+00:00",
+      "bytes": 21163,
+      "sha256": "88f885e486288e6f4046b1516c0f79fbc22d432de787125e7e88998e256fd11b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261210",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00110893"
+      },
+      "file": "raw/api-05-list.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:25:58.207540+00:00",
+      "finished_at": "2026-12-10T00:25:58.948652+00:00",
+      "bytes": 6357,
+      "sha256": "3987d7f5b1e9d229a26cb24ced5850e2cdec9af0c1a3f30b2cd2aa490234a981"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261007000363"
+      },
+      "file": "raw/api-06-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-10T00:25:58.957128+00:00",
+      "finished_at": "2026-12-10T00:26:01.883999+00:00",
+      "bytes": 804693,
+      "sha256": "b81a5e4e4c798630c1f8d8fca480b70359460234b6fcf9041d523143f505e4cf"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261113001261"
+      },
+      "file": "raw/api-07-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-10T00:26:01.914866+00:00",
+      "finished_at": "2026-12-10T00:26:05.638435+00:00",
+      "bytes": 714515,
+      "sha256": "66f1c145d6f0c3979b1d0914801b3506a6a25651a81d51c98f3bcda6a318d9db"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261007000363",
+      "file": "raw/web-01.html",
+      "started_at": "2026-12-10T00:26:05.667322+00:00",
+      "failure": "viewer_transport_error",
+      "finished_at": "2026-12-10T00:26:35.917947+00:00"
+    },
+    {
+      "kind": "api",
+      "endpoint": "company.json",
+      "parameters": {
+        "corp_code": "00118804"
+      },
+      "file": "raw/api-09-company.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:26:35.918460+00:00",
+      "finished_at": "2026-12-10T00:26:36.522468+00:00",
+      "bytes": 466,
+      "sha256": "b4a2d24742c0930b8267a89633b9951669f993fcfb1eedb9bfd5abffd5f6db1c"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00118804"
+      },
+      "file": "raw/api-10-list.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:26:36.523327+00:00",
+      "finished_at": "2026-12-10T00:26:37.144733+00:00",
+      "bytes": 65,
+      "sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00118804"
+      },
+      "file": "raw/api-11-list.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:26:37.145505+00:00",
+      "finished_at": "2026-12-10T00:26:37.984839+00:00",
+      "bytes": 1291,
+      "sha256": "7d2afe1f6ec3c66ed0a0f6caead032ee49279a26ed034fdc3a45ab4b9d55dae5"
+    },
+    {
+      "kind": "api",
+      "endpoint": "list.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261210",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00118804"
+      },
+      "file": "raw/api-12-list.json",
+      "transport": "network",
+      "started_at": "2026-12-10T00:26:37.985817+00:00",
+      "finished_at": "2026-12-10T00:26:38.599150+00:00",
+      "bytes": 343,
+      "sha256": "b6e4d2c8c4457cfe07f63f2e04c370975c0915d8910d64bcc8228e821cd35861"
+    },
+    {
+      "kind": "api",
+      "endpoint": "document.xml",
+      "parameters": {
+        "rcept_no": "20261116000630"
+      },
+      "file": "raw/api-13-document.xml.zip",
+      "transport": "network",
+      "started_at": "2026-12-10T00:26:38.601323+00:00",
+      "finished_at": "2026-12-10T00:26:40.762888+00:00",
+      "bytes": 365384,
+      "sha256": "f196a08b9de057d33723f179415ef96b46f56311af7bb06ba5b744ee18911551"
+    },
+    {
+      "kind": "web",
+      "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000630",
+      "file": "raw/web-02.html",
+      "started_at": "2026-12-10T00:26:40.776197+00:00",
+      "failure": "viewer_transport_error",
+      "finished_at": "2026-12-10T00:27:10.812377+00:00"
+    }
+  ],
+  "companies": [
+    {
+      "stock_code": "003540",
+      "status": "needs_review",
+      "corp_code": "00110893",
+      "corp_name": "대신증권(주)",
+      "market": "Y",
+      "reason": "viewer_transport_error"
+    },
+    {
+      "stock_code": "005290",
+      "status": "needs_review",
+      "corp_code": "00118804",
+      "corp_name": "(주)동진쎄미켐",
+      "market": "K",
+      "reason": "viewer_transport_error"
+    }
+  ],
+  "counts": {
+    "needs_review": 2
+  },
+  "all_values_verified": false,
+  "workbook": {
+    "bytes": 5475,
+    "sha256": "67cc1719bfb226a92de1e3d63645532abece53d917a452db1d82f6b5f8ab5c1a"
+  }
+}
