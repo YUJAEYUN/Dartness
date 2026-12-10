@@ -7,14 +7,14 @@ from pathlib import Path
 
 
 def invoke(
-    root: Path, input_path: Path, name: str, *extra: str
+    root: Path, input_path: Path, name: str, *extra: str, execution_config: bool = False
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
             sys.executable,
             "-m",
             "dartness.query_intake_cli",
-            "--input",
+            "--execution-config" if execution_config else "--input",
             str(input_path),
             "--executed-at",
             "2026-12-04T09:00:00+09:00",
