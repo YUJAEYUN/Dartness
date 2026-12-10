@@ -19,6 +19,7 @@
 | 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/cash/workflows/universe.py, src/dartness/disclosures/section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |
 | 저장 해석 응답의 현금 실행 | [명시적 재생·오프라인 계약](../specs/cash-report-slice.md). src/dartness/subagent_handoff.py, src/dartness/cash_report.py, tests/test_recorded_cash_replay.py. 코드 우선·작업 결합·금융 재검증, 실제 모델/권한 인증 아님 |
 | 대시보드와 상태 의미 | [두 화면과 근거](../design/management-screen.md). dashboard/src/app/App.tsx와 dashboard/scripts/system-status.mjs. 실행 경로와 시스템 지도를 표시 |
+| 저장한 현금 결과 검증 | [결과 가져오기와 엑셀 파일 확인](../design/execution-observation.md#cash-report-review). `cash-review.ts`의 금액·허용 기간·재무 범위 대조와 `ExecutionTrace.tsx`의 파일 확인 안내 |
 | 컨테이너 읽기 도구 | [실행 경계·시각적 흐름](../guides/reader-isolation.md). src/dartness/reader_sandbox.py, scripts/reader_sandbox/reader.c. 도구 프로세스 격리와 전체 에이전트 격리를 구분 |
 | 공시 읽기 에이전트 도구 제한 | [현재 Codex의 적용 가능 범위](../guides/native-subagents.md#reader-permissions), [실행 조사 근거](../evidence/native-reader-permissions-20261201.json). 현재 Work 개별 권한 인자 없음·CLI 초기화 실패. 실제 격리 미완료, 사용하지 않는 Claude 설정은 추가하지 않음 |
 | 긴 원문·신규 사례·권한 반례 | [확대 평가](../evaluations/native-source-evaluation-2026.md), [분할 전달](../guides/native-subagents.md). src/dartness/subagent_handoff.py, tests/test_native_source_evaluation.py. 새 법인 한 건/재사용 한 건/쓰기 가능 반례이며 일반 정확도·격리 완료가 아님 |

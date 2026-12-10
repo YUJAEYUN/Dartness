@@ -128,7 +128,7 @@ export function ExecutionTrace() {
     try {
       const matches = await matchesWorkbook(file, expectedWorkbook);
       if (current === compareSequence.current)
-        setComparison(matches ? "기록과 같은 엑셀입니다." : "기록과 엑셀의 크기 또는 해시가 일치하지 않습니다.");
+        setComparison(matches ? "기록에 저장된 엑셀 파일과 일치합니다." : "기록과 엑셀의 크기 또는 해시가 일치하지 않습니다.");
     } catch {
       if (current === compareSequence.current) setComparison("이 브라우저에서 엑셀을 대조하지 못했습니다.");
     }
@@ -142,9 +142,7 @@ export function ExecutionTrace() {
         ? <><p>공개 표본 실행과 같은 보관본에 있는 엑셀입니다. 개별 요청과 엑셀 셀의 연결은 기록에 없습니다.</p>
           <a href={`${repository}/blob/${archiveRef}/matches.xlsx`}>엑셀 원본 열기 ↗</a></>
         : expectedWorkbook
-          ? <><p>{reviewFiles?.binding === "matching_rows"
-            ? "엑셀에 표시된 검색 날짜·기준 금액·처리 건수·충족 결과를 보고서와 대조했습니다. 파일을 선택하면 같은 엑셀인지 확인합니다."
-            : "같은 실행에서 받은 엑셀을 선택해 기록과 대조할 수 있습니다."}</p>
+          ? <><p>파일 크기와 해시로 기록에 저장된 엑셀과 일치하는지 확인합니다. 공시 금액은 원문에서 확인할 수 있습니다.</p>
             <label className="workspace-file"><Upload size={15} /> 엑셀 선택
               <input type="file" accept=".xlsx" onChange={event => { const file = event.target.files?.[0]; if (file) void compare(file); event.target.value = ""; }} />
             </label>

@@ -341,6 +341,8 @@ describe("현금 조회 결과", () => {
       ["다른 재무 범위", (row: ReturnType<typeof selectedReport>) => { row.basis = "consolidated"; }, /재무 범위/u],
       ["원문과 다른 원화 값", (row: ReturnType<typeof selectedReport>) => { row.amount_krw = "9999999999999"; }, /원문.*금액|금액.*단위/u],
       ["잘못된 원문 단위", (row: ReturnType<typeof selectedReport>) => { row.document_amount.unit = "천원"; }, /원문.*금액|금액.*단위/u],
+      ["지원하지 않는 원문 단위", (row: ReturnType<typeof selectedReport>) => { row.document_amount.unit = "JPY"; }, /원문.*단위/u],
+      ["원문 금액은 있지만 단위가 빠진", (row: ReturnType<typeof selectedReport>) => { Reflect.deleteProperty(row.document_amount, "unit"); }, /원문.*단위/u],
     ])("%s 입력을 거절한다", (_label, mutate, message) => {
       const { input, row } = fixture();
       mutate(row);

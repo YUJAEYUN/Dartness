@@ -19,11 +19,18 @@ export type CashReview = {
   pending: PendingRow[]; sample: boolean; stopped: boolean;
 };
 
+const conditionMessages = {
+  amount: "조건 충족으로 기록된 금액이 조회 기준보다 낮아요.",
+  date: "조건 충족으로 기록된 잔액 기준일이 조회 기준일보다 늦어요.",
+  age: "조건 충족으로 기록된 잔액 기준일이 조회 허용 기간보다 이전이에요.",
+  scope: "조건 충족으로 기록된 재무 범위가 조회 조건과 달라요.",
+  sourceAmount: "원문 금액과 단위를 환산한 값이 표시 금액과 달라요.",
+  sourceUnit: "기록한 원문 금액과 단위를 확인할 수 없어요.",
+};
+
 export class CashReviewConditionError extends Error {
-  constructor(field: "amount" | "date") {
-    super(field === "amount"
-      ? "조건 충족으로 기록된 금액이 조회 기준보다 낮아요."
-      : "조건 충족으로 기록된 잔액 기준일이 조회 기준일보다 늦어요.");
+  constructor(field: keyof typeof conditionMessages) {
+    super(conditionMessages[field]);
   }
 }
 
@@ -79,6 +86,7 @@ function reviewReasonCode(value: unknown, compact: boolean): string {
 }
 
 type CashAmount = { whole: bigint; fraction: string };
+type CashMatchConditions = { minimum: CashAmount; anchor: string; earliest: string; scope: string };
 
 function parseMoney(value: unknown, scale = 0): CashAmount {
   const parts = typeof value === "string" && /^(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(value);
@@ -101,6 +109,17 @@ function date(value: unknown): string {
   const timestamp = Date.parse(value);
   if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) throw Error("현금 기준일이 올바르지 않습니다.");
   return value;
+}
+function earliestBalanceDate(anchor: string, months: number): string {
+  const [year, month, day] = anchor.split("-").map(Number);
+  const index = year * 12 + month - 1 - months;
+  if (index < 12) throw Error("조회 허용 기간의 시작일이 올바르지 않습니다.");
+  const firstYear = Math.floor(index / 12);
+  const firstMonth = index % 12 + 1;
+  const lastOfMonth = new Date(0);
+  lastOfMonth.setUTCFullYear(firstYear, firstMonth, 0);
+  const firstDay = Math.min(day, lastOfMonth.getUTCDate());
+  return `${String(firstYear).padStart(4, "0")}-${String(firstMonth).padStart(2, "0")}-${String(firstDay).padStart(2, "0")}`;
 }
 function record(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) throw Error("현금 결과 객체가 필요합니다.");
@@ -157,8 +176,23 @@ function issuerKrwTranslation(value: unknown, referenceAmount: string | null): I
   }
   return { originalAmount, referenceAmount, closingRate, ratePeriod, rateSource };
 }
+function originalCashText(source: Record<string, unknown> | null, display: CashAmount): string | null {
+  const { raw_amount: raw, unit: recordedUnit } = source ?? {};
+  if ((raw === undefined || raw === null) && (recordedUnit === undefined || recordedUnit === null)) return null;
+  const unit = typeof recordedUnit === "string" ? recordedUnit.trim() : "";
+  const scale = wonUnitScale.get(unit);
+  if (typeof raw !== "string" || scale === undefined) throw new CashReviewConditionError("sourceUnit");
+  const text = raw.trim();
+  if (text.length > 48 || !/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(text))
+    throw new CashReviewConditionError("sourceUnit");
+  const amount = parseMoney(text.replace(/^[+-]|,/g, ""), scale);
+  const negative = text.startsWith("-") && (amount.whole !== 0n || amount.fraction !== "");
+  if (negative || amount.whole !== display.whole || amount.fraction !== display.fraction)
+    throw new CashReviewConditionError("sourceAmount");
+  return `${text} ${unit}`;
+}
 function row(company: Record<string, unknown>, code: string, sample: boolean, compact: boolean,
-    minimum: CashAmount, anchor: string): CashRow {
+    { minimum, anchor, earliest, scope }: CashMatchConditions): CashRow {
   const query = record(company.query_result);
   const found = record(query.selected_report);
   const { receipt } = found;
@@ -170,17 +204,19 @@ function row(company: Record<string, unknown>, code: string, sample: boolean, co
   if (!isReceipt(receipt) || query.selected_receipt !== receipt ||
       found.corp_code !== code || query.status !== "document_match" || found.status !== "document_match" ||
       found.currency !== "KRW" || !basis) throw Error("충족 결과와 공시의 식별자가 일치해야 합니다.");
-  const original = found.document_amount === undefined
-    ? (typeof found.locator === "string" && !found.locator.startsWith("fnlttSinglAcntAll.json/") ? found : null)
-    : record(found.document_amount);
-  const raw = original && typeof original.raw_amount === "string" && /^[+\d,.-]{1,48}$/.test(original.raw_amount)
-    && typeof original.unit === "string" && wonUnitScale.has(original.unit)
-    ? `${original.raw_amount} ${original.unit}` : null;
-  const translation = issuerKrwTranslation(found.issuer_krw_translation, original?.unit === "원" ? raw : null);
   const parsedAmount = parseMoney(found.amount_krw);
   const actualDate = date(found.actual_as_of);
   if (belowMinimum(parsedAmount, minimum)) throw new CashReviewConditionError("amount");
   if (actualDate > anchor) throw new CashReviewConditionError("date");
+  if (actualDate < earliest) throw new CashReviewConditionError("age");
+  const supportedBases = scope === "standalone" ? ["standalone", "separate", "individual"] : [scope];
+  if (!supportedBases.some(item => item === found.basis)) throw new CashReviewConditionError("scope");
+  const original = found.document_amount === undefined
+    ? (typeof found.locator === "string" && !found.locator.startsWith("fnlttSinglAcntAll.json/") ? found : null)
+    : record(found.document_amount);
+  const raw = originalCashText(original, parsedAmount);
+  const reference = typeof original?.unit === "string" && original.unit.trim() === "원" ? raw : null;
+  const translation = issuerKrwTranslation(found.issuer_krw_translation, reference);
   const amount = formatMoney(parsedAmount);
   const table = translation ? null : verifiedTable(found.table_link, receipt);
   return {
@@ -217,22 +253,29 @@ function pendingRow(company: Record<string, unknown>, code: string, status: Pend
   return { code, name: name(displayName), status, stage, reason, candidateReceipts: receipts };
 }
 
-function conditionRows(data: Record<string, unknown>, sample: boolean, minimum: CashAmount, anchor: string): Conditions {
+function queryConditions(data: Record<string, unknown>, sample: boolean) {
   const scope = sample ? data.basis : data.scope;
-  const basis = typeof scope === "string" ? bases.get(scope) : undefined;
   const mode = sample ? "latest" : data.mode;
-  if (!basis || (mode !== "latest" && mode !== "as_of") || typeof data.max_age_months !== "number" ||
-      !Number.isSafeInteger(data.max_age_months) || data.max_age_months < 0) throw Error("현금 조회 조건이 올바르지 않습니다.");
-  const conditions = [
+  const months = data.max_age_months;
+  if (typeof scope !== "string" || (mode !== "latest" && mode !== "as_of") || typeof months !== "number" ||
+      !Number.isSafeInteger(months) || months < 0) throw Error("현금 조회 조건이 올바르지 않습니다.");
+  const basis = bases.get(scope);
+  if (!basis) throw Error("현금 조회 조건이 올바르지 않습니다.");
+  const minimum = parseMoney(data.minimum_krw);
+  const anchor = date(sample && typeof data.query_executed_at === "string"
+    ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date(data.query_executed_at))
+    : data.requested_as_of);
+  const earliest = earliestBalanceDate(anchor, months);
+  const conditions: Conditions = [
     { label: "조회 조건", value: `현금및현금성자산 ${formatMoney(minimum)}억 원 이상`, field: "minimum_krw" },
     { label: "자료 시점", value: mode === "latest" ? "법인별 최신 자료" : "지정한 기준일", field: "mode" },
     { label: "기준 날짜", value: anchor, field: mode === "as_of" ? "as_of" : undefined },
-    { label: "이전 자료 허용", value: data.max_age_months ? `${data.max_age_months.toLocaleString("ko-KR")}개월` : "정확히 일치", field: "max_age_months" },
+    { label: "이전 자료 허용", value: months ? `${months.toLocaleString("ko-KR")}개월` : "정확히 일치", field: "max_age_months" },
     { label: "재무 범위", value: basis, field: "scope" },
   ];
   if (sample) conditions.push({ label: "조회 대상", value: `공개 표본 ${Array.isArray(data.companies) ? data.companies.length : 0}곳`, field: undefined });
   else conditions.push({ label: "조회 대상", value: "실행일 현재 상장법인", field: "universe" });
-  return conditions;
+  return { conditions, match: { minimum, anchor, earliest, scope } };
 }
 
 export function parseCashReview(input: unknown): CashReview | null {
@@ -248,10 +291,7 @@ export function parseCashReview(input: unknown): CashReview | null {
   if (!Array.isArray(data.companies) || !data.companies.length || data.companies.length !== total ||
       (!sample && (data.query_type !== "cash" || data.run_scope !== "provided_universe_and_captured_reports")))
     throw Error("보고서 대상 수와 법인 목록이 일치해야 합니다.");
-  const minimum = parseMoney(data.minimum_krw);
-  const anchor = date(sample && typeof data.query_executed_at === "string"
-    ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date(data.query_executed_at))
-    : data.requested_as_of);
+  const { conditions, match } = queryConditions(data, sample);
   const observed = { document_match: 0, document_non_match: 0, needs_review: 0, not_processed: 0 };
   const seen = new Set<string>();
   const rows: CashRow[] = [];
@@ -263,7 +303,7 @@ export function parseCashReview(input: unknown): CashReview | null {
     if (typeof code !== "string" || !/^\d{8}$/.test(code) || seen.has(code) || !status) throw Error("법인 상태를 중복 없이 구분해야 합니다.");
     seen.add(code);
     observed[status]++;
-    if (status === "document_match") rows.push(row(company, code, sample, compact, minimum, anchor));
+    if (status === "document_match") rows.push(row(company, code, sample, compact, match));
     if (status === "needs_review" || status === "not_processed") {
       const item = pendingRow(company, code, status, compact);
       if (item) pending.push(item);
@@ -272,7 +312,6 @@ export function parseCashReview(input: unknown): CashReview | null {
   const counts = record(data.counts);
   if (statuses.some(status => (sample ? counts[status] ?? 0 : counts[status]) !== observed[status]))
     throw Error("법인 상태 집계와 결과 행이 일치해야 합니다.");
-  const conditions = conditionRows(data, sample, minimum, anchor);
   if (root.intake !== undefined) {
     const intake = record(root.intake);
     if (intake.source !== "confirmed_runtime_intake") throw Error("지원하지 않는 조회 조건 기록입니다.");
