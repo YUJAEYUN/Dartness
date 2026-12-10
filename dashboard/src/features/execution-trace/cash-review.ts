@@ -19,6 +19,14 @@ export type CashReview = {
   pending: PendingRow[]; sample: boolean; stopped: boolean;
 };
 
+export class CashReviewConditionError extends Error {
+  constructor(field: "amount" | "date") {
+    super(field === "amount"
+      ? "조건 충족으로 기록된 금액이 조회 기준보다 낮아요."
+      : "조건 충족으로 기록된 잔액 기준일이 조회 기준일보다 늦어요.");
+  }
+}
+
 const origins = new Map([
   ["request_extraction", "요청에 명시"], ["user_selection", "직접 선택"], ["approved_default", "기본 적용"],
 ]);
@@ -171,8 +179,8 @@ function row(company: Record<string, unknown>, code: string, sample: boolean, co
   const translation = issuerKrwTranslation(found.issuer_krw_translation, original?.unit === "원" ? raw : null);
   const parsedAmount = parseMoney(found.amount_krw);
   const actualDate = date(found.actual_as_of);
-  if (belowMinimum(parsedAmount, minimum)) throw Error("조건 충족으로 기록된 금액이 조회 기준보다 낮아요.");
-  if (actualDate > anchor) throw Error("조건 충족으로 기록된 잔액 기준일이 조회 기준일보다 늦어요.");
+  if (belowMinimum(parsedAmount, minimum)) throw new CashReviewConditionError("amount");
+  if (actualDate > anchor) throw new CashReviewConditionError("date");
   const amount = formatMoney(parsedAmount);
   const table = translation ? null : verifiedTable(found.table_link, receipt);
   return {

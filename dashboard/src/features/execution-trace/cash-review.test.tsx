@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CashReview } from "./CashReview";
-import { parseCashReview } from "./cash-review";
+import { CashReviewConditionError, parseCashReview } from "./cash-review";
 import { parseStoredExecution } from "./trace";
 import sample from "./sample.json";
 
@@ -281,18 +281,20 @@ describe("현금 조회 결과", () => {
   });
 
   it.each([
-    ["amount_krw", "1000000000"],
-    ["actual_as_of", "2028-01-01"],
-  ])("충족 행의 %s가 조회 조건을 벗어나면 파일을 거절한다", (field, value) => {
+    ["amount_krw", "1000000000", "조건 충족으로 기록된 금액이 조회 기준보다 낮아요."],
+    ["actual_as_of", "2028-01-01", "조건 충족으로 기록된 잔액 기준일이 조회 기준일보다 늦어요."],
+  ])("충족 행의 %s가 조회 조건을 벗어나면 파일을 거절한다", (field, value, message) => {
     for (const input of [savedReport(), compactReport()]) {
       const matched = input.survey.companies[0];
       if (!("query_result" in matched) || !matched.query_result) throw Error("조건 충족 결과가 필요합니다.");
       Reflect.set(matched.query_result.selected_report, field, value);
-      expect(() => parseStoredExecution(JSON.stringify(input))).toThrow();
+      const parse = () => parseStoredExecution(JSON.stringify(input));
+      expect(parse).toThrow(CashReviewConditionError);
+      expect(parse).toThrow(message);
     }
     const publicSample = structuredClone(sample);
     Reflect.set(publicSample.companies[0].query_result.selected_report, field, value);
-    expect(() => parseStoredExecution(JSON.stringify(publicSample))).toThrow();
+    expect(() => parseStoredExecution(JSON.stringify(publicSample))).toThrow(message);
   });
 
   it("큰 금액에서 원 단위 차이를 비교하고 정확히 기준과 같은 금액을 포함한다", () => {
