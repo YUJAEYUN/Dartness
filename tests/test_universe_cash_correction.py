@@ -1,8 +1,10 @@
 """Replay official Kayang report bytes with synthetic, bounded collection and resume."""
 
+import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import replace
-from datetime import date, datetime, tzinfo
+from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
 from pathlib import Path
 
@@ -19,7 +21,7 @@ from test_same_day_cash_correction import (
     Inputs,
 )
 
-from dartness.cash.checkpoint import CashCheckpoint
+from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
 from dartness.cash.contract import CashValue
 from dartness.cash.workflows.latest import CorrectionPair
 from dartness.cash.workflows.universe import (
@@ -34,9 +36,9 @@ from dartness.query_contract import SnapshotRequest
 official_pair = test_same_day_cash_correction.official_pair
 
 
-class _FixedDateTime(datetime):
-    @classmethod
-    def now(cls, tz: tzinfo | None = None) -> datetime:
+class _FixedDateTime:
+    @staticmethod
+    def now(tz: tzinfo | None = None) -> datetime:
         return CHECKED.astimezone(tz)
 
 
@@ -98,10 +100,14 @@ class ArchivedKayang:
         return self.pages[url]
 
     def run(
-        self, plan: UniverseCashPlan, checkpoint: CashCheckpoint | None = None
+        self,
+        plan: UniverseCashPlan,
+        checkpoint: CashCheckpoint | None = None,
+        *,
+        clock: Callable[[], datetime] = _now,
     ) -> UniverseCashResult:
         return collect_universe_cash(
-            plan, fetch=self.api, web=self.web, clock=_now, checkpoint=checkpoint
+            plan, fetch=self.api, web=self.web, clock=clock, checkpoint=checkpoint
         )
 
 
@@ -157,10 +163,40 @@ def test_resume_keeps_saved_correction_proof_without_refetching(
         pin = checkpoint.digest
 
     before = (tuple(kayang.api_calls), tuple(kayang.web_calls))
+    marker = first / "checkpoint.json"
+    metadata = marker.read_bytes()
+    state = json.loads(metadata)
+    record = state["sources"][CORP_CODE]["same_day_correction"]
+    blob = first / "blobs" / record["errata_blob"]
+    errata = blob.read_bytes()
+    blob.write_bytes(errata + b"corruption")
+    with pytest.raises(CheckpointError, match="checkpoint_blob_hash_mismatch"):
+        with CashCheckpoint(
+            tmp_path / "corrupt", PLAN, clock=_now, resume_from=first, expected_sha256=pin
+        ):
+            pytest.fail("changed errata must not load")
+    blob.write_bytes(errata)
+    record["errata_url"] = kayang.original
+    wrong_url = json.dumps(state).encode()
+    marker.write_bytes(wrong_url)
+    with pytest.raises(CheckpointError, match="checkpoint_correction_body_or_url_mismatch"):
+        with CashCheckpoint(
+            tmp_path / "wrong-url",
+            PLAN,
+            clock=_now,
+            resume_from=first,
+            expected_sha256=hashlib.sha256(wrong_url).hexdigest(),
+        ):
+            pytest.fail("an independently hashed wrong errata URL must not load")
+    marker.write_bytes(metadata)
+
+    def resumed_at() -> datetime:
+        return CHECKED + timedelta(minutes=1)
+
     with CashCheckpoint(
-        tmp_path / "second", PLAN, clock=_now, resume_from=first, expected_sha256=pin
+        tmp_path / "second", PLAN, clock=resumed_at, resume_from=first, expected_sha256=pin
     ) as checkpoint:
-        resumed = kayang.run(PLAN, checkpoint)
+        resumed = kayang.run(PLAN, checkpoint, clock=resumed_at)
         assert resumed.web_requests == 3
         assert dict(resumed.collected_sources)[CORP_CODE].pairs == source.pairs
         assert checkpoint.audit()["web_reserved_this_attempt"] == 0
@@ -190,7 +226,8 @@ def test_errata_correction_transport_stop_preserves_pending_company(
     kayang: ArchivedKayang, tmp_path: Path
 ) -> None:
     kayang.stop_at_errata = True
-    with CashCheckpoint(tmp_path / "stopped", PLAN, clock=_now) as checkpoint:
+    first = tmp_path / "stopped"
+    with CashCheckpoint(first, PLAN, clock=_now) as checkpoint:
         result = kayang.run(PLAN, checkpoint)
         assert result.stop_reason == "viewer_transport_error"
         assert (
@@ -199,6 +236,19 @@ def test_errata_correction_transport_stop_preserves_pending_company(
         )
         assert not checkpoint.sources
         assert checkpoint.web_reserved == 3
+        pin = checkpoint.digest
+
+    kayang.stop_at_errata = False
+    continuing = replace(PLAN, max_api_requests=40, max_web_requests=6)
+    with CashCheckpoint(
+        tmp_path / "resumed", continuing, clock=_now, resume_from=first, expected_sha256=pin
+    ) as checkpoint:
+        resumed = kayang.run(continuing, checkpoint)
+        assert checkpoint.web_reserved == 6
+        assert checkpoint.attempts[CORP_CODE] == 2
+    _assert_corrected_cash(resumed)
+    assert kayang.api_calls.count("corpCode.xml") == 1
+    assert kayang.web_calls == [kayang.original, kayang.correction, kayang.errata] * 2
 
 
 def test_missing_errata_budget_keeps_correction_unconfirmed(kayang: ArchivedKayang) -> None:

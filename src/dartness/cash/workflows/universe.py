@@ -23,6 +23,7 @@ from dartness.cash.verification.viewer import balance_viewer_url, cash_flow_view
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
+    CorrectionPair,
     _periodic_rows,
     latest_period_rows,
     query_latest_cash,
@@ -300,6 +301,21 @@ def _collect_sources(
             tuple(reports),
             bodies,
         )
+    pairs: tuple[CorrectionPair, ...] = ()
+    if (lookup := choice.correction_lookup) is not None:
+        errata = budget.page(lookup.errata_url)
+        pairs = (lookup.with_errata(errata, clock()),)
+        choice = query_latest_cash(
+            QueryRun(plan.request, clock()),
+            company.corp_code,
+            basis,
+            plan.minimum_krw,
+            history,
+            tuple(reports),
+            bodies,
+            pairs,
+            latest_period_only=latest_period_only,
+        )
     table = None
     failure = None
     if choice.report is not None:
@@ -321,6 +337,7 @@ def _collect_sources(
         history,
         tuple(reports),
         bodies,
+        pairs=pairs,
         table_section=table,
         latest_period_only=latest_period_only,
     ), failure

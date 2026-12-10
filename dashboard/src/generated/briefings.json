@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0218-auto-cash-correction.md",
+      "sha256": "301a72a73582ea67b9d57bb1ae41fe0283965b79dac25b7f01a3fd58e6e89d7b",
+      "pr": 218,
+      "issue": 213,
+      "date": "2026-12-10",
+      "stages": [
+        "C",
+        "D"
+      ],
+      "title": "전수 현금 조회에서 공식 정정표 자동 확인과 재개",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "같은 날 제출된 분기보고서에서 공식 관계를 확인하면 정정표를 한 번 가져오고, 보관한 자료로 이어서 검증합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "동일한 분기의 원본과 정정본 한 건씩이 같은 날 제출된 경우, 두 본문에서 관계를 대조한 뒤 정정표만 가져옵니다. 같은 실행에서 중단하고 이어갈 때는 정정표의 주소·응답·관측 시각을 확인해 저장 자료를 그대로 사용합니다. 관계가 불명확하거나 정정 자료를 확인하지 못하면 보류합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 저장 자료에서 확인한 정정 검증을 일반 일괄 수집과 중단 뒤 재개에서 사용할 수 있도록 요청했습니다. 기존 금융 판단 기준과 요청 예산을 적용합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "저장한 계양전기 공식 응답을 일괄 수집기에 재생하면 정정표 요청은 한 번이며 2026년 9월 말 법인 자체 현금 10,755,725,263원으로 판정합니다. 정정표의 바이트가 바뀌거나 다른 주소를 넣은 저장 자료는 재개 전에 거절합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "공개된 실제 공시·정정표를 사용하고 요청 수와 중단 상황은 합성 공급자로 재현했습니다. 완료한 회사는 재개에서 네트워크 요청 없이 다시 검증되며, 정정표 요청 중 중단된 회사는 미처리로 남았다가 다시 시도됩니다. 새 DART 전수 조회는 별도입니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[같은 날 분기보고서 정정](../specs/latest-cash-source.md#same-day-quarterly-correction)",
+              "[정정표 저장·재개](../specs/cash-checkpoint.md#same-day-quarterly-correction-resume)",
+              "[작업 이슈 #213](https://github.com/YUJAEYUN/Dartness/issues/213) · [PR #218](https://github.com/YUJAEYUN/Dartness/pull/218)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0210-closing-cash-flow.md",
       "sha256": "4a1a4ffd168fd48c59d3fd4153e25c3641053fc9efdcb929d49f26911bb3f984",
       "pr": 210,
