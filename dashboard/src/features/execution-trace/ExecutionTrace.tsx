@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/button";
 import { GraphCanvas, type GraphPoint } from "../../components/GraphCanvas";
 import { repository } from "../../shared/repository";
 import { CashReview } from "./CashReview";
+import { CashReviewConditionError } from "./cash-review";
 import { MAX_BYTES, matchesWorkbook, parseStoredExecution, visibleSteps, type Step, type Trace } from "./trace";
 import sample from "./sample.json";
 import "./trace.css";
@@ -113,8 +114,10 @@ export function ExecutionTrace() {
       setComparison("");
       chooseTab("imported");
       setError("");
-    } catch {
-      if (current === loadSequence.current) setError("기록을 열 수 없습니다. 기존 기록을 유지합니다.");
+    } catch (failure) {
+      if (current !== loadSequence.current) return;
+      const reason = failure instanceof CashReviewConditionError ? failure.message : "기록을 열 수 없습니다.";
+      setError(`${reason} 기존 기록을 유지합니다.`);
     }
   }
 

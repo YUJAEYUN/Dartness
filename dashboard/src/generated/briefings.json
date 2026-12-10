@@ -2,6 +2,60 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0224-cash-import-validation.md",
+      "sha256": "e24a7f896e4491886b694aaaee471e2db3be682ede5ba1a8f1da79b8d21de4e9",
+      "pr": 224,
+      "issue": 223,
+      "date": "2026-12-10",
+      "stages": [
+        "I"
+      ],
+      "title": "가져온 현금 결과를 조회 조건과 다시 대조",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "저장한 현금 결과를 열 때 충족 금액과 기준일을 조회 조건과 대조하고, 보고서와 요약에서 보류 이유를 같은 방식으로 읽습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "충족으로 기록된 금액을 조회 하한과 원 단위까지 비교합니다. 잔액 기준일이 조회 기준일보다 늦거나 금액이 하한보다 낮으면 가져오기를 멈추고 이유를 안내합니다. 원본 보고서에서는 요약과 같은 기준으로 보류 이유를 읽고, 같은 법인코드와 공식 공시 주소가 맞는 자료에서 공시 후보를 확인합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 결과를 잘못 읽거나 같은 법인의 보류 이유가 파일에 따라 달라지는 문제를 고치고, 원래 검사가 놓친 이유도 남기도록 요청했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "500억 원 이상 조회에 10억 원을 충족으로 기록한 경우와 조회 기준일보다 늦은 날짜를 기록한 경우를 각각 재현했습니다. 원 단위 차이는 큰 금액과 지수 표기에서도 비교합니다. 같은 법인의 보류 이유와 공식 후보는 보고서와 요약에서 같습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "기존 화면 테스트는 법인 식별자, 집계, 공시 링크 형식을 주로 검사했습니다. 금액과 날짜의 대조는 Python의 엑셀 대조 경로에 있었고, 화면에서 파일을 열 때는 빠져 있었습니다. 보고서와 요약도 각각 만든 예시로 검사해 같은 실행에서 사유가 일치하는지 비교하지 않았습니다. 새 회귀 검사 네 건이 수정 전 실패하고 수정 후 통과했습니다. 별도 브라우저 검토에서 가져오기를 거절할 때 모든 이유가 같은 문구로 표시되는 것도 확인했습니다. 이제 화면에서 두 종류의 조건 충돌을 직접 설명합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[실행 결과 화면 기준](../design/execution-observation.md#cash-report-review)",
+              "[작업 이슈 #223](https://github.com/YUJAEYUN/Dartness/issues/223)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0221-cash-result-language.md",
       "sha256": "0f8e9c047f8fd42e040464144b35756e26533f8c8ff1d70a0537a35ba7401819",
       "pr": 221,
