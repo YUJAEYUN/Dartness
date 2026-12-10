@@ -15,17 +15,18 @@ stages: [A, B, C, D, F, I]
 
 ```mermaid
 flowchart LR
-  A[사용자 요청] --> B[조회 조건과 기간 확인]
-  B --> C[DART 공시 목록과 원문]
-  C --> D[금액·기준일·단위 대조]
+  A[조회 조건과 기간 확인] --> B[법인과 공시 찾기]
+  B --> C[DART 공시 원문 수집]
+  C --> D[현금 금액 칸 찾기]
   D -->|공식 정정 또는 표가 모호함| R[정정표 확인 또는 별도 검토]
   R --> D
-  D -->|근거 검증됨| H[충족·기준 미달]
-  D -->|근거를 확인하지 못함| V[확인 필요와 이유]
-  H --> J[엑셀과 같은 실행 결과 확인]
-  V --> J
+  D --> F[금액·기준일·단위 대조]
+  F -->|근거 검증됨| H[충족·기준 미달]
+  F -->|근거를 확인하지 못함| V[확인 필요와 이유]
+  H --> I[엑셀과 같은 실행 결과 확인]
+  V --> I
   classDef changed fill:#dbeafe,stroke:#2563eb,stroke-width:3px
-  class B,D,J changed
+  class A,B,C,D,F,I changed
 ```
 
 ## 무엇이 달라졌나
