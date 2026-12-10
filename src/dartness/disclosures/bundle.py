@@ -2,8 +2,10 @@
 
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 
 from dartness.disclosures.history import (
@@ -17,6 +19,9 @@ from dartness.disclosures.listing import ListRequest, ListResult
 from dartness.disclosures.market_discovery import MARKET_WINDOW_MODE
 from dartness.disclosures.responses import read_archive
 from dartness.disclosures.types import Disclosure
+
+_COLLECTION_JSON_BYTES = 1024 * 1024
+type ReadCollectionPayload = Callable[[str, int], bytes]
 
 
 def collection_object(value: object) -> dict[str, object]:
@@ -55,10 +60,14 @@ def read_collection_file(root: Path, name: str, limit: int) -> bytes:
 
 
 def read_collection_json(path: Path) -> dict[str, object]:
-    return collection_object(json.loads(read_collection_file(path.parent, path.name, 1024 * 1024)))
+    return collection_object(
+        json.loads(read_collection_file(path.parent, path.name, _COLLECTION_JSON_BYTES))
+    )
 
 
-def _read_history(path: Path, manifest: dict[str, object]) -> FilingHistory:
+def _read_history(
+    manifest: dict[str, object], read_payload: ReadCollectionPayload
+) -> FilingHistory:
     if manifest.get("mode") != "filing_history" or manifest.get("complete") is not True:
         raise ValueError("complete_filing_history_required")
     r = collection_object(manifest.get("request"))
@@ -75,7 +84,7 @@ def _read_history(path: Path, manifest: dict[str, object]) -> FilingHistory:
     )
     max_requests = validate_history_budget(manifest.get("max_requests", 10))
     responses = _read_responses(
-        path,
+        read_payload,
         manifest.get("responses"),
         max_requests=max_requests,
         bounded=request.full_period or max_requests is None or max_requests > 10,
@@ -90,7 +99,7 @@ def _read_history(path: Path, manifest: dict[str, object]) -> FilingHistory:
 
 
 def _read_responses(
-    path: Path, raw: object, *, max_requests: int | None, bounded: bool
+    read_payload: ReadCollectionPayload, raw: object, *, max_requests: int | None, bounded: bool
 ) -> tuple[HistoryResponse, ...]:
     records = collection_array(raw)
     if max_requests is not None and len(records) > max_requests:
@@ -100,9 +109,7 @@ def _read_responses(
     for value in records:
         record = collection_object(value)
         params = collection_object(record.get("parameters"))
-        payload = read_collection_file(
-            path.parent, collection_text(record.get("file")), 32 * 1024 * 1024
-        )
+        payload = read_payload(collection_text(record.get("file")), 32 * 1024 * 1024)
         total_bytes += len(payload)
         if bounded and total_bytes > MAX_HISTORY_BYTES:
             raise ValueError("history_responses_too_large")
@@ -126,11 +133,32 @@ def _checked_items(manifest: dict[str, object], result: ListResult) -> tuple[Dis
     return result.items
 
 
-def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tuple[Disclosure, ...]]:
-    path = root / "manifest.json"
-    manifest = read_collection_json(path)
-    history = _read_history(path, manifest)
+def _checked_history(
+    manifest: dict[str, object], read_payload: ReadCollectionPayload, executed_at: datetime
+) -> tuple[FilingHistory, tuple[Disclosure, ...]]:
+    history = _read_history(manifest, read_payload)
     return history, _checked_items(manifest, history.replay(executed_at))
+
+
+def load_history(root: Path, executed_at: datetime) -> tuple[FilingHistory, tuple[Disclosure, ...]]:
+    manifest = read_collection_json(root / "manifest.json")
+    return _checked_history(manifest, partial(read_collection_file, root), executed_at)
+
+
+def load_captured_history(
+    manifest: dict[str, object], payloads: dict[str, bytes], executed_at: datetime
+) -> tuple[FilingHistory, tuple[Disclosure, ...]]:
+    """Verify the freshly captured bundle without writing it to disk."""
+    if len(json.dumps(manifest, ensure_ascii=False).encode()) > _COLLECTION_JSON_BYTES:
+        raise ValueError("collection_file_too_large")
+
+    def read_payload(name: str, limit: int) -> bytes:
+        payload = payloads[name]
+        if len(payload) > limit:
+            raise ValueError("collection_file_too_large")
+        return payload
+
+    return _checked_history(manifest, read_payload, executed_at)
 
 
 def _load_market_window(path: Path, manifest: dict[str, object]) -> tuple[Disclosure, ...]:
@@ -140,7 +168,10 @@ def _load_market_window(path: Path, manifest: dict[str, object]) -> tuple[Disclo
         raise ValueError("complete_market_month_required")
     request_count = collection_integer(manifest.get("request_count"))
     responses = _read_responses(
-        path, manifest.get("responses"), max_requests=request_count, bounded=True
+        partial(read_collection_file, path.parent),
+        manifest.get("responses"),
+        max_requests=request_count,
+        bounded=True,
     )
     result = _replay_pages(ListRequest(start, end), responses, request_count)
     if result.requests != request_count or len(result.items) != collection_integer(
@@ -154,7 +185,7 @@ def load_saved_list(path: Path) -> tuple[Disclosure, ...]:
     manifest = read_collection_json(path)
     if manifest.get("mode") == MARKET_WINDOW_MODE:
         return _load_market_window(path, manifest)
-    history = _read_history(path, manifest)
+    history = _read_history(manifest, partial(read_collection_file, path.parent))
     return _checked_items(manifest, history.replay_saved_list())
 
 

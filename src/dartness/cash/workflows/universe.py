@@ -1,14 +1,11 @@
 """Connect the complete current universe to a bounded cash-source pilot; no implicit live run."""
 
-import json
 import re
-import tempfile
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
-from pathlib import Path
 
 from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.contract import (
@@ -36,7 +33,7 @@ from dartness.cash.workflows.survey import (
     validate_survey_universe,
 )
 from dartness.companies.universe import Clock, ListedCompany, UniverseSnapshot, collect_universe
-from dartness.disclosures.bundle import load_history
+from dartness.disclosures.bundle import load_captured_history
 from dartness.disclosures.collection import collect_history
 from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.market_history import MarketFilingHistory, collect_market_history
@@ -247,15 +244,9 @@ def _collect_sources(
                 full_period=full_company_history,
             ),
             max_requests=budget.remaining_api(),
+            clock=clock,
         )
-        with tempfile.TemporaryDirectory(prefix="dartness-cash-source-") as temp:
-            root = Path(temp)
-            for name, payload in files.items():
-                path = root / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(payload)
-            (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False))
-            history, rows = load_history(root, clock())
+        history, rows = load_captured_history(manifest, files, clock())
     periodic = tuple(
         r
         for r in rows

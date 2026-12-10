@@ -1,6 +1,7 @@
 """Capture bounded all-type filing-history responses using the existing complete-list collector."""
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import UTC, date, datetime
 
@@ -8,6 +9,10 @@ from dartness.disclosures.history import MAX_HISTORY_BYTES, validate_history_bud
 from dartness.disclosures.listing import ListRequest, collect_list
 from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.types import Fetch
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
 
 
 def parse_history_request(corp_code: str, start: str, end: str) -> ListRequest:
@@ -22,12 +27,16 @@ def parse_history_request(corp_code: str, start: str, end: str) -> ListRequest:
 
 
 def collect_history(
-    fetch: Fetch, request: ListRequest, *, max_requests: int | None = 10
+    fetch: Fetch,
+    request: ListRequest,
+    *,
+    max_requests: int | None = 10,
+    clock: Callable[[], datetime] = _now,
 ) -> tuple[dict[str, object], dict[str, bytes]]:
     if not request.corp_code or request.corp_cls or request.disclosure_type:
         raise CollectionError("one_company_all_type_history_required")
     validate_history_budget(max_requests)
-    started = datetime.now(UTC)
+    started = clock()
     files: dict[str, bytes] = {}
     responses: list[dict[str, object]] = []
 
@@ -61,7 +70,7 @@ def collect_history(
         "mode": "filing_history",
         "complete": True,
         "started_at": started.isoformat(),
-        "collected_at": datetime.now(UTC).isoformat(),
+        "collected_at": clock().isoformat(),
         "request_count": result.requests,
         "request": {
             "corp_code": request.corp_code,
