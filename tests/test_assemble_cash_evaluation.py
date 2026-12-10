@@ -173,6 +173,16 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
     projected = tmp_path / "projected-review.json"
     export_cash_run_review(final, projected)
     assert "unused private text" not in projected.read_text()
+    report["survey"]["companies"][2]["reason"] = (
+        "source_incomplete:기간 설명과 금액 열의 대응이 모호합니다"
+    )
+    source_path.write_text(json.dumps(report))
+    period_review = tmp_path / "period-review.json"
+    export_cash_run_review(final, period_review)
+    assert (
+        json.loads(period_review.read_text())["survey"]["companies"][2]["review_reason"]
+        == "cash_column_unresolved"
+    )
     report["intake"] = {"source": {"raw_error": "unused private text"}, "conditions": {}}
     source_path.write_text(json.dumps(report))
     rejected = tmp_path / "invalid-review.json"

@@ -121,6 +121,8 @@ def _review_reason(reason: object) -> str:
         return code
     if "missing_or_ambiguous_balance_group" in reason:
         return "balance_group_unresolved"
+    if reason == "source_incomplete:기간 설명과 금액 열의 대응이 모호합니다":
+        return "cash_column_unresolved"
     if reason.startswith("source_incomplete:cash_column_unavailable:"):
         if reason.endswith("현금 행이 없거나 중복됩니다"):
             return "cash_account_unresolved"
