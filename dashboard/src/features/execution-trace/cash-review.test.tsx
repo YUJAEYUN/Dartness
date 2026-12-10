@@ -280,6 +280,55 @@ describe("현금 조회 결과", () => {
     expect(parseCashReview(precise)?.rows[0].amount).toBe("90,071,992.54740993");
   });
 
+  it.each([
+    ["amount_krw", "1000000000"],
+    ["actual_as_of", "2028-01-01"],
+  ])("충족 행의 %s가 조회 조건을 벗어나면 파일을 거절한다", (field, value) => {
+    for (const input of [savedReport(), compactReport()]) {
+      const matched = input.survey.companies[0];
+      if (!("query_result" in matched) || !matched.query_result) throw Error("조건 충족 결과가 필요합니다.");
+      Reflect.set(matched.query_result.selected_report, field, value);
+      expect(() => parseStoredExecution(JSON.stringify(input))).toThrow();
+    }
+    const publicSample = structuredClone(sample);
+    Reflect.set(publicSample.companies[0].query_result.selected_report, field, value);
+    expect(() => parseStoredExecution(JSON.stringify(publicSample))).toThrow();
+  });
+
+  it("큰 금액에서 원 단위 차이를 비교하고 정확히 기준과 같은 금액을 포함한다", () => {
+    const input = compactReport();
+    const matched = input.survey.companies[0];
+    if (!("query_result" in matched) || !matched.query_result) throw Error("조건 충족 결과가 필요합니다.");
+    input.survey.minimum_krw = "9007199254740993";
+    input.intake.conditions.minimum_krw.value = "9007199254740993";
+    const row = matched.query_result.selected_report;
+    row.amount_krw = "9.007199254740993e15";
+    row.actual_as_of = input.survey.requested_as_of;
+    expect(parseCashReview(input)?.rows[0].amount).toBe("90,071,992.54740993");
+    row.amount_krw = "9007199254740992";
+    expect(() => parseCashReview(input)).toThrow();
+  });
+
+  it("원본과 요약의 보류 이유와 같은 법인의 공식 공시 후보를 동일하게 읽는다", () => {
+    const raw = savedReport();
+    const compact = compactReport();
+    const receipt = "20260323001293";
+    const source = { receipt, corp_code: "00000002", source_url: `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${receipt}` };
+    Object.assign(raw.survey.companies[2], {
+      current_name: "검증할 법인",
+      reason: "source_incomplete:기간 설명과 금액 열의 대응이 모호합니다",
+      query_result: { input_archives: [source, source, { ...source, corp_code: "12345678" }, {
+        ...source, receipt: "20261116002257", source_url: "https://example.com/?rcpNo=20261116002257",
+      }] },
+    });
+    Object.assign(compact.survey.companies[2], {
+      current_name: "검증할 법인", review_reason: "cash_column_unresolved", candidate_receipts: [receipt],
+    });
+    const pending = (input: unknown) => parseCashReview(input)?.pending.find(item => item.code === "00000002");
+    expect(pending(raw)).toEqual(pending(compact));
+    expect(pending(raw)).toMatchObject({ stage: "기간·금액 확인", candidateReceipts: [receipt] });
+  });
+
   it("잘못된 접수번호·호스트·쿼리의 표 주소를 근거 링크로 표시하지 않는다", () => {
     const source = sample.companies[0].query_result.selected_report.table_link.url;
     const bad = [
