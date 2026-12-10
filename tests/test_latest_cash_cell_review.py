@@ -5,16 +5,22 @@ import json
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
+from test_cash_survey import roster
+from test_collection_bundle import bundle
 from test_latest_cash import CORP, NOW, body, history_for, request, synthetic
 
+from dartness import cash_bundle_runner
 from dartness.cash.contract import CashEvidence, CashQuery, CashValue
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.cell_review import cell_task
 from dartness.cash.workflows.latest import BodyObservation, LatestCashResult, query_latest_cash
 from dartness.cash.workflows.report import inspect_cash_report
+from dartness.cash.workflows.survey import CashSurveySources, query_cash_survey
+from dartness.disclosures.receipts import collect_receipts
 from dartness.interpretation import AgentRun
 from dartness.subagent_handoff import RecordedSubagents
 
@@ -146,3 +152,91 @@ def test_already_readable_report_does_not_use_saved_cell_responses() -> None:
 def test_recorded_cell_review_does_not_expand_historical_selection() -> None:
     with pytest.raises(ValueError, match="recorded_cell_review_requires_latest_period"):
         recheck(sample(), selected(sample()), latest_period_only=False)
+
+
+def test_saved_cell_recheck_does_not_change_the_survey_roster() -> None:
+    filing = sample()
+    sources = {
+        CORP: CashSurveySources(
+            "separate",
+            history_for((filing.disclosure,)),
+            (filing,),
+            (body(filing),),
+            latest_period_only=True,
+        )
+    }
+    survey = query_cash_survey(
+        request(None),
+        roster(),
+        "standalone",
+        MINIMUM,
+        sources,
+        max_companies=1,
+        recorded_cell_reviews={CORP: selected(filing)},
+    )
+    assert survey.counts == {
+        "document_match": 1,
+        "document_non_match": 0,
+        "needs_review": 0,
+        "not_processed": 2,
+    }
+    assert survey.entries[-1].result is not None and survey.entries[-1].result.report is not None
+    assert survey.entries[-1].result.report.cell_review_audit is not None
+
+
+def test_saved_bundle_replays_only_latest_original_and_writes_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    history_dir, _, main, _ = bundle(tmp_path)
+    filing = sample()
+    source_dir = tmp_path / "latest-source"
+    source_dir.mkdir()
+    manifest, files = collect_receipts(
+        lambda endpoint, params: filing.archive, [filing.disclosure.receipt]
+    )
+    for name, payload in files.items():
+        location = source_dir / name
+        location.parent.mkdir(parents=True, exist_ok=True)
+        location.write_bytes(payload)
+    (source_dir / "manifest.json").write_text(json.dumps(manifest))
+    record_path = tmp_path / "cell-record.json"
+    record_path.write_text(json.dumps(selected(filing).to_dict()))
+    output = tmp_path / "result.json"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "cash_bundle_runner",
+            "--history-dir",
+            str(history_dir),
+            "--source-dir",
+            str(source_dir),
+            "--corp-code",
+            CORP,
+            "--mode",
+            "latest",
+            "--latest-period-only",
+            "--max-age-months",
+            "12",
+            "--minimum-krw",
+            str(MINIMUM),
+            "--basis",
+            "separate",
+            "--checked-at",
+            NOW.isoformat(),
+            "--body",
+            filing.disclosure.receipt,
+            str(main),
+            NOW.isoformat(),
+            "--recorded-cell-review",
+            str(record_path),
+            "--output",
+            str(output),
+        ],
+    )
+    assert cash_bundle_runner.main() == 0
+    result = json.loads(output.read_text())
+    assert result["run_scope"] == "captured_history_latest_period_family"
+    assert result["selected_report"]["amount_krw"] == "700"
+    assert result["selected_report"]["cell_review_audit"]["reason"] == "cell_checks_passed"
+    assert result["selected_report"]["table_link"]["status"] == "unverified"
+    assert output.with_suffix(".xlsx").is_file()

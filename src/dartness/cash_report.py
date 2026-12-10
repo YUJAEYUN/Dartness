@@ -16,18 +16,18 @@ from dartness.cash.contract import (
     CashScope,
     CashValue,
 )
-from dartness.cash.verification.cell_review import CellExecutor, CellTask, cell_task
+from dartness.cash.verification.cell_review import cell_task
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.report import inspect_cash_report as inspect_cash_report
+from dartness.cash.workflows.report import replay_cell_review
 from dartness.cash_cell_handoff import prepare_cell_handoff
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.selected_filing import read_selected_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer_client import fetch_dart_viewer
-from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
 from dartness.subagent_handoff import read_recorded_subagents
 
 
@@ -145,15 +145,7 @@ def main() -> int:
     except (ValueError, OSError):
         parser.error("invalid_recorded_interpretation_input")
     scope: CashScope = "consolidated" if args.basis == "consolidated" else "standalone"
-    cell_reviewer: CellExecutor | None = None
-    if recorded_cells is not None:
-
-        def replay_cells(task: CellTask, role: AgentRole) -> AgentRun:
-            if recorded_cells is None or task.fingerprint != recorded_cells.task_sha256:
-                raise AgentExecutionError("output_invalid")
-            return recorded_cells.proposer if role == "proposer" else recorded_cells.reviewer
-
-        cell_reviewer = replay_cells
+    cell_reviewer = replay_cell_review(recorded_cells) if recorded_cells is not None else None
     api_result = None
     if api_enabled:
         saved_api: bytes | None = None

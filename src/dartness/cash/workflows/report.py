@@ -14,11 +14,21 @@ from dartness.cash.contract import (
 )
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import CashReportResult
-from dartness.cash.verification.cell_review import CellExecutor, cell_task, review_cells
+from dartness.cash.verification.cell_review import CellExecutor, CellTask, cell_task, review_cells
 from dartness.cash.verification.interpretation import interpret_cash_section
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
-from dartness.interpretation import AgentExecutor
+from dartness.interpretation import AgentExecutionError, AgentExecutor, AgentRole, AgentRun
+from dartness.subagent_handoff import RecordedSubagents
+
+
+def replay_cell_review(recorded: RecordedSubagents) -> CellExecutor:
+    def read(task: CellTask, role: AgentRole) -> AgentRun:
+        if task.fingerprint != recorded.task_sha256:
+            raise AgentExecutionError("output_invalid")
+        return recorded.proposer if role == "proposer" else recorded.reviewer
+
+    return read
 
 
 def inspect_cash_report(

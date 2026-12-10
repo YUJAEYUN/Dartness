@@ -59,6 +59,31 @@ class ReportCashCandidates:
         }
 
 
+def candidate_from_cash_value(
+    report: StoredCashReport, key: CandidateKey, value: CashValue
+) -> DisclosureCandidate:
+    disclosure, evidence = report.disclosure, value.evidence
+    if (
+        value.query.corp_code != disclosure.corp_code
+        or key
+        != CandidateKey(
+            disclosure.corp_code, "cash", "cash-and-cash-equivalents", value.basis, "KRW"
+        )
+        or evidence.receipt_number != disclosure.receipt
+        or evidence.source_url != disclosure.source_url
+    ):
+        raise ValueError("cash_candidate_source_mismatch")
+    source = CandidateSource(
+        disclosure.receipt + ".xml",
+        disclosure.filed_on,
+        evidence.source_url,
+        evidence.document_sha256,
+        evidence.locator,
+        evidence.context,
+    )
+    return DisclosureCandidate(key, value.as_of, source)
+
+
 def read_cash_candidates(
     report: StoredCashReport,
     key: CandidateKey,
@@ -111,15 +136,7 @@ def read_cash_candidates(
                 raise ValueError(
                     f"cash_column_unavailable:{actual_date}:{value.reason}:{value.detail}"
                 )
-            source = CandidateSource(
-                document_id,
-                disclosure.filed_on,
-                disclosure.source_url,
-                digest,
-                value.evidence.locator,
-                value.evidence.context,
-            )
-            candidates.append(DisclosureCandidate(key, actual_date, source))
+            candidates.append(candidate_from_cash_value(report, key, value))
     except (CollectionError, ValueError) as error:
         return ReportCashCandidates(report, (), str(error))
     return ReportCashCandidates(report, tuple(candidates))
