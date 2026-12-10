@@ -188,10 +188,24 @@ def test_resume_keeps_saved_correction_proof_without_refetching(
             expected_sha256=hashlib.sha256(wrong_url).hexdigest(),
         ):
             pytest.fail("an independently hashed wrong errata URL must not load")
-    marker.write_bytes(metadata)
 
     def resumed_at() -> datetime:
         return CHECKED + timedelta(minutes=1)
+
+    record["errata_url"] = kayang.errata
+    record["observed_at"] = (CHECKED + timedelta(seconds=30)).isoformat()
+    wrong_time = json.dumps(state).encode()
+    marker.write_bytes(wrong_time)
+    with pytest.raises(CheckpointError, match="checkpoint_correction_observation_order"):
+        with CashCheckpoint(
+            tmp_path / "wrong-time",
+            PLAN,
+            clock=resumed_at,
+            resume_from=first,
+            expected_sha256=hashlib.sha256(wrong_time).hexdigest(),
+        ):
+            pytest.fail("errata cannot have been observed after its last saved checkpoint")
+    marker.write_bytes(metadata)
 
     with CashCheckpoint(
         tmp_path / "second", PLAN, clock=resumed_at, resume_from=first, expected_sha256=pin
