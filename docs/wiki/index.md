@@ -12,7 +12,7 @@
 | 새 실제 현금 원문 대조·API 단위 메모 | [평가/독립 gold/수정 재생](../evaluations/new-cash-sources-2026.md), [API 계약](../specs/cash-financial-api.md). cash/workflows/financial_api.py·result.py·workbook.py, tests/test_api_workbook_source_units.py. 실제 수집과 수정 오프라인 재생·전수 미완료를 구분 |
 | 같은 현금 조사 저장·재개 | [원천/예산·날짜·해시 결합](../specs/cash-checkpoint.md), [재개 안내](../guides/cash-checkpoint.md). cash/checkpoint.py·universe.py·universe_cash_runner.py와 tests/test_cash_checkpoint.py·test_checkpoint_runner.py. 같은 실행만 이어받으며 실제 원격/전수 평가와 구분 |
 | 전체 상장법인 현금 검증 | [당일 명부와 배치 실행](../specs/universe-cash-run.md#full-market-cash-slices). cash/workflows/full_evaluation.py와 scripts/assemble_cash_evaluation.py. 같은 조건·코드·날짜와 명부 해시를 대조 |
-| 확정 조건에서 현금 실행 | [연결 계약](../specs/intake-cash-execution.md), [실행 안내](../guides/intake-cash-execution.md). cash/workflows/intake.py·universe_cash_runner.py와 tests/test_intake_cash_execution.py. 기존 한도 내 실행이며 실제 전수/새 DART 검증과 구분 |
+| 확정 조건에서 현금 실행 | [연결 계약](../specs/intake-cash-execution.md), [실행 전 확인](../guides/intake-cash-execution.md). cash/workflows/intake.py·query_intake_cli.py와 tests/test_confirmed_cash_search.py. 확정 재무 기간과 실제 공시 검색 범위를 대조한 뒤 기존 실행기에 전달 |
 | 공식 재무 API 현금 조회 | [공식 규격·동일 원문·당기·범위·fallback](../specs/cash-financial-api.md). src/dartness/cash/workflows/financial_api.py, tests/test_cash_financial_api.py. 지정 공시·명시적 모드이며 API/원문 금액 충돌은 보류. 최신/전수 자동분기는 미완료 |
 | 공통 통신과 현금 처리 | [처리/실행 분리와 호환 경로](../design/python-layout.md). src/dartness/disclosures/client.py, src/dartness/cash/workflows/report.py, tests/test_package_boundaries.py |
 | Python 파일 위치 | [현재 구조·기존 실행 명령·후속](../design/python-layout.md). src/dartness/cash/, src/dartness/disclosures/, src/dartness/companies/. 기존CLI 유지·실행명령 역참조 검사, 모든 동적 의존성/권한 강제는 아님 |

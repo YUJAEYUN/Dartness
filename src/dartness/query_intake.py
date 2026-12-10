@@ -32,6 +32,15 @@ _DEFAULTS: dict[str, Scalar] = {
     "include_review": False,
 }
 _TYPES = ("cash", "try-assets", "us-bonds", "share-compensation", "stock-collateral-loan")
+_CASH_TERM = r"현금\s*및\s*현금성\s*자산|현금"
+_CASH_MENTION = re.compile(
+    rf"(?<![가-힣])(?:{_CASH_TERM})(?=$|[^가-힣A-Za-z]|"
+    r"(?:이|가|의|을|를|은|는|과|와|으로|도|만)(?=$|[^가-힣A-Za-z]))"
+)
+_CASH_CONTRADICTION = re.compile(
+    rf"(?<![가-힣])(?:(?:{_CASH_TERM})\s*(?:[이가은는을를]\s*)?"
+    r"(?:아닌|아니라|제외|빼고|말고|외의|외에)|현금\s*및\s*예치금)"
+)
 
 
 @dataclass(frozen=True)
@@ -280,6 +289,18 @@ def _validate_values(values: dict[str, Scalar], executed_at: datetime) -> None:
         )
 
 
+def _cash_intent_needs_clarification(draft: IntakeDraft) -> bool:
+    # Explicit contradictions are a narrow guard. The host still owns semantic review.
+    if _CASH_CONTRADICTION.search(draft.request):
+        return True
+    if "query_type" in dict(draft.answers):
+        return False
+    quote = next(
+        (field.quote.strip() for field in draft.extracted if field.name == "query_type"), ""
+    )
+    return not any(match.group() == quote for match in _CASH_MENTION.finditer(draft.request))
+
+
 def evaluate_intake(draft: IntakeDraft, executed_at: datetime) -> IntakeResult:
     if len({item.name for item in draft.extracted}) != len(draft.extracted) or len(
         dict(draft.answers)
@@ -316,6 +337,8 @@ def evaluate_intake(draft: IntakeDraft, executed_at: datetime) -> IntakeResult:
         blocked = "unresolved_conditions"
     elif "query_type" in values and values["query_type"] != "cash":
         blocked = "query_type_not_implemented"
+    elif values.get("query_type") == "cash" and _cash_intent_needs_clarification(draft):
+        blocked = "cash_query_intent_needs_clarification"
     elif "operator" in values and values["operator"] != "gte":
         blocked = "comparison_not_implemented"
     elif "universe" in values and values["universe"] != "listed_current":

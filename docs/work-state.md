@@ -8,6 +8,7 @@
 - 현금 결과의 엑셀과 대시보드는 검증 기록에서 원문 금액의 정확한 위치를 읽습니다. 보관된 공식 표 418개에 금액 강조 링크를 적용한 보완 엑셀을 다시 열어 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
 - 공시 목록과 원문 가져오기는 [도구 목록과 사용법](guides/filing-tools.md)에서 시작합니다. 한 법인의 목록에서 고른 접수번호를 원문과 함께 저장하고, 같은 저장본을 현금 검증에 전달할 수 있습니다. [선택 공시 연결 브리핑](briefings/0180-filing-selection-handoff.md)
 - 현재 구현은 공통 DART 수집과 현금 추출/API 대조·최신 선택·날짜/단위/금액 검사·엑셀·같은 실행의 저장/재개·제한된 원문 해석 연결입니다. 현금500억원은 사용자 입력 조건이며 첫 검증 사례입니다.
+- 요청에 명시된 현금 조건과 실제 공시 검색 범위를 [실행 전에 검사](guides/intake-cash-execution.md)합니다. 사용자 확인은 런타임이 받고, 수집 전 검사 결과를 같은 실행 설정과 대조합니다.
 - 최신 현금 조회는 제목에서 명확히 이전 기간으로 확인된 첨부정정·첨부추가를 전체 제출 이력에 남기고, 최신 기간의 원문을 고를 때만 제외합니다. [최신 공시 선택 기준](specs/latest-cash-source.md#older-attachments)
 - 임원·주요주주 거래계획 철회를 별개 공시로 확인하면 최신 정기보고서 검증을 이어갑니다. 저장한 2,768곳의 목록을 대조해 원문 확인 후보 41곳을 찾았고 뉴인텍의 실제 원문과 금액을 검증했습니다. [철회 확인 기준](specs/latest-cash-source.md#filing-withdrawals) · [이슈 #200](https://github.com/YUJAEYUN/Dartness/issues/200)
 - PR #169는 역할별 패키지와 세 가지 자동 의존성 경계를 반영했습니다. Python1312개·화면132개·독립 리뷰·PR/main CI·운영 반영 근거는 [완료 이슈 #168](https://github.com/YUJAEYUN/Dartness/issues/168)에 있습니다. 구조 검사가 모든 공시의 정확성을 증명하지는 않습니다.

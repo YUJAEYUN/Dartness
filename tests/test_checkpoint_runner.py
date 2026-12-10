@@ -3,17 +3,19 @@
 import json
 import os
 import urllib.request
+from datetime import date
 from pathlib import Path
 from typing import Self
 from urllib.request import Request
 
 import pytest
 from test_cash_checkpoint import ThreeCompanies
-from test_intake_cash_execution import intake, settings
+from test_intake_cash_execution import covered_fetch, covering_history_start, intake, settings
 
 from dartness import universe_cash_runner as runner
 from dartness.cash.checkpoint import CheckpointError
 from dartness.cash.workflows.survey import write_cash_survey_workbook
+from dartness.disclosures.listing import month_windows
 
 
 def configure(
@@ -23,17 +25,20 @@ def configure(
     *,
     pin: str | None = None,
     reuse: Path | None = None,
-) -> None:
+) -> date:
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.setenv("DART_API_KEY", "A" * 40)
     monkeypatch.setenv("OUTPUT_DIR", str(output))
-    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    history_start = covering_history_start(source.today)
+    monkeypatch.setenv("HISTORY_START", history_start)
     monkeypatch.setenv(
         "UNIVERSE_CASH_CONFIG",
         json.dumps(
             {
                 "intake": json.loads(intake()),
-                "execution": json.loads(settings(checkpoint={"resume_sha256": pin} if pin else {})),
+                "execution": json.loads(
+                    settings(max_api_requests=60, checkpoint={"resume_sha256": pin} if pin else {})
+                ),
             }
         ),
     )
@@ -41,10 +46,12 @@ def configure(
         monkeypatch.setenv("REUSE_DIR", str(reuse))
     else:
         monkeypatch.delenv("REUSE_DIR", raising=False)
+    fetch = covered_fetch(source)
     monkeypatch.setattr(
-        runner, "fetch_bytes", lambda endpoint, params, key: source.fetch(endpoint, params)
+        runner, "fetch_bytes", lambda endpoint, params, key: fetch(endpoint, params)
     )
     monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
+    return date.fromisoformat(history_start)
 
 
 def test_runner_resumes_sources_and_cumulative_counts(
@@ -55,15 +62,16 @@ def test_runner_resumes_sources_and_cumulative_counts(
     pin = None
     for index in range(3):
         output = tmp_path / str(index)
-        configure(monkeypatch, source, output, pin=pin, reuse=previous)
+        history_start = configure(monkeypatch, source, output, pin=pin, reuse=previous)
         assert runner.main() == 0
         report = json.loads((output / "report.json").read_text())
         pin = report["checkpoint"]["sha256"]
         assert report["survey"]["counts"]["document_match"] == index + 1
         assert report["survey"]["counts"]["not_processed"] == 2 - index
-        assert report["checkpoint"]["api_reserved_total"] == 6 + 2 * index
+        company_requests = len(month_windows(history_start, source.today)) + 1
+        assert report["checkpoint"]["api_reserved_total"] == 4 + company_requests * (index + 1)
         if index:
-            assert report["checkpoint"]["api_reserved_this_attempt"] == 2
+            assert report["checkpoint"]["api_reserved_this_attempt"] == company_requests
         assert (output / "matches.xlsx").exists()
         assert "A" * 40 not in (output / "checkpoint" / "checkpoint.json").read_text()
         previous = output

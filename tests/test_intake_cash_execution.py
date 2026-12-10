@@ -4,7 +4,7 @@ import hashlib
 import json
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -19,6 +19,7 @@ from dartness.cash.workflows.intake import (
     prepare_intake_execution,
 )
 from dartness.cash.workflows.survey import query_cash_survey, write_cash_survey_workbook
+from dartness.query_contract import SEOUL, QueryRun, SnapshotRequest
 
 
 def intake(*, minimum: str = "600", **answers: object) -> str:
@@ -51,6 +52,23 @@ def settings(**changes: object) -> str:
     )
 
 
+def covering_history_start(day: date) -> str:
+    run = QueryRun(SnapshotRequest("cash", "latest", 12), datetime.combine(day, time(), SEOUL))
+    return run.earliest_date.isoformat()
+
+
+def covered_fetch(source: Sources) -> Callable[[str, dict[str, str]], bytes]:
+    filed_on = source.today.replace(day=1).strftime("%Y%m%d")
+
+    def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        if endpoint == "list.json" and params["end_de"] < filed_on:
+            source.calls.append((endpoint, dict(params)))
+            return b'{"status":"013"}'
+        return source.fetch(endpoint, params)
+
+    return fetch
+
+
 def prepared(
     source: Sources,
     raw: str | None = None,
@@ -59,7 +77,7 @@ def prepared(
     return prepare_intake_execution(
         raw if raw is not None else intake(),
         control if control is not None else settings(),
-        source.today.replace(day=1).isoformat(),
+        covering_history_start(source.today),
         datetime.now(UTC),
     )
 
@@ -68,12 +86,12 @@ def test_conditions_reach_existing_collector_and_preserve_all_members() -> None:
     source = Sources()
     bound = prepared(source)
     result = execute_intake_cash(
-        bound, fetch=source.fetch, web=source.web, clock=lambda: datetime.now(UTC)
+        bound, fetch=covered_fetch(source), web=source.web, clock=lambda: datetime.now(UTC)
     )
     assert result.survey.minimum_krw == Decimal(600)
     assert bound.intake.conditions is not None
     assert result.survey.run.request == bound.intake.conditions.run.request
-    assert result.api_requests == 6 and result.web_requests == 1
+    assert result.api_requests == 18 and result.web_requests == 1
     assert result.survey.counts == {
         "document_match": 1,
         "document_non_match": 0,
@@ -128,7 +146,7 @@ def test_date_change_is_rejected_before_the_first_external_request() -> None:
     with pytest.raises(ValueError, match="intake_execution_day_changed"):
         execute_intake_cash(
             bound,
-            fetch=source.fetch,
+            fetch=covered_fetch(source),
             web=source.web,
             clock=lambda: datetime.now(UTC) + timedelta(days=1),
         )
@@ -206,10 +224,10 @@ def test_runtime_input_to_json_and_workbook_in_existing_runner(
             }
         ),
     )
-    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    monkeypatch.setenv("HISTORY_START", covering_history_start(source.today))
     monkeypatch.setenv("OUTPUT_DIR", str(target))
     monkeypatch.setattr(
-        runner, "fetch_bytes", lambda endpoint, params, key: source.fetch(endpoint, params)
+        runner, "fetch_bytes", lambda endpoint, params, key: covered_fetch(source)(endpoint, params)
     )
     monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
     assert runner.main() == 0
@@ -221,16 +239,20 @@ def test_runtime_input_to_json_and_workbook_in_existing_runner(
     assert report["intake"]["conditions"]["include_review"]["origin"] == "user_selection"
     assert report["intake"]["conditions"]["minimum_krw"]["value"] == minimum
     assert "request" not in report["intake"] and len(report["intake"]["intake_sha256"]) == 64
-    (list_params,) = (params for endpoint, params in source.calls if endpoint == "list.json")
+    list_requests = [params for endpoint, params in source.calls if endpoint == "list.json"]
+    assert len(list_requests) == 13
+    assert list_requests[0]["bgn_de"] == covering_history_start(source.today).replace("-", "")
     if shared_listing:
-        assert "corp_code" not in list_params
-        assert report["shared_listing"]["request_count"] == 1
-        (page,) = (target / "raw").glob("*list.json")
-        (entry,) = report["shared_listing"]["responses"]
-        assert entry["parameters"] == list_params
-        assert entry["response_sha256"] == hashlib.sha256(page.read_bytes()).hexdigest()
+        assert all("corp_code" not in params for params in list_requests)
+        assert report["shared_listing"]["request_count"] == len(list_requests)
+        pages = sorted((target / "raw").glob("*list.json"))
+        for params, page, entry in zip(
+            list_requests, pages, report["shared_listing"]["responses"], strict=True
+        ):
+            assert entry["parameters"] == params
+            assert entry["response_sha256"] == hashlib.sha256(page.read_bytes()).hexdigest()
     else:
-        assert list_params["corp_code"] == "00000001"
+        assert all(params["corp_code"] == "00000001" for params in list_requests)
         assert "shared_listing" not in report
     book = load_workbook(target / "matches.xlsx")
     assert len(book.sheetnames) == (2 if review else 1)
@@ -263,9 +285,9 @@ def test_invalid_intake_and_mixed_legacy_settings_spend_zero_requests(
             }
         ),
     )
-    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    monkeypatch.setenv("HISTORY_START", covering_history_start(source.today))
     monkeypatch.setattr(
-        runner, "fetch_bytes", lambda endpoint, params, key: source.fetch(endpoint, params)
+        runner, "fetch_bytes", lambda endpoint, params, key: covered_fetch(source)(endpoint, params)
     )
     assert runner.main() == 1
     assert source.calls == [] and not (tmp_path / "unused").exists()
@@ -273,11 +295,11 @@ def test_invalid_intake_and_mixed_legacy_settings_spend_zero_requests(
 
 def test_budget_failure_preserves_needs_review_and_unprocessed_members() -> None:
     source = Sources()
-    bound = prepared(source, control=settings(max_api_requests=5))
+    bound = prepared(source, control=settings(max_api_requests=17))
     result = execute_intake_cash(
-        bound, fetch=source.fetch, web=source.web, clock=lambda: datetime.now(UTC)
+        bound, fetch=covered_fetch(source), web=source.web, clock=lambda: datetime.now(UTC)
     )
-    assert result.api_requests == 5 and len(source.calls) == 5
+    assert result.api_requests == 17 and len(source.calls) == 17
     assert result.survey.counts["needs_review"] == 1
     assert result.survey.counts["not_processed"] == 2
     assert result.survey.counts["document_non_match"] == 0
@@ -291,9 +313,9 @@ def test_explicit_api_uses_existing_same_budget_and_exact_amount() -> None:
         source, control=settings(financial_api_business_year=str(source.today.year - 1))
     )
     result = execute_intake_cash(
-        bound, fetch=source.fetch, web=source.web, clock=lambda: datetime.now(UTC)
+        bound, fetch=covered_fetch(source), web=source.web, clock=lambda: datetime.now(UTC)
     )
-    assert result.api_requests == 7
+    assert result.api_requests == 19
     assert len([e for e, _ in source.calls if e == "fnlttSinglAcntAll.json"]) == 1
     entry = result.survey.entries[0]
     assert entry.result is not None and entry.result.financial_api is not None
@@ -307,7 +329,7 @@ def test_as_of_date_and_exact_window_reach_existing_selection() -> None:
     selected = f"{source.today.year - 1}-12-31"
     bound = prepared(source, raw=intake(mode="as_of", as_of=selected, max_age_months=0))
     result = execute_intake_cash(
-        bound, fetch=source.fetch, web=source.web, clock=lambda: datetime.now(UTC)
+        bound, fetch=covered_fetch(source), web=source.web, clock=lambda: datetime.now(UTC)
     )
     assert result.survey.run.anchor_date.isoformat() == selected
     assert result.survey.run.earliest_date.isoformat() == selected
@@ -318,7 +340,7 @@ def test_consolidated_request_does_not_fall_back_to_own_company() -> None:
     source = Sources()
     bound = prepared(source, raw=intake(scope="consolidated"))
     result = execute_intake_cash(
-        bound, fetch=source.fetch, web=source.web, clock=lambda: datetime.now(UTC)
+        bound, fetch=covered_fetch(source), web=source.web, clock=lambda: datetime.now(UTC)
     )
     assert result.survey.scope == "consolidated"
     assert result.api_requests == 4 and result.web_requests == 0
@@ -376,7 +398,7 @@ def test_day_change_after_final_survey_calculation_is_not_success(
     with pytest.raises(ValueError, match="intake_execution_day_changed"):
         execute_intake_cash(
             bound,
-            fetch=source.fetch,
+            fetch=covered_fetch(source),
             web=source.web,
             clock=lambda: datetime.now(UTC) + timedelta(days=int(changed)),
         )
@@ -398,10 +420,10 @@ def test_day_change_during_excel_output_does_not_record_completed_run(
             }
         ),
     )
-    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    monkeypatch.setenv("HISTORY_START", covering_history_start(source.today))
     monkeypatch.setenv("OUTPUT_DIR", str(target))
     monkeypatch.setattr(
-        runner, "fetch_bytes", lambda endpoint, params, key: source.fetch(endpoint, params)
+        runner, "fetch_bytes", lambda endpoint, params, key: covered_fetch(source)(endpoint, params)
     )
     monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
     changed = False
@@ -444,10 +466,10 @@ def test_excel_storage_error_records_failed_instead_of_completed(
             }
         ),
     )
-    monkeypatch.setenv("HISTORY_START", source.today.replace(day=1).isoformat())
+    monkeypatch.setenv("HISTORY_START", covering_history_start(source.today))
     monkeypatch.setenv("OUTPUT_DIR", str(target))
     monkeypatch.setattr(
-        runner, "fetch_bytes", lambda endpoint, params, key: source.fetch(endpoint, params)
+        runner, "fetch_bytes", lambda endpoint, params, key: covered_fetch(source)(endpoint, params)
     )
     monkeypatch.setattr(runner, "fetch_dart_viewer", source.web)
 
