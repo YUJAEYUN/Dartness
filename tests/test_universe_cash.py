@@ -1,10 +1,11 @@
 """Synthetic whole-universe pilot; no live source calls or listing completeness claim."""
 
+import hashlib
 import io
 import json
 import zipfile
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from test_small_cash_e2e import fixture
 from dartness.cash.workflows.survey import write_cash_survey_workbook
 from dartness.cash.workflows.universe import UniverseCashPlan, collect_universe_cash
 from dartness.dart_smoke import CollectionError
+from dartness.disclosures.history import FilingHistory
 from dartness.query_contract import SnapshotRequest
 
 
@@ -95,6 +97,39 @@ def test_full_membership_is_preserved_while_only_one_source_is_collected(tmp_pat
     exported = result.to_dict()["survey"]
     assert isinstance(exported, dict)
     assert len(exported["companies"]) == 3
+
+
+def test_company_history_uses_run_clock_and_needs_no_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    source = Sources()
+    observed = datetime.combine(source.today, time.min, UTC)
+
+    def no_write(path: Path, payload: bytes) -> int:
+        pytest.fail("fresh company history should not write a temporary listing bundle")
+
+    monkeypatch.setattr(Path, "write_bytes", no_write)
+    result = collect_universe_cash(
+        source.plan(), fetch=source.fetch, web=source.web, clock=lambda: observed
+    )
+    assert result.survey.entries[0].status == "document_match"
+    history = dict(result.collected_sources)["00000001"].history
+    assert isinstance(history, FilingHistory)
+    assert history.started_at == history.collected_at == observed
+    assert [response.sha256 for response in history.responses] == [
+        hashlib.sha256(source.payloads["list.json"]).hexdigest()
+    ]
+
+
+def test_oversized_company_history_does_not_reach_document_collection() -> None:
+    source = Sources()
+    source.rows["list"][0]["corp_name"] = "a" * 1024 * 1024
+    source.payloads["list.json"] = json.dumps(source.rows).encode()
+
+    result = collect_universe_cash(source.plan(), fetch=source.fetch, web=source.web)
+
+    assert result.survey.entries[0].reason == "collection_file_too_large"
+    assert [endpoint for endpoint, _ in source.calls].count("list.json") == 1
+    assert not any(endpoint == "document.xml" for endpoint, _ in source.calls)
+    assert source.web_calls == []
 
 
 def test_unconfirmed_consolidated_scope_uses_no_source_requests() -> None:
@@ -255,8 +290,6 @@ def test_multiple_receipt_batches_and_web_budget_preserve_the_complete_target_se
 
 
 def test_day_change_after_universe_stops_before_collecting_source_data() -> None:
-    from datetime import UTC, datetime, timedelta
-
     source = Sources()
     started = datetime.now(UTC)
     calls = 0

@@ -16,11 +16,7 @@ from pathlib import Path
 from dartness.cash.contract import CashValue, FinancialApiConfig, validate_business_year
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.result import CashReportResult
-from dartness.cash.verification.viewer import (
-    balance_viewer_url,
-    cash_flow_viewer_url,
-    verify_cash_viewer,
-)
+from dartness.cash.verification.viewer import cash_statement_viewer_url, verify_cash_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.cash.workflows.latest import BodyObservation, query_latest_cash
 from dartness.cash.workflows.survey import attach_cash_table
@@ -253,17 +249,13 @@ def run_sample(
                     main = next(b.payload for b in bodies if b.receipt == report.disclosure.receipt)
                     try:
                         if financial_api is not None:
-                            viewer_url = (
-                                cash_flow_viewer_url
-                                if value.source_statement == "cash_flow"
-                                else balance_viewer_url
-                            )
                             payload = cap.page(
-                                viewer_url(
+                                cash_statement_viewer_url(
                                     main,
                                     report.disclosure.receipt,
                                     report.disclosure.corp_code,
                                     "separate",
+                                    source_statement=value.source_statement,
                                 )
                             )
                             result = attach_cash_table(result, bodies, payload)

@@ -16,6 +16,9 @@ from typing import TYPE_CHECKING, Self, cast
 
 from dartness.cash.contract import CashBasis
 from dartness.cash.extraction.candidates import StoredCashReport
+from dartness.cash.stored_json import CheckpointError as CheckpointError
+from dartness.cash.stored_json import cash_object as _obj
+from dartness.cash.stored_json import decode_cash_object as _decode
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CorrectionLookup,
@@ -46,10 +49,6 @@ _TOTAL = 512 * 1024 * 1024
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
-class CheckpointError(OSError):
-    """Checkpoint failures must not become financial extraction fallbacks."""
-
-
 def _default(value: object) -> str:
     if isinstance(value, date | Decimal):
         return str(value)
@@ -65,12 +64,6 @@ def _encode(value: object) -> bytes:
         default=_default,
         allow_nan=False,
     ).encode()
-
-
-def _obj(value: object) -> dict[str, object]:
-    if not isinstance(value, dict) or any(not isinstance(k, str) for k in value):
-        raise CheckpointError("checkpoint_object_required")
-    return dict(value)
 
 
 def _list(value: object) -> list[object]:
@@ -89,22 +82,6 @@ def _integer(value: object) -> int:
     if type(value) is not int or value < 0:
         raise CheckpointError("checkpoint_nonnegative_integer_required")
     return value
-
-
-def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    data: dict[str, object] = {}
-    for key, value in pairs:
-        if key in data:
-            raise CheckpointError("checkpoint_duplicate_key")
-        data[key] = value
-    return data
-
-
-def _decode(payload: bytes) -> dict[str, object]:
-    try:
-        return _obj(json.loads(payload, object_pairs_hook=_unique))
-    except (UnicodeError, json.JSONDecodeError, RecursionError) as error:
-        raise CheckpointError("checkpoint_invalid_json") from error
 
 
 def _read(path: Path) -> bytes:

@@ -187,26 +187,10 @@ def test_universe_budget_exhaustion_stops_before_extra_request() -> None:
     assert not any(e == "fnlttSinglAcntAll.json" for e, p in source.calls)
 
 
-def test_universe_api_crossing_day_does_not_return_completed_result(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_universe_api_crossing_day_does_not_return_completed_result() -> None:
     source = ApiSources()
     base = datetime.combine(source.today, datetime.min.time(), UTC)
     changed = False
-
-    import dartness.cash.workflows.universe as module
-    from dartness.disclosures.client import Fetch
-    from dartness.disclosures.collection import collect_history as original
-    from dartness.disclosures.listing import ListRequest
-
-    def captured_history(
-        fetch: Fetch, request: ListRequest, *, max_requests: int = 10
-    ) -> tuple[dict[str, object], dict[str, bytes]]:
-        manifest, files = original(fetch, request, max_requests=max_requests)
-        manifest.update(started_at=base.isoformat(), collected_at=base.isoformat())
-        return manifest, files
-
-    monkeypatch.setattr(module, "collect_history", captured_history)
 
     def fetch(endpoint: str, params: dict[str, str]) -> bytes:
         nonlocal changed

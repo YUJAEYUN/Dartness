@@ -2,6 +2,64 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0225-cash-evidence-flow.md",
+      "sha256": "70848a85447fcb5dd6e8517ff5a66bbab93cad2a1c9065ffdd744185bf98d86f",
+      "pr": 225,
+      "issue": 222,
+      "date": "2026-12-10",
+      "stages": [
+        "B",
+        "C",
+        "I"
+      ],
+      "title": "현금 공시 근거와 저장 결과 검증 구조 정리",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "공시 목록은 메모리에서 확인하고, 공시 표 선택과 저장 결과의 엑셀 대조는 각 책임을 맡은 함수에서 처리합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "전수 조회, 표본 조회, 원문 검증이 같은 함수에서 재무상태표 또는 현금흐름표의 공식 주소를 찾습니다. 저장 결과를 대조하는 명령은 보고서와 엑셀을 검증하는 모듈을 바로 사용합니다. 법인별 목록을 실시간으로 수집하는 단계에서는 응답을 메모리로 넘기고, 저장한 목록을 읽는 경로와 같은 페이지·시각·해시를 검증합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 쌓인 중복과 결합을 줄이도록 요청했습니다. 합의한 현금 판정과 공시 확인 기준을 기준으로 변경 전후를 비교했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "전수 조회와 표본 조회에서 같은 대신증권 저장 원문을 열면 같은 현금흐름표와 금액 강조 주소를 확인합니다. 기존 보고서와 엑셀로 요약을 만들면 같은 내용으로 저장되고, 다른 실행의 엑셀은 대조에서 거절됩니다. 기존 체크포인트는 만든 시점의 코드 버전에서 이어갈 수 있습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "현금흐름표 경로를 추가할 때 세 진입점이 비슷한 분기를 각각 만들었습니다. 저장 요약 명령은 검증을 재사용하려고 전수 조립기와 체크포인트의 내부 함수에 의존했습니다. 목록 수집도 기존 로더를 재사용하면서 임시 파일 쓰기와 읽기가 생겼습니다. 기존 검사는 결과와 파일을 중심으로 봤고, 내보내기 명령의 의존성과 목록 검증 방식은 따로 검사하지 않았습니다. 이번에는 그 경계를 검사하고, 저장한 공시·엑셀과 같은 버전의 재개로 동작을 대조했습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[Python 코드 지도](../design/python-layout.md)",
+              "[공시 근거 기준](../specs/cash-report-slice.md#table-link)",
+              "[재개 조건](../specs/cash-checkpoint.md)",
+              "[작업 이슈 #222](https://github.com/YUJAEYUN/Dartness/issues/222)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0224-cash-import-validation.md",
       "sha256": "e24a7f896e4491886b694aaaee471e2db3be682ede5ba1a8f1da79b8d21de4e9",
       "pr": 224,

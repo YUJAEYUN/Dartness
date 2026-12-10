@@ -2,35 +2,28 @@
 
 import argparse
 import hashlib
-import io
 import json
 import re
 import tempfile
 from collections import Counter
 from collections.abc import Mapping
-from copy import copy
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import cast
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
-from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.worksheet.hyperlink import Hyperlink
-from openpyxl.worksheet.worksheet import Worksheet
 
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
-from dartness.cash.checkpoint import _decode, _snapshot
+from dartness.cash.checkpoint import _snapshot
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
-from dartness.cash.evidence import supports_cash_highlight
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
+from dartness.cash.stored_json import decode_cash_object
 from dartness.cash.verification.viewer import verify_cash_viewer
 from dartness.cash.workbook import (
-    _cash_evidence_note,
-    _eok,
-    _exact_won_note,
     _new_cash_sheet,
     _numeric_eok,
     _save_cash_sheet,
@@ -46,70 +39,45 @@ from dartness.disclosures.responses import read_archive
 from dartness.disclosures.viewer import viewer_parameters
 from dartness.query_contract import SEOUL, QueryRun, SnapshotRequest
 from scripts.cash_review_output import CashReviewTooLarge, render_cash_review
-
-_LIMIT = 32 * 1024 * 1024
-_DIGEST = re.compile(r"[0-9a-f]{64}")
-_RECEIPT = re.compile(r"[0-9]{14}")
-_TERMINAL = ("document_match", "document_non_match", "needs_review")
-_OUTCOMES = (*_TERMINAL, "not_processed")
-_BASES = {"standalone": "법인 자체", "separate": "법인 자체(별도)", "individual": "법인 자체(개별)"}
-_HEADERS = ("법인명", "현금및현금성자산(억원)", "조회 기준")
-_EMPTY_NOTICE = "확인된 조건 충족 법인이 없습니다. 처리 범위는 상단과 내부 기록을 확인하세요."
-_BATCH_INPUT_ERROR = "cash_assembly_batch_or_workbook_mismatch"
-_VIEWER_INPUT_ERROR = "cash_assembly_viewer_evidence_mismatch"
-_LEGACY_EVIDENCE_NOTES = (
-    "법인명 링크: 금액·기준일·단위를 대조한 재무상태표 구간입니다.\n",
-    "표 바로가기 미확인: 법인명 링크는 공시 전체를 엽니다.\n",
+from scripts.cash_workbook_verification import (
+    EMPTY_WORKBOOK_NOTICE,
+    OWN_CASH_BASIS_LABELS,
+    RECEIPT_NUMBER,
+    TERMINAL_CASH_STATUSES,
+    VIEWER_EVIDENCE_MISMATCH,
+    WORKBOOK_MISMATCH,
+    CashWorkbookRow,
+    cash_status_counts,
+    check_cash_workbook,
+    read_cash_artifact,
+    required_text,
+    won_amount,
 )
+
+_DIGEST = re.compile(r"[0-9a-f]{64}")
+_checked_workbook = check_cash_workbook
 
 
 def _sha(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
-def _string(value: object) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("cash_assembly_expected_text")
-    return value
-
-
 def _digest(value: object) -> str:
-    digest = _string(value)
+    digest = required_text(value)
     if _DIGEST.fullmatch(digest) is None:
         raise ValueError("cash_assembly_expected_sha256")
     return digest
 
 
-def _bounded_read(root: Path, name: str) -> bytes:
-    path = root / name
-    if path.is_symlink() or path.resolve() != root.resolve() / name or not path.is_file():
-        raise ValueError("cash_assembly_required_regular_file")
-    with path.open("rb") as stream:
-        payload = stream.read(_LIMIT + 1)
-    if len(payload) > _LIMIT:
-        raise ValueError("cash_assembly_input_too_large")
-    return payload
-
-
 def _object_file(root: Path, name: str) -> dict[str, object]:
-    return _decode(_bounded_read(root, name))
+    return decode_cash_object(read_cash_artifact(root, name))
 
 
 def _observed(value: object, day: date) -> datetime:
-    observed = datetime.fromisoformat(_string(value))
+    observed = datetime.fromisoformat(required_text(value))
     if observed.utcoffset() is None or observed.astimezone(SEOUL).date() != day:
         raise ValueError("cash_assembly_observation_date_mismatch")
     return observed
-
-
-def _won(value: object) -> Decimal:
-    try:
-        amount = Decimal(_string(value))
-    except InvalidOperation as error:
-        raise ValueError("cash_assembly_invalid_amount") from error
-    if not amount.is_finite() or abs(amount.adjusted()) > 24:
-        raise ValueError("cash_assembly_invalid_amount")
-    return amount
 
 
 def _identity(company: ListedCompany) -> dict[str, object]:
@@ -128,13 +96,6 @@ def _matches(row: Mapping[str, object], expected: Mapping[str, object]) -> bool:
         type(row.get(key)) is type(value) and row.get(key) == value
         for key, value in expected.items()
     )
-
-
-def _counts(rows: list[dict[str, object]]) -> dict[str, int]:
-    counts = Counter(_string(row["status"]) for row in rows)
-    if counts.keys() - set(_OUTCOMES):
-        raise ValueError("cash_assembly_unknown_outcome")
-    return {status: counts[status] for status in _OUTCOMES}
 
 
 @dataclass(frozen=True)
@@ -166,7 +127,7 @@ def _audit_raw(folder: Path) -> _Audit:
         endpoint = request.get("endpoint")
         if endpoint is None:
             web_calls += 1
-            identity = _string(request.get("url"))
+            identity = required_text(request.get("url"))
             pattern = r"raw/web-[0-9]{5,}\.html"
         else:
             api_calls += 1
@@ -175,17 +136,19 @@ def _audit_raw(folder: Path) -> _Audit:
                 if "file" in request:
                     raise ValueError("cash_assembly_company_profile_should_not_be_retained")
                 if "sha256" in request:
-                    profiles[_string(params.get("corp_code"))] = _digest(request["sha256"])
+                    profiles[required_text(params.get("corp_code"))] = _digest(request["sha256"])
                 continue
             if endpoint not in ("corpCode.xml", "list.json", "document.xml"):
                 raise ValueError("cash_assembly_unknown_api_endpoint")
-            path_endpoint = _string(endpoint)
+            path_endpoint = required_text(endpoint)
             pattern = rf"raw/api-[0-9]{{5,}}-{re.escape(path_endpoint)}"
             if endpoint == "list.json":
-                identity = _string(params.get("corp_code"))
+                identity = required_text(params.get("corp_code"))
             else:
                 identity = (
-                    "registry" if endpoint == "corpCode.xml" else _string(params.get("rcept_no"))
+                    "registry"
+                    if endpoint == "corpCode.xml"
+                    else required_text(params.get("rcept_no"))
                 )
                 pattern += r"\.zip"
         file = request.get("file")
@@ -193,17 +156,17 @@ def _audit_raw(folder: Path) -> _Audit:
             if "failure" not in request:
                 raise ValueError("cash_assembly_raw_response_missing")
             continue
-        name = _string(file)
+        name = required_text(file)
         if re.fullmatch(pattern, name) is None or name in files:
             raise ValueError("cash_assembly_raw_path_or_duplicate")
-        payload = _bounded_read(folder, name)
+        payload = read_cash_artifact(folder, name)
         digest = _digest(request.get("sha256"))
         if digest != _sha(payload) or collection_integer(request["bytes"]) != len(payload):
             raise ValueError("cash_assembly_raw_hash_or_size_mismatch")
         files.add(name)
         raw[identity, digest] = name
         if endpoint == "list.json":
-            parameters = tuple((key, _string(value)) for key, value in params.items())
+            parameters = tuple((key, required_text(value)) for key, value in params.items())
             listings.setdefault(identity, []).append(_PageRecord(parameters, digest, name))
     actual_files = {path.relative_to(folder).as_posix() for path in (folder / "raw").glob("*")}
     if files != actual_files:
@@ -218,18 +181,6 @@ class _Run:
     query: QueryRun
     history_start: date
     full_period: bool = False
-
-
-@dataclass(frozen=True)
-class _WorkbookRow:
-    name: str
-    amount: Decimal
-    note_amount: Decimal
-    caption: str
-    url: str | None
-    worker_url: str | None
-    receipt: str
-    cash_flow: bool
 
 
 def _listing_scope(
@@ -295,13 +246,13 @@ def _checked_table_link(
     source = value.evidence.source_url
     if table.get("status") == "unverified":
         if table.get("amount_highlight") is not None:
-            raise ValueError(_VIEWER_INPUT_ERROR)
+            raise ValueError(VIEWER_EVIDENCE_MISMATCH)
         table["amount_highlight"] = None
         return None, source if legacy else None
     if table.get("status") != "verified_table_section":
-        raise ValueError(_VIEWER_INPUT_ERROR)
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
 
-    url = _string(table.get("url"))
+    url = required_text(table.get("url"))
     section_hash = _digest(table.get("section_response_sha256"))
     if (
         urlsplit(url).path != "/report/viewer.do"
@@ -309,40 +260,40 @@ def _checked_table_link(
         or _digest(table.get("main_response_sha256")) != main_hash
         or (url, section_hash) not in audit.raw
     ):
-        raise ValueError(_VIEWER_INPUT_ERROR)
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
 
-    main = _bounded_read(audit.folder, audit.raw[source, main_hash])
-    section = _bounded_read(audit.folder, audit.raw[url, section_hash])
+    main = read_cash_artifact(audit.folder, audit.raw[source, main_hash])
+    section = read_cash_artifact(audit.folder, audit.raw[url, section_hash])
     if _sha(main) != main_hash or _sha(section) != section_hash:
-        raise ValueError(_VIEWER_INPUT_ERROR)
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
     try:
         checked = verify_cash_viewer(value, main, lambda _: section, checked_at)
     except ValueError as error:
         if not legacy:
-            raise ValueError(_VIEWER_INPUT_ERROR) from error
+            raise ValueError(VIEWER_EVIDENCE_MISMATCH) from error
         # Older results can keep their financial outcome if replay cannot recover a location.
         table["amount_highlight"] = None
         return None, url
     if checked.url != url:
-        raise ValueError(_VIEWER_INPUT_ERROR)
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
     highlight = checked.to_dict().get("amount_highlight")
     if not legacy and table["amount_highlight"] != highlight:
-        raise ValueError(_VIEWER_INPUT_ERROR)
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
     table["amount_highlight"] = highlight
     return checked.highlight_url, url if legacy else checked.highlight_url
 
 
 def _checked_row(
     entry: dict[str, object], company: ListedCompany, run: _Run, audit: _Audit
-) -> _WorkbookRow | None:
+) -> CashWorkbookRow | None:
     if not _matches(entry, _identity(company)):
         raise ValueError("cash_assembly_roster_company_mismatch")
     status = entry.get("status")
-    if status not in _TERMINAL:
+    if status not in TERMINAL_CASH_STATUSES:
         raise ValueError("cash_assembly_processed_outcome_required")
     request, pages = _listing_scope(run, company, audit)
     if status == "needs_review":
-        _string(entry.get("reason"))
+        required_text(entry.get("reason"))
         if entry.get("query_result") is not None:
             review = collection_object(entry["query_result"])
             if review.get("status") != status or review.get("selected_report") is not None:
@@ -351,22 +302,24 @@ def _checked_row(
 
     result = collection_object(entry.get("query_result"))
     report = collection_object(result.get("selected_report"))
-    receipt = _string(report.get("receipt"))
-    basis = _string(report.get("basis"))
+    receipt = required_text(report.get("receipt"))
+    basis = required_text(report.get("basis"))
     statement = report.get("source_statement", "balance_sheet")
-    locator = _string(report.get("locator"))
+    locator = required_text(report.get("locator"))
     cash_flow = statement == "cash_flow"
-    value_date = date.fromisoformat(_string(report.get("actual_as_of")))
-    amount = _won(report.get("amount_krw"))
-    raw_amount = AmountInput(_string(report.get("raw_amount")), _string(report.get("unit")))
+    value_date = date.fromisoformat(required_text(report.get("actual_as_of")))
+    amount = won_amount(report.get("amount_krw"))
+    raw_amount = AmountInput(
+        required_text(report.get("raw_amount")), required_text(report.get("unit"))
+    )
     quote = normalize_krw_amount(raw_amount)
     source = f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
     if (
-        _RECEIPT.fullmatch(receipt) is None
-        or basis not in _BASES
+        RECEIPT_NUMBER.fullmatch(receipt) is None
+        or basis not in OWN_CASH_BASIS_LABELS
         or statement not in ("balance_sheet", "cash_flow")
         or cash_flow != locator.startswith("TABLE-GROUP[{XBRL}CF_")
-        or _won(report.get("minimum_krw")) != run.minimum
+        or won_amount(report.get("minimum_krw")) != run.minimum
         or (amount >= run.minimum) != (status == "document_match")
         or not isinstance(quote, NormalizedAmount)
         or quote.amount_krw != amount
@@ -415,7 +368,8 @@ def _checked_row(
     ):
         raise ValueError("cash_assembly_listing_evidence_missing")
     captured = tuple(
-        HistoryResponse(p.parameters, _bounded_read(audit.folder, p.file), p.sha256) for p in pages
+        HistoryResponse(p.parameters, read_cash_artifact(audit.folder, p.file), p.sha256)
+        for p in pages
     )
     listed = {item.receipt: item for item in _replay_pages(request, captured, None).items}
     if receipt not in listed or report.get("published_on") != listed[receipt].filed_on.isoformat():
@@ -423,7 +377,7 @@ def _checked_row(
     selected_archive = None
     for item in collection_array(result.get("input_archives")):
         archive = collection_object(item)
-        archive_receipt = _string(archive.get("receipt"))
+        archive_receipt = required_text(archive.get("receipt"))
         key = archive_receipt, _digest(archive.get("archive_sha256"))
         if (
             key not in audit.raw
@@ -437,7 +391,9 @@ def _checked_row(
             selected_archive = audit.raw[key]
     if selected_archive is None:
         raise ValueError("cash_assembly_archive_evidence_missing")
-    document = read_archive(_bounded_read(audit.folder, selected_archive)).get(receipt + ".xml")
+    document = read_archive(read_cash_artifact(audit.folder, selected_archive)).get(
+        receipt + ".xml"
+    )
     validity = collection_object(result.get("validity"))
     main_hash = _digest(validity.get("body_response_sha256"))
     if (
@@ -480,7 +436,7 @@ def _checked_row(
         )
     url, worker_url = _checked_table_link(audit, table, value, main_hash, run.query.executed_at)
     if url is not None and report.get("issuer_krw_translation") is not None:
-        raise ValueError(_VIEWER_INPUT_ERROR)
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
     report["table_link"] = table
     result["selected_report"] = report
     entry["query_result"] = result
@@ -489,176 +445,16 @@ def _checked_row(
     prior = " · 이전 자료" if value_date < run.query.anchor_date else ""
     translated = " · 공시 원화 참고표" if report.get("issuer_krw_translation") is not None else ""
     evidence_label = " · 현금흐름표 기말" if cash_flow else ""
-    return _WorkbookRow(
+    return CashWorkbookRow(
         company.name,
         _numeric_eok(amount),
         amount,
-        f"{value_date:%Y.%m.%d} · {_BASES[basis]}{prior}{translated}{evidence_label}",
+        f"{value_date:%Y.%m.%d} · {OWN_CASH_BASIS_LABELS[basis]}{prior}{translated}"
+        f"{evidence_label}",
         url,
         worker_url,
         receipt,
         cash_flow,
-    )
-
-
-def _checked_workbook(
-    payload: bytes,
-    wanted: list[_WorkbookRow],
-    *,
-    heading: str | None = None,
-    coverage: tuple[str, ...] = (),
-) -> list[tuple[_WorkbookRow, Comment]]:
-    # Apply the same ZIP member and expanded-size safeguards used for raw disclosure input.
-    read_archive(payload)
-    book = load_workbook(io.BytesIO(payload), data_only=False)
-    try:
-        sheet = book.active
-        if (
-            not isinstance(sheet, Worksheet)
-            or sheet.title != "현금 조건 조회"
-            or tuple(sheet.cell(2, i).value for i in (1, 2, 3)) != _HEADERS
-            or sheet.max_column != 3
-            or sheet.max_row != max(3, len(wanted) + 2)
-        ):
-            raise ValueError(_BATCH_INPUT_ERROR)
-        if not wanted and sheet["A3"].value != _EMPTY_NOTICE:
-            raise ValueError(_BATCH_INPUT_ERROR)
-        if heading is not None:
-            headline, _, summary = _string(sheet["A1"].value).partition("\n")
-            if headline != heading or any(item not in summary.split(" · ") for item in coverage):
-                raise ValueError("cash_review_workbook_conditions_or_coverage_mismatch")
-        checked = []
-        for row_index, expected in enumerate(wanted, 3):
-            name, value, caption = (sheet.cell(row_index, i) for i in (1, 2, 3))
-            note = value.comment
-            link_matches = (
-                name.hyperlink is None
-                if expected.worker_url is None
-                else name.hyperlink is not None
-                and name.hyperlink.target == expected.worker_url
-                and not name.hyperlink.location
-            )
-            if (
-                name.value != expected.name
-                or name.data_type != "s"
-                or not link_matches
-                or type(value.value) not in (float, int)
-                or Decimal(str(value.value)) != expected.amount
-                or caption.value != expected.caption
-                or caption.data_type != "s"
-                or note is None
-                or f"접수번호: {expected.receipt}" not in note.text
-                or _exact_won_note(expected.note_amount, expected.cash_flow) not in note.text
-            ):
-                raise ValueError(_BATCH_INPUT_ERROR)
-            saved_note = copy(note)
-            verified_note = _cash_evidence_note(expected.url, expected.cash_flow).strip()
-            if expected.worker_url != expected.url:
-                for line in _LEGACY_EVIDENCE_NOTES:
-                    saved_note.text = saved_note.text.replace(line, "")
-                saved_note.text += "\n" + verified_note
-            elif verified_note not in note.text:
-                raise ValueError(_BATCH_INPUT_ERROR)
-            checked.append((expected, saved_note))
-        return checked
-    finally:
-        book.close()
-
-
-def _review_workbook_urls(
-    report: dict[str, object], receipt: str, amount: Decimal
-) -> tuple[str | None, str | None]:
-    table = collection_object(report.get("table_link"))
-    if table.get("status") == "unverified":
-        if table.get("amount_highlight") is not None:
-            raise ValueError(_VIEWER_INPUT_ERROR)
-        source = f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
-        return None, source if "amount_highlight" not in table else None
-    if table.get("status") != "verified_table_section":
-        raise ValueError(_VIEWER_INPUT_ERROR)
-    url = _string(table.get("url"))
-    if urlsplit(url).path != "/report/viewer.do" or viewer_parameters(url)["rcpNo"] != [receipt]:
-        raise ValueError(_VIEWER_INPUT_ERROR)
-    if "amount_highlight" not in table:
-        return None, url  # A verified section link in the legacy workbook, with no cell evidence.
-    if table["amount_highlight"] is None:
-        return None, None
-    highlight = collection_object(table["amount_highlight"])
-    text = _string(highlight.get("text"))
-    expected = f"{url}#:~:text={quote(text, safe='')}"
-    shown = normalize_krw_amount(AmountInput(text, _string(highlight.get("unit"))))
-    if (
-        highlight.get("url") != expected
-        or not supports_cash_highlight(text)
-        or not isinstance(shown, NormalizedAmount)
-        or shown.amount_krw != amount
-    ):
-        raise ValueError(_VIEWER_INPUT_ERROR)
-    return expected, expected
-
-
-def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -> None:
-    """Check report and workbook contents before pairing saved inputs lacking a common digest."""
-    survey = collection_object(report.get("survey"))
-    companies = [collection_object(row) for row in collection_array(survey.get("companies"))]
-    amount_minimum = _won(survey.get("minimum_krw"))
-    anchor = date.fromisoformat(_string(survey.get("requested_as_of")))
-    observed = datetime.fromisoformat(_string(survey.get("executed_at")))
-    if observed.utcoffset() is None:
-        raise ValueError("cash_review_run_time_zone_required")
-    wanted = []
-    for company in companies:
-        if company.get("status") != "document_match":
-            continue
-        result = collection_object(company.get("query_result"))
-        row = collection_object(result.get("selected_report"))
-        receipt = _string(row.get("receipt"))
-        basis = {**_BASES, "consolidated": "그룹 전체(연결)"}.get(_string(row.get("basis")))
-        actual = date.fromisoformat(_string(row.get("actual_as_of")))
-        amount = _won(row.get("amount_krw"))
-        if (
-            basis is None
-            or amount < amount_minimum
-            or actual > anchor
-            or _RECEIPT.fullmatch(receipt) is None
-            or result.get("selected_receipt") != receipt
-            or row.get("corp_code") != company.get("corp_code")
-            or row.get("status") != "document_match"
-            or result.get("status") != "document_match"
-        ):
-            raise ValueError("cash_review_result_row_mismatch")
-        url, workbook_url = _review_workbook_urls(row, receipt, amount)
-        flow = row.get("source_statement") == "cash_flow"
-        prior = " · 이전 자료" if actual < anchor else ""
-        translated = " · 공시 원화 참고표" if row.get("issuer_krw_translation") is not None else ""
-        statement = " · 현금흐름표 기말" if flow else ""
-        wanted.append(
-            _WorkbookRow(
-                _string(company.get("current_name")),
-                _numeric_eok(amount),
-                amount,
-                f"{actual:%Y.%m.%d} · {basis}{prior}{translated}{statement}",
-                url,
-                workbook_url,
-                receipt,
-                flow,
-            )
-        )
-    minimum = format(_eok(amount_minimum), ",f")
-    if "." in minimum:
-        minimum = minimum.rstrip("0").rstrip(".")
-    counts = _counts(companies)
-    _checked_workbook(
-        workbook,
-        wanted,
-        heading=f"{observed.astimezone(SEOUL).date()} 조회 | 기준 {anchor} | {minimum}억원 이상",
-        coverage=(
-            f"대상 {len(companies)}",
-            f"충족 {counts['document_match']}",
-            f"미충족 {counts['document_non_match']}",
-            f"확인 필요 {counts['needs_review']}",
-            f"미처리 {counts['not_processed']}",
-        ),
     )
 
 
@@ -669,15 +465,15 @@ class _Root:
     report: dict[str, object]
     survey: dict[str, object]
     processed: list[dict[str, object]]
-    workbook_rows: list[tuple[_WorkbookRow, Comment]]
+    workbook_rows: list[tuple[CashWorkbookRow, Comment]]
     audit: _Audit
 
 
 def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
-    checkpoint_bytes = _bounded_read(folder, "checkpoint/checkpoint.json")
+    checkpoint_bytes = read_cash_artifact(folder, "checkpoint/checkpoint.json")
     if _sha(checkpoint_bytes) != _digest(pin):
         raise ValueError("cash_assembly_root_pin_mismatch")
-    checkpoint = _decode(checkpoint_bytes)
+    checkpoint = decode_cash_object(checkpoint_bytes)
     if checkpoint.get("version") != "cash-checkpoint-v1":
         raise ValueError("cash_assembly_unsupported_checkpoint")
     universe = _snapshot(checkpoint["universe"])
@@ -688,7 +484,7 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
     day = universe.execution_date
     checked_at = _observed(survey.get("executed_at"), day)
     age = collection_integer(survey.get("max_age_months"))
-    minimum = _won(survey.get("minimum_krw"))
+    minimum = won_amount(survey.get("minimum_krw"))
     query = QueryRun(SnapshotRequest("cash", "latest", age), checked_at)
     validate_survey_universe(query, universe)
     conditions = {
@@ -743,7 +539,7 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
         raise ValueError("cash_assembly_root_identity_mismatch")
 
     entries = [collection_object(item) for item in collection_array(survey["companies"])]
-    counts = _counts(entries)
+    counts = cash_status_counts(entries)
     root_count = len(entries) - counts["not_processed"]
     selected = collection_array(report["selected_codes"])
     if (
@@ -762,7 +558,7 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
         for row, c in zip(processed, roster[:root_count], strict=True)
         if (checked := _checked_row(row, c, run, audit)) is not None
     ]
-    workbook_rows = _checked_workbook(_bounded_read(folder, "matches.xlsx"), wanted)
+    workbook_rows = _checked_workbook(read_cash_artifact(folder, "matches.xlsx"), wanted)
     return _Root(run, roster, report, survey, processed, workbook_rows, audit)
 
 
@@ -771,7 +567,7 @@ class _Slice:
     manifest: dict[str, object]
     audit: _Audit
     companies: list[dict[str, object]]
-    workbook_rows: list[tuple[_WorkbookRow, Comment]]
+    workbook_rows: list[tuple[CashWorkbookRow, Comment]]
     last_observed: datetime
 
 
@@ -784,10 +580,10 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
     selected_count = next_index - start
     day = root.run.query.execution_date
     started_at = _observed(manifest.get("started_at"), day)
-    updated_at = datetime.fromisoformat(_string(manifest.get("updated_at")))
+    updated_at = datetime.fromisoformat(required_text(manifest.get("updated_at")))
     companies = [collection_object(item) for item in collection_array(manifest["companies"])]
-    counts = _counts(companies)
-    markets = Counter(_string(company.get("market")) for company in companies)
+    counts = cash_status_counts(companies)
+    markets = Counter(required_text(company.get("market")) for company in companies)
     if (
         not _matches(
             manifest,
@@ -852,7 +648,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
                 )
             )
         ):
-            raise ValueError(_BATCH_INPUT_ERROR)
+            raise ValueError(WORKBOOK_MISMATCH)
         observed = batch_time
         batch_run = _Run(
             root.run.conditions,
@@ -868,7 +664,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
             )
             if (checked := _checked_row(row, company, batch_run, audit)) is not None
         ]
-        payload = _bounded_read(folder, filename)
+        payload = read_cash_artifact(folder, filename)
         if _sha(payload) != _digest(batch.get("workbook_sha256")):
             raise ValueError("cash_assembly_workbook_hash_mismatch")
         verified.extend(_checked_workbook(payload, rows))
@@ -893,7 +689,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
 
 
 def _write_workbook(
-    output: Path, rows: list[tuple[_WorkbookRow, Comment]], root: _Root, counts: dict[str, int]
+    output: Path, rows: list[tuple[CashWorkbookRow, Comment]], root: _Root, counts: dict[str, int]
 ) -> None:
     book, sheet = _new_cash_sheet("현금 조건 조회")
     total = len(root.roster)
@@ -911,7 +707,7 @@ def _write_workbook(
     )
     if not rows:
         sheet.merge_cells("A3:C3")
-        _text(sheet, 3, 1, _EMPTY_NOTICE)
+        _text(sheet, 3, 1, EMPTY_WORKBOOK_NOTICE)
     else:
         for index, (row, note) in enumerate(rows, 3):
             _text(sheet, index, 1, row.name)
@@ -972,7 +768,7 @@ def assemble_cash_evaluation(
         }
         for company in root.roster[processed:]
     )
-    counts = _counts(entries)
+    counts = cash_status_counts(entries)
     if len(workbook_rows) != counts["document_match"]:
         raise ValueError("cash_assembly_final_match_count_mismatch")
     result = {

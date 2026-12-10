@@ -454,11 +454,13 @@ def test_optional_table_link_failure_keeps_confirmed_cash_and_original_reason(
     source = ThreeCompanies()
     monkeypatch.setattr(
         module,
-        "balance_viewer_url",
+        "cash_statement_viewer_url",
         lambda main,
         receipt,
         corp,
-        basis: f"https://dart.fss.or.kr/report/viewer.do?rcpNo={receipt}",
+        basis,
+        *,
+        source_statement: f"https://dart.fss.or.kr/report/viewer.do?rcpNo={receipt}",
     )
 
     def web(url: str) -> bytes:
