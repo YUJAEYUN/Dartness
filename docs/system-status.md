@@ -14,9 +14,9 @@
 |---|---|---|---|---|---|---|
 | runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
 | collection | 공시 목록과 원문 | 구현 | 1 | 0 | 한 법인과 제출 기간으로 공시를 조회하고, 선택한 접수번호의 원문을 받습니다. 공식 DART를 사용합니다. | [공시 도구 계약](specs/filing-tools.md), src/dartness/filing_tools.py, tests/test_filing_tools.py |
-| cash | 현금 확인 | 일부 | 2 | 0 | 먼저 구현한 업무입니다. 12월 9일 전수 조회에는 보류가 남았고, 저장 자료에서 같은 날 정정본을 확인하는 경로를 보강했습니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [작업 상태](work-state.md) |
+| cash | 현금 확인 | 일부 | 2 | 0 | 최신 원문을 검증하고, 공식 관계를 확인한 같은 날 정정표를 수집합니다. 12월 9일 전수 조회에서 확인이 남은 법인을 별도로 기록했습니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [작업 상태](work-state.md) |
 | gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
-| trace | 실행 근거 | 일부 | 1 | 1 | 기록된 요청과 원문을 표시합니다. 표본 실행의 결과 파일은 기록에 있는 해시와 대조할 수 있습니다. | [실행 기록](design/execution-observation.md), [표본 공식 API 평가](evaluations/sample-financial-api-2026.md) |
+| trace | 실행 근거 | 일부 | 1 | 1 | 기록한 요청과 원문을 봅니다. 보관한 전수 결과에서 보류 이유와 공시 후보를 보고, 같은 엑셀인지 파일 해시로 확인할 수 있습니다. | [실행 기록](design/execution-observation.md), [전수 결과 확인 방법](design/execution-observation.md#cash-run-review) |
 | result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 조회 전체·다른 업무의 출력 검증은 남아 있습니다. | [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
 
 <!-- system-status: architecture-links -->
@@ -49,7 +49,7 @@
 |---|---|---|---|---|
 | read-tool | 읽기 도구 격리 | 확인됨 | 컨테이너 원문 읽기·루트/입력 쓰기 차단·호스트 시험 자료 미노출·외부 연결 실패를 확인했습니다. | docs/guides/reader-isolation.md |
 | agent-tools | 전체 해석 에이전트 권한 | 막힘 | 현재 Cloud 세션의 호출 도구에는 하위 에이전트별 권한 인자가 없습니다. 읽기 도구 외의 도구를 막는 호스트 연결은 미완료입니다. | docs/guides/native-subagents.md |
-| cash-e2e | 전수 현금 조회 | 일부 확인 | 전체 명부와 소수 법인 연결을 확인했습니다. 전수 금액·누락·보류·최종 엑셀 검증은 남아 있습니다. | docs/evaluations/universe-cash-live-2026.md |
+| cash-e2e | 전수 현금 조회 | 일부 확인 | 12월 9일 상장법인 2,768곳을 처리하고 엑셀과 대조했습니다. 392곳은 확인 필요로 기록했고, 신규 사용자 요청으로 베타를 평가하는 단계는 남아 있습니다. | docs/work-state.md |
 
 ## 처리 흐름 지도
 

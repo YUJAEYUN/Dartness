@@ -2,6 +2,300 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0219-cash-beta-integration.md",
+      "sha256": "b25abf7997664577155f52a9696152774ddd45012fcd5e54aaa4527a8f766de5",
+      "pr": 219,
+      "issue": 212,
+      "date": "2026-12-10",
+      "stages": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "F",
+        "I"
+      ],
+      "title": "현금 조회 베타에서 조건 확인부터 엑셀까지 연결",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "확정한 조건으로 공시를 조회하고, 확인한 금액의 원문 위치와 같은 실행의 엑셀을 대조했습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "확정한 조회 조건과 실제 공시 검색 기간을 조회 전에 함께 확인합니다.",
+              "원본과 정정본의 공식 관계가 확인되면 정정표를 가져옵니다. 중단한 실행은 저장한 자료를 검증해 이어갑니다.",
+              "원문 표가 모호할 때는 별도 세션의 검토 기록을 받을 수 있습니다. 날짜, 범위, 단위와 금액은 코드가 원문에서 다시 확인합니다.",
+              "화면은 같은 실행의 엑셀인지 확인하고, 보류된 법인의 이유와 확인할 공시 후보를 보여줍니다."
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 확정한 현금및현금성자산, 법인 자체 재무제표, 이전 12개월 내 법인별 최신 자료와 500억 원 기준을 보관 자료로 재현했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "보관 원문으로 4곳을 다시 조회했습니다. 2곳은 충족해 엑셀에 표시됐고, 1곳은 기준 미달, 1곳은 보고기간을 확정할 수 없어 확인 필요였습니다. 충족 법인 두 곳의 엑셀은 공시 표에서 금액을 강조하는 링크를 담고 있습니다. 같은 실행에 넣지 않은 나머지 법인은 미처리로 남겼습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "다른 세션에서 같은 보관 원문을 읽은 뒤 금액과 단위를 코드로 대조해 송우인포텍의 확인 필요를 기준 미달로 바꿀 수 있었습니다. 실조회에서는 GitHub Actions의 시크릿으로 공개 법인 2곳의 공시 목록과 원문 파일을 받았습니다. Actions에서 원문 화면 접속에 실패한 뒤, 같은 자료를 사용해 Cloud에서 공식 표를 검증했습니다. 두 법인의 금액이 모두 기준을 충족했고, 엑셀에서 해당 금액을 강조하는 링크를 확인했습니다. 새 전수 조회와 실제 사용자의 베타 평가는 남아 있습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[조회 조건 검증](../briefings/0215-confirmed-cash-search.md)",
+              "[정정표 확인과 재개](../briefings/0218-auto-cash-correction.md)",
+              "[별도 검토와 원문 대조](../briefings/0217-latest-cash-cell-recheck.md)",
+              "[같은 실행 결과와 엑셀 확인](../briefings/0216-cash-run-review.md)",
+              "[공개 법인 실조회 Actions](https://github.com/YUJAEYUN/Dartness/actions/runs/48439555094)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "file": "docs/briefings/0218-auto-cash-correction.md",
+      "sha256": "301a72a73582ea67b9d57bb1ae41fe0283965b79dac25b7f01a3fd58e6e89d7b",
+      "pr": 218,
+      "issue": 213,
+      "date": "2026-12-10",
+      "stages": [
+        "C",
+        "D"
+      ],
+      "title": "전수 현금 조회에서 공식 정정표 자동 확인과 재개",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "같은 날 제출된 분기보고서에서 공식 관계를 확인하면 정정표를 한 번 가져오고, 보관한 자료로 이어서 검증합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "동일한 분기의 원본과 정정본 한 건씩이 같은 날 제출된 경우, 두 본문에서 관계를 대조한 뒤 정정표만 가져옵니다. 같은 실행에서 중단하고 이어갈 때는 정정표의 주소·응답·관측 시각을 확인해 저장 자료를 그대로 사용합니다. 관계가 불명확하거나 정정 자료를 확인하지 못하면 보류합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 저장 자료에서 확인한 정정 검증을 일반 일괄 수집과 중단 뒤 재개에서 사용할 수 있도록 요청했습니다. 기존 금융 판단 기준과 요청 예산을 적용합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "저장한 계양전기 공식 응답을 일괄 수집기에 재생하면 정정표 요청은 한 번이며 2026년 9월 말 법인 자체 현금 10,755,725,263원으로 판정합니다. 정정표의 바이트가 바뀌거나 다른 주소를 넣은 저장 자료는 재개 전에 거절합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "공개된 실제 공시·정정표를 사용하고 요청 수와 중단 상황은 합성 공급자로 재현했습니다. 완료한 회사는 재개에서 네트워크 요청 없이 다시 검증되며, 정정표 요청 중 중단된 회사는 미처리로 남았다가 다시 시도됩니다. 새 DART 전수 조회는 별도입니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[같은 날 분기보고서 정정](../specs/latest-cash-source.md#same-day-quarterly-correction)",
+              "[정정표 저장·재개](../specs/cash-checkpoint.md#same-day-quarterly-correction-resume)",
+              "[작업 이슈 #213](https://github.com/YUJAEYUN/Dartness/issues/213) · [PR #218](https://github.com/YUJAEYUN/Dartness/pull/218)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "file": "docs/briefings/0217-latest-cash-cell-recheck.md",
+      "sha256": "ecd0f0bf701542cece6df43f846b2a9dbae76753b5340afc6ce1c231697ff6c5",
+      "pr": 217,
+      "issue": 126,
+      "date": "2026-12-09",
+      "stages": [
+        "C",
+        "D"
+      ],
+      "title": "최신 공시의 보류 셀 재검사",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "저장한 두 셀 선택 답변을 코드로 검증해 최신 공시의 보류 결과를 다시 확인합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "최신 재무 기간의 원본이 하나이고 일반 경로에서 읽지 못한 경우, 두 답변이 선택한 당기말 셀을 코드가 다시 확인합니다. 검증을 통과한 금액만 기존 조회 조건에 적용합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 코드 검증과 에이전트 해석을 함께 사용하기로 했습니다. 이번 저장 자료 재생은 검토 범위를 해당 법인과 최신 당기말 원본으로 좁힙니다. [작업 이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)"
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "최신 분기의 현금 행을 합성 병합 머리글 때문에 읽지 못한 테스트에서, 그 당기말의 700원을 검증해 확정했습니다. 다른 셀 작업의 답변을 전달하거나 공식 본문이 없으면 여전히 보류합니다. 금액을 이미 읽은 원문은 기존 결과를 사용합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "합성 자료에서 최신 선택, 일괄 조회, 저장 자료 실행의 JSON과 엑셀을 검증했습니다. 실시간 전수 모델 호출과 실행 호스트의 세션 권한 입증은 남아 있습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[저장 자료 최신 조회](../specs/cash-bundle-runner.md)",
+              "[셀 선택 검증 기준](../specs/cash-cell-review.md)",
+              "[작업 이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "file": "docs/briefings/0216-cash-run-review.md",
+      "sha256": "2cb3827763d74f5f3361480711ca3d5ab6edf05da950434f687499d72b443c90",
+      "pr": 216,
+      "issue": 211,
+      "date": "2026-12-10",
+      "stages": [
+        "F",
+        "I"
+      ],
+      "title": "현금 전수 결과와 같은 엑셀 확인",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "조회 요약을 열어 법인별 보류 이유를 보고, 받은 엑셀이 그 결과와 연결된 파일인지 확인합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "실행 경로 화면에서 전수 조회의 조건, 처리 건수, 일치한 법인과 확인이 남은 법인을 함께 볼 수 있습니다. 확인이 남은 법인은 어디에서 멈췄는지와 확보한 공시 후보를 표시합니다. 같은 결과의 엑셀을 선택하면 파일 크기와 SHA-256으로 대조합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 영업에 쓸 엑셀은 간결하게 받고, 화면에서 금액 근거와 확인이 남은 이유까지 볼 수 있게 해달라고 했습니다. 요약에는 결과 확인에 필요한 필드만 선택합니다. 이 요약에서 새 도구 호출 기록을 만들지는 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "법인명이 표시된 확인 필요·미처리 표에서 원문 후보를 열 수 있습니다. 후보는 판정에 사용할 금액이 아직 확인되지 않은 공시입니다. 충족 결과에서 금액 강조가 검증된 경우 실제 숫자 위치로 이동합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "12월 9일 상장법인 2,768곳의 보관 결과와 엑셀을 대조했습니다. 충족 415곳, 기준 미달 1,961곳, 확인 필요 392곳, 미처리 0곳입니다. 이 작업에서는 저장된 결과를 재생했습니다. 새 DART 요청과 개별 엑셀 셀의 실행 경로 추적은 범위 밖입니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[전수 결과와 엑셀 확인 방법](../design/execution-observation.md#cash-run-review)",
+              "[전수 실행 이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)",
+              "[작업 이슈 #211](https://github.com/YUJAEYUN/Dartness/issues/211)",
+              "[PR #216](https://github.com/YUJAEYUN/Dartness/pull/216)"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "file": "docs/briefings/0215-confirmed-cash-search.md",
+      "sha256": "6cfd3677d77a8b36e9b6096f20a370cc8d3339dda6a18293744747c60ab6740d",
+      "pr": 215,
+      "issue": 214,
+      "date": "2026-12-10",
+      "stages": [
+        "A",
+        "B"
+      ],
+      "title": "확정한 현금 조건과 공시 검색 범위 확인",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "잘못 인용된 현금 조건이나 좁은 공시 검색 범위를 발견하면 수집을 시작하기 전에 멈춥니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "`현금이 아닌 자산`이나 `현금및예치금`을 `현금`으로 추출하면 계정 확인이 필요하다고 표시합니다. 확인한 12개월에 비해 공시 검색 시작일이 늦으면 첫 요청 전에 거절합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 요청과 실행 조건을 대조하는 개선을 승인했습니다. 코드가 확인한 계획을 실제로 승인한 사람과 응답은 런타임이 기록합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "실행 전 확인에는 확정 조건과 기본값 출처, 허용 재무 기준일, 실제 공시 검색 날짜, 호출·대상 상한이 함께 보입니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "원문 인용, 검색 기간, 실행 전 표시의 회귀 테스트를 구현 전에 고정했습니다. 합성 응답으로 기존 수집·엑셀·재개 흐름을 확인했습니다. 실제 사용자 응답과 자연어 의미 전체는 런타임에서 확인해야 합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[조회 조건 계약](../specs/query-intake.md)",
+              "[실행 연결 계약](../specs/intake-cash-execution.md)",
+              "[실행 전 확인 안내](../guides/intake-cash-execution.md)",
+              "[선행 회귀 테스트](https://github.com/YUJAEYUN/Dartness/commit/caa9e8b9a9116a95f303f4c839f2b366687879a3)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0210-closing-cash-flow.md",
       "sha256": "4a1a4ffd168fd48c59d3fd4153e25c3641053fc9efdcb929d49f26911bb3f984",
       "pr": 210,

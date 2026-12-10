@@ -6,7 +6,7 @@
 
 - `intake`: question 결과 전체가 아니라 그 안의 `draft` 객체입니다. 실제 사용자 응답을 answers에 반영한 query-intake-v1 원본을 전달합니다. conditions_complete 상태를 복사하는 것만으로 실행되지 않습니다.
 - `execution`: 기존 상한 안의 운영 예산과 필요할 때 확인된 법인별 재무 명칭입니다. 금액·시점·범위·검토 옵션은 넣지 않습니다. 이 옵션은 intake에서만 가져옵니다.
-- `HISTORY_START`: 공시 검색 시작일. 허용되는 재무 자료 개월 수와 별개이며 API별 기간 분할은 기존 수집기가 수행합니다.
+- `HISTORY_START`: 공시 검색 시작일입니다. 사용자 조건에서 허용한 가장 이른 재무 기준일보다 늦으면 실행 전에 거절합니다. 실행일까지의 공시를 기존 수집기가 기간별로 나눠 검색합니다.
 - 기존 `DART_API_KEY`와 비어 있는 `OUTPUT_DIR`. 키를 입력 JSON에 넣지 않습니다.
 
 아래는 **합성 사용 예시**입니다. 입력값은 추천 기본값이나 실제 승인된 대량 실행 예산이 아닙니다.
@@ -39,6 +39,20 @@
 
 최신 현금 조회에서 전체 공시 목록을 한 묶음으로 받아 시험하려면 `execution.shared_listing`을 `true`로 설정합니다. 이 시험은 체크포인트를 선택하지 않은 실행에서 지원합니다. 결과의 `shared_listing`과 `raw/`에서 실제 요청 내역과 원본 페이지를 확인할 수 있습니다. [공유 목록 계약](../specs/universe-cash-run.md#shared-market-listing)
 
+## 실행 전 날짜와 조건 확인
+
+에이전트가 기존 실행기와 같은 설정으로 아래 명령을 호출합니다. 예시 실행일과 검색 시작일은 실제 확인한 날짜로 바꿉니다.
+
+```bash
+PYTHONPATH=src python -m dartness.query_intake_cli \
+  --execution-config /tmp/cash-run.json \
+  --executed-at 2026-12-04T09:00:00+09:00 \
+  --history-start 2025-12-04 \
+  --output /tmp/cash-preview.json
+```
+
+결과에서 `conditions`의 금액·범위·기본값 출처, `confirmed_dates`의 허용 재무 기준일, `filing_search`의 실제 공시 검색 날짜, `execution_limits`의 상한을 보여줍니다. 런타임은 사용자 확인을 받은 뒤 같은 조건과 검색 시작일로 수집을 시작합니다. `execution_plan_checked`는 이 설정을 코드로 검사한 상태입니다. 검사에는 DART 호출이나 키가 필요하지 않습니다.
+
 ## 현재 런타임에서 실행
 
 에이전트는 위 JSON을 `/tmp/cash-run.json` 같은 작업 파일에 저장하고 기존 `dartness.universe_cash_runner`를 실행합니다. 키가 있는 실행 환경에서 다음처럼 파일 값을 구조화된 환경 변수로 전달할 수 있습니다.
@@ -53,7 +67,7 @@ config = Path("/tmp/cash-run.json").read_text()
 env = os.environ.copy()
 env.update(
     UNIVERSE_CASH_CONFIG=config,
-    HISTORY_START="2026-01-01",  # 별도로 정한 공시 검색 범위
+    HISTORY_START="2025-12-04",  # 위에서 검사한 공시 검색 시작일
     OUTPUT_DIR="/tmp/cash-result",  # 기존 파일이 없는 경로
     PYTHONPATH="src",
 )
@@ -70,7 +84,7 @@ workflow는 공개 평가 자료만 대상으로 기존 데이터 브랜치에 �
 
 ## 결과 읽기
 
-- `report.json`: 기존 전체 법인 목록·충족/미충족/확인 필요/미처리 수와 요청/실제 시점·원문 근거를 보존합니다. intake 필드는 조건 출처·기준일·원본 입력 해시이며 원래 자연어 요청 전체를 복사하지 않습니다.
+- `report.json`: 기존 전체 법인 목록·충족/미충족/확인 필요/미처리 수와 요청/실제 시점·원문 근거를 보존합니다. `intake`에는 조건 출처, 기준일, 공시 검색 날짜, 운영 상한과 입력 해시가 있습니다.
 - `matches.xlsx`: 기존 세 열·왼쪽 정렬·10pt, 확인된 충족 법인만 출력합니다. include_review=true이면 확인 필요/미처리 법인을 별도 시트에 제공합니다.
 - `progress.json`, `raw/`: 기존 호출 횟수·실패·수집 원천입니다. 다른 계정 금액이나 0원으로 보류를 대체하지 않습니다.
 

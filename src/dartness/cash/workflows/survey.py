@@ -23,6 +23,7 @@ from dartness.cash.workflows.latest import (
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.responses import ProviderStopped
 from dartness.query_contract import SEOUL, QueryRun
+from dartness.subagent_handoff import RecordedSubagents
 
 
 @dataclass(frozen=True)
@@ -285,6 +286,7 @@ def query_cash_survey(
     *,
     max_companies: int,
     financial_api: FinancialApiConfig | None = None,
+    recorded_cell_reviews: Mapping[str, RecordedSubagents] | None = None,
 ) -> CashSurveyResult:
     if (
         not isinstance(run, QueryRun)
@@ -299,6 +301,11 @@ def query_cash_survey(
     validate_survey_universe(run, universe)
     if set(sources) - {company.corp_code for company in universe.companies}:
         raise ValueError("unexpected_company_sources")
+    reviews = recorded_cell_reviews or {}
+    if set(reviews) - set(sources):
+        raise ValueError("recorded_cell_review_source_required")
+    if reviews and financial_api is not None:
+        raise ValueError("recorded_cell_review_offline_only")
     allowed = (
         ("separate", "individual", "standalone") if scope == "standalone" else ("consolidated",)
     )
@@ -330,6 +337,9 @@ def query_cash_survey(
                         source.pairs,
                         financial_api=financial_api,
                         latest_period_only=source.latest_period_only,
+                        recorded_cell_review=(
+                            reviews.get(company.corp_code) if source.latest_period_only else None
+                        ),
                     )
                     entry = CashSurveyEntry(
                         company,

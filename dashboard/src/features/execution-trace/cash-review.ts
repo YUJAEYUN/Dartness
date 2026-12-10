@@ -1,4 +1,5 @@
 const statuses = ["document_match", "document_non_match", "needs_review", "not_processed"] as const;
+export const CASH_REVIEW_SCHEMA = "cash-run-review-v1";
 type Outcome = typeof statuses[number];
 type Conditions = { label: string; value: string; field?: string; origin?: string }[];
 type IssuerKrwTranslation = {
@@ -6,12 +7,16 @@ type IssuerKrwTranslation = {
 };
 type CashRow = {
   code: string; name: string; amount: string; date: string; basis: string;
-  original: string | null; receipt: string; evidenceUrl: string | null;
+  original: string | null; receipt: string; evidenceUrl: string | null; tableUrl: string | null;
   translation: IssuerKrwTranslation | null; cashFlow: boolean;
+};
+type PendingRow = {
+  code: string; name: string; status: "needs_review" | "not_processed";
+  stage: string; reason: string; candidateReceipts: string[];
 };
 export type CashReview = {
   conditions: Conditions; counts: Record<Outcome, number>; total: number; rows: CashRow[];
-  sample: boolean; stopped: boolean;
+  pending: PendingRow[]; sample: boolean; stopped: boolean;
 };
 
 const origins = new Map([
@@ -21,6 +26,26 @@ const bases = new Map([
   ["standalone", "법인 자체"], ["separate", "별도"], ["individual", "개별"], ["consolidated", "연결"],
 ]);
 const wonUnitScale = new Map([["원", 0], ["천원", 3], ["백만원", 6], ["억원", 8]]);
+const reviewReasons = new Map([
+  ["archive_hash_mismatch", ["원문 수집", "보관한 원문 파일이 수집 기록과 일치하지 않습니다."]],
+  ["basis_scope_mismatch", ["재무제표 확인", "요청한 재무 범위와 준비한 자료가 다릅니다."]],
+  ["company_limit_reached", ["조회 대기", "이번 실행에서 처리할 법인 수 한도에 도달했습니다."]],
+  ["correction_pair_evidence_required", ["정정 확인", "원본과 정정본을 연결할 공식 근거가 부족합니다."]],
+  ["issuer_reference_unverified", ["금액 확인", "같은 공시의 원화 환산 근거를 확인하지 못했습니다."]],
+  ["no_periodic_sources_in_captured_history", ["공시 찾기", "수집한 기간의 목록에서 정기공시를 찾지 못했습니다."]],
+  ["provider_stopped", ["수집 중단", "DART 조회가 중단되어 이 법인을 처리하지 못했습니다."]],
+  ["same_day_publication_ambiguous", ["정정 확인", "같은 날 접수된 공시 중 최종 공시를 확정하지 못했습니다."]],
+  ["source_bundle_missing", ["조회 대기", "이 실행 기록에 처리할 공시 자료가 없습니다."]],
+  ["unsupported_correction_family", ["정정 확인", "정정본의 연결 관계를 검증할 수 없는 유형입니다."]],
+  ["unsupported_periodic_filing", ["공시 판별", "수집한 정기공시의 종류나 표기를 현재 규칙으로 판별하지 못했습니다."]],
+  ["viewer_rate_limit", ["원문 접속", "DART 원문 화면의 접속 한도에 도달했습니다."]],
+  ["viewer_transport_error", ["원문 접속", "DART 원문 화면을 불러오지 못했습니다."]],
+  ["withdrawal_or_order_requires_review", ["공시 판별", "철회나 정정명령이 해당 공시에 미치는 영향을 확인해야 합니다."]],
+  ["balance_group_unresolved", ["재무제표 확인", "요청한 범위의 재무상태표를 찾지 못했거나 어느 표인지 확정하지 못했습니다."]],
+  ["cash_account_unresolved", ["계정 확인", "현금및현금성자산 행이 없거나 여러 행이 있어 하나로 확정하지 못했습니다."]],
+  ["cash_amount_unit_unresolved", ["금액 확인", "금액이나 적용 단위를 읽지 못했습니다."]],
+  ["cash_column_unresolved", ["기간·금액 확인", "요청한 기준일에 해당하는 금액 열을 읽지 못했습니다."]],
+]);
 function money(value: unknown, scale = 0): string {
   const parts = typeof value === "string" && /^(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(value);
   if (!parts || value.length > 48 || Math.abs(Number(parts[3] ?? 0)) > 24) throw Error("현금 금액 기록이 올바르지 않습니다.");
@@ -44,7 +69,7 @@ function name(value: unknown): string {
   if (typeof value !== "string" || !value.trim() || value.length > 200) throw Error("법인명이 올바르지 않습니다.");
   return value;
 }
-function amountLink(value: unknown, receipt: string, amount: string): string | null {
+function verifiedTable(value: unknown, receipt: string): URL | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const link = record(value);
   if (link.status !== "verified_table_section" || typeof link.url !== "string") return null;
@@ -56,7 +81,10 @@ function amountLink(value: unknown, receipt: string, amount: string): string | n
   const locations = ["dcmNo", "eleId", "offset", "length"];
   if (params.size !== 6 || params.get("rcpNo") !== receipt || params.get("dtd") !== "dart4.xsd" ||
       locations.some(key => !/^\d{1,10}$/.test(params.get(key) ?? "")) || Number(params.get("length")) < 1) return null;
-  const highlight = link.amount_highlight;
+  return url;
+}
+function amountLink(value: unknown, url: URL, amount: string): string | null {
+  const highlight = record(value).amount_highlight;
   if (!highlight || typeof highlight !== "object" || Array.isArray(highlight)) return null;
   const { text, unit, url: target } = record(highlight);
   const scale = typeof unit === "string" ? wonUnitScale.get(unit) : undefined;
@@ -82,7 +110,7 @@ function issuerKrwTranslation(value: unknown, referenceAmount: string | null): I
   }
   return { originalAmount, referenceAmount, closingRate, ratePeriod, rateSource };
 }
-function row(company: Record<string, unknown>, code: string, sample: boolean): CashRow {
+function row(company: Record<string, unknown>, code: string, sample: boolean, compact: boolean): CashRow {
   const query = record(company.query_result);
   const found = record(query.selected_report);
   const { receipt } = found;
@@ -102,12 +130,27 @@ function row(company: Record<string, unknown>, code: string, sample: boolean): C
     ? `${original.raw_amount} ${original.unit}` : null;
   const translation = issuerKrwTranslation(found.issuer_krw_translation, original?.unit === "원" ? raw : null);
   const amount = money(found.amount_krw);
+  const table = translation ? null : verifiedTable(found.table_link, receipt);
   return {
     code, name: name(sample ? company.corp_name : company.current_name), amount,
     date: date(found.actual_as_of), basis, original: translation ? `${translation.originalAmount}엔` : raw,
     receipt, translation, cashFlow: statement === "cash_flow",
-    evidenceUrl: translation ? null : amountLink(found.table_link, receipt, amount),
+    evidenceUrl: table ? amountLink(found.table_link, table, amount) : null,
+    tableUrl: compact ? table?.href ?? null : null,
   };
+}
+
+function pendingRow(company: Record<string, unknown>, code: string, status: PendingRow["status"], compact: boolean): PendingRow | null {
+  const displayName = company.current_name ?? company.corp_name;
+  if (!compact && typeof displayName !== "string") return null;
+  const rawReason = compact ? company.review_reason : company.reason;
+  const [stage, reason] = (typeof rawReason === "string" && reviewReasons.get(rawReason)) ||
+    ["상세 미기록", "이 기록만으로 구체적인 이유를 확인할 수 없습니다."];
+  const receipts: unknown = compact ? company.candidate_receipts : [];
+  if (!Array.isArray(receipts) || receipts.some(item => typeof item !== "string" || !/^\d{14}$/.test(item)) ||
+      new Set(receipts).size !== receipts.length || (compact && Object.hasOwn(company, "query_result")))
+    throw Error("보류 법인의 원문 후보 기록이 올바르지 않습니다.");
+  return { code, name: name(displayName), status, stage, reason, candidateReceipts: receipts as string[] };
 }
 
 function conditionRows(data: Record<string, unknown>, sample: boolean): Conditions {
@@ -135,6 +178,8 @@ export function parseCashReview(input: unknown): CashReview | null {
   const root = record(input);
   const sample = root.scope === "explicit_live_sample_not_market_universe";
   const survey = root.run_scope === "current_opendart_universe_with_bounded_source_collection";
+  const compact = root.schema === CASH_REVIEW_SCHEMA;
+  if (compact && (!survey || sample)) throw Error("지원하지 않는 현금 요약 범위입니다.");
   if (!sample && !survey) return null;
   const data = sample ? root : record(root.survey);
   const total = sample && Array.isArray(root.stocks) ? root.stocks.length : data.target_count;
@@ -144,6 +189,7 @@ export function parseCashReview(input: unknown): CashReview | null {
   const observed = { document_match: 0, document_non_match: 0, needs_review: 0, not_processed: 0 };
   const seen = new Set<string>();
   const rows: CashRow[] = [];
+  const pending: PendingRow[] = [];
   for (const value of data.companies) {
     const company = record(value);
     const code = company.corp_code;
@@ -151,7 +197,11 @@ export function parseCashReview(input: unknown): CashReview | null {
     if (typeof code !== "string" || !/^\d{8}$/.test(code) || seen.has(code) || !status) throw Error("법인 상태를 중복 없이 구분해야 합니다.");
     seen.add(code);
     observed[status]++;
-    if (status === "document_match") rows.push(row(company, code, sample));
+    if (status === "document_match") rows.push(row(company, code, sample, compact));
+    if (status === "needs_review" || status === "not_processed") {
+      const item = pendingRow(company, code, status, compact);
+      if (item) pending.push(item);
+    }
   }
   const counts = record(data.counts);
   if (statuses.some(status => (sample ? counts[status] ?? 0 : counts[status]) !== observed[status]))
@@ -171,5 +221,5 @@ export function parseCashReview(input: unknown): CashReview | null {
       item.origin = origin;
     }
   }
-  return { conditions, counts: observed, total: data.companies.length, rows, sample, stopped: typeof root.stop_reason === "string" };
+  return { conditions, counts: observed, total: data.companies.length, rows, pending, sample, stopped: typeof root.stop_reason === "string" };
 }

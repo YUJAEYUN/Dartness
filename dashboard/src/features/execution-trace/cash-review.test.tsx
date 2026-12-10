@@ -34,7 +34,53 @@ function savedReport() {
   };
 }
 
+function compactReport() {
+  const report = savedReport();
+  Object.assign(report.survey.companies[2], {
+    current_name: "계양전기",
+    review_reason: "same_day_publication_ambiguous",
+    candidate_receipts: ["20261116002103", "20261116002257"],
+  });
+  Object.assign(report.survey.companies[3], {
+    current_name: "수집 전 법인",
+    review_reason: "source_bundle_missing",
+    candidate_receipts: [],
+  });
+  return {
+    ...report,
+    schema: "cash-run-review-v1",
+    source_report: { bytes: 13248920, sha256: "a".repeat(64) },
+    workbook: { bytes: 46366, sha256: "b".repeat(64) },
+    workbook_binding: "matching_rows",
+  };
+}
+
 describe("현금 조회 결과", () => {
+  it("요청 단계가 없는 전수 결과의 엑셀과 법인별 보류 근거를 확인한다", () => {
+    const input = compactReport();
+    const { trace, review, reviewFiles } = parseStoredExecution(JSON.stringify(input));
+    expect(trace).toBeNull();
+    expect(reviewFiles).toEqual({ source: input.source_report, workbook: input.workbook, binding: "matching_rows" });
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    const html = renderToStaticMarkup(<CashReview review={review} />);
+    expect(html).toContain("계양전기");
+    expect(html).toContain("같은 날 접수된 공시 중 최종 공시를 확정하지 못했습니다.");
+    expect(html).toContain("원문 후보");
+    expect(html).toContain("https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257");
+    expect(html).toContain("수집 전 법인");
+  });
+
+  it("압축 기록의 파일 해시 누락, 가짜 요청 단계와 잘못된 원문 후보 식별자를 거절한다", () => {
+    const input = compactReport();
+    const badCandidate = compactReport();
+    Object.assign(badCandidate.survey.companies[2], { candidate_receipts: ["https://example.com/20261116002257"] });
+    for (const report of [
+      { ...input, workbook: { bytes: 46366, sha256: "invalid" } },
+      { ...input, requests: [] },
+      badCandidate,
+    ]) expect(() => parseStoredExecution(JSON.stringify(report))).toThrow();
+  });
+
   it("BOM이 붙은 보관 JSON에서도 실행 기록과 현금 결과를 함께 읽는다", () => {
     const text = JSON.stringify(sample);
     expect(parseStoredExecution("\uFEFF" + text)).toEqual(parseStoredExecution(text));

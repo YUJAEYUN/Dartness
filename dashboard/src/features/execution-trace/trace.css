@@ -111,6 +111,11 @@
 .cash-table-scroll summary { margin: 0; cursor: pointer; }
 .cash-table-scroll details[open] > summary { margin: 0 0 6px; }
 .cash-table-scroll details p { font-weight: normal; margin: 4px 0; }
+.cash-pending { margin-top: 16px; }
+.cash-pending > summary { cursor: pointer; padding: 6px 0; }
+.cash-pending .cash-table-scroll { max-height: 420px; }
+.cash-pending tbody th { width: 22%; }
+.cash-pending td details { margin-top: 8px; }
 @media (max-width: 1080px) {
   .trace-workspace { grid-template-columns: minmax(118px, 20%) minmax(0, 1fr); }
   .trace-workspace > .workspace-detail { grid-column: 1 / -1; }

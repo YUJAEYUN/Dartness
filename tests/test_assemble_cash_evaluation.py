@@ -5,7 +5,7 @@ import json
 import os
 import shutil
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,7 +15,9 @@ from test_cash_checkpoint import ThreeCompanies
 from test_checkpoint_runner import configure
 
 from dartness import universe_cash_runner as runner
+from dartness.disclosures.listing import month_windows
 from scripts.assemble_cash_evaluation import assemble_cash_evaluation
+from scripts.export_cash_run_review import export_cash_run_review
 
 
 class WithNoFiling(ThreeCompanies):
@@ -58,6 +60,7 @@ class _Inputs:
     root: Path
     pin: str
     history_start: date
+    execution_date: date
     first: Path
     second: Path
 
@@ -66,7 +69,7 @@ class _Inputs:
 def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Inputs:
     source = WithNoFiling()
     root = tmp_path / "root"
-    configure(monkeypatch, source, root)
+    history_start = configure(monkeypatch, source, root)
     config = json.loads(os.environ["UNIVERSE_CASH_CONFIG"])
     config["execution"].update(max_api_requests=None, max_web_requests=None)
     monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
@@ -81,7 +84,7 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Inputs:
         monkeypatch.setenv("REUSE_DIR", str(root))
         assert runner.main() == 0
         slices.append(folder)
-    return _Inputs(root, pin, source.today.replace(day=1), slices[0], slices[1])
+    return _Inputs(root, pin, history_start, source.today, slices[0], slices[1])
 
 
 def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
@@ -114,7 +117,8 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
         "needs_review": 1,
         "not_processed": 0,
     }
-    assert report["api_requests"] == 9
+    listing_windows = len(month_windows(inputs.history_start, inputs.execution_date))
+    assert report["api_requests"] == 4 + listing_windows + 1 + 2 + 1
     book = load_workbook(final / "matches.xlsx")
     worker_book = load_workbook(inputs.first / "batches/000001/matches.xlsx")
     try:
@@ -136,6 +140,73 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
     finally:
         book.close()
         worker_book.close()
+
+    review = json.loads((final / "cash-review.json").read_text())
+    assert review["schema"] == "cash-run-review-v1"
+    assert review["workbook_binding"] == "same_output"
+    for label, path in (("source_report", "report.json"), ("workbook", "matches.xlsx")):
+        original = (final / path).read_bytes()
+        assert review[label] == {
+            "bytes": len(original),
+            "sha256": hashlib.sha256(original).hexdigest(),
+        }
+    assert review["survey"]["counts"] == report["survey"]["counts"]
+    assert (
+        review["survey"]["companies"][2]["review_reason"]
+        == "no_periodic_sources_in_captured_history"
+    )
+    assert review["survey"]["companies"][1]["query_result"]["selected_report"]["table_link"] == {
+        key: link[key] for key in ("status", "url", "amount_highlight")
+    }
+    assert "requests" not in review and "assembly" not in review
+
+    archived = tmp_path / "archived-review.json"
+    export_cash_run_review(final, archived)
+    assert json.loads(archived.read_text()) == {**review, "workbook_binding": "matching_rows"}
+    with pytest.raises(FileExistsError):
+        export_cash_run_review(final, archived)
+    assert json.loads(archived.read_text())["workbook_binding"] == "matching_rows"
+
+    source_path = final / "report.json"
+    report["survey"]["counts"]["extra"] = {"raw_error": "unused private text"}
+    source_path.write_text(json.dumps(report))
+    projected = tmp_path / "projected-review.json"
+    export_cash_run_review(final, projected)
+    assert "unused private text" not in projected.read_text()
+    report["survey"]["companies"][2]["reason"] = (
+        "source_incomplete:기간 설명과 금액 열의 대응이 모호합니다"
+    )
+    source_path.write_text(json.dumps(report))
+    period_review = tmp_path / "period-review.json"
+    export_cash_run_review(final, period_review)
+    assert (
+        json.loads(period_review.read_text())["survey"]["companies"][2]["review_reason"]
+        == "cash_column_unresolved"
+    )
+    report["intake"] = {"source": {"raw_error": "unused private text"}, "conditions": {}}
+    source_path.write_text(json.dumps(report))
+    rejected = tmp_path / "invalid-review.json"
+    with pytest.raises(ValueError, match="cash_review_scalar_required"):
+        export_cash_run_review(final, rejected)
+    assert not rejected.exists()
+
+
+def test_exports_runner_report_but_rejects_replacing_its_workbook(
+    inputs: _Inputs, tmp_path: Path
+) -> None:
+    review = tmp_path / "runner-review.json"
+    export_cash_run_review(inputs.root, review)
+    assert json.loads(review.read_text())["workbook_binding"] == "matching_rows"
+
+    assembled = tmp_path / "complete"
+    assemble_cash_evaluation(
+        inputs.root, inputs.pin, inputs.history_start, (inputs.first, inputs.second), assembled
+    )
+    shutil.copyfile(assembled / "matches.xlsx", inputs.root / "matches.xlsx")
+    rejected = tmp_path / "mismatched-review.json"
+    with pytest.raises(ValueError, match="workbook.*mismatch"):
+        export_cash_run_review(inputs.root, rejected)
+    assert not rejected.exists()
 
 
 def _change_batch_evidence(inputs: _Inputs, *, legacy: bool, forged: bool = False) -> str:
@@ -218,7 +289,7 @@ def test_rejects_gaps_overlap_conditions_and_bad_pins_before_output(
         assemble_cash_evaluation(inputs.root, "0" * 64, inputs.history_start, (), output)
     with pytest.raises(ValueError, match="listing_scope_mismatch"):
         assemble_cash_evaluation(
-            inputs.root, inputs.pin, inputs.history_start.replace(day=2), (), output
+            inputs.root, inputs.pin, inputs.history_start + timedelta(days=1), (), output
         )
     assert not output.exists()
 

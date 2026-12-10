@@ -14,7 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import cast
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from openpyxl import load_workbook
 from openpyxl.comments import Comment
@@ -24,10 +24,12 @@ from openpyxl.worksheet.worksheet import Worksheet
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 from dartness.cash.checkpoint import _decode, _snapshot
 from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
+from dartness.cash.evidence import supports_cash_highlight
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.verification.viewer import verify_cash_viewer
 from dartness.cash.workbook import (
     _cash_evidence_note,
+    _eok,
     _exact_won_note,
     _new_cash_sheet,
     _numeric_eok,
@@ -43,6 +45,7 @@ from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.responses import read_archive
 from dartness.disclosures.viewer import viewer_parameters
 from dartness.query_contract import SEOUL, QueryRun, SnapshotRequest
+from scripts.cash_review_output import CashReviewTooLarge, render_cash_review
 
 _LIMIT = 32 * 1024 * 1024
 _DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -499,7 +502,11 @@ def _checked_row(
 
 
 def _checked_workbook(
-    payload: bytes, wanted: list[_WorkbookRow]
+    payload: bytes,
+    wanted: list[_WorkbookRow],
+    *,
+    heading: str | None = None,
+    coverage: tuple[str, ...] = (),
 ) -> list[tuple[_WorkbookRow, Comment]]:
     # Apply the same ZIP member and expanded-size safeguards used for raw disclosure input.
     read_archive(payload)
@@ -516,6 +523,10 @@ def _checked_workbook(
             raise ValueError(_BATCH_INPUT_ERROR)
         if not wanted and sheet["A3"].value != _EMPTY_NOTICE:
             raise ValueError(_BATCH_INPUT_ERROR)
+        if heading is not None:
+            headline, _, summary = _string(sheet["A1"].value).partition("\n")
+            if headline != heading or any(item not in summary.split(" · ") for item in coverage):
+                raise ValueError("cash_review_workbook_conditions_or_coverage_mismatch")
         checked = []
         for row_index, expected in enumerate(wanted, 3):
             name, value, caption = (sheet.cell(row_index, i) for i in (1, 2, 3))
@@ -552,6 +563,103 @@ def _checked_workbook(
         return checked
     finally:
         book.close()
+
+
+def _review_workbook_urls(
+    report: dict[str, object], receipt: str, amount: Decimal
+) -> tuple[str | None, str | None]:
+    table = collection_object(report.get("table_link"))
+    if table.get("status") == "unverified":
+        if table.get("amount_highlight") is not None:
+            raise ValueError(_VIEWER_INPUT_ERROR)
+        source = f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
+        return None, source if "amount_highlight" not in table else None
+    if table.get("status") != "verified_table_section":
+        raise ValueError(_VIEWER_INPUT_ERROR)
+    url = _string(table.get("url"))
+    if urlsplit(url).path != "/report/viewer.do" or viewer_parameters(url)["rcpNo"] != [receipt]:
+        raise ValueError(_VIEWER_INPUT_ERROR)
+    if "amount_highlight" not in table:
+        return None, url  # A verified section link in the legacy workbook, with no cell evidence.
+    if table["amount_highlight"] is None:
+        return None, None
+    highlight = collection_object(table["amount_highlight"])
+    text = _string(highlight.get("text"))
+    expected = f"{url}#:~:text={quote(text, safe='')}"
+    shown = normalize_krw_amount(AmountInput(text, _string(highlight.get("unit"))))
+    if (
+        highlight.get("url") != expected
+        or not supports_cash_highlight(text)
+        or not isinstance(shown, NormalizedAmount)
+        or shown.amount_krw != amount
+    ):
+        raise ValueError(_VIEWER_INPUT_ERROR)
+    return expected, expected
+
+
+def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -> None:
+    """Check report and workbook contents before pairing saved inputs lacking a common digest."""
+    survey = collection_object(report.get("survey"))
+    companies = [collection_object(row) for row in collection_array(survey.get("companies"))]
+    amount_minimum = _won(survey.get("minimum_krw"))
+    anchor = date.fromisoformat(_string(survey.get("requested_as_of")))
+    observed = datetime.fromisoformat(_string(survey.get("executed_at")))
+    if observed.utcoffset() is None:
+        raise ValueError("cash_review_run_time_zone_required")
+    wanted = []
+    for company in companies:
+        if company.get("status") != "document_match":
+            continue
+        result = collection_object(company.get("query_result"))
+        row = collection_object(result.get("selected_report"))
+        receipt = _string(row.get("receipt"))
+        basis = {**_BASES, "consolidated": "그룹 전체(연결)"}.get(_string(row.get("basis")))
+        actual = date.fromisoformat(_string(row.get("actual_as_of")))
+        amount = _won(row.get("amount_krw"))
+        if (
+            basis is None
+            or amount < amount_minimum
+            or actual > anchor
+            or _RECEIPT.fullmatch(receipt) is None
+            or result.get("selected_receipt") != receipt
+            or row.get("corp_code") != company.get("corp_code")
+            or row.get("status") != "document_match"
+            or result.get("status") != "document_match"
+        ):
+            raise ValueError("cash_review_result_row_mismatch")
+        url, workbook_url = _review_workbook_urls(row, receipt, amount)
+        flow = row.get("source_statement") == "cash_flow"
+        prior = " · 이전 자료" if actual < anchor else ""
+        translated = " · 공시 원화 참고표" if row.get("issuer_krw_translation") is not None else ""
+        statement = " · 현금흐름표 기말" if flow else ""
+        wanted.append(
+            _WorkbookRow(
+                _string(company.get("current_name")),
+                _numeric_eok(amount),
+                amount,
+                f"{actual:%Y.%m.%d} · {basis}{prior}{translated}{statement}",
+                url,
+                workbook_url,
+                receipt,
+                flow,
+            )
+        )
+    minimum = format(_eok(amount_minimum), ",f")
+    if "." in minimum:
+        minimum = minimum.rstrip("0").rstrip(".")
+    counts = _counts(companies)
+    _checked_workbook(
+        workbook,
+        wanted,
+        heading=f"{observed.astimezone(SEOUL).date()} 조회 | 기준 {anchor} | {minimum}억원 이상",
+        coverage=(
+            f"대상 {len(companies)}",
+            f"충족 {counts['document_match']}",
+            f"미충족 {counts['document_non_match']}",
+            f"확인 필요 {counts['needs_review']}",
+            f"미처리 {counts['not_processed']}",
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -895,9 +1003,16 @@ def assemble_cash_evaluation(
         staging = Path(temporary) / "result"
         staging.mkdir()
         _write_workbook(staging / "matches.xlsx", workbook_rows, root, counts)
-        (staging / "report.json").write_text(
-            json.dumps(result, ensure_ascii=False, indent=2) + "\n"
-        )
+        report_bytes = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
+        (staging / "report.json").write_bytes(report_bytes)
+        try:
+            review_bytes = render_cash_review(
+                result, report_bytes, (staging / "matches.xlsx").read_bytes(), binding="same_output"
+            )
+        except CashReviewTooLarge:
+            review_bytes = None
+        if review_bytes is not None:
+            (staging / "cash-review.json").write_bytes(review_bytes)
         staging.rename(output)
     return result
 

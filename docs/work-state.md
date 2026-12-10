@@ -8,6 +8,7 @@
 - 현금 결과의 엑셀과 대시보드는 검증 기록에서 원문 금액의 정확한 위치를 읽습니다. 보관된 공식 표 418개에 금액 강조 링크를 적용한 보완 엑셀을 다시 열어 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
 - 공시 목록과 원문 가져오기는 [도구 목록과 사용법](guides/filing-tools.md)에서 시작합니다. 한 법인의 목록에서 고른 접수번호를 원문과 함께 저장하고, 같은 저장본을 현금 검증에 전달할 수 있습니다. [선택 공시 연결 브리핑](briefings/0180-filing-selection-handoff.md)
 - 현재 구현은 공통 DART 수집과 현금 추출/API 대조·최신 선택·날짜/단위/금액 검사·엑셀·같은 실행의 저장/재개·제한된 원문 해석 연결입니다. 현금500억원은 사용자 입력 조건이며 첫 검증 사례입니다.
+- 요청에 명시된 현금 조건과 실제 공시 검색 범위를 [실행 전에 검사](guides/intake-cash-execution.md)합니다. 사용자 확인은 런타임이 받고, 수집 전 검사 결과를 같은 실행 설정과 대조합니다.
 - 최신 현금 조회는 제목에서 명확히 이전 기간으로 확인된 첨부정정·첨부추가를 전체 제출 이력에 남기고, 최신 기간의 원문을 고를 때만 제외합니다. [최신 공시 선택 기준](specs/latest-cash-source.md#older-attachments)
 - 임원·주요주주 거래계획 철회를 별개 공시로 확인하면 최신 정기보고서 검증을 이어갑니다. 저장한 2,768곳의 목록을 대조해 원문 확인 후보 41곳을 찾았고 뉴인텍의 실제 원문과 금액을 검증했습니다. [철회 확인 기준](specs/latest-cash-source.md#filing-withdrawals) · [이슈 #200](https://github.com/YUJAEYUN/Dartness/issues/200)
 - PR #169는 역할별 패키지와 세 가지 자동 의존성 경계를 반영했습니다. Python1312개·화면132개·독립 리뷰·PR/main CI·운영 반영 근거는 [완료 이슈 #168](https://github.com/YUJAEYUN/Dartness/issues/168)에 있습니다. 구조 검사가 모든 공시의 정확성을 증명하지는 않습니다.
@@ -16,7 +17,7 @@
 - 12월 8일 실조회에서 발견한 점 표기 [표지 날짜](specs/latest-cash-source.md#native-cover-dates)를 읽도록 보강했습니다. 경방·경동제약의 원문 재생에서 이를 확인했습니다. [이슈 #189](https://github.com/YUJAEYUN/Dartness/issues/189)
 - 엔화로 표시한 재무상태표는 같은 공시의 [원화 참고표](specs/cash-query-contract.md#issuer-krw-reference)와 기말환율이 맞을 때 원화 조건을 판정합니다. JTC 반기보고서의 2026-08-31 별도 현금 44,169,231,806원으로 확인했습니다. [이슈 #195](https://github.com/YUJAEYUN/Dartness/issues/195)
 - 연간 보고서의 [공식 재무제표 절](specs/cash-table-extraction.md#standalone-annual-format)에서 법인 자체 재무상태표의 날짜·단위·금액 칸을 확인할 수 있습니다. 질경이·프로젠·제노텍의 현금과 판도라티비의 기간 충돌을 저장 원문으로 검증했습니다. [작업 브리핑](briefings/0208-own-balance-format.md)
-- 같은 날 제출된 분기보고서 두 건의 공식 정정 관계가 확인되면 저장 원문 조회에서 정정본의 현금을 검증합니다. 전수 수집의 정정표 자동 수집과 재개 연결은 남아 있습니다. [같은 날의 분기보고서 정정](specs/latest-cash-source.md#same-day-quarterly-correction) · [작업 이슈 #196](https://github.com/YUJAEYUN/Dartness/issues/196)
+- 같은 날 제출된 분기보고서 원본과 정정본의 공식 관계가 확인되면 일괄 수집기가 정정표를 가져옵니다. 저장·재개에서 같은 출처와 관측 시각으로 정정본의 금액을 다시 검증합니다. [같은 날의 분기보고서 정정](specs/latest-cash-source.md#same-day-quarterly-correction) · [작업 이슈 #213](https://github.com/YUJAEYUN/Dartness/issues/213)
 - 재무상태표에서 계정 부재를 확인하면 같은 공시의 [현금흐름표 당기말](specs/cash-table-extraction.md#closing-cash-flow)을 검증합니다. 엑셀에 근거가 된 표를 표시하고 해당 금액으로 연결합니다. [금융업 현금 기준 #57](https://github.com/YUJAEYUN/Dartness/issues/57)
 - 에이전트 런타임은 Codex·Claude Code를 활용하는 방향이며 현재 네이티브 연결 근거는 Codex 사례입니다. 전체 도구 권한 제한·모든 어려운 공시의 자동 검토는 [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)에 남습니다.
 
