@@ -55,6 +55,8 @@ class IntakeExecution:
             or self.plan.target_codes
         ):
             raise ValueError("intake_conditions_cannot_be_overridden")
+        if self.plan.history_start > conditions.run.earliest_date:
+            raise ValueError("history_start_after_confirmed_earliest_date")
         expected = hashlib.sha256(
             json.dumps(
                 self.intake.draft.to_dict(),
@@ -74,12 +76,28 @@ class IntakeExecution:
             raise ValueError("intake_execution_day_changed")
 
     def audit(self) -> dict[str, object]:
+        conditions = self.intake.conditions
+        assert conditions is not None  # Validated when binding the execution plan.
         data = self.intake.to_dict()
         return {
             "source": "confirmed_runtime_intake",
             "intake_sha256": self.intake_sha256,
             "conditions": data["summary"],
             "confirmed_dates": data["dates"],
+            "filing_search": {
+                "from": self.plan.history_start.isoformat(),
+                "through": conditions.run.execution_date.isoformat(),
+            },
+            "execution_limits": {
+                "max_api_requests": self.plan.max_api_requests,
+                "max_web_requests": self.plan.max_web_requests,
+                "max_companies": self.plan.max_companies,
+                "max_reports_per_company": self.plan.max_reports_per_company,
+                "profile_workers": self.plan.profile_workers,
+                "financial_api_business_year": self.plan.financial_api_business_year,
+                "shared_listing": self.plan.shared_listing,
+                "checkpoint_enabled": self.checkpoint_enabled,
+            },
             "semantic_interpretation_verified": False,
             "scope": "bounded_current_universe_collection_not_full_market_verification",
         }

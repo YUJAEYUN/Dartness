@@ -5,7 +5,7 @@ import json
 import os
 import shutil
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,6 +15,7 @@ from test_cash_checkpoint import ThreeCompanies
 from test_checkpoint_runner import configure
 
 from dartness import universe_cash_runner as runner
+from dartness.disclosures.listing import month_windows
 from scripts.assemble_cash_evaluation import assemble_cash_evaluation
 
 
@@ -58,6 +59,7 @@ class _Inputs:
     root: Path
     pin: str
     history_start: date
+    execution_date: date
     first: Path
     second: Path
 
@@ -66,7 +68,7 @@ class _Inputs:
 def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Inputs:
     source = WithNoFiling()
     root = tmp_path / "root"
-    configure(monkeypatch, source, root)
+    history_start = configure(monkeypatch, source, root)
     config = json.loads(os.environ["UNIVERSE_CASH_CONFIG"])
     config["execution"].update(max_api_requests=None, max_web_requests=None)
     monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
@@ -81,7 +83,7 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Inputs:
         monkeypatch.setenv("REUSE_DIR", str(root))
         assert runner.main() == 0
         slices.append(folder)
-    return _Inputs(root, pin, source.today.replace(day=1), slices[0], slices[1])
+    return _Inputs(root, pin, history_start, source.today, slices[0], slices[1])
 
 
 def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
@@ -114,7 +116,8 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
         "needs_review": 1,
         "not_processed": 0,
     }
-    assert report["api_requests"] == 9
+    listing_windows = len(month_windows(inputs.history_start, inputs.execution_date))
+    assert report["api_requests"] == 4 + listing_windows + 1 + 2 + 1
     book = load_workbook(final / "matches.xlsx")
     worker_book = load_workbook(inputs.first / "batches/000001/matches.xlsx")
     try:
@@ -218,7 +221,7 @@ def test_rejects_gaps_overlap_conditions_and_bad_pins_before_output(
         assemble_cash_evaluation(inputs.root, "0" * 64, inputs.history_start, (), output)
     with pytest.raises(ValueError, match="listing_scope_mismatch"):
         assemble_cash_evaluation(
-            inputs.root, inputs.pin, inputs.history_start.replace(day=2), (), output
+            inputs.root, inputs.pin, inputs.history_start + timedelta(days=1), (), output
         )
     assert not output.exists()
 

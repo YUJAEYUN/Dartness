@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from test_cash_checkpoint import ThreeCompanies
-from test_intake_cash_execution import prepared, settings
+from test_intake_cash_execution import covered_fetch, prepared, settings
 
 from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.workflows.universe import collect_universe_cash
@@ -30,8 +30,8 @@ def test_explicit_null_or_larger_caller_budget_reaches_collection(
     source = ThreeCompanies()
     bound = prepared(source, control=settings(max_api_requests=api, max_web_requests=web))
     assert bound.plan.max_api_requests == api and bound.plan.max_web_requests == web
-    result = collect_universe_cash(bound.plan, fetch=source.fetch, web=source.web)
-    assert result.api_requests == 6 and result.survey.counts["document_match"] == 1
+    result = collect_universe_cash(bound.plan, fetch=covered_fetch(source), web=source.web)
+    assert result.api_requests == 18 and result.survey.counts["document_match"] == 1
 
 
 @pytest.mark.parametrize("field", ["max_api_requests", "max_web_requests"])
