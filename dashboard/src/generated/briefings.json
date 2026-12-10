@@ -2,6 +2,61 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0221-cash-result-language.md",
+      "sha256": "0f8e9c047f8fd42e040464144b35756e26533f8c8ff1d70a0537a35ba7401819",
+      "pr": 221,
+      "issue": 220,
+      "date": "2026-12-10",
+      "stages": [
+        "I"
+      ],
+      "title": "현금 조회가 어디까지 됐는지 화면에 표시",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "금액을 확인하지 못한 법인, 조회가 끝나지 않은 법인, 공시에서 숫자 위치를 찾지 못한 결과를 문장으로 안내합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "결과 집계와 법인별 표는 각 상태를 `금액을 확인하지 못했어요` 또는 `조회가 끝나지 않았어요`로 표시합니다. 확인하지 못한 이유를 열면 해당 법인의 이유와 확인할 공시 후보를 볼 수 있습니다. 확인한 금액의 위치를 찾으면 `공시에서 금액 보기`를 표시합니다. 위치를 찾지 못한 경우에는 금액을 확인했다는 설명과 `공시 열기` 링크를 표시합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 상태 이름에서 무엇을 확인하지 못했는지 바로 알기 어렵다고 말했습니다. 어디까지 조회했는지와 무엇을 확인했는지 문장으로 표시하는 데 합의했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "충족 법인이 0곳인 결과에서도 금액을 확인하지 못한 수와 조회가 끝나지 않은 수를 각각 볼 수 있습니다. `공시 열기`는 같은 접수번호의 확인된 표나 공시 첫 화면으로 연결합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "공개 표본과 보관 형식의 테스트로 상태 문구, 0곳 안내, 숫자 강조 링크, 공시 첫 화면 연결을 대조했습니다. 다른 접수번호가 섞인 표 주소를 결과 링크로 사용하지 않는 사례도 확인했습니다. 검증에는 기존 공시 기록을 사용했습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[실행 결과 화면 기준](../design/execution-observation.md#cash-report-review)",
+              "[원문 근거 링크 기준](../specs/cash-report-slice.md#table-link)",
+              "[작업 이슈 #220](https://github.com/YUJAEYUN/Dartness/issues/220)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0219-cash-beta-integration.md",
       "sha256": "b25abf7997664577155f52a9696152774ddd45012fcd5e54aaa4527a8f766de5",
       "pr": 219,

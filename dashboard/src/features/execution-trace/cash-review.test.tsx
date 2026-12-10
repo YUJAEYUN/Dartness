@@ -55,6 +55,10 @@ function compactReport() {
   };
 }
 
+function companyRow(html: string, name: string) {
+  return html.match(/<tr>[\s\S]*?<\/tr>/gu)?.find(row => row.includes(name));
+}
+
 describe("현금 조회 결과", () => {
   it("요청 단계가 없는 전수 결과의 엑셀과 법인별 보류 근거를 확인한다", () => {
     const input = compactReport();
@@ -63,11 +67,32 @@ describe("현금 조회 결과", () => {
     expect(reviewFiles).toEqual({ source: input.source_report, workbook: input.workbook, binding: "matching_rows" });
     if (!review) throw Error("현금 결과가 필요합니다.");
     const html = renderToStaticMarkup(<CashReview review={review} />);
-    expect(html).toContain("계양전기");
-    expect(html).toContain("같은 날 접수된 공시 중 최종 공시를 확정하지 못했습니다.");
-    expect(html).toContain("원문 후보");
-    expect(html).toContain("https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257");
-    expect(html).toContain("수집 전 법인");
+    expect(html).toContain("<strong>1곳</strong>은 금액을 확인하지 못했어요");
+    expect(html).toContain("<strong>1곳</strong>은 조회가 끝나지 않았어요");
+    expect(html).toContain("확인하지 못한 이유 보기");
+    const held = companyRow(html, "계양전기");
+    expect(held).toContain("금액을 확인하지 못했어요");
+    expect(held).toContain("같은 날 접수된 공시 중 최종 공시를 확정하지 못했습니다.");
+    expect(held).toContain("원문 후보");
+    expect(held).toContain("https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257");
+    const unfinished = companyRow(html, "수집 전 법인");
+    expect(unfinished).toContain("조회가 끝나지 않았어요");
+    expect(unfinished).toContain("이 실행 기록에 처리할 공시 자료가 없습니다.");
+  });
+
+  it("조건 충족이 0곳인 기록에서도 금액 미확인과 조회 미완료 건수를 각각 보여 준다", () => {
+    const input = compactReport();
+    input.survey.companies.shift();
+    input.survey.target_count--;
+    input.survey.counts.document_match = 0;
+    const review = parseCashReview(input);
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    const html = renderToStaticMarkup(<CashReview review={review} />);
+    expect(html).toContain("조건 충족 <strong>0곳</strong>");
+    expect(html).toContain("이번 조회에서 조건 충족으로 확인한 법인은 0곳이에요.");
+    expect(html).toContain("<strong>1곳</strong>은 금액을 확인하지 못했어요");
+    expect(html).toContain("<strong>1곳</strong>은 조회가 끝나지 않았어요");
+    expect(html).toContain("확인하지 못한 이유 보기");
   });
 
   it("압축 기록의 파일 해시 누락, 가짜 요청 단계와 잘못된 원문 후보 식별자를 거절한다", () => {
@@ -96,6 +121,10 @@ describe("현금 조회 결과", () => {
       "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000630&dcmNo=11658322&eleId=58&offset=2918733&length=29914&dtd=dart4.xsd#:~:text=166%2C741%2C090%2C356",
       "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116001470&dcmNo=11660602&eleId=71&offset=4180851&length=33124&dtd=dart4.xsd#:~:text=134%2C070%2C870",
     ]);
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    const html = renderToStaticMarkup(<CashReview review={review} />);
+    expect(html).toContain("<strong>0곳</strong>은 금액을 확인하지 못했어요");
+    expect(html).toContain("<strong>0곳</strong>은 조회가 끝나지 않았어요");
   });
 
   it("이전 보고서의 API 단위만 있는 금액을 원문 표기에 사용하지 않는다", () => {
@@ -116,7 +145,7 @@ describe("현금 조회 결과", () => {
     expect(renderToStaticMarkup(<CashReview review={review} />)).toContain("현금흐름표 기말");
   });
 
-  it("이전 보고서의 원문 금액은 표시하고 위치가 없으면 근거 링크를 만들지 않는다", () => {
+  it("이전 보고서에서 숫자 위치가 없으면 확인한 접수번호의 공시를 연결한다", () => {
     const saved = structuredClone(sample);
     for (const company of saved.companies) {
       Reflect.deleteProperty(company.query_result.selected_report.table_link, "amount_highlight");
@@ -125,8 +154,44 @@ describe("현금 조회 결과", () => {
     if (!review) throw Error("현금 결과가 필요합니다.");
     expect(review.rows[0]).toMatchObject({ original: "166,741,090,356 원", evidenceUrl: null });
     const html = renderToStaticMarkup(<CashReview review={review} />);
-    expect(html).toContain("근거 위치 확인 필요");
-    expect(html).not.toContain("href=");
+    const firstRow = companyRow(html, saved.companies[0].corp_name);
+    expect(firstRow).toContain("금액은 확인했어요. 공시에서 숫자 위치를 찾지 못했어요.");
+    expect(firstRow).toContain("공시 열기");
+    expect(firstRow).toContain('href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000630"');
+    expect(firstRow).not.toContain("공시에서 금액 보기");
+  });
+
+  it("전수 보고서에 검증한 표가 있으면 그 표를 공시 링크로 연결한다", () => {
+    const input = compactReport();
+    const [matched] = input.survey.companies;
+    if (!("query_result" in matched) || !matched.query_result) throw Error("조건 충족 결과가 필요합니다.");
+    const table = matched.query_result.selected_report.table_link;
+    Reflect.deleteProperty(table, "amount_highlight");
+    const review = parseCashReview(input);
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    const match = companyRow(renderToStaticMarkup(<CashReview review={review} />), matched.current_name);
+    expect(match).toContain("금액은 확인했어요. 공시에서 숫자 위치를 찾지 못했어요.");
+    expect(match).toContain("공시 열기");
+    expect(match).toContain(`href="${table.url.replaceAll("&", "&amp;")}"`);
+    expect(match).not.toContain("공시에서 금액 보기");
+  });
+
+  it("표 주소가 선택한 접수번호와 다르면 그 법인의 확정한 공시만 연결한다", () => {
+    const input = compactReport();
+    const [matched] = input.survey.companies;
+    if (!("query_result" in matched) || !matched.query_result) throw Error("조건 충족 결과가 필요합니다.");
+    const table = matched.query_result.selected_report.table_link;
+    table.url = table.url.replace("20261116000630", "20261116002257");
+    const review = parseCashReview(input);
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    const html = renderToStaticMarkup(<CashReview review={review} />);
+    const match = companyRow(html, matched.current_name);
+    expect(match).toContain("금액은 확인했어요. 공시에서 숫자 위치를 찾지 못했어요.");
+    expect(match).toContain("공시 열기");
+    expect(match).toContain('href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000630"');
+    expect(match).not.toContain("20261116002257");
+    expect(match).not.toContain("공시에서 금액 보기");
+    expect(companyRow(html, "계양전기")).toContain('href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002257"');
   });
 
   it("확정한 조회 조건과 네 가지 처리 상태를 구분하고 원문 숫자는 펼쳐 볼 수 있다", () => {
@@ -140,11 +205,12 @@ describe("현금 조회 결과", () => {
     if (!review) throw Error("현금 결과가 필요합니다.");
     const html = renderToStaticMarkup(<CashReview review={review} />);
     expect(html).toContain("원문 금액 166,741,090,356 원");
-    expect(html).toContain("DART 금액 위치 열기");
-    expect(html).toContain("#:~:text=166%2C741%2C090%2C356");
+    const exact = companyRow(html, sample.companies[0].corp_name);
+    expect(exact).toContain("공시에서 금액 보기");
+    expect(exact).toContain(`href="${sample.companies[0].query_result.selected_report.table_link.amount_highlight.url.replaceAll("&", "&amp;")}"`);
   });
 
-  it("공시 원화 참고표와 엔화 원문을 구분하고 근거 위치 확인 필요를 표시한다", () => {
+  it("공시 원화 참고표와 엔화 원문을 구분하고 공시 숫자 위치가 없는 경우를 표시한다", () => {
     // The JTC public report meets this synthetic display threshold.
     const original = structuredClone(sample.companies[0]);
     const receipt = "20261030000675";
@@ -186,7 +252,7 @@ describe("현금 조회 결과", () => {
       expect(html).toContain("공시 원화 참고표 44,169,231,806 원");
       expect(html).toContain("기말환율 1엔당 8.5927원");
       expect(html).toContain("환율 기간 2026.03~2026.08 · 서울외국환중개의 고시");
-      expect(html).toContain("근거 위치 확인 필요");
+      expect(html).toContain("금액은 확인했어요. 공시에서 숫자 위치를 찾지 못했어요.");
       const equalClosingPeriods = "2026.03~2026.08 / 2026.06~2026.08";
       selectedReport.issuer_krw_translation = { ...translation, rate_period: equalClosingPeriods };
       expect(parseCashReview(report)?.rows[0].translation?.ratePeriod).toBe(equalClosingPeriods);
