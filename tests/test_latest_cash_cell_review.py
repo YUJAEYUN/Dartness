@@ -134,6 +134,8 @@ def test_wrong_task_records_never_create_a_result() -> None:
     result = recheck(source, replace(selected(source), task_sha256="0" * 64))
     assert result.status == "needs_review" and result.report is None
     assert result.to_dict()["selected_receipt"] is None
+    audit = result.to_dict()["cell_review_audit"]
+    assert isinstance(audit, dict) and audit["reason"] == "cell_execution_output_invalid"
 
 
 def test_verified_cell_does_not_substitute_for_official_body() -> None:
@@ -182,6 +184,27 @@ def test_saved_cell_recheck_does_not_change_the_survey_roster() -> None:
     }
     assert survey.entries[-1].result is not None and survey.entries[-1].result.report is not None
     assert survey.entries[-1].result.report.cell_review_audit is not None
+
+
+def test_survey_leaves_out_of_scope_recheck_with_original_hold() -> None:
+    filing = sample()
+    sources = {
+        CORP: CashSurveySources(
+            "separate", history_for((filing.disclosure,)), (filing,), (body(filing),)
+        )
+    }
+    survey = query_cash_survey(
+        request(None),
+        roster(),
+        "standalone",
+        MINIMUM,
+        sources,
+        max_companies=1,
+        recorded_cell_reviews={CORP: selected(filing)},
+    )
+    assert survey.counts["needs_review"] == 1 and survey.counts["not_processed"] == 2
+    assert survey.entries[-1].result is not None
+    assert "cell_review_audit" not in survey.entries[-1].result.to_dict()
 
 
 def test_saved_bundle_replays_only_latest_original_and_writes_outputs(

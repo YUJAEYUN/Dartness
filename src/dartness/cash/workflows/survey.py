@@ -337,7 +337,9 @@ def query_cash_survey(
                         source.pairs,
                         financial_api=financial_api,
                         latest_period_only=source.latest_period_only,
-                        recorded_cell_review=reviews.get(company.corp_code),
+                        recorded_cell_review=(
+                            reviews.get(company.corp_code) if source.latest_period_only else None
+                        ),
                     )
                     entry = CashSurveyEntry(
                         company,
