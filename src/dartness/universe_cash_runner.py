@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import cast
 
 from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
-from dartness.cash.contract import CashBasis, CashScope
+from dartness.cash.contract import CashBasis, CashScope, bases_for_scope
 from dartness.cash.workflows.full_evaluation import parse_cash_slice_config, run_cash_slice
 from dartness.cash.workflows.intake import (
     execute_intake_cash,
@@ -91,9 +91,7 @@ def parse_plan(raw: str, history_start: str) -> UniverseCashPlan:
         raise ValueError("explicit_evaluation_targets_and_bases_required")
     if not targets or (scope == "consolidated" and any(code not in bases for code in targets)):
         raise ValueError("confirmed_public_pilot_targets_required")
-    allowed = (
-        ("separate", "individual", "standalone") if scope == "standalone" else ("consolidated",)
-    )
+    allowed = bases_for_scope(cast(CashScope, scope))
     if any(bases.get(code, "standalone") not in allowed for code in targets):
         raise ValueError("confirmed_scope_mismatch")
     try:

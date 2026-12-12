@@ -44,6 +44,8 @@ PYTHONPATH=src python -m dartness.cash_report --archive tests/fixtures/cash/repo
 
 억 단위 표시는 소수 둘째 자리이며 저장 숫자와 메모의 원화 값은 보존합니다. 표시 반올림은 금액 조건 판정이나 공시의 오차 허용 기준에 사용하지 않습니다. Excel 숫자 셀의 15자리 정밀도 등을 넘으면 원문을 조용히 바꾸지 않고 작성 오류를 반환하며 먼저 저장한 JSON은 남깁니다. 텍스트는 수식으로 실행되지 않도록 명시적으로 기록합니다. 실제 Excel 데스크톱 표시·원문 사실의 진실성을 파일 작성 성공만으로 증명하지 않습니다.
 
+지정 공시의 JSON과 엑셀은 새 경로에 씁니다. 어느 한쪽에 기존 파일이나 심볼릭 링크가 있으면 쓰기 전에 멈춥니다. 최신 공시 결과에 표 링크 등을 붙일 때도 처음 고른 법인·기준일·접수번호·제출일·원문 해시와 요청 금액 조건을 보존합니다.
+
 실행 책임은 src/dartness/cash_report.py, 결과 기록은 src/dartness/cash/result.py, 파일 작성은 src/dartness/cash/workbook.py로 나눠 순환 참조를 만들지 않습니다. 출력 테스트는 tests/test_cash_workbook.py입니다. 설치는 python -m pip install -r requirements-dev.txt로 기존 검사까지, 실행만 필요하면 requirements.txt를 사용합니다.
 
 2026-11-25 사용자 서식 요청: 제목·머리글·본문·링크를 모두 왼쪽 정렬·10포인트로 통일하고 Excel 눈금선을 표시합니다. 셀 내용·금액·근거 링크·메모를 삭제하지 않습니다.

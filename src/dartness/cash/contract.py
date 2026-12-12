@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, localcontext
+from enum import StrEnum
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -37,6 +38,15 @@ _REASONS = {
     "basis_unavailable",
     "transport_error",
 }
+
+
+def bases_for_scope(scope: CashScope) -> tuple[CashBasis, ...]:
+    """Return the statement labels compatible with the requested financial scope."""
+    if scope == "standalone":
+        return ("separate", "individual", "standalone")
+    if scope == "consolidated":
+        return ("consolidated",)
+    raise ValueError("unsupported_cash_scope")
 
 
 def _text(value: str) -> None:
@@ -159,11 +169,7 @@ class CashValue:
             raise ValueError("validated query and evidence required")
         if type(self.as_of) is not date or self.as_of != self.query.as_of:
             raise ValueError("financial date must match the request")
-        allowed = (
-            ("separate", "individual", "standalone")
-            if self.query.scope == "standalone"
-            else ("consolidated",)
-        )
+        allowed = bases_for_scope(self.query.scope)
         if self.basis not in allowed:
             raise ValueError("financial basis must match the request")
         if self.currency != "KRW" or not isinstance(self.raw_amount, AmountInput):
@@ -189,6 +195,15 @@ class CashValue:
             self.issuer_krw_translation.confirm(self.amount_krw)
 
 
+class CashTableIssue(StrEnum):
+    """Stable categories for cash table diagnostics, independent of their wording."""
+
+    ACCOUNT = "cash_account_unresolved"
+    AMOUNT_UNIT = "cash_amount_unit_unresolved"
+    COLUMN = "cash_column_unresolved"
+    CONFLICT = "cash_source_conflict"
+
+
 @dataclass(frozen=True)
 class CashNeedsReview:
     query: CashQuery
@@ -198,6 +213,7 @@ class CashNeedsReview:
     detail: str
     next_action: str
     evidence: CashEvidence | None = None
+    table_issue: CashTableIssue | None = None
     status: Literal["needs_review"] = field(default="needs_review", init=False)
 
     def __post_init__(self) -> None:

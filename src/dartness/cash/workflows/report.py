@@ -11,6 +11,7 @@ from dartness.cash.contract import (
     CashEvidence,
     CashNeedsReview,
     CashQuery,
+    CashTableIssue,
 )
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import CashReportResult
@@ -83,20 +84,16 @@ def inspect_cash_report(
         if (
             isinstance(value, CashNeedsReview)
             and section.kind == "tagged_balance"
+            and value.table_issue != CashTableIssue.CONFLICT
             and value.reason != "issuer_reference_unverified"
-            and interpreter is not None
         ):
-            value, section, interpretation = interpret_cash_section(
-                query, basis, evidence, section, value, checked_at, interpreter
-            )
-        if (
-            isinstance(value, CashNeedsReview)
-            and section.kind == "tagged_balance"
-            and value.reason == "extraction_failed"
-            and cell_reviewer is not None
-        ):
-            task = cell_task(query, basis, evidence, section)
-            value, cell_audit = review_cells(task, query, basis, evidence, value, cell_reviewer)
+            if interpreter is not None:
+                value, section, interpretation = interpret_cash_section(
+                    query, basis, evidence, section, value, checked_at, interpreter
+                )
+            elif value.reason == "extraction_failed" and cell_reviewer is not None:
+                task = cell_task(query, basis, evidence, section)
+                value, cell_audit = review_cells(task, query, basis, evidence, value, cell_reviewer)
     except (CollectionError, ValueError) as error:
         failure = str(error)
     return CashReportResult(

@@ -84,6 +84,10 @@ def _declared_periods(
     return periods, unit
 
 
+class AmbiguousPeriodColumns(ValueError):
+    """The filing's period descriptions cannot identify a unique amount column."""
+
+
 def _period_columns(
     header: list[SourceNode], declarations: dict[int, tuple[date, str | None]]
 ) -> dict[date, SourceNode]:
@@ -103,7 +107,7 @@ def _period_columns(
             raise ValueError("기간 설명의 기수와 금액 열의 기수가 다릅니다")
         as_of, marker = declaration
         if as_of in columns or label["marker"] not in (None, marker):
-            raise ValueError("기간 설명과 금액 열의 대응이 모호합니다")
+            raise AmbiguousPeriodColumns("기간 설명과 금액 열의 대응이 모호합니다")
         columns[as_of] = node
     if len(columns) != len(declarations):
         raise ValueError("금액 표의 기수 열과 기준일을 모두 연결할 수 없습니다")

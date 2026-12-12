@@ -3,7 +3,6 @@
 import io
 import re
 from collections import Counter
-from copy import copy
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -15,8 +14,20 @@ from openpyxl.comments import Comment
 from openpyxl.worksheet.worksheet import Worksheet
 
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
+from dartness.cash.contract import IssuerKrwTranslation
 from dartness.cash.evidence import supports_cash_highlight
-from dartness.cash.workbook import _cash_evidence_note, _eok, _exact_won_note, _numeric_eok
+from dartness.cash.workbook import (
+    CASH_NUMBER_FORMAT,
+    CASH_REVIEW_COLUMNS,
+    CASH_REVIEW_EMPTY,
+    CASH_REVIEW_TITLE,
+    _cash_evidence_note,
+    _eok,
+    _numeric_eok,
+    cash_match_note,
+    cash_survey_summary,
+)
+from dartness.cash.workflows.survey import cash_review_row
 from dartness.disclosures.bundle import collection_array, collection_object
 from dartness.disclosures.responses import read_archive
 from dartness.disclosures.viewer import viewer_parameters
@@ -38,10 +49,10 @@ EMPTY_WORKBOOK_NOTICE = (
 )
 WORKBOOK_MISMATCH = "cash_assembly_batch_or_workbook_mismatch"
 VIEWER_EVIDENCE_MISMATCH = "cash_assembly_viewer_evidence_mismatch"
-_LEGACY_EVIDENCE_NOTES = (
-    "법인명 링크: 금액·기준일·단위를 대조한 재무상태표 구간입니다.\n",
-    "표 바로가기 미확인: 법인명 링크는 공시 전체를 엽니다.\n",
-)
+_LEGACY_EVIDENCE_NOTES = {
+    "/report/viewer.do": "법인명 링크: 금액·기준일·단위를 대조한 재무상태표 구간입니다.\n",
+    "/dsaf001/main.do": "표 바로가기 미확인: 법인명 링크는 공시 전체를 엽니다.\n",
+}
 
 
 def required_text(value: object) -> str:
@@ -82,12 +93,68 @@ def cash_status_counts(rows: list[dict[str, object]]) -> dict[str, int]:
 class CashWorkbookRow:
     name: str
     amount: Decimal
-    note_amount: Decimal
     caption: str
     url: str | None
     worker_url: str | None
-    receipt: str
+    note: str
     cash_flow: bool
+
+
+def _expected_notes(row: CashWorkbookRow) -> tuple[str, ...]:
+    """Recognize the two historical link messages without trusting arbitrary extra text."""
+    evidence = _cash_evidence_note(row.url, row.cash_flow)
+    if row.worker_url != row.url:
+        legacy = _LEGACY_EVIDENCE_NOTES.get(urlsplit(row.worker_url or "").path)
+        if legacy is None:
+            raise ValueError(WORKBOOK_MISMATCH)
+        return (row.note.replace(evidence, legacy),)
+    # Earlier assembly moved the checked evidence to the last line for upgraded legacy links.
+    return row.note, row.note.replace(evidence, "") + "\n" + evidence.strip()
+
+
+def saved_review_rows(
+    companies: list[dict[str, object]], *, legacy: bool = False
+) -> tuple[tuple[str, str, str], ...]:
+    rows = []
+    for entry in companies:
+        status = required_text(entry.get("status"))
+        if status in ("needs_review", "not_processed"):
+            name = required_text(entry.get("current_name"))
+            detail = entry.get("reason")
+            reason = required_text(detail) if detail is not None else None
+            generic = legacy and reason in (
+                "no_data",
+                "missing_file",
+                "no_periodic_sources_in_captured_history",
+            )
+            rows.append(cash_review_row(name, status, None if generic else reason))
+    return tuple(rows)
+
+
+def _check_saved_reviews(sheet: Worksheet, companies: list[dict[str, object]]) -> None:
+    rows = saved_review_rows(companies)
+    if (
+        sheet.max_row != max(3, len(rows) + 2)
+        or sheet.max_column != 3
+        or sheet["A1"].value != CASH_REVIEW_TITLE
+        or tuple(cell.value for cell in sheet[2]) != CASH_REVIEW_COLUMNS
+        or sheet.sheet_state != "visible"
+    ):
+        raise ValueError(WORKBOOK_MISMATCH)
+    if not rows:
+        if tuple(cell.value for cell in sheet[3]) != (CASH_REVIEW_EMPTY, None, None):
+            raise ValueError(WORKBOOK_MISMATCH)
+        return
+    # Old workbooks used a generic explanation for a small set of missing-source reasons.
+    legacy = saved_review_rows(companies, legacy=True)
+    for index, (current, old) in enumerate(zip(rows, legacy, strict=True), start=3):
+        cells = tuple(sheet.cell(index, column) for column in (1, 2, 3))
+        if (
+            tuple(cell.value for cell in cells) not in (current, old)
+            or any(cell.data_type != "s" or cell.hyperlink is not None for cell in cells)
+            or sheet.row_dimensions[index].hidden
+        ):
+            raise ValueError(WORKBOOK_MISMATCH)
 
 
 def check_cash_workbook(
@@ -95,7 +162,8 @@ def check_cash_workbook(
     wanted: list[CashWorkbookRow],
     *,
     heading: str | None = None,
-    coverage: tuple[str, ...] = (),
+    include_review: bool = False,
+    review_companies: list[dict[str, object]] | None = None,
 ) -> list[tuple[CashWorkbookRow, Comment]]:
     # Apply the same ZIP member and expanded-size safeguards used for raw disclosure input.
     read_archive(payload)
@@ -103,7 +171,9 @@ def check_cash_workbook(
     try:
         sheet = book.active
         if (
-            not isinstance(sheet, Worksheet)
+            book.sheetnames
+            != (["현금 조건 조회", "확인 내역"] if include_review else ["현금 조건 조회"])
+            or not isinstance(sheet, Worksheet)
             or sheet.title != "현금 조건 조회"
             or tuple(sheet.cell(2, i).value for i in (1, 2, 3)) != _HEADERS
             or sheet.max_column != 3
@@ -112,10 +182,10 @@ def check_cash_workbook(
             raise ValueError(WORKBOOK_MISMATCH)
         if not wanted and sheet["A3"].value != EMPTY_WORKBOOK_NOTICE:
             raise ValueError(WORKBOOK_MISMATCH)
-        if heading is not None:
-            headline, _, summary = required_text(sheet["A1"].value).partition("\n")
-            if headline != heading or any(item not in summary.split(" · ") for item in coverage):
-                raise ValueError("cash_review_workbook_conditions_or_coverage_mismatch")
+        if heading is not None and sheet["A1"].value != heading:
+            raise ValueError("cash_review_workbook_conditions_or_coverage_mismatch")
+        if include_review and review_companies is not None:
+            _check_saved_reviews(book["확인 내역"], review_companies)
         checked = []
         for row_index, expected in enumerate(wanted, 3):
             name, value, caption = (sheet.cell(row_index, i) for i in (1, 2, 3))
@@ -131,24 +201,18 @@ def check_cash_workbook(
                 name.value != expected.name
                 or name.data_type != "s"
                 or not link_matches
+                or value.hyperlink is not None
+                or caption.hyperlink is not None
+                or value.number_format != CASH_NUMBER_FORMAT
                 or type(value.value) not in (float, int)
                 or Decimal(str(value.value)) != expected.amount
                 or caption.value != expected.caption
                 or caption.data_type != "s"
                 or note is None
-                or f"접수번호: {expected.receipt}" not in note.text
-                or _exact_won_note(expected.note_amount, expected.cash_flow) not in note.text
+                or note.text not in _expected_notes(expected)
             ):
                 raise ValueError(WORKBOOK_MISMATCH)
-            saved_note = copy(note)
-            verified_note = _cash_evidence_note(expected.url, expected.cash_flow).strip()
-            if expected.worker_url != expected.url:
-                for line in _LEGACY_EVIDENCE_NOTES:
-                    saved_note.text = saved_note.text.replace(line, "")
-                saved_note.text += "\n" + verified_note
-            elif verified_note not in note.text:
-                raise ValueError(WORKBOOK_MISMATCH)
-            checked.append((expected, saved_note))
+            checked.append((expected, Comment(expected.note, "Dartness")))
         return checked
     finally:
         book.close()
@@ -186,6 +250,46 @@ def _review_workbook_urls(
     return expected, expected
 
 
+def _saved_amount(row: dict[str, object], expected: Decimal) -> AmountInput:
+    raw = AmountInput(required_text(row.get("raw_amount")), required_text(row.get("unit")))
+    quote = normalize_krw_amount(raw)
+    if not isinstance(quote, NormalizedAmount) or quote.amount_krw != expected:
+        raise ValueError(WORKBOOK_MISMATCH)
+    return raw
+
+
+def _saved_translation(value: object, amount: Decimal) -> IssuerKrwTranslation | None:
+    if value is None:
+        return None
+    source = collection_object(value)
+    translation = IssuerKrwTranslation(
+        required_text(source.get("original_amount")),
+        required_text(source.get("original_locator")),
+        won_amount(source.get("closing_rate_krw_per_jpy")),
+        required_text(source.get("rate_period")),
+        required_text(source.get("rate_source")),
+        required_text(source.get("rate_locator")),
+        required_text(source.get("reference_section_sha256")),
+    )
+    translation.confirm(amount)
+    if translation.to_dict() != source:
+        raise ValueError(WORKBOOK_MISMATCH)
+    return translation
+
+
+def requested_review_sheet(survey: dict[str, object], intake: object) -> bool:
+    include = survey.get("include_review_requested", False)
+    if type(include) is not bool:
+        raise ValueError(WORKBOOK_MISMATCH)
+    if intake is not None:
+        conditions = collection_object(collection_object(intake).get("conditions"))
+        if "include_review" in conditions:
+            selected = collection_object(conditions["include_review"])
+            if selected.get("value") is not include:
+                raise ValueError(WORKBOOK_MISMATCH)
+    return include
+
+
 def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -> None:
     """Check report and workbook contents before pairing saved inputs lacking a common digest."""
     survey = collection_object(report.get("survey"))
@@ -211,6 +315,9 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
             or actual > anchor
             or RECEIPT_NUMBER.fullmatch(receipt) is None
             or result.get("selected_receipt") != receipt
+            or row.get("source_url") != f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
+            or won_amount(row.get("minimum_krw")) != amount_minimum
+            or row.get("requested_as_of") != anchor.isoformat()
             or row.get("corp_code") != company.get("corp_code")
             or row.get("status") != "document_match"
             or result.get("status") != "document_match"
@@ -221,15 +328,28 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
         prior = " · 이전 자료" if actual < anchor else ""
         translated = " · 공시 원화 참고표" if row.get("issuer_krw_translation") is not None else ""
         statement = " · 현금흐름표 기말" if flow else ""
+        document = row.get("document_amount")
+        note = cash_match_note(
+            _saved_amount(row, amount),
+            amount,
+            date.fromisoformat(required_text(row.get("published_on"))),
+            receipt,
+            url,
+            cash_flow=flow,
+            locator=required_text(row.get("locator")),
+            document=_saved_amount(collection_object(document), amount)
+            if document is not None
+            else None,
+            translation=_saved_translation(row.get("issuer_krw_translation"), amount),
+        )
         wanted.append(
             CashWorkbookRow(
                 required_text(company.get("current_name")),
                 _numeric_eok(amount),
-                amount,
                 f"{actual:%Y.%m.%d} · {basis}{prior}{translated}{statement}",
                 url,
                 workbook_url,
-                receipt,
+                note,
                 flow,
             )
         )
@@ -237,15 +357,12 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
     if "." in minimum:
         minimum = minimum.rstrip("0").rstrip(".")
     counts = cash_status_counts(companies)
+    summary = cash_survey_summary(counts, assembled="assembly" in report)
+    day = observed.astimezone(SEOUL).date()
     check_cash_workbook(
         workbook,
         wanted,
-        heading=f"{observed.astimezone(SEOUL).date()} 조회 | 기준 {anchor} | {minimum}억원 이상",
-        coverage=(
-            f"대상 {len(companies)}",
-            f"충족 {counts['document_match']}",
-            f"미충족 {counts['document_non_match']}",
-            f"확인 필요 {counts['needs_review']}",
-            f"미처리 {counts['not_processed']}",
-        ),
+        include_review=requested_review_sheet(survey, report.get("intake")),
+        review_companies=companies,
+        heading=f"{day} 조회 | 기준 {anchor} | {minimum}억원 이상\n{summary}",
     )

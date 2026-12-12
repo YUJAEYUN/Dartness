@@ -8,7 +8,14 @@ from decimal import Decimal
 from typing import Self
 from zoneinfo import ZoneInfo
 
-from dartness.cash.contract import CashBasis, CashQuery, CashScope, CashValue, FinancialApiConfig
+from dartness.cash.contract import (
+    CashBasis,
+    CashQuery,
+    CashScope,
+    CashTableIssue,
+    CashValue,
+    FinancialApiConfig,
+)
 from dartness.cash.evidence import CellAudit
 from dartness.cash.extraction.candidates import (
     ReportCashCandidates,
@@ -137,6 +144,29 @@ class LatestCashResult:
     latest_period_only: bool = False
     correction_lookup: CorrectionLookup | None = None
     failed_cell_review: CellAudit | None = None
+    selected_candidate: DisclosureCandidate | None = None
+
+    def __post_init__(self) -> None:
+        # Updating viewer evidence must preserve the original source selection.
+        report = self.report
+        if report is None:
+            return
+        candidate = self.selected_candidate
+        api_hash = self.financial_api.report.api_response_sha256 if self.financial_api else None
+        if (
+            candidate is None
+            or candidate.key != self.request.key
+            or report.query.corp_code != self.request.key.corp_code
+            or report.basis != self.request.key.basis
+            or report.request_run != self.request.run
+            or report.minimum_krw != self.minimum_krw
+            or report.query.as_of != candidate.actual_date
+            or report.disclosure.receipt + ".xml" != candidate.source.document_id
+            or report.disclosure.filed_on != candidate.source.published_on
+            or report.document_sha256 != candidate.source.document_sha256
+            or report.api_response_sha256 != api_hash
+        ):
+            raise ValueError("latest_cash_report_mismatch")
 
     def with_report(self, report: CashReportResult) -> Self:
         api = replace(self.financial_api, report=report) if self.financial_api else None
@@ -150,6 +180,13 @@ class LatestCashResult:
     @property
     def status(self) -> str:
         return self.report.status if self.report else "needs_review"
+
+    @property
+    def table_issue(self) -> CashTableIssue | None:
+        # Source selection stops at the first unreadable filing.
+        if self.report is None and self.sources:
+            return self.sources[-1].table_issue
+        return None
 
     def to_dict(self) -> dict[str, object]:
         data: dict[str, object] = {
@@ -427,6 +464,7 @@ def query_latest_cash(
     report = None
     reviewed: CashReportResult | None = None
     selected: StoredCashReport | None = None
+    chosen: DisclosureCandidate | None = None
     validity = None
     correction_lookup = None
     reason = None
@@ -561,4 +599,5 @@ def query_latest_cash(
         latest_period_only=latest_period_only,
         correction_lookup=correction_lookup,
         failed_cell_review=reviewed.cell_review_audit if reviewed and report is None else None,
+        selected_candidate=chosen if report is not None else None,
     )

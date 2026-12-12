@@ -13,6 +13,7 @@ from dartness.cash.contract import (
     CashScope,
     CashValue,
     FinancialApiConfig,
+    bases_for_scope,
     validate_business_year,
 )
 from dartness.cash.extraction.candidates import StoredCashReport
@@ -41,6 +42,9 @@ from dartness.disclosures.receipts import collect_receipts
 from dartness.disclosures.responses import CollectionError, ProviderStopped, check_provider_error
 from dartness.disclosures.types import Disclosure, FetchSource, fetch_with_reservation
 from dartness.query_contract import QueryRun, SnapshotRequest
+
+# 013/014 are completed observations for this run. Transport and budget errors are retryable.
+_ABSENT_SOURCE = frozenset({"no_data", "missing_file"})
 
 
 def _now() -> datetime:
@@ -144,7 +148,7 @@ class _Budget:
             payload = fetch_with_reservation(self.fetch, endpoint, params, self._reserve_api)
             check_provider_error(endpoint, payload)
         except CollectionError as error:
-            if str(error) in ("no_data", "missing_file", "universe_cash_api_budget"):
+            if str(error) in _ABSENT_SOURCE or str(error) == "universe_cash_api_budget":
                 raise
             raise self._provider_stop(str(error)) from error
         if self.checkpoint is not None:
@@ -337,6 +341,21 @@ def _collect_sources(
     ), failure
 
 
+def _select_companies(
+    universe: UniverseSnapshot, plan: UniverseCashPlan, checkpoint: CashCheckpoint | None
+) -> tuple[tuple[str, ...], tuple[ListedCompany, ...]]:
+    """Keep saved sources and spend this batch on the least-attempted remaining companies."""
+    by_code = {company.corp_code: company for company in universe.companies}
+    targets = set(plan.target_codes)
+    if (targets | {code for code, _ in plan.basis_by_corp}) - by_code.keys():
+        raise ValueError("target_or_basis_company_outside_current_universe")
+    saved = set(checkpoint.sources) if checkpoint else set()
+    attempts = checkpoint.attempts if checkpoint else {}
+    eligible = (targets or by_code.keys()) - saved
+    batch = sorted(eligible, key=lambda code: (attempts.get(code, 0), code))[: plan.max_companies]
+    return tuple(sorted(saved.union(batch))), tuple(by_code[code] for code in batch)
+
+
 def collect_universe_cash(
     plan: UniverseCashPlan,
     *,
@@ -392,34 +411,9 @@ def collect_universe_cash(
         )
         if checkpoint is not None:
             checkpoint.save_universe(universe)
-    codes = {c.corp_code for c in universe.companies}
+    selected, pending = _select_companies(universe, plan, checkpoint)
     bases = dict(plan.basis_by_corp)
-    if (set(plan.target_codes) | set(bases)) - codes:
-        raise ValueError("target_or_basis_company_outside_current_universe")
-    prior = dict(checkpoint.sources) if checkpoint else {}
-    eligible = set(plan.target_codes) if plan.target_codes else codes
-    if checkpoint is not None:
-        selected = tuple(
-            sorted(
-                set(prior)
-                | set(
-                    sorted(eligible - set(prior), key=lambda c: (checkpoint.attempts.get(c, 0), c))[
-                        : plan.max_companies
-                    ]
-                )
-            )
-        )
-    else:
-        selected = (
-            tuple(sorted(plan.target_codes))
-            if plan.target_codes
-            else tuple(sorted(codes)[: plan.max_companies])
-        )
-    allowed = (
-        ("separate", "individual", "standalone")
-        if plan.scope == "standalone"
-        else ("consolidated",)
-    )
+    allowed = bases_for_scope(plan.scope)
     market_history = None
     if plan.shared_listing and (
         plan.scope == "standalone" or any(bases.get(code) == "consolidated" for code in selected)
@@ -433,14 +427,9 @@ def collect_universe_cash(
             )
         except ProviderStopped as error:
             budget.stop_reason = str(error)
-    sources: dict[str, CashSurveySources | CashSourceFailure] = prior
+    sources = dict(checkpoint.sources) if checkpoint else {}
     table_failures = list(checkpoint.table_failures.items()) if checkpoint else []
-    for company in sorted(
-        universe.companies,
-        key=lambda c: (checkpoint.attempts.get(c.corp_code, 0) if checkpoint else 0, c.corp_code),
-    ):
-        if company.corp_code not in selected or company.corp_code in prior:
-            continue
+    for company in pending:
         if budget.stop_reason is not None:
             break
         if checkpoint is not None:
@@ -475,7 +464,7 @@ def collect_universe_cash(
             sources[company.corp_code] = CashSourceFailure(str(error))
             if checkpoint is not None:
                 checkpoint.validate(plan, clock())
-                if isinstance(error, ValueError):
+                if isinstance(error, ValueError) or str(error) in _ABSENT_SOURCE:
                     checkpoint.save_source(company.corp_code, sources[company.corp_code])
         else:
             if checkpoint is not None:

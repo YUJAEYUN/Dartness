@@ -14,7 +14,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Self, cast
 
-from dartness.cash.contract import CashBasis
+from dartness.cash.contract import CashBasis, bases_for_scope
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.stored_json import CheckpointError as CheckpointError
 from dartness.cash.stored_json import cash_object as _obj
@@ -643,11 +643,7 @@ class CashCheckpoint:
             ):
                 raise CheckpointError("checkpoint_body_observation_order")
         basis = _text(data["basis"])
-        allowed = (
-            ("separate", "individual", "standalone")
-            if self.plan.scope == "standalone"
-            else ("consolidated",)
-        )
+        allowed = bases_for_scope(self.plan.scope)
         if basis not in allowed:
             raise CheckpointError("checkpoint_basis_required")
         pairs: tuple[CorrectionPair, ...] = ()

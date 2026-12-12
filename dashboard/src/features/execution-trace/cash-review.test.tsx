@@ -66,6 +66,111 @@ function companyRow(html: string, name: string) {
 }
 
 describe("현금 조회 결과", () => {
+  it.each([
+    ["missing_file", "DART에서 공시 원문 파일을 찾지 못했습니다."],
+    ["no_data", "DART에서 요청한 공시 자료를 찾지 못했습니다."],
+  ])("원본과 요약에서 DART의 %s 응답을 해당 회사의 미확인 이유로 표시한다", (code, message) => {
+    const raw = savedReport();
+    const compact = compactReport();
+    Object.assign(raw.survey.companies[2], { current_name: "시험법인", reason: code });
+    Object.assign(compact.survey.companies[2], { current_name: "시험법인", review_reason: code, candidate_receipts: [] });
+    for (const input of [raw, compact]) {
+      const { review } = parseStoredExecution(JSON.stringify(input));
+      expect(review?.pending[0]).toMatchObject({ name: "시험법인", status: "needs_review", reason: message });
+    }
+  });
+
+  it("원문 표시가 서로 모순되면 일반적인 판독 실패와 구분한다", () => {
+    for (const input of [savedReport(), compactReport()]) {
+      Object.assign(input.survey.companies[2], {
+        current_name: "시험법인", review_reason: "cash_source_conflict", candidate_receipts: [],
+      });
+      const { review } = parseStoredExecution(JSON.stringify(input));
+      expect(review?.pending[0].reason).toContain("서로 맞지 않습니다");
+    }
+  });
+
+  it("기업개황을 받지 못해 이름이 없는 표본도 실패 이유를 확인할 수 있다", () => {
+    // Fields retained from the two network failures in sample run 45920266029.
+    const input = {
+      ...sample, counts: { needs_review: 2 },
+      companies: [
+        { stock_code: "005290", corp_code: "00118804", status: "needs_review", reason: "network_error" },
+        { stock_code: "267270", corp_code: "01205842", status: "needs_review", reason: "network_error" },
+      ],
+    };
+    const { review } = parseStoredExecution(JSON.stringify(input));
+    if (!review) throw Error("현금 결과가 필요합니다.");
+    expect(review.pending).toHaveLength(2);
+    const html = renderToStaticMarkup(<CashReview review={review} />);
+    for (const code of ["00118804", "01205842"]) {
+      expect(companyRow(html, `법인코드 ${code}`)).toContain("통신");
+    }
+  });
+
+  it("명부에서 찾지 못한 표본은 요청한 종목코드로 표시하고 다른 결과도 보존한다", () => {
+    const missing = { stock_code: "267270", status: "needs_review", reason: "company_not_found_in_registry" };
+    const input = {
+      ...sample, counts: { document_match: 1, needs_review: 1 },
+      companies: [{ ...sample.companies[0], stock_code: "005290" }, missing],
+    };
+    const { review } = parseStoredExecution(JSON.stringify(input));
+    expect(review?.rows).toHaveLength(1);
+    expect(review?.pending).toMatchObject([{ name: "종목코드 267270", candidateReceipts: [] }]);
+    for (const invalid of ["", "005290", "123456", "26727X"]) {
+      missing.stock_code = invalid;
+      expect(() => parseCashReview(input)).toThrow();
+    }
+    missing.stock_code = "267270";
+    Object.assign(missing, { corp_code: "invalid" });
+    expect(() => parseCashReview(input)).toThrow();
+  });
+
+  it("조회 조건의 같은 금액은 앞자리나 소수점 뒤의 0과 무관하게 비교한다", () => {
+    const input = compactReport();
+    input.intake.conditions.minimum_krw.value = "050000000000.00";
+    expect(parseCashReview(input)?.rows).toHaveLength(1);
+    input.intake.conditions.minimum_krw.value = "050000000000.01";
+    expect(() => parseCashReview(input)).toThrow(/조건 출처/u);
+  });
+
+  it("공시 원화 참고표는 해당 기말의 환율로 계산해 반 원 미만 차이만 허용한다", () => {
+    // Synthetic amounts above Number.MAX_SAFE_INTEGER, from the issuer KRW contract.
+    const input = savedReport();
+    const selected = selectedReport(input);
+    selected.amount_krw = "9007199254740993";
+    selected.document_amount = { raw_amount: "9,007,199,254,740,993", unit: "원" };
+    const translation = {
+      original_amount: "9,007,199,254,740,993", original_unit: "JPY", reference_unit: "KRW",
+      closing_rate_krw_per_jpy: "1", rate_period: "2026.01~2026.09", rate_source: "합성 예시",
+    };
+    Object.assign(selected, { issuer_krw_translation: translation });
+    expect(parseCashReview(input)?.rows[0].amount).toBe("90,071,992.54740993");
+    translation.original_amount = "9,007,199,254,740,992";
+    expect(() => parseCashReview(input)).toThrow(/환산/u);
+    selected.amount_krw = "50000000000";
+    selected.document_amount.raw_amount = "50,000,000,000";
+    Object.assign(translation, { original_amount: "50000000001", closing_rate_krw_per_jpy: "0.99999999999" });
+    expect(parseCashReview(input)?.rows[0].amount).toBe("500");
+    Object.assign(translation, { original_amount: "100000000001", closing_rate_krw_per_jpy: "0.5" });
+    expect(() => parseCashReview(input)).toThrow(/환산/u);
+    translation.original_amount = "100000000000";
+    translation.rate_period = "2025.01~2025.09";
+    expect(() => parseCashReview(input)).toThrow(/환산/u);
+  });
+
+  it("원본에 분류 코드가 있으면 과거 오류 문구보다 우선하고 허용한 안내만 표시한다", () => {
+    const input = savedReport();
+    const company = input.survey.companies[2];
+    Object.assign(company, {
+      current_name: "검증할 법인", reason: "source_incomplete:cash_column_unavailable:새 표현",
+      review_reason: "cash_amount_unit_unresolved",
+    });
+    expect(parseCashReview(input)?.pending[0]).toMatchObject({ stage: "금액 확인" });
+    Object.assign(company, { review_reason: "외부의 자유 입력" });
+    expect(parseCashReview(input)?.pending[0]).toMatchObject({ stage: "상세 미기록" });
+  });
+
   it("요청 단계가 없는 전수 결과의 엑셀과 법인별 보류 근거를 확인한다", () => {
     const input = compactReport();
     const { trace, review, reviewFiles } = parseStoredExecution(JSON.stringify(input));
@@ -140,6 +245,40 @@ describe("현금 조회 결과", () => {
     Reflect.deleteProperty(selected.table_link, "amount_highlight");
     Object.assign(selected, { raw_amount: "166741090356", unit: "원" });
     expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: null, evidenceUrl: null });
+  });
+
+  it.each([
+    ["근거 위치 누락", { locator: undefined, document_amount: undefined }],
+    ["원문 정보가 빈 객체", { document_amount: {} }],
+    ["원문 금액이 정확한 API 보고서", { document_amount: { raw_amount: "69,807,545,190", unit: "원" } }],
+  ])("%s인 경우에도 최상위 금액과 단위를 대조한다", (_case, fields) => {
+    // Modified amount from the first match in the 2026-12-09 run, receipt 20261116002042.
+    for (const input of [savedReport(), compactReport()]) {
+      const selected = selectedReport(input);
+      Object.assign(selected, { amount_krw: "69807545190", raw_amount: "1", unit: "원" }, fields);
+      expect(() => parseStoredExecution(JSON.stringify(input))).toThrow(CashReviewConditionError);
+    }
+  });
+
+  it("API와 원문에 적힌 두 금액을 각각 대조한 뒤 원문 단위를 보여 준다", () => {
+    const input = structuredClone(sample);
+    const selected = input.companies[1].query_result.selected_report;
+    Object.assign(selected, { raw_amount: "134070870000", unit: "원" });
+    expect(parseCashReview(input)?.rows[1].original).toBe("134,070,870 천원");
+    selected.document_amount.raw_amount = "134,070,869";
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    selected.document_amount.raw_amount = "134,070,870";
+    Reflect.deleteProperty(selected, "unit");
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+  });
+
+  it("원문 정보가 비어 있으면 거절하고 두 금액 모두 미기록인 예전 자료는 유지한다", () => {
+    const input = savedReport();
+    const selected = selectedReport(input);
+    Object.assign(selected, { document_amount: {} });
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    Reflect.deleteProperty(selected, "document_amount");
+    expect(parseCashReview(input)?.rows[0].original).toBeNull();
   });
 
   it("현금흐름표 금액의 출처를 조회 기준에 표시한다", () => {

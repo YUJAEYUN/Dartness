@@ -480,3 +480,38 @@ def test_optional_table_link_failure_keeps_confirmed_cash_and_original_reason(
         result = collect_universe_cash(source.plan(), fetch=source.fetch, web=web, checkpoint=state)
         assert result.survey.counts["document_match"] == 2
         assert dict(result.table_failures)["00000001"] == "viewer_transport_error"
+
+
+@pytest.mark.parametrize(("status", "reason"), [("014", "missing_file"), ("013", "no_data")])
+def test_missing_document_is_saved_across_same_day_batches(
+    tmp_path: Path, status: str, reason: str
+) -> None:
+    source = ThreeCompanies()
+    plan = source.plan()
+    attempts = 0
+
+    def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        nonlocal attempts
+        if endpoint == "document.xml" and params["rcept_no"] == source.receipt(1):
+            attempts += 1
+            return f"<result><status>{status}</status></result>".encode()
+        return source.fetch(endpoint, params)
+
+    previous = None
+    pin = None
+    for step in range(3):
+        root = tmp_path / f"step-{step}"
+        with CashCheckpoint(
+            root, plan, clock=now, resume_from=previous, expected_sha256=pin
+        ) as state:
+            result = collect_universe_cash(plan, fetch=fetch, web=source.web, checkpoint=state)
+            pin = state.digest
+            missing = result.survey.entries[0]
+            assert missing.company.corp_code == "00000001"
+            assert missing.status == "needs_review"
+            assert missing.reason == reason
+        previous = root
+
+    assert attempts == 1
+    assert state.audit()["sources_pending"] == 0
+    assert result.survey.counts["document_match"] == 2

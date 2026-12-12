@@ -5,11 +5,18 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashScope, CashValue
+from dartness.cash.contract import (
+    CashBasis,
+    CashEvidence,
+    CashQuery,
+    CashScope,
+    CashTableIssue,
+    CashValue,
+)
 from dartness.cash.extraction.cash_flow import cash_flow_period
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
-from dartness.cash.extraction.own_statement import own_statement_dates
-from dartness.cash.extraction.table import cash_table_dates
+from dartness.cash.extraction.own_statement import AmbiguousPeriodColumns, own_statement_dates
+from dartness.cash.extraction.table import BalanceConflict, BalanceTable, cash_table_dates
 from dartness.disclosure_candidate import CandidateKey, CandidateSource, DisclosureCandidate
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
@@ -41,6 +48,7 @@ class ReportCashCandidates:
     candidates: tuple[DisclosureCandidate, ...]
     failure: str | None = None
     excluded_after_cutoff: bool = False
+    table_issue: CashTableIssue | None = None
 
     def to_dict(self) -> dict[str, object]:
         disclosure = self.report.disclosure
@@ -115,13 +123,14 @@ def read_cash_candidates(
             disclosure.receipt,
         )
         dates: tuple[date, ...]
+        balance_table = None
         if section.kind == "cash_flow":
             dates = (cash_flow_period(section.text, basis)[1],)
+        elif section.kind == "own_statement":
+            dates = own_statement_dates(section.text)
         else:
-            read_dates = (
-                own_statement_dates if section.kind == "own_statement" else cash_table_dates
-            )
-            dates = read_dates(section.text)
+            balance_table = BalanceTable(section.text)
+            dates = cash_table_dates(balance_table)
         for actual_date in dates:
             scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
             value = extract_document_cash(
@@ -131,12 +140,20 @@ def read_cash_candidates(
                 basis,
                 evidence,
                 checked_at,
+                balance_table=balance_table,
             )
             if not isinstance(value, CashValue):
-                raise ValueError(
-                    f"cash_column_unavailable:{actual_date}:{value.reason}:{value.detail}"
+                return ReportCashCandidates(
+                    report,
+                    (),
+                    f"cash_column_unavailable:{actual_date}:{value.reason}:{value.detail}",
+                    table_issue=value.table_issue or CashTableIssue.COLUMN,
                 )
             candidates.append(candidate_from_cash_value(report, key, value))
+    except BalanceConflict as error:
+        return ReportCashCandidates(report, (), str(error), table_issue=CashTableIssue.CONFLICT)
+    except AmbiguousPeriodColumns as error:
+        return ReportCashCandidates(report, (), str(error), table_issue=CashTableIssue.COLUMN)
     except (CollectionError, ValueError) as error:
         return ReportCashCandidates(report, (), str(error))
     return ReportCashCandidates(report, tuple(candidates))

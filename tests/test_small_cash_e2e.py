@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from test_latest_cash import CORP, body, synthetic
+from test_latest_cash_guards import archive_with
 
 from dartness.dart_smoke import CollectionError
 from dartness.small_cash_e2e import Capture, run_sample
@@ -106,6 +107,25 @@ def test_sample_preserves_registry_failure_for_every_target() -> None:
     assert result["all_values_verified"] is False
     assert result["api_requests"] == 1 and result["web_requests"] == 0
     assert "matches.xlsx" in files
+
+
+def test_sample_records_structured_table_issue_alongside_original_diagnostic() -> None:
+    today, payloads = fixture()
+    archived = replace(synthetic(False), archive=payloads["document.xml"])
+    payloads["document.xml"] = archive_with(archived, b">700<", b">-<").archive
+    result, _ = run_sample(
+        lambda e, p: payloads[e],
+        lambda u: payloads["body"],
+        ("267270",),
+        today.replace(day=1),
+        today,
+    )
+    entries = result["companies"]
+    assert isinstance(entries, list)
+    entry = entries[0]
+    assert entry["status"] == "needs_review"
+    assert entry["reason"] == entry["query_result"]["reason"]
+    assert entry["review_reason"] == "cash_amount_unit_unresolved"
 
 
 def test_sample_rejects_too_many_targets_before_network() -> None:

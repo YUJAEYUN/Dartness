@@ -5,6 +5,8 @@ from dataclasses import asdict, dataclass
 from html import unescape
 from html.parser import HTMLParser
 
+type CellAttributes = dict[int, tuple[tuple[str, str | None], ...]]
+
 
 @dataclass(frozen=True)
 class SourceNode:
@@ -30,6 +32,7 @@ class _Source(HTMLParser):
         for line in text.split("\n")[:-1]:
             self.lines.append(self.lines[-1] + len(line) + 1)
         self.nodes: list[SourceNode] = []
+        self.attributes: CellAttributes = {}
         self.tables: list[tuple[int, int]] = []
         self.table: int | None = None
         self.table_start = 0
@@ -64,6 +67,7 @@ class _Source(HTMLParser):
                 raise ValueError("invalid_source_cell")
             if len({key for key, _ in attrs}) != len(attrs):
                 raise ValueError("duplicate_cell_attributes")
+            self.attributes[len(self.nodes)] = tuple(attrs)
             data = dict(attrs)
             spans = []
             for key in ("rowspan", "colspan"):
@@ -148,7 +152,8 @@ class _Source(HTMLParser):
         raise ValueError("unsupported_source_declaration")
 
 
-def source_nodes(text: str) -> tuple[SourceNode, ...]:
+def source_grid(text: str) -> tuple[tuple[SourceNode, ...], CellAttributes]:
+    """Keep original cell attributes separate from the stable agent node catalogue."""
     if not isinstance(text, str) or not text.strip() or len(text.encode()) > 256 * 1024:
         raise ValueError("bounded_cell_source_required")
     parser = _Source(text)
@@ -158,7 +163,11 @@ def source_nodes(text: str) -> tuple[SourceNode, ...]:
         raise ValueError("incomplete_cell_source")
     if not parser.nodes or not parser.tables:
         raise ValueError("source_nodes_missing")
-    return tuple(parser.nodes)
+    return tuple(parser.nodes), parser.attributes
+
+
+def source_nodes(text: str) -> tuple[SourceNode, ...]:
+    return source_grid(text)[0]
 
 
 def source_hash(text: str) -> str:

@@ -7,6 +7,7 @@ from collections import Counter
 from collections.abc import Mapping
 from typing import Literal
 
+from dartness.cash.contract import CashTableIssue
 from dartness.disclosures.bundle import collection_array, collection_object, collection_text
 
 REVIEW_SCHEMA = "cash-run-review-v1"
@@ -40,8 +41,12 @@ _REASON_CODES = {
     "archive_hash_mismatch",
     "basis_scope_mismatch",
     "company_limit_reached",
+    "company_not_found_in_registry",
     "correction_pair_evidence_required",
     "issuer_reference_unverified",
+    "missing_file",
+    "network_error",
+    "no_data",
     "no_periodic_sources_in_captured_history",
     "provider_stopped",
     "same_day_publication_ambiguous",
@@ -52,6 +57,7 @@ _REASON_CODES = {
     "viewer_transport_error",
     "withdrawal_or_order_requires_review",
 }
+_SAVED_REASON_CODES = _REASON_CODES | {"balance_group_unresolved", *CashTableIssue}
 
 
 class CashReviewTooLarge(ValueError):
@@ -113,7 +119,12 @@ def _matching_report(company: dict[str, object]) -> dict[str, object]:
     return {**_fields(result, "selected_receipt", "status"), "selected_report": row}
 
 
-def _review_reason(reason: object) -> str:
+def _review_reason(company: Mapping[str, object]) -> str:
+    if "review_reason" in company:
+        code = company["review_reason"]
+        return code if isinstance(code, str) and code in _SAVED_REASON_CODES else "other"
+    # Reports from before structured table diagnostics only have a reason string.
+    reason = company.get("reason")
     if not isinstance(reason, str):
         return "other"
     code = reason.split(":", 1)[0]
@@ -195,7 +206,7 @@ def render_cash_review(
         if status == "document_match":
             item["query_result"] = _matching_report(company)
         if status in ("needs_review", "not_processed"):
-            item["review_reason"] = _review_reason(company.get("reason"))
+            item["review_reason"] = _review_reason(company)
             item["candidate_receipts"] = _candidate_receipts(company)
         items.append(item)
     supplied_counts = collection_object(survey.get("counts"))
