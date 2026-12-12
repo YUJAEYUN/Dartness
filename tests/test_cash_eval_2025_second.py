@@ -4,9 +4,8 @@ Answers were read from the originals and committed before the extractor ran. The
 was not changed for these cases. Financial companies have no cash-and-cash-equivalents row
 on the balance sheet, so the source-derived answer is needs_review, never another row.
 
-The test fixes provenance and "no wrong amount". It does not fix how many held-out cases
-extract, so improving the extractor later does not break it. A case the extractor was later
-fixed for becomes a development case and must extract (issue #56).
+All three source-derived values are regression cases. A previously readable row becoming
+unreadable must fail, even when no incorrect amount is returned.
 """
 
 import hashlib
@@ -90,9 +89,12 @@ def test_case_status_is_recorded_for_every_case() -> None:
     assert [case["id"] for case in DEVELOPMENT_CASES] == ["023910-separate"]
 
 
-@pytest.mark.parametrize("case", DEVELOPMENT_CASES, ids=lambda case: case["id"])
-def test_development_cases_extract_from_the_original_text(case: dict[str, Any]) -> None:
+@pytest.mark.parametrize("case", VALUE_CASES, ids=lambda case: case["id"])
+def test_confirmed_values_stay_readable_from_the_original_text(case: dict[str, Any]) -> None:
     result = run(case)
     assert isinstance(result, CashValue)
+    assert result.basis == case["basis"]
+    assert result.as_of == date.fromisoformat(case["as_of"])
     assert result.amount_krw == Decimal(case["expected"]["amount_krw"])
     assert result.raw_amount.raw_value == case["expected"]["raw_value"]
+    assert result.raw_amount.unit == case["expected"]["unit"]
