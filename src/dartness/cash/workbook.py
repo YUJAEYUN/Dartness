@@ -22,6 +22,9 @@ from dartness.cash.result import CashReportResult
 from dartness.query_contract import QueryRun
 
 CASH_NUMBER_FORMAT = "#,##0.00"
+CASH_REVIEW_TITLE = "확인 필요·미처리 내역입니다. 조건 미충족이나 0원을 뜻하지 않습니다."
+CASH_REVIEW_COLUMNS = ("법인명", "상태", "사유")
+CASH_REVIEW_EMPTY = "추가 확인이 필요한 법인이 없습니다."
 
 
 def _text(sheet: Worksheet, row: int, column: int, value: str) -> None:
@@ -318,8 +321,8 @@ def write_cash_matches_workbook(
 def add_cash_review_sheet(book: Workbook, rows: tuple[tuple[str, str, str], ...]) -> None:
     review = book.create_sheet("확인 내역")
     review.merge_cells("A1:C1")
-    _text(review, 1, 1, "확인 필요·미처리 내역입니다. 조건 미충족이나 0원을 뜻하지 않습니다.")
-    for column, title in enumerate(("법인명", "상태", "사유"), 1):
+    _text(review, 1, 1, CASH_REVIEW_TITLE)
+    for column, title in enumerate(CASH_REVIEW_COLUMNS, 1):
         _text(review, 2, column, title)
     for row_index, values in enumerate(rows, 3):
         for column, text in enumerate(values, 1):
@@ -328,4 +331,4 @@ def add_cash_review_sheet(book: Workbook, rows: tuple[tuple[str, str, str], ...]
         review.auto_filter.ref = f"A2:C{len(rows) + 2}"
     else:
         review.merge_cells("A3:C3")
-        _text(review, 3, 1, "추가 확인이 필요한 법인이 없습니다.")
+        _text(review, 3, 1, CASH_REVIEW_EMPTY)
