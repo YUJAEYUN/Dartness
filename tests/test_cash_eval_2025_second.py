@@ -13,22 +13,47 @@ import json
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import NotRequired, TypedDict
 
 import pytest
 
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
-from dartness.cash.contract import CashEvidence, CashNeedsReview, CashQuery, CashValue
+from dartness.cash.contract import (
+    CashBasis,
+    CashEvidence,
+    CashNeedsReview,
+    CashQuery,
+    CashScope,
+    CashValue,
+)
 from dartness.cash.extraction.table import extract_cash_table
 
+
+class EvaluationCase(TypedDict):
+    id: str
+    case_status: str
+    corp_code: str
+    as_of: str
+    scope: CashScope
+    basis: CashBasis
+    source_url: str
+    document_sha256: str
+    section_locator: str
+    section_file: str
+    section_sha256: str
+    expected: dict[str, str]
+    api_cross_check: dict[str, str]
+    balance_sheet_row_not_cash: NotRequired[dict[str, str]]
+
+
 FOLDER = Path(__file__).parent / "fixtures/cash/dart-2025-eval-2"
-CASES: list[dict[str, Any]] = json.loads((FOLDER / "cases.json").read_text())["cases"]
+CASES: list[EvaluationCase] = json.loads((FOLDER / "cases.json").read_text())["cases"]
 VALUE_CASES = [case for case in CASES if case["expected"]["outcome"] == "value"]
 REVIEW_CASES = [case for case in CASES if case["expected"]["outcome"] == "needs_review"]
 DEVELOPMENT_CASES = [case for case in CASES if case["case_status"] == "development_after_fix"]
 
 
-def run(case: dict[str, Any]) -> CashValue | CashNeedsReview:
+def run(case: EvaluationCase) -> CashValue | CashNeedsReview:
     evidence = CashEvidence(
         case["source_url"], case["document_sha256"], case["section_locator"], "DART 원문 XML"
     )
@@ -40,14 +65,14 @@ def run(case: dict[str, Any]) -> CashValue | CashNeedsReview:
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
-def test_section_hash_and_period_match_record(case: dict[str, Any]) -> None:
+def test_section_hash_and_period_match_record(case: EvaluationCase) -> None:
     data = (FOLDER / case["section_file"]).read_bytes()
     assert hashlib.sha256(data).hexdigest() == case["section_sha256"]
     assert "2025.12.31 현재" in data.decode()
 
 
 @pytest.mark.parametrize("case", VALUE_CASES, ids=lambda case: case["id"])
-def test_value_answer_matches_source_text_and_api(case: dict[str, Any]) -> None:
+def test_value_answer_matches_source_text_and_api(case: EvaluationCase) -> None:
     expected = case["expected"]
     html = (FOLDER / case["section_file"]).read_text()
     assert f">{expected['label']}<" in html and expected["raw_value"] in html
@@ -59,7 +84,7 @@ def test_value_answer_matches_source_text_and_api(case: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize("case", REVIEW_CASES, ids=lambda case: case["id"])
-def test_review_answer_has_no_cash_row_in_source(case: dict[str, Any]) -> None:
+def test_review_answer_has_no_cash_row_in_source(case: EvaluationCase) -> None:
     html = (FOLDER / case["section_file"]).read_text()
     other = case["balance_sheet_row_not_cash"]
     assert f"{other['label']}<" in html and other["raw_value"] in html
@@ -67,7 +92,7 @@ def test_review_answer_has_no_cash_row_in_source(case: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["id"])
-def test_extractor_never_returns_a_wrong_amount(case: dict[str, Any]) -> None:
+def test_extractor_never_returns_a_wrong_amount(case: EvaluationCase) -> None:
     result = run(case)
     if isinstance(result, CashValue):
         assert case["expected"]["outcome"] == "value"
@@ -77,7 +102,7 @@ def test_extractor_never_returns_a_wrong_amount(case: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize("case", REVIEW_CASES, ids=lambda case: case["id"])
-def test_cash_and_due_from_banks_is_not_used_as_cash(case: dict[str, Any]) -> None:
+def test_cash_and_due_from_banks_is_not_used_as_cash(case: EvaluationCase) -> None:
     # CASH-002: an amount that could not be confirmed is never filled with another figure.
     result = run(case)
     assert isinstance(result, CashNeedsReview)
@@ -90,7 +115,7 @@ def test_case_status_is_recorded_for_every_case() -> None:
 
 
 @pytest.mark.parametrize("case", VALUE_CASES, ids=lambda case: case["id"])
-def test_confirmed_values_stay_readable_from_the_original_text(case: dict[str, Any]) -> None:
+def test_confirmed_values_stay_readable_from_the_original_text(case: EvaluationCase) -> None:
     result = run(case)
     assert isinstance(result, CashValue)
     assert result.basis == case["basis"]
