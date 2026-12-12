@@ -141,8 +141,11 @@ def test_assembly_replays_balance_even_if_report_and_workbook_agree(
                 "단위: 원", "단위: 천원"
             )
         elif change == "date":
-            row["actual_as_of"] = (inputs.execution_date - timedelta(days=1)).isoformat()
-            sheet["C3"] = row["actual_as_of"].replace("-", ".") + sheet["C3"].value[10:]
+            # The source always reports last December. The execution day is in the window
+            # and never equals the source date, including runs on January 1 and December 31.
+            row.update(actual_as_of=inputs.execution_date.isoformat(), is_prior=False)
+            basis = sheet["C3"].value[10:].removesuffix(" · 이전 자료")
+            sheet["C3"] = row["actual_as_of"].replace("-", ".") + basis
         elif change == "locator":
             row["locator"] += "/another_cell"
         else:

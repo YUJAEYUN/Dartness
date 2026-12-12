@@ -66,6 +66,20 @@ function companyRow(html: string, name: string) {
 }
 
 describe("현금 조회 결과", () => {
+  it.each([
+    ["missing_file", "DART에서 공시 원문 파일을 찾지 못했습니다."],
+    ["no_data", "DART에서 요청한 공시 자료를 찾지 못했습니다."],
+  ])("원본과 요약에서 DART의 %s 응답을 해당 회사의 미확인 이유로 표시한다", (code, message) => {
+    const raw = savedReport();
+    const compact = compactReport();
+    Object.assign(raw.survey.companies[2], { current_name: "시험법인", reason: code });
+    Object.assign(compact.survey.companies[2], { current_name: "시험법인", review_reason: code, candidate_receipts: [] });
+    for (const input of [raw, compact]) {
+      const { review } = parseStoredExecution(JSON.stringify(input));
+      expect(review?.pending[0]).toMatchObject({ name: "시험법인", status: "needs_review", reason: message });
+    }
+  });
+
   it("기업개황을 받지 못해 이름이 없는 표본도 실패 이유를 확인할 수 있다", () => {
     // Fields retained from the two network failures in sample run 45920266029.
     const input = {

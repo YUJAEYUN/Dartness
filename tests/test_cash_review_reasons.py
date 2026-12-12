@@ -8,7 +8,7 @@ import pytest
 from test_cash_survey import roster, run, source
 from test_latest_cash_guards import archive_with
 
-from dartness.cash.workflows.survey import query_cash_survey
+from dartness.cash.workflows.survey import CashSourceFailure, cash_review_row, query_cash_survey
 from scripts.cash_review_output import RUN_SCOPE, render_cash_review
 
 
@@ -18,6 +18,28 @@ def projected_reason(survey: dict[str, object]) -> str:
         report, json.dumps(report).encode(), b"workbook", binding="matching_rows"
     )
     return str(json.loads(payload)["survey"]["companies"][0]["review_reason"])
+
+
+@pytest.mark.parametrize(
+    ("reason", "message"),
+    [
+        ("no_data", "DART에서 요청한 자료를 찾지 못했습니다."),
+        ("missing_file", "DART에서 공시 원문 파일을 찾지 못했습니다."),
+    ],
+)
+def test_provider_absence_remains_specific_in_review(reason: str, message: str) -> None:
+    universe = roster()
+    result = query_cash_survey(
+        run(latest=True),
+        universe,
+        "standalone",
+        Decimal(500),
+        {universe.companies[0].corp_code: CashSourceFailure(reason)},
+        max_companies=1,
+    )
+    entry = result.entries[0]
+    assert cash_review_row(entry.company.name, entry.status, entry.reason)[2] == message
+    assert projected_reason(result.to_dict()) == reason
 
 
 @pytest.mark.parametrize(
