@@ -118,6 +118,33 @@ def test_assembled_workbook_keeps_requested_review_for_remaining_or_held_compani
             book.close()
 
 
+@pytest.mark.parametrize("assembled", [False, True])
+def test_saved_review_rejects_missing_or_changed_review_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, assembled: bool
+) -> None:
+    data = _run_inputs(tmp_path, monkeypatch, include_review=True)
+    folder = data.root
+    if assembled:
+        folder = tmp_path / "combined"
+        assemble_cash_evaluation(
+            data.root, data.pin, data.history_start, (data.first, data.second), folder
+        )
+    export_cash_run_review(folder, tmp_path / "before.json")
+    path = folder / "matches.xlsx"
+    book = load_workbook(path)
+    try:
+        sheet = book["확인 내역"]
+        if assembled:
+            sheet["C3"] = "미충족"
+        else:
+            sheet.delete_rows(3)
+        book.save(path)
+    finally:
+        book.close()
+    with pytest.raises(ValueError, match="workbook_mismatch"):
+        export_cash_run_review(folder, tmp_path / "after.json")
+
+
 @pytest.mark.parametrize("change", ["amount", "unit", "date", "locator", "translation"])
 def test_assembly_replays_balance_even_if_report_and_workbook_agree(
     inputs: _Inputs, tmp_path: Path, change: str
