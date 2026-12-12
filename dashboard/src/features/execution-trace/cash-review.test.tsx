@@ -80,6 +80,16 @@ describe("현금 조회 결과", () => {
     }
   });
 
+  it("원문 표시가 서로 모순되면 일반적인 판독 실패와 구분한다", () => {
+    for (const input of [savedReport(), compactReport()]) {
+      Object.assign(input.survey.companies[2], {
+        current_name: "시험법인", review_reason: "cash_source_conflict", candidate_receipts: [],
+      });
+      const { review } = parseStoredExecution(JSON.stringify(input));
+      expect(review?.pending[0].reason).toContain("서로 맞지 않습니다");
+    }
+  });
+
   it("기업개황을 받지 못해 이름이 없는 표본도 실패 이유를 확인할 수 있다", () => {
     // Fields retained from the two network failures in sample run 45920266029.
     const input = {
