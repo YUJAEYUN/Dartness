@@ -1,3 +1,5 @@
+import { belowMinimum, formatMoney, matchesYenConversion, parseMoney, sameAmount, type CashAmount } from "./cash-amount";
+
 const statuses = ["document_match", "document_non_match", "needs_review", "not_processed"] as const;
 export const CASH_REVIEW_SCHEMA = "cash-run-review-v1";
 type Outcome = typeof statuses[number];
@@ -26,6 +28,7 @@ const conditionMessages = {
   scope: "조건 충족으로 기록된 재무 범위가 조회 조건과 달라요.",
   sourceAmount: "원문 금액과 단위를 환산한 값이 표시 금액과 달라요.",
   sourceUnit: "기록한 원문 금액과 단위를 확인할 수 없어요.",
+  translation: "공시 원화 환산 근거가 올바르지 않습니다.",
 };
 
 export class CashReviewConditionError extends Error {
@@ -45,8 +48,12 @@ const directReviewReasons = new Map([
   ["archive_hash_mismatch", ["원문 수집", "보관한 원문 파일이 수집 기록과 일치하지 않습니다."]],
   ["basis_scope_mismatch", ["재무제표 확인", "요청한 재무 범위와 준비한 자료가 다릅니다."]],
   ["company_limit_reached", ["조회 대기", "이번 실행에서 처리할 법인 수 한도에 도달했습니다."]],
+  ["company_not_found_in_registry", ["법인 찾기", "DART 명부에서 해당 종목코드의 법인을 찾지 못했습니다."]],
   ["correction_pair_evidence_required", ["정정 확인", "원본과 정정본을 연결할 공식 근거가 부족합니다."]],
   ["issuer_reference_unverified", ["금액 확인", "같은 공시의 원화 환산 근거를 확인하지 못했습니다."]],
+  ["missing_file", ["원문 수집", "DART에서 공시 원문 파일을 찾지 못했습니다."]],
+  ["network_error", ["자료 수집", "DART와 통신하는 중 오류가 발생했습니다."]],
+  ["no_data", ["자료 수집", "DART에서 요청한 공시 자료를 찾지 못했습니다."]],
   ["no_periodic_sources_in_captured_history", ["공시 찾기", "수집한 기간의 목록에서 정기공시를 찾지 못했습니다."]],
   ["provider_stopped", ["수집 중단", "DART 조회가 중단되어 이 법인을 처리하지 못했습니다."]],
   ["same_day_publication_ambiguous", ["정정 확인", "같은 날 접수된 공시 중 최종 공시를 확정하지 못했습니다."]],
@@ -62,6 +69,7 @@ const reviewReasons = new Map([
   ["balance_group_unresolved", ["재무제표 확인", "요청한 범위의 재무상태표를 찾지 못했거나 어느 표인지 확정하지 못했습니다."]],
   ["cash_account_unresolved", ["계정 확인", "현금및현금성자산 행이 없거나 여러 행이 있어 하나로 확정하지 못했습니다."]],
   ["cash_amount_unit_unresolved", ["금액 확인", "금액이나 적용 단위를 읽지 못했습니다."]],
+  ["cash_source_conflict", ["원문 확인", "공시 표에서 기간, 재무 범위 또는 단위 표시가 서로 맞지 않습니다."]],
   ["cash_column_unresolved", ["기간·금액 확인", "요청한 기준일에 해당하는 금액 열을 읽지 못했습니다."]],
 ]);
 const correctionReasonAliases = new Set([
@@ -70,9 +78,8 @@ const correctionReasonAliases = new Set([
 ]);
 
 // Mirror the compact exporter for older reports that store the original diagnostic code.
-function reviewReasonCode(value: unknown, compact: boolean): string {
+function legacyReviewReason(value: unknown): string {
   if (typeof value !== "string") return "other";
-  if (compact) return value;
   const code = value.split(":", 1)[0];
   if (directReviewReasons.has(code)) return code;
   if (value.includes("missing_or_ambiguous_balance_group")) return "balance_group_unresolved";
@@ -85,25 +92,8 @@ function reviewReasonCode(value: unknown, compact: boolean): string {
   return correctionReasonAliases.has(code) ? "correction_pair_evidence_required" : "other";
 }
 
-type CashAmount = { whole: bigint; fraction: string };
 type CashMatchConditions = { minimum: CashAmount; anchor: string; earliest: string; scope: string };
 
-function parseMoney(value: unknown, scale = 0): CashAmount {
-  const parts = typeof value === "string" && /^(\d+)(?:\.(\d+))?(?:e([+-]?\d{1,3}))?$/i.exec(value);
-  if (!parts || value.length > 48 || Math.abs(Number(parts[3] ?? 0)) > 24) throw Error("현금 금액 기록이 올바르지 않습니다.");
-  const digits = parts[1] + (parts[2] ?? "");
-  const point = parts[1].length + Number(parts[3] ?? 0) + scale - 8;
-  const whole = point > 0 ? digits.padEnd(point, "0").slice(0, point) : "0";
-  const fraction = ("0".repeat(Math.max(-point, 0)) + digits.slice(Math.max(point, 0))).replace(/0+$/, "");
-  return { whole: BigInt(whole), fraction };
-}
-function formatMoney({ whole, fraction }: CashAmount): string {
-  return whole.toLocaleString("ko-KR") + (fraction ? `.${fraction}` : "");
-}
-function belowMinimum(amount: CashAmount, minimum: CashAmount): boolean {
-  // Fractions are normalized without trailing zeroes, so digit order is value order.
-  return amount.whole < minimum.whole || (amount.whole === minimum.whole && amount.fraction < minimum.fraction);
-}
 function date(value: unknown): string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw Error("현금 기준일이 필요합니다.");
   const timestamp = Date.parse(value);
@@ -149,7 +139,7 @@ function verifiedTable(value: unknown, receipt: string): URL | null {
       locations.some(key => !/^\d{1,10}$/.test(params.get(key) ?? "")) || Number(params.get("length")) < 1) return null;
   return url;
 }
-function amountLink(value: unknown, url: URL, amount: string): string | null {
+function amountLink(value: unknown, url: URL, amount: CashAmount): string | null {
   const highlight = record(value).amount_highlight;
   if (!highlight || typeof highlight !== "object" || Array.isArray(highlight)) return null;
   const { text, unit, url: target } = record(highlight);
@@ -157,9 +147,22 @@ function amountLink(value: unknown, url: URL, amount: string): string | null {
   if (scale === undefined || typeof text !== "string" || text.length > 48 ||
       !/^\d+(?:,\d{3})*(?:\.\d+)?$/.test(text)) return null;
   const expected = `${url.href}#:~:text=${encodeURIComponent(text)}`;
-  return target === expected && formatMoney(parseMoney(text.replaceAll(",", ""), scale)) === amount ? expected : null;
+  return target === expected && sameAmount(parseMoney(text.replaceAll(",", ""), scale), amount) ? expected : null;
 }
-function issuerKrwTranslation(value: unknown, referenceAmount: string | null): IssuerKrwTranslation | null {
+
+function matchesClosingPeriod(value: string, actualDate: string): boolean {
+  const month = actualDate.slice(0, 7).replace("-", ".");
+  const nextDay = new Date(actualDate);
+  nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+  if (nextDay.getUTCDate() !== 1) return false;
+  return value.split(" / ").every(period => {
+    const range = /^(\d{4}\.(?:0[1-9]|1[0-2]))~(\d{4}\.(?:0[1-9]|1[0-2]))$/.exec(period);
+    return range && range[1] <= range[2] && range[2] === month;
+  });
+}
+
+function issuerKrwTranslation(value: unknown, referenceAmount: string | null,
+    display: CashAmount, actualDate: string): IssuerKrwTranslation | null {
   if (value === undefined) return null;
   const proof = record(value);
   const { original_amount: originalAmount, closing_rate_krw_per_jpy: closingRate,
@@ -168,17 +171,17 @@ function issuerKrwTranslation(value: unknown, referenceAmount: string | null): I
       typeof originalAmount !== "string" || originalAmount.length > 64 ||
       !/^\+?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.0+)?$/.test(originalAmount) ||
       typeof closingRate !== "string" || closingRate.length > 32 ||
-      !/^\d+(?:\.\d+)?(?:e[+-]?\d{1,2})?$/i.test(closingRate) || Number(closingRate) <= 0 ||
+      !/^\d+(?:\.\d+)?(?:e[+-]?\d{1,2})?$/i.test(closingRate) ||
       typeof ratePeriod !== "string" || ratePeriod.length > 200 ||
-      !ratePeriod.split(" / ").every(period => /^\d{4}\.(?:0[1-9]|1[0-2])~\d{4}\.(?:0[1-9]|1[0-2])$/.test(period)) ||
+      !matchesClosingPeriod(ratePeriod, actualDate) ||
+      !matchesYenConversion(originalAmount, closingRate, display) ||
       typeof rateSource !== "string" || !rateSource.trim() || rateSource.length > 200) {
-    throw Error("공시 원화 환산 근거가 올바르지 않습니다.");
+    throw new CashReviewConditionError("translation");
   }
   return { originalAmount, referenceAmount, closingRate, ratePeriod, rateSource };
 }
-function originalCashText(source: Record<string, unknown> | null, display: CashAmount): string | null {
-  const { raw_amount: raw, unit: recordedUnit } = source ?? {};
-  if ((raw === undefined || raw === null) && (recordedUnit === undefined || recordedUnit === null)) return null;
+function checkedAmount(source: Record<string, unknown>, display: CashAmount) {
+  const { raw_amount: raw, unit: recordedUnit } = source;
   const unit = typeof recordedUnit === "string" ? recordedUnit.trim() : "";
   const scale = wonUnitScale.get(unit);
   if (typeof raw !== "string" || scale === undefined) throw new CashReviewConditionError("sourceUnit");
@@ -187,10 +190,25 @@ function originalCashText(source: Record<string, unknown> | null, display: CashA
     throw new CashReviewConditionError("sourceUnit");
   const amount = parseMoney(text.replace(/^[+-]|,/g, ""), scale);
   const negative = text.startsWith("-") && (amount.whole !== 0n || amount.fraction !== "");
-  if (negative || amount.whole !== display.whole || amount.fraction !== display.fraction)
+  if (negative || !sameAmount(amount, display))
     throw new CashReviewConditionError("sourceAmount");
-  return `${text} ${unit}`;
+  return { text: `${text} ${unit}`, unit };
 }
+
+function documentAmount(found: Record<string, unknown>, display: CashAmount) {
+  // The locator identifies the source for display. Every recorded amount must agree independently.
+  const reported = found.raw_amount == null && found.unit == null ? null : checkedAmount(found, display);
+  if (found.document_amount !== undefined) {
+    const document = record(found.document_amount);
+    if (document.amount_krw !== undefined && !sameAmount(parseMoney(document.amount_krw), display)) {
+      throw new CashReviewConditionError("sourceAmount");
+    }
+    return checkedAmount(document, display);
+  }
+  if (typeof found.locator !== "string" || found.locator.startsWith("fnlttSinglAcntAll.json/")) return null;
+  return reported;
+}
+
 function row(company: Record<string, unknown>, code: string, sample: boolean, compact: boolean,
     { minimum, anchor, earliest, scope }: CashMatchConditions): CashRow {
   const query = record(company.query_result);
@@ -211,19 +229,15 @@ function row(company: Record<string, unknown>, code: string, sample: boolean, co
   if (actualDate < earliest) throw new CashReviewConditionError("age");
   const supportedBases = scope === "standalone" ? ["standalone", "separate", "individual"] : [scope];
   if (!supportedBases.some(item => item === found.basis)) throw new CashReviewConditionError("scope");
-  const original = found.document_amount === undefined
-    ? (typeof found.locator === "string" && !found.locator.startsWith("fnlttSinglAcntAll.json/") ? found : null)
-    : record(found.document_amount);
-  const raw = originalCashText(original, parsedAmount);
-  const reference = typeof original?.unit === "string" && original.unit.trim() === "원" ? raw : null;
-  const translation = issuerKrwTranslation(found.issuer_krw_translation, reference);
-  const amount = formatMoney(parsedAmount);
+  const original = documentAmount(found, parsedAmount);
+  const reference = statement !== "cash_flow" && original?.unit === "원" ? original.text : null;
+  const translation = issuerKrwTranslation(found.issuer_krw_translation, reference, parsedAmount, actualDate);
   const table = translation ? null : verifiedTable(found.table_link, receipt);
   return {
-    code, name: name(sample ? company.corp_name : company.current_name), amount,
-    date: actualDate, basis, original: translation ? `${translation.originalAmount}엔` : raw,
+    code, name: name(sample ? company.corp_name : company.current_name), amount: formatMoney(parsedAmount),
+    date: actualDate, basis, original: translation ? `${translation.originalAmount}엔` : original?.text ?? null,
     receipt, translation, cashFlow: statement === "cash_flow",
-    evidenceUrl: table ? amountLink(found.table_link, table, amount) : null,
+    evidenceUrl: table ? amountLink(found.table_link, table, parsedAmount) : null,
     tableUrl: compact ? table?.href ?? null : null,
   };
 }
@@ -240,17 +254,21 @@ function archivedCandidateReceipts(query: unknown, code: string): string[] {
   return [...receipts];
 }
 
-function pendingRow(company: Record<string, unknown>, code: string, status: PendingRow["status"], compact: boolean): PendingRow | null {
-  const displayName = company.current_name ?? company.corp_name;
-  if (!compact && typeof displayName !== "string") return null;
-  const rawReason = compact ? company.review_reason : company.reason;
-  const [stage, reason] = reviewReasons.get(reviewReasonCode(rawReason, compact)) ??
+function pendingRow(company: Record<string, unknown>, code: string, status: PendingRow["status"], compact: boolean): PendingRow {
+  const reasonCode = compact || Object.hasOwn(company, "review_reason")
+    ? company.review_reason : legacyReviewReason(company.reason);
+  const [stage, reason] = reviewReasons.get(typeof reasonCode === "string" ? reasonCode : "other") ??
     ["상세 미기록", "이 기록만으로 구체적인 이유를 확인할 수 없습니다."];
+  if (company.corp_code === undefined) {
+    return { code, name: `종목코드 ${code}`, status, stage, reason, candidateReceipts: [] };
+  }
   const receipts: unknown = compact ? company.candidate_receipts : archivedCandidateReceipts(company.query_result, code);
   if (!Array.isArray(receipts) || !receipts.every(isReceipt) ||
       new Set(receipts).size !== receipts.length || (compact && Object.hasOwn(company, "query_result")))
     throw Error("보류 법인의 원문 후보 기록이 올바르지 않습니다.");
-  return { code, name: name(displayName), status, stage, reason, candidateReceipts: receipts };
+  const displayName = company.current_name ?? company.corp_name;
+  const label = !compact && displayName == null ? `법인코드 ${code}` : name(displayName);
+  return { code, name: label, status, stage, reason, candidateReceipts: receipts };
 }
 
 function queryConditions(data: Record<string, unknown>, sample: boolean) {
@@ -294,19 +312,26 @@ export function parseCashReview(input: unknown): CashReview | null {
   const { conditions, match } = queryConditions(data, sample);
   const observed = { document_match: 0, document_non_match: 0, needs_review: 0, not_processed: 0 };
   const seen = new Set<string>();
+  const remainingStocks = sample && Array.isArray(root.stocks) ? new Set<unknown>(root.stocks) : null;
   const rows: CashRow[] = [];
   const pending: PendingRow[] = [];
   for (const value of data.companies) {
     const company = record(value);
-    const code = company.corp_code;
     const status = statuses.find(item => item === company.status);
-    if (typeof code !== "string" || !/^\d{8}$/.test(code) || seen.has(code) || !status) throw Error("법인 상태를 중복 없이 구분해야 합니다.");
+    const stock = company.stock_code;
+    if (remainingStocks && stock !== undefined &&
+        (typeof stock !== "string" || !/^\d{6}$/.test(stock) || !remainingStocks.delete(stock)))
+      throw Error("표본에 요청한 종목코드가 중복되거나 일치하지 않습니다.");
+    // A missing registry entry leaves only the requested stock code on a failed public sample.
+    const stockOnly = remainingStocks && status === "needs_review" && company.corp_code === undefined;
+    const code = stockOnly ? stock : company.corp_code;
+    if (typeof code !== "string" || (!stockOnly && !/^\d{8}$/.test(code)) || seen.has(code) || !status)
+      throw Error("법인 상태를 중복 없이 구분해야 합니다.");
     seen.add(code);
     observed[status]++;
     if (status === "document_match") rows.push(row(company, code, sample, compact, match));
     if (status === "needs_review" || status === "not_processed") {
-      const item = pendingRow(company, code, status, compact);
-      if (item) pending.push(item);
+      pending.push(pendingRow(company, code, status, compact));
     }
   }
   const counts = record(data.counts);
@@ -322,7 +347,10 @@ export function parseCashReview(input: unknown): CashReview | null {
       if (!item.field || !Object.hasOwn(expected, item.field)) continue;
       const condition = record(values[item.field]);
       const origin = typeof condition.origin === "string" ? origins.get(condition.origin) : undefined;
-      if (!origin || condition.value !== expected[item.field as keyof typeof expected]) throw Error("조건 출처와 실행 조건이 일치해야 합니다.");
+      const agrees = item.field === "minimum_krw"
+        ? sameAmount(parseMoney(condition.value), match.minimum)
+        : condition.value === expected[item.field as keyof typeof expected];
+      if (!origin || !agrees) throw Error("조건 출처와 실행 조건이 일치해야 합니다.");
       item.origin = origin;
     }
   }

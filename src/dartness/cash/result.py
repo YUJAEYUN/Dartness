@@ -37,16 +37,36 @@ class CashReportResult:
     interpretation_audit: InterpretationAudit | None = None
     cell_review_audit: CellAudit | None = None
     document_value: CashValue | None = None
+    # Set only when the selected amount came from the API, never on document fallback.
+    api_response_sha256: str | None = None
     status: Literal["document_match", "document_non_match", "needs_review"] = field(init=False)
 
+    def _matches_source(self, value: CashValue, *, api_sha256: str | None = None) -> bool:
+        evidence = value.evidence
+        from_api = evidence.locator.startswith(f"{FINANCIAL_API_ENDPOINT}/")
+        expected_sha256 = api_sha256 if from_api else self.document_sha256
+        return (
+            value.query == self.query
+            and value.basis == self.basis
+            and evidence.receipt_number == self.disclosure.receipt
+            and evidence.source_url == self.disclosure.source_url
+            and from_api == (api_sha256 is not None)
+            and evidence.document_sha256 == expected_sha256
+        )
+
     def __post_init__(self) -> None:
+        if self.disclosure.corp_code != self.query.corp_code:
+            raise ValueError("request_company_mismatch")
+        if isinstance(self.value, CashValue) and not self._matches_source(
+            self.value, api_sha256=self.api_response_sha256
+        ):
+            raise ValueError("cash_value_identity_mismatch")
+        if self.viewer_link is not None and self.viewer_link.value != self.value:
+            raise ValueError("viewer_link_value_mismatch")
         native = self.document_value
         if native is not None and (
             not isinstance(native, CashValue)
-            or native.query != self.query
-            or native.basis != self.basis
-            or native.evidence.document_sha256 != self.document_sha256
-            or native.evidence.receipt_number != self.disclosure.receipt
+            or not self._matches_source(native)
             or (
                 isinstance(self.value, CashValue)
                 and self.failure is None
@@ -151,6 +171,11 @@ class FinancialCashResult:
     review_reason: str | None = None
     conflicting_amounts: tuple[str, str] | None = None
     difference_krw: str | None = None
+
+    def __post_init__(self) -> None:
+        selected_response = self.report.api_response_sha256
+        if selected_response is not None and selected_response != self.response_sha256:
+            raise ValueError("cash_value_identity_mismatch")
 
     def with_conflict(self, reason: str, api_amount: Decimal, document_amount: Decimal) -> Self:
         left, right = api_amount.as_tuple(), document_amount.as_tuple()

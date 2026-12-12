@@ -17,6 +17,7 @@ from dartness.cash.extraction.cash_flow import cash_flow_period, read_cash_flow_
 from dartness.cash.extraction.issuer_fx import issuer_krw_reference
 from dartness.cash.extraction.own_statement import read_own_statement_cell
 from dartness.cash.extraction.table import (
+    BalanceTable,
     balance_cash_absent,
     cash_table_dates,
     cash_table_review,
@@ -55,6 +56,8 @@ def extract_document_cash(
     basis: CashBasis,
     evidence: CashEvidence,
     checked_at: datetime,
+    *,
+    balance_table: BalanceTable | None = None,
 ) -> CashResult:
     if section.kind == "cash_flow":
         return read_cash_flow_cash(query, section.text, basis, evidence, checked_at)
@@ -63,7 +66,9 @@ def extract_document_cash(
         if isinstance(native, CashNeedsReview):
             return native
         return normalize_cash_cell(query, basis, native, evidence, checked_at)
-    native = read_cash_cell(query, section.text, basis, evidence, checked_at)
+    if balance_table is not None and balance_table.text != section.text:
+        raise ValueError("balance_table_source_mismatch")
+    native = read_cash_cell(query, balance_table or section.text, basis, evidence, checked_at)
     if isinstance(native, CashNeedsReview):
         if _EXPLICIT_JPY_UNIT.search(section.text):
             return replace(native, reason="issuer_reference_unverified")

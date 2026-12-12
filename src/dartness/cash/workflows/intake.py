@@ -9,7 +9,7 @@ from datetime import date, datetime
 from typing import cast
 
 from dartness.cash.checkpoint import CashCheckpoint
-from dartness.cash.contract import CashBasis
+from dartness.cash.contract import CashBasis, bases_for_scope
 from dartness.cash.workflows.universe import (
     UniverseCashPlan,
     UniverseCashResult,
@@ -175,11 +175,7 @@ def prepare_intake_execution(
     if start > intake.conditions.run.execution_date:
         raise ValueError("history_start_after_execution")
     conditions = intake.conditions
-    allowed = (
-        ("standalone", "separate", "individual")
-        if conditions.scope == "standalone"
-        else ("consolidated",)
-    )
+    allowed = bases_for_scope(conditions.scope)
     if any(basis not in allowed for basis in bases.values()):
         raise ValueError("execution_basis_scope_mismatch")
     plan = UniverseCashPlan(

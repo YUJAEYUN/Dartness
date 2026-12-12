@@ -16,6 +16,7 @@ from dartness.cash.contract import (
     CashScope,
     CashValue,
 )
+from dartness.cash.result import CashReportResult, FinancialCashResult
 from dartness.cash.verification.cell_review import cell_task
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_report_workbook
@@ -28,7 +29,7 @@ from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.selected_filing import read_selected_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer_client import fetch_dart_viewer
-from dartness.subagent_handoff import read_recorded_subagents
+from dartness.subagent_handoff import RecordedSubagents, read_recorded_subagents
 
 
 def _write_handoff_failure(output: Path) -> None:
@@ -40,8 +41,7 @@ def _write_handoff_failure(output: Path) -> None:
     print("Specified report checkpoint: needs_review; filing handoff invalid")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+def _parse_args(parser: argparse.ArgumentParser) -> argparse.Namespace:
     sources = parser.add_mutually_exclusive_group(required=True)
     sources.add_argument("--archive", type=Path)
     sources.add_argument("--document-manifest", type=Path, help="saved selected filing and ZIP")
@@ -84,7 +84,6 @@ def main() -> int:
         api_enabled or args.recorded_interpretation is not None
     ):
         parser.error("cell review requires standalone document mode")
-    prepared_paths: list[Path] = []
     if args.prepare_cell_review is not None:
         target: Path = args.prepare_cell_review
         outputs = {args.output.resolve(), args.output.with_suffix(".xlsx").resolve()}
@@ -99,38 +98,199 @@ def main() -> int:
             )
         ):
             parser.error("unused distinct cell review directory required")
-        prepared_paths = [target]
     if (args.viewer_main is None) != (args.viewer_section is None):
         parser.error("--viewer-main and --viewer-section must be supplied together")
     if args.output.suffix.lower() != ".json":
         parser.error("--output must be a JSON path; XLSX is saved alongside it")
     output: Path = args.output
-    from_manifest = args.document_manifest is not None
+    if any(path.exists() or path.is_symlink() for path in (output, output.with_suffix(".xlsx"))):
+        parser.error("unused JSON and XLSX output paths required")
+    return args
+
+
+def _read_source(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> tuple[Disclosure, bytes] | None:
     manual_fields = (args.corp_code, args.company_name, args.receipt, args.published_on)
-    if from_manifest:
+    if args.document_manifest is not None:
         if any(value is not None for value in manual_fields):
             parser.error(
                 "--document-manifest supplies the corporation, receipt and publication date"
             )
-        if any(
-            path.exists() or path.is_symlink() for path in (output, output.with_suffix(".xlsx"))
-        ):
-            parser.error("--document-manifest requires unused output paths")
         try:
-            disclosure, archive = read_selected_archive(args.document_manifest)
+            return read_selected_archive(args.document_manifest)
         except (CollectionError, OSError, ValueError, RuntimeError):
-            _write_handoff_failure(output)
-            return 2
-    else:
-        if any(value is None for value in manual_fields):
-            parser.error(
-                "--archive requires --corp-code, --company-name, --receipt and --published-on"
-            )
-        disclosure = Disclosure(
-            args.receipt, args.corp_code, args.company_name, "", "", "", args.published_on, "", ""
-        )
-        archive = args.archive.read_bytes()
+            _write_handoff_failure(args.output)
+            return None
+    if any(value is None for value in manual_fields):
+        parser.error("--archive requires --corp-code, --company-name, --receipt and --published-on")
+    disclosure = Disclosure(
+        args.receipt, args.corp_code, args.company_name, "", "", "", args.published_on, "", ""
+    )
+    return disclosure, args.archive.read_bytes()
 
+
+def _financial_report(
+    parser: argparse.ArgumentParser,
+    args: argparse.Namespace,
+    disclosure: Disclosure,
+    archive: bytes,
+    scope: CashScope,
+    recorded: RecordedSubagents | None,
+) -> FinancialCashResult:
+    saved_api: bytes | None = None
+    if args.financial_api_json is not None:
+        try:
+            with args.financial_api_json.open("rb") as api_file:
+                saved_api = api_file.read(4 * 1024 * 1024 + 1)
+        except OSError:
+            parser.error("financial_api_file_error")
+    key = os.environ.get("DART_API_KEY", "") if args.financial_api else ""
+    if args.financial_api and re.fullmatch(r"[A-Za-z0-9]{40}", key) is None:
+        parser.error("valid_DART_API_KEY_required")
+
+    def financial_fetch(endpoint: str, parameters: dict[str, str]) -> bytes:
+        return saved_api if saved_api is not None else fetch_bytes(endpoint, parameters, key)
+
+    try:
+        return query_cash_financial_api(
+            disclosure,
+            CashQuery(disclosure.corp_code, args.as_of, scope),
+            args.basis,
+            args.minimum_krw,
+            args.business_year,
+            archive,
+            args.checked_at,
+            fetch=financial_fetch,
+            report_code=args.report_code,
+            interpreter=recorded,
+        )
+    except (CollectionError, ValueError) as error:
+        parser.error(f"financial_api_failed: {error}")
+
+
+def _verify_viewer(
+    args: argparse.Namespace, result: CashReportResult, api_result: FinancialCashResult | None
+) -> tuple[CashReportResult, FinancialCashResult | None]:
+    viewer_main: Path | None = args.viewer_main
+    viewer_section: Path | None = args.viewer_section
+    verify_api_value = (
+        api_result is not None
+        and api_result.fallback_reason is None
+        and api_result.review_reason is None
+    )
+    if not isinstance(result.value, CashValue) or (
+        result.status != "document_match" and not verify_api_value
+    ):
+        return result, api_result
+    offline = (
+        args.recorded_interpretation is not None
+        or args.recorded_cell_review is not None
+        or args.prepare_cell_review is not None
+        or args.financial_api_json is not None
+    )
+    if offline and viewer_main is None:
+        result = replace(result, viewer_link_failure="offline_viewer_inputs_unavailable")
+    else:
+        try:
+            main_page = (
+                viewer_main.read_bytes()
+                if viewer_main is not None
+                else fetch_dart_viewer(result.disclosure.source_url)
+            )
+
+            def fetch_section(url: str) -> bytes:
+                if viewer_section is not None:
+                    return viewer_section.read_bytes()
+                return fetch_dart_viewer(url)
+
+            result, api_result = attach_verified_viewer(
+                result, api_result, main_page, fetch_section, args.checked_at
+            )
+        except (ValueError, OSError) as error:
+            failure = str(error) if isinstance(error, ValueError) else "viewer_file_error"
+            result = replace(result, viewer_link_failure=failure)
+    if (
+        args.financial_api_json is not None
+        and api_result is not None
+        and api_result.fallback_reason is None
+        and api_result.review_reason is None
+        and isinstance(result.value, CashValue)
+        and api_result.document_amount_check != "matched"
+        and result.viewer_link is None
+    ):
+        # Raw API JSON has no fs_div: an unverified file cannot attest its own scope.
+        reason = "saved_api_scope_not_verified"
+        result = replace(result, value=None, failure=reason)
+        api_result = replace(api_result, report=result, review_reason=reason)
+    return result, api_result
+
+
+def _audit_record(
+    args: argparse.Namespace, result: CashReportResult, api_result: FinancialCashResult | None
+) -> dict[str, object]:
+    if api_result is None:
+        data = result.to_dict()
+    else:
+        data = replace(api_result, report=result).to_dict()
+        replay = args.financial_api_json is not None
+        data["financial_api_execution"] = {
+            "mode": "saved_response_replay" if replay else "official_request",
+            "network_api_calls": 0 if replay else int(api_result.response_sha256 is not None),
+            "saved_response_origin": "supplied_not_authenticated" if replay else None,
+        }
+    if args.recorded_interpretation is not None:
+        data["interpretation_execution"] = {
+            "mode": "recorded_response_replay",
+            "attempted": result.interpretation_audit is not None,
+            "model_calls": 0,
+            "session_identity_origin": "supplied_not_authenticated",
+            "tool_permission_isolation": "not_attested",
+        }
+    if args.recorded_cell_review is not None:
+        data["cell_review_execution"] = {
+            "mode": "recorded_response_replay",
+            "model_calls": 0,
+            "attempted": result.cell_review_audit is not None,
+            "session_identity_origin": "supplied_not_authenticated",
+            "tool_permission_isolation": "not_attested",
+        }
+    if args.prepare_cell_review is not None:
+        task = None
+        if (
+            isinstance(result.value, CashNeedsReview)
+            and result.value.reason == "extraction_failed"
+            and result.section is not None
+            and result.document_sha256 is not None
+        ):
+            evidence = CashEvidence(
+                result.disclosure.source_url,
+                result.document_sha256,
+                result.section.locator,
+                "Code-verified native balance group",
+                result.disclosure.receipt,
+            )
+            task = cell_task(result.query, result.basis, evidence, result.section)
+            args.prepare_cell_review.parent.mkdir(parents=True, exist_ok=True)
+            prepare_cell_handoff(task, args.prepare_cell_review)
+            print(f"Cell review task SHA256: {task.fingerprint}")
+        data["cell_review_execution"] = {
+            "mode": "prepare_only",
+            "model_calls": 0,
+            "task_prepared": task is not None,
+            "task_sha256": task.fingerprint if task else None,
+            "tool_permission_isolation": "not_attested",
+        }
+    return data
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    args = _parse_args(parser)
+    source = _read_source(parser, args)
+    if source is None:
+        return 2
+    disclosure, archive = source
     try:
         recorded_cells = (
             read_recorded_subagents(args.recorded_cell_review)
@@ -145,38 +305,9 @@ def main() -> int:
     except (ValueError, OSError):
         parser.error("invalid_recorded_interpretation_input")
     scope: CashScope = "consolidated" if args.basis == "consolidated" else "standalone"
-    cell_reviewer = replay_cell_review(recorded_cells) if recorded_cells is not None else None
     api_result = None
-    if api_enabled:
-        saved_api: bytes | None = None
-        if args.financial_api_json is not None:
-            try:
-                with args.financial_api_json.open("rb") as api_file:
-                    saved_api = api_file.read(4 * 1024 * 1024 + 1)
-            except OSError:
-                parser.error("financial_api_file_error")
-        key = os.environ.get("DART_API_KEY", "") if args.financial_api else ""
-        if args.financial_api and re.fullmatch(r"[A-Za-z0-9]{40}", key) is None:
-            parser.error("valid_DART_API_KEY_required")
-
-        def financial_fetch(endpoint: str, parameters: dict[str, str]) -> bytes:
-            return saved_api if saved_api is not None else fetch_bytes(endpoint, parameters, key)
-
-        try:
-            api_result = query_cash_financial_api(
-                disclosure,
-                CashQuery(disclosure.corp_code, args.as_of, scope),
-                args.basis,
-                args.minimum_krw,
-                args.business_year,
-                archive,
-                args.checked_at,
-                fetch=financial_fetch,
-                report_code=args.report_code,
-                interpreter=recorded,
-            )
-        except (CollectionError, ValueError) as error:
-            parser.error(f"financial_api_failed: {error}")
+    if args.financial_api or args.financial_api_json is not None:
+        api_result = _financial_report(parser, args, disclosure, archive, scope, recorded)
         result = api_result.report
     else:
         result = inspect_cash_report(
@@ -188,119 +319,16 @@ def main() -> int:
             args.checked_at,
             report_code=args.report_code,
             interpreter=recorded,
-            cell_reviewer=cell_reviewer,
+            cell_reviewer=replay_cell_review(recorded_cells) if recorded_cells else None,
         )
-    viewer_main: Path | None = args.viewer_main
-    viewer_section: Path | None = args.viewer_section
-    verify_api_value = (
-        api_result is not None
-        and api_result.fallback_reason is None
-        and api_result.review_reason is None
-    )
-    if isinstance(result.value, CashValue) and (
-        result.status == "document_match" or verify_api_value
-    ):
-        if (
-            recorded is not None
-            or recorded_cells is not None
-            or prepared_paths
-            or args.financial_api_json is not None
-        ) and viewer_main is None:
-            result = replace(result, viewer_link_failure="offline_viewer_inputs_unavailable")
-        else:
-            try:
-                main_page = (
-                    viewer_main.read_bytes()
-                    if viewer_main is not None
-                    else fetch_dart_viewer(disclosure.source_url)
-                )
-
-                def fetch_section(url: str) -> bytes:
-                    if viewer_section is not None:
-                        return viewer_section.read_bytes()
-                    return fetch_dart_viewer(url)
-
-                result, api_result = attach_verified_viewer(
-                    result, api_result, main_page, fetch_section, args.checked_at
-                )
-            except (ValueError, OSError) as error:
-                failure = str(error) if isinstance(error, ValueError) else "viewer_file_error"
-                result = replace(result, viewer_link_failure=failure)
-    if (
-        args.financial_api_json is not None
-        and api_result is not None
-        and api_result.fallback_reason is None
-        and api_result.review_reason is None
-        and isinstance(result.value, CashValue)
-        and api_result.document_amount_check != "matched"
-        and result.viewer_link is None
-    ):
-        # Raw API JSON has no fs_div: an unverified file cannot attest its own scope.
-        reason = "saved_api_scope_not_verified"
-        result = replace(result, value=None, failure=reason)
-        api_result = replace(api_result, report=result, review_reason=reason)
+    result, api_result = _verify_viewer(args, result, api_result)
+    data = _audit_record(args, result, api_result)
+    output: Path = args.output
     output.parent.mkdir(parents=True, exist_ok=True)
-    if api_result is not None:
-        api_result = replace(api_result, report=result)
-    data = api_result.to_dict() if api_result is not None else result.to_dict()
-    if api_result is not None:
-        data["financial_api_execution"] = {
-            "mode": "saved_response_replay"
-            if args.financial_api_json is not None
-            else "official_request",
-            "network_api_calls": 0
-            if args.financial_api_json is not None
-            else int(api_result.response_sha256 is not None),
-            "saved_response_origin": "supplied_not_authenticated"
-            if args.financial_api_json is not None
-            else None,
-        }
-    if recorded is not None:
-        data["interpretation_execution"] = {
-            "mode": "recorded_response_replay",
-            "attempted": result.interpretation_audit is not None,
-            "model_calls": 0,
-            "session_identity_origin": "supplied_not_authenticated",
-            "tool_permission_isolation": "not_attested",
-        }
-    if recorded_cells is not None:
-        data["cell_review_execution"] = {
-            "mode": "recorded_response_replay",
-            "model_calls": 0,
-            "attempted": result.cell_review_audit is not None,
-            "session_identity_origin": "supplied_not_authenticated",
-            "tool_permission_isolation": "not_attested",
-        }
-    if prepared_paths:
-        task = None
-        if (
-            isinstance(result.value, CashNeedsReview)
-            and result.value.reason == "extraction_failed"
-            and result.section is not None
-            and result.document_sha256 is not None
-        ):
-            evidence = CashEvidence(
-                disclosure.source_url,
-                result.document_sha256,
-                result.section.locator,
-                "Code-verified native balance group",
-                disclosure.receipt,
-            )
-            task = cell_task(result.query, result.basis, evidence, result.section)
-            prepared_paths[0].parent.mkdir(parents=True, exist_ok=True)
-            prepare_cell_handoff(task, prepared_paths[0])
-            print(f"Cell review task SHA256: {task.fingerprint}")
-        data["cell_review_execution"] = {
-            "mode": "prepare_only",
-            "model_calls": 0,
-            "task_prepared": task is not None,
-            "task_sha256": task.fingerprint if task else None,
-            "tool_permission_isolation": "not_attested",
-        }
-    with output.open("x" if from_manifest else "w", encoding="utf-8") as stream:
+    with output.open("x", encoding="utf-8") as stream:
         json.dump(data, stream, ensure_ascii=False, indent=2)
         stream.write("\n")
-    write_cash_report_workbook(result, output.with_suffix(".xlsx"))
+    write_cash_report_workbook(result, output.with_suffix(".xlsx"), exclusive=True)
     print(f"Specified report checkpoint: {result.status}; latest correction not verified")
     if result.status == "document_match":
         print(

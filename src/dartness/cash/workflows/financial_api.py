@@ -14,7 +14,9 @@ from dartness.cash.contract import (
     CashEvidence,
     CashNeedsReview,
     CashQuery,
+    CashTableIssue,
     CashValue,
+    bases_for_scope,
 )
 from dartness.cash.contract import FinancialApiConfig as FinancialApiConfig
 from dartness.cash.contract import validate_business_year as validate_business_year
@@ -54,11 +56,7 @@ def query_cash_financial_api(
     validate_business_year(business_year)
     if report_code not in _NATIVE:
         raise ValueError("unsupported_financial_api_period")
-    allowed = (
-        ("standalone", "separate", "individual")
-        if query.scope == "standalone"
-        else ("consolidated",)
-    )
+    allowed = bases_for_scope(query.scope)
     if basis not in allowed:
         raise ValueError("financial_basis_must_match_request")
     if not isinstance(checked_at, datetime) or checked_at.utcoffset() is None:
@@ -121,10 +119,11 @@ def query_cash_financial_api(
         native_value = extract_document_cash(
             query, document, section, basis, native_evidence, checked_at
         )
-        if isinstance(native_value, CashNeedsReview) and (
-            native_value.reason == "issuer_reference_unverified"
-        ):
-            raise ValueError("api_issuer_reference_unverified")
+        if isinstance(native_value, CashNeedsReview):
+            if native_value.reason == "issuer_reference_unverified":
+                raise ValueError("api_issuer_reference_unverified")
+            if native_value.table_issue == CashTableIssue.CONFLICT:
+                raise ValueError("api_native_source_conflict")
         fetch_started = True
         payload = fetch(FINANCIAL_API_ENDPOINT, parameters)
         response_hash = hashlib.sha256(payload).hexdigest()
@@ -183,6 +182,7 @@ def query_cash_financial_api(
             value,
             None,
             document_value=native_value if isinstance(native_value, CashValue) else None,
+            api_response_sha256=response_hash,
         )
     except CollectionError as error:
         if not fetch_started:

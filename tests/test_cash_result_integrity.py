@@ -71,14 +71,15 @@ def test_matching_amount_cannot_replace_non_match_under_the_same_receipt(
     high = matches[0].report
     universe = roster()
     company = universe.companies[0]
-    low = query_cash_survey(
+    survey = query_cash_survey(
         run(),
         universe,
         "standalone",
         Decimal("50000000000"),
         {company.corp_code: source(company, "6,000,000,000")},
         max_companies=3,
-    ).entries[0].result
+    )
+    low = survey.entries[0].result
     assert low is not None and low.report is not None and high is not None
     assert low.status == "document_non_match" and high.status == "document_match"
     assert low.report.disclosure.receipt == high.disclosure.receipt

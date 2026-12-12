@@ -2,7 +2,9 @@
 
 import io
 import math
+from collections.abc import Mapping
 from dataclasses import replace
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -14,9 +16,12 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.worksheet import Worksheet
 
-from dartness.cash.contract import CashValue
+from dartness.amounts import AmountInput
+from dartness.cash.contract import FINANCIAL_API_ENDPOINT, CashValue, IssuerKrwTranslation
 from dartness.cash.result import CashReportResult
 from dartness.query_contract import QueryRun
+
+CASH_NUMBER_FORMAT = "#,##0.00"
 
 
 def _text(sheet: Worksheet, row: int, column: int, value: str) -> None:
@@ -52,6 +57,7 @@ def write_cash_report_workbook(
     source_scope: Literal[
         "specified_report", "captured_history_periodic_reports"
     ] = "specified_report",
+    exclusive: bool = False,
 ) -> None:
     """Only matching, known values become rows; preserve scope limits visibly."""
     if source_scope not in ("specified_report", "captured_history_periodic_reports"):
@@ -94,7 +100,9 @@ def write_cash_report_workbook(
             if result.status == "needs_review"
             else "지정 공시에서는 조건 충족 금액이 확인되지 않았습니다.",
         )
-    _save_cash_sheet(book, sheet, output, wrap_header=result.request_run is not None)
+    _save_cash_sheet(
+        book, sheet, output, wrap_header=result.request_run is not None, exclusive=exclusive
+    )
 
 
 def _new_cash_sheet(title: str) -> tuple[Workbook, Worksheet]:
@@ -109,30 +117,45 @@ def _new_cash_sheet(title: str) -> tuple[Workbook, Worksheet]:
     return book, sheet
 
 
-def _amount_source_note(result: CashReportResult, value: CashValue) -> str:
-    native = result.document_value
-    translation = result.issuer_krw_translation
+def cash_match_note(
+    raw: AmountInput,
+    amount_krw: Decimal,
+    published_on: date,
+    receipt: str,
+    target: str | None,
+    *,
+    cash_flow: bool,
+    locator: str,
+    document: AmountInput | None = None,
+    translation: IssuerKrwTranslation | None = None,
+) -> str:
+    """Render the entire evidence note from the verified fields of one filing."""
+    reference = document or raw
+    lines: list[str] = []
     if translation is not None:
-        reference = native or value
-        note = (
-            f"공시 원화 참고표: {reference.raw_amount.raw_value}원\n"
-            f"본 재무제표: {translation.original_jpy}엔\n"
-            f"공시 기말환율: 1엔당 {translation.krw_per_jpy}원 "
-            f"({translation.period}, {translation.source})\n"
-        )
-        if native is not None:
-            note += (
-                f"API 응답 숫자: {value.raw_amount.raw_value}\nAPI 단위: {value.raw_amount.unit}\n"
+        lines.extend(
+            (
+                f"공시 원화 참고표: {reference.raw_value}원",
+                f"본 재무제표: {translation.original_jpy}엔",
+                f"공시 기말환율: 1엔당 {translation.krw_per_jpy}원 "
+                f"({translation.period}, {translation.source})",
             )
-        return note
-    if native is not None:
-        return (
-            f"원문 숫자: {native.raw_amount.raw_value}\n적용 단위: {native.raw_amount.unit}\n"
-            f"API 응답 숫자: {value.raw_amount.raw_value}\nAPI 단위: {value.raw_amount.unit}\n"
         )
-    if value.evidence.locator.startswith("fnlttSinglAcntAll.json/"):
-        return f"API 응답 숫자: {value.raw_amount.raw_value}\nAPI 단위: {value.raw_amount.unit}\n"
-    return f"원문 숫자: {value.raw_amount.raw_value}\n적용 단위: {value.raw_amount.unit}\n"
+    elif document is not None or not locator.startswith(f"{FINANCIAL_API_ENDPOINT}/"):
+        lines.extend((f"원문 숫자: {reference.raw_value}", f"적용 단위: {reference.unit}"))
+    if document is not None or locator.startswith(f"{FINANCIAL_API_ENDPOINT}/"):
+        lines.extend((f"API 응답 숫자: {raw.raw_value}", f"API 단위: {raw.unit}"))
+    lines.extend(
+        (
+            _exact_won_note(amount_krw, cash_flow),
+            f"공시일: {published_on}",
+            f"접수번호: {receipt}",
+            "표시는 억원 단위 소수 둘째 자리이며 조건은 정확한 원화 값으로 비교했습니다.",
+            _cash_evidence_note(target, cash_flow).rstrip(),
+            "이 미리보기의 재무 범위는 입력 기준입니다.",
+        )
+    )
+    return "\n".join(lines)
 
 
 def _cash_evidence_note(target: str | None, cash_flow: bool) -> str:
@@ -155,14 +178,12 @@ def _write_match_row(
         raise ValueError("confirmed_cash_match_required")
     amount = _numeric_eok(value.amount_krw)
     _text(sheet, row_index, 1, display_name)
-    if result.viewer_link is not None and result.viewer_link.value != value:
-        raise ValueError("viewer_link_value_mismatch")
     target = result.viewer_link.highlight_url if result.viewer_link else None
     if target is not None:
         sheet.cell(row_index, 1).hyperlink = Hyperlink(ref=f"A{row_index}", target=target)
     sheet.cell(row_index, 2, amount)
     # Display rounding never participates in condition comparison.
-    sheet.cell(row_index, 2).number_format = "#,##0.00"
+    sheet.cell(row_index, 2).number_format = CASH_NUMBER_FORMAT
     basis = {
         "separate": "법인 자체(별도)",
         "individual": "법인 자체(개별)",
@@ -179,13 +200,17 @@ def _write_match_row(
     statement = " · 현금흐름표 기말" if cash_flow else ""
     _text(sheet, row_index, 3, f"{value.as_of:%Y.%m.%d} · {basis}{prior}{translated}{statement}")
     sheet.cell(row_index, 2).comment = Comment(
-        _amount_source_note(result, value)
-        + _exact_won_note(value.amount_krw, cash_flow)
-        + f"\n공시일: {result.disclosure.filed_on}\n"
-        f"접수번호: {result.disclosure.receipt}\n"
-        "표시는 억원 단위 소수 둘째 자리이며 조건은 정확한 원화 값으로 비교했습니다.\n"
-        + _cash_evidence_note(target, cash_flow)
-        + "이 미리보기의 재무 범위는 입력 기준입니다.",
+        cash_match_note(
+            value.raw_amount,
+            value.amount_krw,
+            result.disclosure.filed_on,
+            result.disclosure.receipt,
+            target,
+            cash_flow=cash_flow,
+            locator=value.evidence.locator,
+            document=result.document_value.raw_amount if result.document_value else None,
+            translation=result.issuer_krw_translation,
+        ),
         "Dartness",
     )
 
@@ -212,7 +237,9 @@ def _style_cash_sheet(sheet: Worksheet, *, wrap_header: bool) -> None:
             )
 
 
-def _save_cash_sheet(book: Workbook, sheet: Worksheet, output: Path, *, wrap_header: bool) -> None:
+def _save_cash_sheet(
+    book: Workbook, sheet: Worksheet, output: Path, *, wrap_header: bool, exclusive: bool = False
+) -> None:
     _style_cash_sheet(sheet, wrap_header=wrap_header)
     for other in book.worksheets:
         if other is not sheet:
@@ -220,7 +247,21 @@ def _save_cash_sheet(book: Workbook, sheet: Worksheet, output: Path, *, wrap_hea
     buffer = io.BytesIO()
     book.save(buffer)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(buffer.getvalue())
+    with output.open("xb" if exclusive else "wb") as stream:
+        stream.write(buffer.getvalue())
+
+
+def cash_survey_summary(counts: Mapping[str, int], *, assembled: bool) -> str:
+    """Use one exact coverage statement for display and saved-workbook verification."""
+    summary = (
+        f"대상 {sum(counts.values())} · 충족 {counts['document_match']} · "
+        f"미충족 {counts['document_non_match']} · 확인 필요 {counts['needs_review']} · "
+        f"미처리 {counts['not_processed']}"
+    )
+    if not assembled:
+        return f"{summary} · 개발용(전수 검증 미완료)"
+    caption = "전체 대상 처리" if counts["not_processed"] == 0 else "일부 대상 처리"
+    return f"{caption} · {summary}"
 
 
 def write_cash_matches_workbook(
@@ -270,17 +311,21 @@ def write_cash_matches_workbook(
             "확인된 조건 충족 법인이 없습니다. 처리 범위는 상단과 내부 기록을 확인하세요.",
         )
     if review_rows is not None:
-        review = book.create_sheet("확인 내역")
-        review.merge_cells("A1:C1")
-        _text(review, 1, 1, "확인 필요·미처리 내역입니다. 조건 미충족이나 0원을 뜻하지 않습니다.")
-        for column, title in enumerate(("법인명", "상태", "사유"), 1):
-            _text(review, 2, column, title)
-        for row_index, values in enumerate(review_rows, 3):
-            for column, text in enumerate(values, 1):
-                _text(review, row_index, column, text)
-        if review_rows:
-            review.auto_filter.ref = f"A2:C{len(review_rows) + 2}"
-        else:
-            review.merge_cells("A3:C3")
-            _text(review, 3, 1, "추가 확인이 필요한 법인이 없습니다.")
+        add_cash_review_sheet(book, review_rows)
     _save_cash_sheet(book, sheet, output, wrap_header=True)
+
+
+def add_cash_review_sheet(book: Workbook, rows: tuple[tuple[str, str, str], ...]) -> None:
+    review = book.create_sheet("확인 내역")
+    review.merge_cells("A1:C1")
+    _text(review, 1, 1, "확인 필요·미처리 내역입니다. 조건 미충족이나 0원을 뜻하지 않습니다.")
+    for column, title in enumerate(("법인명", "상태", "사유"), 1):
+        _text(review, 2, column, title)
+    for row_index, values in enumerate(rows, 3):
+        for column, text in enumerate(values, 1):
+            _text(review, row_index, column, text)
+    if rows:
+        review.auto_filter.ref = f"A2:C{len(rows) + 2}"
+    else:
+        review.merge_cells("A3:C3")
+        _text(review, 3, 1, "추가 확인이 필요한 법인이 없습니다.")

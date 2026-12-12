@@ -273,6 +273,8 @@ def run_sample(
                 entry.update(
                     status=result.status, reason=result.reason, query_result=result.to_dict()
                 )
+                if result.table_issue is not None:
+                    entry["review_reason"] = result.table_issue.value
             except CollectionError as error:
                 if financial_api is not None:
                     raise

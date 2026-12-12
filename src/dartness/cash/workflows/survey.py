@@ -9,10 +9,16 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-from dartness.cash.contract import CashBasis, CashScope, CashValue, FinancialApiConfig
+from dartness.cash.contract import (
+    CashBasis,
+    CashScope,
+    CashValue,
+    FinancialApiConfig,
+    bases_for_scope,
+)
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer_result import attach_verified_viewer
-from dartness.cash.workbook import write_cash_matches_workbook
+from dartness.cash.workbook import cash_survey_summary, write_cash_matches_workbook
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
@@ -81,7 +87,7 @@ class CashSurveyEntry:
         return self.skipped or self.failure or (self.result.reason if self.result else None)
 
     def to_dict(self) -> dict[str, object]:
-        return {
+        row: dict[str, object] = {
             "corp_code": self.company.corp_code,
             "current_name": self.company.name,
             "market": self.company.market,
@@ -94,6 +100,9 @@ class CashSurveyEntry:
             "reason": self.reason,
             "query_result": self.result.to_dict() if self.result else None,
         }
+        if self.result is not None and self.result.table_issue is not None:
+            row["review_reason"] = self.result.table_issue.value
+        return row
 
 
 def validate_survey_universe(run: QueryRun, universe: UniverseSnapshot) -> None:
@@ -187,12 +196,7 @@ class CashSurveyResult:
             if entry.result is not None and (
                 entry.result.request.run != self.run
                 or entry.result.minimum_krw != self.minimum_krw
-                or entry.result.request.key.basis
-                not in (
-                    ("separate", "individual", "standalone")
-                    if self.scope == "standalone"
-                    else ("consolidated",)
-                )
+                or entry.result.request.key.basis not in bases_for_scope(self.scope)
             ):
                 raise ValueError("survey_result_request_mismatch")
 
@@ -306,9 +310,7 @@ def query_cash_survey(
         raise ValueError("recorded_cell_review_source_required")
     if reviews and financial_api is not None:
         raise ValueError("recorded_cell_review_offline_only")
-    allowed = (
-        ("separate", "individual", "standalone") if scope == "standalone" else ("consolidated",)
-    )
+    allowed = bases_for_scope(scope)
     entries, attempted = [], 0
     for company in sorted(universe.companies, key=lambda c: c.corp_code):
         source = sources.get(company.corp_code)
@@ -351,6 +353,27 @@ def query_cash_survey(
     return CashSurveyResult(run, universe, scope, minimum_krw, max_companies, tuple(entries))
 
 
+_REVIEW_MESSAGES = {
+    "source_bundle_missing": "조회할 공시 자료가 준비되지 않았습니다.",
+    "provider_stopped": "DART 응답 오류로 조회를 중단했습니다. 아직 처리하지 않았습니다.",
+    "company_limit_reached": "이번 실행의 처리 한도에 도달했습니다.",
+    "basis_scope_mismatch": "요청한 재무 범위와 준비된 자료의 범위가 다릅니다.",
+    "archive_hash_mismatch": "저장된 원문 파일이 수집 기록과 다릅니다.",
+    "missing_file": "DART에서 공시 원문 파일을 찾지 못했습니다.",
+    "no_data": "DART에서 요청한 자료를 찾지 못했습니다.",
+    "no_periodic_sources_in_captured_history": "조회 기간에 정기보고서를 찾지 못했습니다.",
+}
+
+
+def cash_review_row(name: str, status: str, reason: str | None) -> tuple[str, str, str]:
+    if status not in ("not_processed", "needs_review"):
+        raise ValueError("cash_review_outcome_required")
+    message = _REVIEW_MESSAGES.get(
+        reason or "", "공시 원문의 금액·날짜·단위·정정 근거를 확인해야 합니다."
+    )
+    return name, "미처리" if status == "not_processed" else "확인 필요", message
+
+
 def write_cash_survey_workbook(result: CashSurveyResult, output: Path) -> None:
     result = replace(result)
     counts = result.counts
@@ -361,29 +384,11 @@ def write_cash_survey_workbook(result: CashSurveyResult, output: Path) -> None:
         and entry.result.report is not None
         and entry.status == "document_match"
     )
-    summary = (
-        f"대상 {len(result.entries)} · 충족 {counts['document_match']} · "
-        f"미충족 {counts['document_non_match']} · 확인 필요 {counts['needs_review']} · "
-        f"미처리 {counts['not_processed']} · 개발용(전수 검증 미완료)"
-    )
-    messages = {
-        "source_bundle_missing": "조회할 공시 자료가 준비되지 않았습니다.",
-        "provider_stopped": "DART 응답 오류로 조회를 중단했습니다. 아직 처리하지 않았습니다.",
-        "company_limit_reached": "이번 실행의 처리 한도에 도달했습니다.",
-        "basis_scope_mismatch": "요청한 재무 범위와 준비된 자료의 범위가 다릅니다.",
-        "archive_hash_mismatch": "저장된 원문 파일이 수집 기록과 다릅니다.",
-    }
+    summary = cash_survey_summary(counts, assembled=False)
     review_rows = None
     if result.run.request.include_review:
         review_rows = tuple(
-            (
-                entry.company.name,
-                "미처리" if entry.skipped else "확인 필요",
-                messages.get(
-                    entry.reason or "",
-                    "공시 원문의 금액·날짜·단위·정정 근거를 확인해야 합니다.",
-                ),
-            )
+            cash_review_row(entry.company.name, entry.status, entry.reason)
             for entry in result.entries
             if entry.status in ("not_processed", "needs_review")
         )

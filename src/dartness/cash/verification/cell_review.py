@@ -19,7 +19,12 @@ from dartness.cash.contract import (
 )
 from dartness.cash.evidence import CellAudit as CellAudit
 from dartness.cash.evidence import CellSelection as CellSelection
-from dartness.cash.extraction.source_cells import SourceNode, source_hash, source_nodes
+from dartness.cash.extraction.source_cells import SourceNode, source_grid, source_hash, source_nodes
+from dartness.cash.extraction.table import (
+    check_balance_title,
+    check_cash_attributes,
+    check_period_order,
+)
 from dartness.disclosures.types import ReportSection
 from dartness.interpretation import (
     AgentExecutionError,
@@ -156,7 +161,7 @@ def _period(text: str) -> tuple[str, date] | None:
 
 
 def _unit(text: str) -> str | None:
-    match = re.fullmatch(r"\(단위:([^()]+)\)", _compact(text))
+    match = re.fullmatch(r"\(단위[:：]([^()]+)\)", _compact(text))
     return match[1] if match else None
 
 
@@ -168,7 +173,8 @@ def validate_cells(
     evidence: CashEvidence,
 ) -> CashValue:
     # Reparse fixed source instead of trusting a caller-supplied/agent-modified catalogue.
-    if source_nodes(task.task.source_text) != task.nodes:
+    nodes, attributes = source_grid(task.task.source_text)
+    if nodes != task.nodes:
         raise ValueError("cell_catalogue_mismatch")
     identity = dict(task.task.context)
     if (
@@ -187,7 +193,6 @@ def validate_cells(
         evidence.document_sha256,
     ):
         raise ValueError("cell_request_binding_mismatch")
-    nodes = task.nodes
     selected = selection.to_dict()
     if any(type(v) is not int or not 0 <= v < len(nodes) for v in selected.values()):
         raise ValueError("cell_reference_missing")
@@ -257,19 +262,16 @@ def validate_cells(
     applied_unit = _unit(unit.text)
     if applied_unit is None:
         raise ValueError("explicit_cell_unit_required")
-    # Scope starts at the code-verified group boundary, never at an agent-selected node.
-    scope_start = 0
-    mapped_dates = {
-        parsed_context[1]
-        for n in nodes
-        if scope_start <= n.start < value.start
-        and (parsed_context := _period(n.text)) is not None
-        and label
-        and parsed_context[0] == label
-    }
+    # Start at the code-verified group boundary, never at an agent-selected node.
+    context_nodes = nodes[: value.id]
+    for node in context_nodes:
+        check_balance_title(node.text, basis)
+    periods = [p for node in context_nodes if (p := _period(node.text)) is not None]
+    check_period_order(periods)
+    mapped_dates = {day for term, day in periods if term == label}
     if label and mapped_dates != {actual}:
         raise ValueError("competing_cell_period_context")
-    units = {_unit(n.text) for n in nodes if min(scope_start, unit.start) <= n.start < value.start}
+    units = {_unit(n.text) for n in context_nodes}
     if units - {None, applied_unit}:
         raise ValueError("conflicting_cell_units")
     candidates = [
@@ -284,6 +286,7 @@ def validate_cells(
     if candidates != [value]:
         raise ValueError("ambiguous_cell_amount_columns")
     amount = AmountInput(value.text, applied_unit)
+    check_cash_attributes(attributes[value.id], amount, basis)
     normalized = normalize_krw_amount(amount)
     if not isinstance(normalized, NormalizedAmount):
         raise ValueError("invalid_cell_amount_or_unit")
