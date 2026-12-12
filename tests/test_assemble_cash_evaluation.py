@@ -187,6 +187,37 @@ def test_rejects_inconsistent_worksheet_source_notes(
         export_cash_run_review(inputs.root, tmp_path / "rejected.json")
 
 
+@pytest.mark.parametrize("change", ["number_format", "link", "counts", "source", "minimum"])
+def test_saved_review_cannot_certify_a_misleading_workbook(
+    inputs: _Inputs, tmp_path: Path, change: str
+) -> None:
+    if change in ("source", "minimum"):
+        source = inputs.root / "report.json"
+        report = json.loads(source.read_text())
+        row = report["survey"]["companies"][0]["query_result"]["selected_report"]
+        if change == "source":
+            row["source_url"] = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20010101000000"
+        else:
+            row["minimum_krw"] = "900"
+        source.write_text(json.dumps(report))
+    else:
+        path = inputs.root / "matches.xlsx"
+        book = load_workbook(path)
+        try:
+            sheet = book["현금 조건 조회"]
+            if change == "number_format":
+                sheet["B3"].number_format = '"1원"'
+            elif change == "link":
+                sheet["B3"].hyperlink = "https://dart.fss.or.kr/"
+            else:
+                sheet["A1"].value += " · 충족 0"
+            book.save(path)
+        finally:
+            book.close()
+    with pytest.raises(ValueError, match="mismatch"):
+        export_cash_run_review(inputs.root, tmp_path / "rejected.json")
+
+
 def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
     inputs: _Inputs, tmp_path: Path
 ) -> None:

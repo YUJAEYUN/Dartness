@@ -247,6 +247,40 @@ describe("현금 조회 결과", () => {
     expect(parseCashReview(input)?.rows[0]).toMatchObject({ original: null, evidenceUrl: null });
   });
 
+  it.each([
+    ["근거 위치 누락", { locator: undefined, document_amount: undefined }],
+    ["원문 정보가 빈 객체", { document_amount: {} }],
+    ["원문 금액이 정확한 API 보고서", { document_amount: { raw_amount: "69,807,545,190", unit: "원" } }],
+  ])("%s인 경우에도 최상위 금액과 단위를 대조한다", (_case, fields) => {
+    // Modified amount from the first match in the 2026-12-09 run, receipt 20261116002042.
+    for (const input of [savedReport(), compactReport()]) {
+      const selected = selectedReport(input);
+      Object.assign(selected, { amount_krw: "69807545190", raw_amount: "1", unit: "원" }, fields);
+      expect(() => parseStoredExecution(JSON.stringify(input))).toThrow(CashReviewConditionError);
+    }
+  });
+
+  it("API와 원문에 적힌 두 금액을 각각 대조한 뒤 원문 단위를 보여 준다", () => {
+    const input = structuredClone(sample);
+    const selected = input.companies[1].query_result.selected_report;
+    Object.assign(selected, { raw_amount: "134070870000", unit: "원" });
+    expect(parseCashReview(input)?.rows[1].original).toBe("134,070,870 천원");
+    selected.document_amount.raw_amount = "134,070,869";
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    selected.document_amount.raw_amount = "134,070,870";
+    Reflect.deleteProperty(selected, "unit");
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+  });
+
+  it("원문 정보가 비어 있으면 거절하고 두 금액 모두 미기록인 예전 자료는 유지한다", () => {
+    const input = savedReport();
+    const selected = selectedReport(input);
+    Object.assign(selected, { document_amount: {} });
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    Reflect.deleteProperty(selected, "document_amount");
+    expect(parseCashReview(input)?.rows[0].original).toBeNull();
+  });
+
   it("현금흐름표 금액의 출처를 조회 기준에 표시한다", () => {
     const input = structuredClone(sample);
     const selected = input.companies[0].query_result.selected_report;
