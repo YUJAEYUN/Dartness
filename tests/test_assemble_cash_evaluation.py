@@ -69,10 +69,18 @@ class _Inputs:
 
 @pytest.fixture
 def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Inputs:
+    return _run_inputs(tmp_path, monkeypatch, include_review=False)
+
+
+def _run_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, include_review: bool
+) -> _Inputs:
     source = WithNoFiling()
     root = tmp_path / "root"
     history_start = configure(monkeypatch, source, root)
     config = json.loads(os.environ["UNIVERSE_CASH_CONFIG"])
+    if include_review:
+        config["intake"]["answers"]["include_review"] = True
     config["execution"].update(max_api_requests=None, max_web_requests=None)
     monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
     assert runner.main() == 0
@@ -87,6 +95,93 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Inputs:
         assert runner.main() == 0
         slices.append(folder)
     return _Inputs(root, pin, history_start, source.today, slices[0], slices[1])
+
+
+def test_assembled_workbook_keeps_requested_review_for_remaining_or_held_companies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = _run_inputs(tmp_path, monkeypatch, include_review=True)
+    for parts, status in [((data.first,), "미처리"), ((data.first, data.second), "확인 필요")]:
+        output = tmp_path / status
+        assemble_cash_evaluation(data.root, data.pin, data.history_start, parts, output)
+        survey = json.loads((output / "report.json").read_text())["survey"]
+        assert survey["include_review_requested"] is True
+        book = load_workbook(output / "matches.xlsx")
+        try:
+            assert book.sheetnames == ["현금 조건 조회", "확인 내역"]
+            review = book["확인 내역"]
+            assert review.max_row == 3
+            assert review["A3"].value == survey["companies"][2]["current_name"]
+            assert review["B3"].value == status
+            assert review["C3"].value
+        finally:
+            book.close()
+
+
+@pytest.mark.parametrize("change", ["amount", "unit", "date", "locator", "translation"])
+def test_assembly_replays_balance_even_if_report_and_workbook_agree(
+    inputs: _Inputs, tmp_path: Path, change: str
+) -> None:
+    # The synthetic archive has 700 won in the current balance sheet, with no FX conversion.
+    path = inputs.root / "report.json"
+    report = json.loads(path.read_text())
+    row = report["survey"]["companies"][0]["query_result"]["selected_report"]
+    workbook = inputs.root / "matches.xlsx"
+    book = load_workbook(workbook)
+    try:
+        sheet = book["현금 조건 조회"]
+        note = sheet["B3"].comment
+        if change == "amount":
+            row.update(raw_amount="900", amount_krw="900")
+            sheet["B3"] = 0.000009
+            note.text = note.text.replace("700", "900")
+        elif change == "unit":
+            row.update(raw_amount="0.7", unit="천원")
+            note.text = note.text.replace("숫자: 700", "숫자: 0.7").replace(
+                "단위: 원", "단위: 천원"
+            )
+        elif change == "date":
+            row["actual_as_of"] = (inputs.execution_date - timedelta(days=1)).isoformat()
+            sheet["C3"] = row["actual_as_of"].replace("-", ".") + sheet["C3"].value[10:]
+        elif change == "locator":
+            row["locator"] += "/another_cell"
+        else:
+            row["issuer_krw_translation"] = {"original_amount": "100"}
+            sheet["C3"] = sheet["C3"].value + " · 공시 원화 참고표"
+        book.save(workbook)
+    finally:
+        book.close()
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="cash_assembly_confirmed_source_statement_mismatch"):
+        assemble_cash_evaluation(
+            inputs.root, inputs.pin, inputs.history_start, (), tmp_path / "rejected"
+        )
+    assert not (tmp_path / "rejected").exists()
+
+
+@pytest.mark.parametrize("change", ["wrong_unit", "duplicate_amount", "extra_digit"])
+def test_rejects_inconsistent_worksheet_source_notes(
+    inputs: _Inputs, tmp_path: Path, change: str
+) -> None:
+    path = inputs.root / "matches.xlsx"
+    book = load_workbook(path)
+    try:
+        note = book["현금 조건 조회"]["B3"].comment
+        if change == "wrong_unit":
+            note.text = note.text.replace("적용 단위: 원", "적용 단위: 천원")
+        elif change == "duplicate_amount":
+            note.text += "\n정확한 원화 금액: 900원"
+        else:
+            note.text = note.text.replace("\n표시는", "0\n표시는")
+        book.save(path)
+    finally:
+        book.close()
+    with pytest.raises(ValueError, match="workbook_mismatch"):
+        assemble_cash_evaluation(
+            inputs.root, inputs.pin, inputs.history_start, (), tmp_path / "rejected"
+        )
+    with pytest.raises(ValueError, match="workbook_mismatch"):
+        export_cash_run_review(inputs.root, tmp_path / "rejected.json")
 
 
 def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
