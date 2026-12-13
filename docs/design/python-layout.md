@@ -25,7 +25,7 @@
 <a id="cash-workflow"></a>
 ## 현금 조회에서 문제가 생긴 단계 찾기
 
-아래 파일은 별도 표시가 없으면 `src/dartness/cash/workflows/`에 있습니다.
+경로를 따로 적지 않은 구현 파일은 `src/dartness/cash/workflows/`에, 테스트 파일은 `tests/`에 있습니다.
 
 | 확인할 상황 | 시작할 코드 | 함께 실행할 테스트 |
 |---|---|---|
