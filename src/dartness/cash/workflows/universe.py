@@ -356,18 +356,14 @@ def _select_companies(
     return tuple(sorted(saved.union(batch))), tuple(by_code[code] for code in batch)
 
 
-def collect_universe_cash(
+def _start_run(
     plan: UniverseCashPlan,
+    clock: Clock,
+    checkpoint: CashCheckpoint | None,
+    prepared_universe: UniverseSnapshot | None,
     *,
-    fetch: FetchSource,
-    web: Callable[[str], bytes],
-    clock: Clock = _now,
-    checkpoint: CashCheckpoint | None = None,
-    prepared_universe: UniverseSnapshot | None = None,
-    full_company_history: bool = False,
-) -> UniverseCashResult:
-    """Caller explicitly supplies providers and budgets; constructing a plan performs no I/O."""
-    plan = replace(plan)
+    full_company_history: bool,
+) -> QueryRun:
     if plan.shared_listing and checkpoint is not None:
         raise ValueError("shared_listing_checkpoint_not_supported")
     if type(full_company_history) is not bool:
@@ -391,6 +387,177 @@ def collect_universe_cash(
         raise ValueError("history_windows_exceed_total_api_budget")
     if checkpoint is not None:
         checkpoint.validate(plan, initial.executed_at)
+    return initial
+
+
+@dataclass(frozen=True)
+class _CashCollection:
+    plan: UniverseCashPlan
+    initial: QueryRun
+    clock: Clock
+    budget: _Budget
+    full_company_history: bool
+
+    def load_universe(self, prepared: UniverseSnapshot | None) -> UniverseSnapshot:
+        checkpoint = self.budget.checkpoint
+        universe = checkpoint.universe if checkpoint else prepared
+        if universe is not None:
+            return universe
+        universe = collect_universe(
+            self.initial.executed_at,
+            max_requests=self.plan.max_api_requests,
+            fetch=self.budget.api,
+            clock=self.clock,
+            profile_workers=self.plan.profile_workers,
+        )
+        if checkpoint is not None:
+            checkpoint.save_universe(universe)
+        return universe
+
+    def shared_history(
+        self, selected: tuple[str, ...], bases: dict[str, CashBasis]
+    ) -> MarketFilingHistory | None:
+        if not self.plan.shared_listing:
+            return None
+        if self.plan.scope == "consolidated" and not any(
+            bases.get(code) == "consolidated" for code in selected
+        ):
+            return None
+        try:
+            return collect_market_history(
+                self.budget.api,
+                ListRequest(self.plan.history_start, self.initial.execution_date),
+                max_requests=self.budget.remaining_api(),
+                clock=self.clock,
+            )
+        except ProviderStopped as error:
+            self.budget.stop_reason = str(error)
+            return None
+
+    def _record_failure(self, code: str, error: ValueError | CollectionError) -> CashSourceFailure:
+        """Report every failure, but leave retryable sources pending in the checkpoint."""
+        failure = CashSourceFailure(str(error))
+        checkpoint = self.budget.checkpoint
+        if checkpoint is not None:
+            checkpoint.validate(self.plan, self.clock())
+            if isinstance(error, ValueError) or failure.reason in _ABSENT_SOURCE:
+                checkpoint.save_source(code, failure)
+        return failure
+
+    def collect_pending(
+        self,
+        pending: tuple[ListedCompany, ...],
+        bases: dict[str, CashBasis],
+        market_history: MarketFilingHistory | None,
+    ) -> tuple[dict[str, CashSurveySources | CashSourceFailure], list[tuple[str, str]]]:
+        checkpoint = self.budget.checkpoint
+        sources = dict(checkpoint.sources) if checkpoint else {}
+        table_failures = list(checkpoint.table_failures.items()) if checkpoint else []
+        allowed = bases_for_scope(self.plan.scope)
+        for company in pending:
+            if self.budget.stop_reason is not None:
+                break
+            code = company.corp_code
+            if checkpoint is not None:
+                checkpoint.begin_company(code)
+            # A standalone request still requires checking BS_S and the company in the report.
+            basis = bases.get(code, "standalone" if self.plan.scope == "standalone" else None)
+            if basis is None or basis not in allowed:
+                sources[code] = CashSourceFailure("basis_not_confirmed_for_requested_scope")
+                if checkpoint is not None:
+                    checkpoint.save_source(code, sources[code])
+                continue
+            try:
+                source, table_failure = _collect_sources(
+                    company,
+                    basis,
+                    self.plan,
+                    self.budget,
+                    self.clock,
+                    self.initial.execution_date,
+                    market_history,
+                    full_company_history=self.full_company_history,
+                )
+            except ProviderStopped:
+                break
+            except (ValueError, CollectionError) as error:
+                sources[code] = self._record_failure(code, error)
+                continue
+            sources[code] = source
+            if table_failure:
+                table_failures.append((code, table_failure))
+            if checkpoint is not None:
+                checkpoint.save_source(code, source, table_failure)
+        return sources, table_failures
+
+    def _check_financial_day(self) -> None:
+        if QueryRun(self.plan.request, self.clock()).execution_date != self.initial.execution_date:
+            raise CollectionError("financial_api_execution_day_changed")
+
+    def _financial_fetch(self, endpoint: str, params: dict[str, str]) -> bytes:
+        self._check_financial_day()
+        payload = self.budget.api(endpoint, params)
+        self._check_financial_day()
+        return payload
+
+    def finalize_survey(
+        self,
+        universe: UniverseSnapshot,
+        selected: tuple[str, ...],
+        sources: dict[str, CashSurveySources | CashSourceFailure],
+    ) -> CashSurveyResult:
+        run = QueryRun(self.plan.request, self.clock())
+        if run.execution_date != self.initial.execution_date:
+            raise ValueError("universe_cash_execution_day_changed")
+        year = self.plan.financial_api_business_year
+        survey = query_cash_survey(
+            run,
+            universe,
+            self.plan.scope,
+            self.plan.minimum_krw,
+            sources,
+            max_companies=len(selected),
+            financial_api=FinancialApiConfig(year, self._financial_fetch)
+            if year is not None
+            else None,
+        )
+        if self.budget.stop_reason is not None:
+            survey = replace(
+                survey,
+                entries=tuple(
+                    replace(e, skipped="provider_stopped") if e.status == "not_processed" else e
+                    for e in survey.entries
+                ),
+            )
+        if year is not None or self.budget.checkpoint is not None:
+            self._check_financial_day()
+        # Companies outside this batch keep the limit reason even after a provider stop.
+        return replace(
+            survey,
+            entries=tuple(
+                replace(e, skipped="company_limit_reached")
+                if e.company.corp_code not in selected
+                else e
+                for e in survey.entries
+            ),
+        )
+
+
+def collect_universe_cash(
+    plan: UniverseCashPlan,
+    *,
+    fetch: FetchSource,
+    web: Callable[[str], bytes],
+    clock: Clock = _now,
+    checkpoint: CashCheckpoint | None = None,
+    prepared_universe: UniverseSnapshot | None = None,
+    full_company_history: bool = False,
+) -> UniverseCashResult:
+    """Caller explicitly supplies providers and budgets; constructing a plan performs no I/O."""
+    plan = replace(plan)
+    initial = _start_run(
+        plan, clock, checkpoint, prepared_universe, full_company_history=full_company_history
+    )
     budget = _Budget(
         fetch,
         web,
@@ -400,120 +567,13 @@ def collect_universe_cash(
         web_calls=checkpoint.web_reserved if checkpoint else 0,
         checkpoint=checkpoint,
     )
-    universe = checkpoint.universe if checkpoint else prepared_universe
-    if universe is None:
-        universe = collect_universe(
-            initial.executed_at,
-            max_requests=plan.max_api_requests,
-            fetch=budget.api,
-            clock=clock,
-            profile_workers=plan.profile_workers,
-        )
-        if checkpoint is not None:
-            checkpoint.save_universe(universe)
+    collection = _CashCollection(plan, initial, clock, budget, full_company_history)
+    universe = collection.load_universe(prepared_universe)
     selected, pending = _select_companies(universe, plan, checkpoint)
     bases = dict(plan.basis_by_corp)
-    allowed = bases_for_scope(plan.scope)
-    market_history = None
-    if plan.shared_listing and (
-        plan.scope == "standalone" or any(bases.get(code) == "consolidated" for code in selected)
-    ):
-        try:
-            market_history = collect_market_history(
-                budget.api,
-                ListRequest(plan.history_start, initial.execution_date),
-                max_requests=budget.remaining_api(),
-                clock=clock,
-            )
-        except ProviderStopped as error:
-            budget.stop_reason = str(error)
-    sources = dict(checkpoint.sources) if checkpoint else {}
-    table_failures = list(checkpoint.table_failures.items()) if checkpoint else []
-    for company in pending:
-        if budget.stop_reason is not None:
-            break
-        if checkpoint is not None:
-            checkpoint.begin_company(company.corp_code)
-        # A requested own-company scope is not evidence: the report's BS_S group
-        # and company identity must still be verified before extracting any amount.
-        basis = bases.get(company.corp_code, "standalone" if plan.scope == "standalone" else None)
-        if basis is None or basis not in allowed:
-            sources[company.corp_code] = CashSourceFailure(
-                "basis_not_confirmed_for_requested_scope"
-            )
-            if checkpoint is not None:
-                checkpoint.save_source(company.corp_code, sources[company.corp_code])
-            continue
-        try:
-            source, failure = _collect_sources(
-                company,
-                basis,
-                plan,
-                budget,
-                clock,
-                initial.execution_date,
-                market_history,
-                full_company_history=full_company_history,
-            )
-            sources[company.corp_code] = source
-            if failure:
-                table_failures.append((company.corp_code, failure))
-        except ProviderStopped:
-            break
-        except (ValueError, CollectionError) as error:
-            sources[company.corp_code] = CashSourceFailure(str(error))
-            if checkpoint is not None:
-                checkpoint.validate(plan, clock())
-                if isinstance(error, ValueError) or str(error) in _ABSENT_SOURCE:
-                    checkpoint.save_source(company.corp_code, sources[company.corp_code])
-        else:
-            if checkpoint is not None:
-                checkpoint.save_source(company.corp_code, source, failure)
-    run = QueryRun(plan.request, clock())
-    if run.execution_date != initial.execution_date:
-        raise ValueError("universe_cash_execution_day_changed")
-
-    def financial_fetch(endpoint: str, params: dict[str, str]) -> bytes:
-        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
-            raise CollectionError("financial_api_execution_day_changed")
-        payload = budget.api(endpoint, params)
-        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
-            raise CollectionError("financial_api_execution_day_changed")
-        return payload
-
-    survey = query_cash_survey(
-        run,
-        universe,
-        plan.scope,
-        plan.minimum_krw,
-        sources,
-        max_companies=len(selected),
-        financial_api=(
-            FinancialApiConfig(plan.financial_api_business_year, financial_fetch)
-            if plan.financial_api_business_year is not None
-            else None
-        ),
-    )
-    if budget.stop_reason is not None:
-        survey = replace(
-            survey,
-            entries=tuple(
-                replace(e, skipped="provider_stopped") if e.status == "not_processed" else e
-                for e in survey.entries
-            ),
-        )
-    if plan.financial_api_business_year is not None or checkpoint is not None:
-        if QueryRun(plan.request, clock()).execution_date != initial.execution_date:
-            raise CollectionError("financial_api_execution_day_changed")
-    survey = replace(
-        survey,
-        entries=tuple(
-            replace(e, skipped="company_limit_reached")
-            if e.company.corp_code not in selected
-            else e
-            for e in survey.entries
-        ),
-    )
+    market_history = collection.shared_history(selected, bases)
+    sources, table_failures = collection.collect_pending(pending, bases, market_history)
+    survey = collection.finalize_survey(universe, selected, sources)
     return UniverseCashResult(
         survey,
         selected,

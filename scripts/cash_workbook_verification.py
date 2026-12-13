@@ -100,6 +100,20 @@ class CashWorkbookRow:
     cash_flow: bool
 
 
+def expected_cash_caption(
+    actual: date, anchor: date, basis: str, *, translated: bool, cash_flow: bool
+) -> str:
+    """Build the expected column C independently of the workbook writer."""
+    parts = [f"{actual:%Y.%m.%d}", basis]
+    if actual < anchor:
+        parts.append("이전 자료")
+    if translated:
+        parts.append("공시 원화 참고표")
+    if cash_flow:
+        parts.append("현금흐름표 기말")
+    return " · ".join(parts)
+
+
 def _expected_notes(row: CashWorkbookRow) -> tuple[str, ...]:
     """Recognize the two historical link messages without trusting arbitrary extra text."""
     evidence = _cash_evidence_note(row.url, row.cash_flow)
@@ -325,9 +339,6 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
             raise ValueError("cash_review_result_row_mismatch")
         url, workbook_url = _review_workbook_urls(row, receipt, amount)
         flow = row.get("source_statement") == "cash_flow"
-        prior = " · 이전 자료" if actual < anchor else ""
-        translated = " · 공시 원화 참고표" if row.get("issuer_krw_translation") is not None else ""
-        statement = " · 현금흐름표 기말" if flow else ""
         document = row.get("document_amount")
         note = cash_match_note(
             _saved_amount(row, amount),
@@ -346,7 +357,13 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
             CashWorkbookRow(
                 required_text(company.get("current_name")),
                 _numeric_eok(amount),
-                f"{actual:%Y.%m.%d} · {basis}{prior}{translated}{statement}",
+                expected_cash_caption(
+                    actual,
+                    anchor,
+                    basis,
+                    translated=row.get("issuer_krw_translation") is not None,
+                    cash_flow=flow,
+                ),
                 url,
                 workbook_url,
                 note,

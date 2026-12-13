@@ -2,7 +2,7 @@
 
 import hashlib
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Self
@@ -333,6 +333,56 @@ def _body_observation(
     return proof
 
 
+def _correction_pair(
+    request: CandidateRequest,
+    stored: StoredCashReport,
+    family: tuple[StoredCashReport, ...],
+    metadata: dict[str, NativeReportMetadata],
+    proof: BodyObservation,
+    bodies: tuple[BodyObservation, ...],
+    pairs: tuple[CorrectionPair, ...],
+) -> tuple[StoredCashReport, CorrectionWebInputs] | CorrectionLookup:
+    receipt = stored.disclosure.receipt
+    meta = metadata[receipt]
+    same_day_quarter = meta.report_code == "11013" and all(
+        report.disclosure.filed_on == stored.disclosure.filed_on for report in family
+    )
+    if (
+        len(family) != 2
+        or (meta.report_code != "11011" and not same_day_quarter)
+        or meta.correction is None
+    ):
+        raise ValueError("unsupported_correction_family")
+    originals = tuple(r for r in family if metadata[r.disclosure.receipt].correction is None)
+    if len(originals) != 1:
+        raise ValueError("original_version_required")
+    original = originals[0]
+    links = tuple(
+        p
+        for p in pairs
+        if (p.original_receipt, p.correction_receipt) == (original.disclosure.receipt, receipt)
+    )
+    if len(links) != 1:
+        if same_day_quarter and not links:
+            return same_day_correction_lookup(
+                original.disclosure,
+                stored.disclosure,
+                _body_observation(request, original.disclosure.receipt, bodies),
+                proof,
+            )
+        raise ValueError("correction_pair_evidence_required")
+    web = links[0].web
+    if same_day_quarter:
+        original_body = _body_observation(request, original.disclosure.receipt, bodies)
+        if (original_body.payload, proof.payload) != (web.original_main, web.correction_main):
+            raise ValueError("correction_observed_bodies_mismatch")
+        if original.disclosure.report_name.startswith("[기재정정]") or not (
+            stored.disclosure.report_name.startswith("[기재정정]")
+        ):
+            raise ValueError("listing_native_correction_mismatch")
+    return original, web
+
+
 def _validity(
     request: CandidateRequest,
     chosen: DisclosureCandidate,
@@ -374,42 +424,10 @@ def _validity(
         ):
             raise ValueError("correction_unresolved")
         return audit
-    same_day_quarter = meta.report_code == "11013" and all(
-        report.disclosure.filed_on == stored.disclosure.filed_on for report in family
-    )
-    if (
-        len(family) != 2
-        or (meta.report_code != "11011" and not same_day_quarter)
-        or meta.correction is None
-    ):
-        raise ValueError("unsupported_correction_family")
-    originals = tuple(r for r in family if metadata[r.disclosure.receipt].correction is None)
-    if len(originals) != 1:
-        raise ValueError("original_version_required")
-    original = originals[0]
-    links = tuple(
-        p
-        for p in pairs
-        if (p.original_receipt, p.correction_receipt) == (original.disclosure.receipt, receipt)
-    )
-    if len(links) != 1:
-        if same_day_quarter and not links:
-            return same_day_correction_lookup(
-                original.disclosure,
-                stored.disclosure,
-                _body_observation(request, original.disclosure.receipt, bodies),
-                proof,
-            )
-        raise ValueError("correction_pair_evidence_required")
-    web = links[0].web
-    if same_day_quarter:
-        original_body = _body_observation(request, original.disclosure.receipt, bodies)
-        if (original_body.payload, proof.payload) != (web.original_main, web.correction_main):
-            raise ValueError("correction_observed_bodies_mismatch")
-        if original.disclosure.report_name.startswith("[기재정정]") or not (
-            stored.disclosure.report_name.startswith("[기재정정]")
-        ):
-            raise ValueError("listing_native_correction_mismatch")
+    pair = _correction_pair(request, stored, family, metadata, proof, bodies, pairs)
+    if isinstance(pair, CorrectionLookup):
+        return pair
+    original, web = pair
     binding = bind_native_correction(
         request, chosen.actual_date, original, stored, web, report_code=meta.report_code
     )
@@ -423,20 +441,15 @@ def _validity(
     return audit
 
 
-def query_latest_cash(
+def _latest_request(
     run: QueryRun,
     corp_code: str,
     basis: CashBasis,
     minimum_krw: Decimal,
-    history: CashFilingHistory,
-    reports: tuple[StoredCashReport, ...],
-    bodies: tuple[BodyObservation, ...],
-    pairs: tuple[CorrectionPair, ...] = (),
-    *,
-    financial_api: FinancialApiConfig | None = None,
-    latest_period_only: bool = False,
-    recorded_cell_review: RecordedSubagents | None = None,
-) -> LatestCashResult:
+    latest_period_only: bool,
+    recorded_cell_review: RecordedSubagents | None,
+    financial_api: FinancialApiConfig | None,
+) -> CandidateRequest:
     if run.request.query_type != "cash" or basis not in (
         "separate",
         "individual",
@@ -457,140 +470,200 @@ def query_latest_cash(
             raise ValueError("recorded_cell_review_requires_latest_period")
         if financial_api is not None:
             raise ValueError("recorded_cell_review_offline_only")
-    request = CandidateRequest(
+    return CandidateRequest(
         run, CandidateKey(corp_code, "cash", "cash-and-cash-equivalents", basis, "KRW")
     )
-    sources: list[ReportCashCandidates] = []
-    report = None
+
+
+def _listed_archives(
+    request: CandidateRequest,
+    history: CashFilingHistory,
+    reports: tuple[StoredCashReport, ...],
+    latest_period_only: bool,
+) -> dict[str, StoredCashReport]:
+    if history.request.corp_code != request.key.corp_code:
+        raise ValueError("history_company_mismatch")
+    if isinstance(history, MarketCompanyHistory) and request.run.request.mode != "latest":
+        raise ValueError("shared_listing_requires_latest")
+    items = history.replay(request.run.executed_at).items
+    listed = latest_period_rows(items) if latest_period_only else _periodic_rows(items)
+    archives = {source.disclosure.receipt: source for source in reports}
+    if len(archives) != len(reports) or set(archives) != {row.receipt for row in listed}:
+        raise ValueError("periodic_source_set_incomplete_or_duplicate")
+    if any(archives[row.receipt].disclosure != row for row in listed):
+        raise ValueError("source_listing_metadata_mismatch")
+    return archives
+
+
+@dataclass
+class _SourceSelection:
+    """Keep the sources read so far and the cell audit even if a later check fails."""
+
+    request: CandidateRequest
+    basis: CashBasis
+    minimum_krw: Decimal
+    sources: list[ReportCashCandidates] = field(default_factory=list)
     reviewed: CashReportResult | None = None
-    selected: StoredCashReport | None = None
-    chosen: DisclosureCandidate | None = None
-    validity = None
-    correction_lookup = None
-    reason = None
-    scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
-    try:
-        if history.request.corp_code != corp_code:
-            raise ValueError("history_company_mismatch")
-        if isinstance(history, MarketCompanyHistory) and run.request.mode != "latest":
-            raise ValueError("shared_listing_requires_latest")
-        items = history.replay(run.executed_at).items
-        listed = latest_period_rows(items) if latest_period_only else _periodic_rows(items)
-        archives = {source.disclosure.receipt: source for source in reports}
-        if len(archives) != len(reports) or set(archives) != {row.receipt for row in listed}:
-            raise ValueError("periodic_source_set_incomplete_or_duplicate")
-        if any(archives[row.receipt].disclosure != row for row in listed):
-            raise ValueError("source_listing_metadata_mismatch")
-        metadata = {receipt: _metadata(source) for receipt, source in archives.items()}
-        for receipt, source in archives.items():
-            meta = metadata[receipt]
-            candidates = read_cash_candidates(
-                source,
-                request.key,
-                basis,
-                run.executed_at,
-                report_code=meta.report_code,
-            )
-            if (
-                candidates.failure
-                and recorded_cell_review is not None
-                and len(archives) == 1
-                and meta.correction is None
-                and run.earliest_date <= meta.period_end <= run.anchor_date
-            ):
-                # Only the attested cover period, not an inferred comparative date.
-                reviewed = inspect_cash_report(
-                    source.disclosure,
-                    CashQuery(corp_code, meta.period_end, scope),
-                    basis,
-                    minimum_krw,
-                    source.archive,
-                    run.executed_at,
-                    report_code=meta.report_code,
-                    cell_reviewer=replay_cell_review(recorded_cell_review),
-                )
-                if isinstance(reviewed.value, CashValue) and reviewed.cell_review_audit:
-                    recovered = candidate_from_cash_value(source, request.key, reviewed.value)
-                    candidates = ReportCashCandidates(source, (recovered,))
-            sources.append(candidates)
-            if candidates.failure:
-                raise ValueError("source_incomplete:" + candidates.failure)
-            if any(c.actual_date > meta.period_end for c in candidates.candidates):
-                raise ValueError("financial_column_after_report_period")
-        all_candidates = tuple(c for source in sources for c in source.candidates)
-        selected_date = select_date(run, (c.actual_date for c in all_candidates))
+
+    def inspect(
+        self,
+        source: StoredCashReport,
+        meta: NativeReportMetadata,
+        actual_date: date,
+        recorded: RecordedSubagents | None = None,
+    ) -> CashReportResult:
+        scope: CashScope = "consolidated" if self.basis == "consolidated" else "standalone"
+        return inspect_cash_report(
+            source.disclosure,
+            CashQuery(self.request.key.corp_code, actual_date, scope),
+            self.basis,
+            self.minimum_krw,
+            source.archive,
+            self.request.run.executed_at,
+            report_code=meta.report_code,
+            cell_reviewer=replay_cell_review(recorded) if recorded is not None else None,
+        )
+
+    def read(
+        self,
+        source: StoredCashReport,
+        meta: NativeReportMetadata,
+        recorded: RecordedSubagents | None,
+    ) -> None:
+        run, key = self.request.run, self.request.key
+        candidates = read_cash_candidates(
+            source, key, self.basis, run.executed_at, report_code=meta.report_code
+        )
+        if (
+            candidates.failure
+            and recorded is not None
+            and meta.correction is None
+            and run.earliest_date <= meta.period_end <= run.anchor_date
+        ):
+            # Only the attested cover period, not an inferred comparative date.
+            self.reviewed = self.inspect(source, meta, meta.period_end, recorded)
+            if isinstance(self.reviewed.value, CashValue) and self.reviewed.cell_review_audit:
+                recovered = candidate_from_cash_value(source, key, self.reviewed.value)
+                candidates = ReportCashCandidates(source, (recovered,))
+        self.sources.append(candidates)
+        if candidates.failure:
+            raise ValueError("source_incomplete:" + candidates.failure)
+        if any(c.actual_date > meta.period_end for c in candidates.candidates):
+            raise ValueError("financial_column_after_report_period")
+
+    def choose(
+        self, metadata: dict[str, NativeReportMetadata], latest_period_only: bool
+    ) -> DisclosureCandidate:
+        candidates = tuple(c for source in self.sources for c in source.candidates)
+        selected_date = select_date(self.request.run, (c.actual_date for c in candidates))
         if not isinstance(selected_date, SelectedDate):
             raise ValueError("period_unavailable")
         if latest_period_only and selected_date.actual_date != max(
             meta.period_end for meta in metadata.values()
         ):
             raise ValueError("latest_period_current_column_required")
-        eligible = tuple(c for c in all_candidates if c.actual_date == selected_date.actual_date)
+        eligible = tuple(c for c in candidates if c.actual_date == selected_date.actual_date)
         latest_day = max(c.source.published_on for c in eligible)
         latest = tuple(dict.fromkeys(c for c in eligible if c.source.published_on == latest_day))
-        chosen = latest[0] if len(latest) == 1 else _same_day_correction_candidate(latest, metadata)
+        return latest[0] if len(latest) == 1 else _same_day_correction_candidate(latest, metadata)
+
+
+def _selected_financial_api(
+    selected: StoredCashReport,
+    meta: NativeReportMetadata,
+    report: CashReportResult,
+    validity: dict[str, object],
+    config: FinancialApiConfig,
+) -> tuple[FinancialCashResult, dict[str, object]]:
+    months = (
+        (meta.period_end.year - meta.period_start.year) * 12
+        + meta.period_end.month
+        - meta.period_start.month
+        + 1
+    )
+    api_code = "11014" if meta.report_code == "11013" and months == 9 else meta.report_code
+    result = query_cash_financial_api(
+        selected.disclosure,
+        report.query,
+        report.basis,
+        report.minimum_krw,
+        config.business_year,
+        selected.archive,
+        report.checked_at,
+        fetch=config.fetch,
+        report_code=api_code,
+    )
+    if result.fallback_reason == "api_report_identity_mismatch":
+        # A different API version cannot certify the captured latest source.
+        mismatch = "financial_api_selected_source_mismatch"
+        result = replace(
+            result,
+            review_reason=mismatch,
+            report=replace(result.report, value=None, failure=mismatch),
+        )
+        validity = {**validity, "financial_api_binding": "unverified"}
+    bound = replace(result.report, request_run=report.request_run)
+    return replace(result, report=bound), validity
+
+
+def query_latest_cash(
+    run: QueryRun,
+    corp_code: str,
+    basis: CashBasis,
+    minimum_krw: Decimal,
+    history: CashFilingHistory,
+    reports: tuple[StoredCashReport, ...],
+    bodies: tuple[BodyObservation, ...],
+    pairs: tuple[CorrectionPair, ...] = (),
+    *,
+    financial_api: FinancialApiConfig | None = None,
+    latest_period_only: bool = False,
+    recorded_cell_review: RecordedSubagents | None = None,
+) -> LatestCashResult:
+    request = _latest_request(
+        run, corp_code, basis, minimum_krw, latest_period_only, recorded_cell_review, financial_api
+    )
+    selection = _SourceSelection(request, basis, minimum_krw)
+    report = None
+    validity = None
+    correction_lookup = None
+    api_result = None
+    reason = None
+    try:
+        archives = _listed_archives(request, history, reports, latest_period_only)
+        metadata = {receipt: _metadata(source) for receipt, source in archives.items()}
+        recorded = recorded_cell_review if len(archives) == 1 else None
+        for receipt, source in archives.items():
+            selection.read(source, metadata[receipt], recorded)
+        chosen = selection.choose(metadata, latest_period_only)
         checked = _validity(request, chosen, archives, metadata, bodies, pairs)
         if isinstance(checked, CorrectionLookup):
             correction_lookup = checked
             raise ValueError("correction_pair_evidence_required")
         validity = checked
         receipt = chosen.source.document_id.removesuffix(".xml")
-        selected = archives[receipt]
-        result = reviewed or inspect_cash_report(
-            selected.disclosure,
-            CashQuery(corp_code, chosen.actual_date, scope),
-            basis,
-            minimum_krw,
-            selected.archive,
-            run.executed_at,
-            report_code=metadata[receipt].report_code,
-        )
+        selected, meta = archives[receipt], metadata[receipt]
+        result = selection.reviewed or selection.inspect(selected, meta, chosen.actual_date)
         if not isinstance(result.value, CashValue) or result.failure:
             raise ValueError("selected_source_unavailable")
         report = replace(result, request_run=run)
     except (ValueError, CollectionError) as error:
         reason = str(error)
-    api_result = None
-    if report is not None and selected is not None and financial_api is not None:
-        meta = _metadata(selected)
-        months = (
-            (meta.period_end.year - meta.period_start.year) * 12
-            + meta.period_end.month
-            - meta.period_start.month
-            + 1
-        )
-        api_code = "11014" if meta.report_code == "11013" and months == 9 else meta.report_code
-        # Outside selection's exception handler: operational API errors must stop the run.
-        api_result = query_cash_financial_api(
-            selected.disclosure,
-            report.query,
-            basis,
-            minimum_krw,
-            financial_api.business_year,
-            selected.archive,
-            run.executed_at,
-            fetch=financial_api.fetch,
-            report_code=api_code,
-        )
-        if api_result.fallback_reason == "api_report_identity_mismatch":
-            # A different API version cannot certify the captured latest source.
-            mismatch = "financial_api_selected_source_mismatch"
-            api_result = replace(
-                api_result,
-                review_reason=mismatch,
-                report=replace(api_result.report, value=None, failure=mismatch),
+        chosen = None
+    else:
+        # Operational API errors must stop the run.
+        if financial_api is not None:
+            api_result, validity = _selected_financial_api(
+                selected, meta, report, validity, financial_api
             )
-            if validity is not None:
-                validity = {**validity, "financial_api_binding": "unverified"}
-        report = replace(api_result.report, request_run=run)
-        api_result = replace(api_result, report=report)
-        reason = report.failure if report.status == "needs_review" else None
+            report = api_result.report
+            reason = report.failure if report.status == "needs_review" else None
     return LatestCashResult(
         request,
         history,
         reports,
         minimum_krw,
-        tuple(sources),
+        tuple(selection.sources),
         report,
         reason,
         validity,
@@ -598,6 +671,8 @@ def query_latest_cash(
         financial_api_requested=financial_api is not None,
         latest_period_only=latest_period_only,
         correction_lookup=correction_lookup,
-        failed_cell_review=reviewed.cell_review_audit if reviewed and report is None else None,
-        selected_candidate=chosen if report is not None else None,
+        failed_cell_review=(
+            selection.reviewed.cell_review_audit if selection.reviewed and report is None else None
+        ),
+        selected_candidate=chosen,
     )
