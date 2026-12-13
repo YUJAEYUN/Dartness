@@ -2,6 +2,71 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0231-cash-workflow.md",
+      "sha256": "abbe52277a6e7901b62aafc0c8872a0e91fc10bf61540f7c0bfde03bfcfb83f2",
+      "pr": 231,
+      "issue": 230,
+      "date": "2026-12-13",
+      "stages": [
+        "B",
+        "C",
+        "F",
+        "I"
+      ],
+      "title": "현금 조회 코드를 단계별로 나누기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "원문을 받는 순서와 금액을 판단하는 기준을 유지하면서, 문제가 생긴 단계를 따로 찾아 고칠 수 있게 했습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "전수 조회에서 이번에 조회할 법인을 고르고, 원문을 모으고, 법인별 결과를 정리하는 코드를 나눴습니다.",
+              "최신 공시를 고르는 단계와 재무 API로 대조하는 단계를 구분했습니다. 통신이 중단된 경우와 공시 금액이 다른 경우를 각각 검사합니다.",
+              "결과를 합칠 때 공시 목록, 원문 파일, 금액이 적힌 칸을 차례로 대조합니다. 엑셀을 검사하는 두 경로는 같은 방식으로 조회 기준 문구를 확인합니다."
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 읽기 쉽고 고치기 쉬운 구조를 요청했습니다. 에이전트가 변경 전 코드에서 조회 순서와 예외 처리 사례를 먼저 테스트로 고정하고, 기존 파일 안에서 역할을 나눴습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "없음. 조회 조건, 판정 기준과 엑셀 형식은 그대로입니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "12월 9일 조사에서 중간 저장본을 포함한 보고서와 엑셀 9쌍으로 화면에 전달하는 데이터를 비교했습니다. 첫 10곳은 보관한 원문을 다시 읽는 단계까지 비교했습니다. 이 비교는 이번 변경으로 결과가 달라졌는지 확인합니다. 새 전수 조회와 속도 측정은 하지 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[현금 조회 단계별 코드와 테스트](../design/python-layout.md#cash-workflow)",
+              "[최신 공시 선택](../specs/latest-cash-source.md)",
+              "[재무 API 대조](../specs/cash-financial-api.md)",
+              "[전수 실행과 결과 통합](../specs/universe-cash-run.md#full-market-cash-slices)",
+              "[변경 내역과 검증 기록](https://github.com/YUJAEYUN/Dartness/pull/231)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0229-cash-integrity.md",
       "sha256": "7e1641583b8ad9a16ff1c4b4b47927a58f10000bbb05339cb1291146d325f0f7",
       "pr": 229,

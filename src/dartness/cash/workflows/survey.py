@@ -125,6 +125,10 @@ def validate_survey_universe(run: QueryRun, universe: UniverseSnapshot) -> None:
         or universe.profile_source != "https://opendart.fss.or.kr/api/company.json"
     ):
         raise ValueError("official_universe_source_required")
+    _validate_roster(universe)
+
+
+def _validate_roster(universe: UniverseSnapshot) -> None:
     companies = universe.companies
     codes = [c.corp_code for c in companies]
     stocks = [c.stock_code for c in companies]
@@ -146,7 +150,7 @@ def validate_survey_universe(run: QueryRun, universe: UniverseSnapshot) -> None:
             or not re.fullmatch(r"[0-9A-Z]{6}", c.stock_code)
             or c.stock_code not in c.registry_stock_codes
             or not c.registry_modified_dates
-            or any(d > run.execution_date for d in c.registry_modified_dates)
+            or any(d > universe.execution_date for d in c.registry_modified_dates)
         ):
             raise ValueError("invalid_survey_company")
     profiles = dict(universe.profile_sha256)
@@ -162,6 +166,21 @@ def validate_survey_universe(run: QueryRun, universe: UniverseSnapshot) -> None:
         raise ValueError("invalid_survey_universe_provenance")
 
 
+def _validate_survey_request(
+    run: QueryRun, scope: CashScope, minimum_krw: Decimal, max_companies: int
+) -> None:
+    if (
+        not isinstance(run, QueryRun)
+        or run.request.query_type != "cash"
+        or scope not in ("standalone", "consolidated")
+    ):
+        raise ValueError("cash_survey_request_required")
+    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
+        raise ValueError("nonnegative_exact_minimum_required")
+    if type(max_companies) is not int or max_companies < 1:
+        raise ValueError("positive_company_limit_required")
+
+
 @dataclass(frozen=True)
 class CashSurveyResult:
     run: QueryRun
@@ -173,19 +192,7 @@ class CashSurveyResult:
 
     def __post_init__(self) -> None:
         validate_survey_universe(self.run, self.universe)
-        if self.run.request.query_type != "cash" or self.scope not in (
-            "standalone",
-            "consolidated",
-        ):
-            raise ValueError("cash_survey_request_required")
-        if (
-            not isinstance(self.minimum_krw, Decimal)
-            or not self.minimum_krw.is_finite()
-            or self.minimum_krw < 0
-        ):
-            raise ValueError("nonnegative_exact_minimum_required")
-        if type(self.max_companies) is not int or self.max_companies < 1:
-            raise ValueError("positive_company_limit_required")
+        _validate_survey_request(self.run, self.scope, self.minimum_krw, self.max_companies)
         if sum(e.status != "not_processed" for e in self.entries) > self.max_companies:
             raise ValueError("survey_company_limit_exceeded")
         if {e.company for e in self.entries} != set(self.universe.companies) or len(
@@ -281,6 +288,45 @@ def attach_cash_table(
     return result.with_report(report)
 
 
+def _query_company(
+    company: ListedCompany,
+    source: CashSurveySources | CashSourceFailure,
+    run: QueryRun,
+    allowed: tuple[CashBasis, ...],
+    minimum_krw: Decimal,
+    financial_api: FinancialApiConfig | None,
+    reviews: Mapping[str, RecordedSubagents],
+) -> CashSurveyEntry:
+    if isinstance(source, CashSourceFailure):
+        return CashSurveyEntry(company, failure=source.reason)
+    if not isinstance(source, CashSurveySources):
+        raise ValueError("typed_survey_sources_required")
+    if source.basis not in allowed:
+        return CashSurveyEntry(company, failure="basis_scope_mismatch")
+    try:
+        result = query_latest_cash(
+            run,
+            company.corp_code,
+            source.basis,
+            minimum_krw,
+            source.history,
+            source.reports,
+            source.bodies,
+            source.pairs,
+            financial_api=financial_api,
+            latest_period_only=source.latest_period_only,
+            recorded_cell_review=(
+                reviews.get(company.corp_code) if source.latest_period_only else None
+            ),
+        )
+        return CashSurveyEntry(
+            company,
+            result=attach_cash_table(result, source.bodies, source.table_section),
+        )
+    except ProviderStopped:
+        return CashSurveyEntry(company, skipped="provider_stopped")
+
+
 def query_cash_survey(
     run: QueryRun,
     universe: UniverseSnapshot,
@@ -292,16 +338,7 @@ def query_cash_survey(
     financial_api: FinancialApiConfig | None = None,
     recorded_cell_reviews: Mapping[str, RecordedSubagents] | None = None,
 ) -> CashSurveyResult:
-    if (
-        not isinstance(run, QueryRun)
-        or run.request.query_type != "cash"
-        or scope not in ("standalone", "consolidated")
-    ):
-        raise ValueError("cash_survey_request_required")
-    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
-        raise ValueError("nonnegative_exact_minimum_required")
-    if type(max_companies) is not int or max_companies < 1:
-        raise ValueError("positive_company_limit_required")
+    _validate_survey_request(run, scope, minimum_krw, max_companies)
     validate_survey_universe(run, universe)
     if set(sources) - {company.corp_code for company in universe.companies}:
         raise ValueError("unexpected_company_sources")
@@ -320,35 +357,9 @@ def query_cash_survey(
             entry = CashSurveyEntry(company, skipped="company_limit_reached")
         else:
             attempted += 1
-            if isinstance(source, CashSourceFailure):
-                entry = CashSurveyEntry(company, failure=source.reason)
-            elif not isinstance(source, CashSurveySources):
-                raise ValueError("typed_survey_sources_required")
-            elif source.basis not in allowed:
-                entry = CashSurveyEntry(company, failure="basis_scope_mismatch")
-            else:
-                try:
-                    result = query_latest_cash(
-                        run,
-                        company.corp_code,
-                        source.basis,
-                        minimum_krw,
-                        source.history,
-                        source.reports,
-                        source.bodies,
-                        source.pairs,
-                        financial_api=financial_api,
-                        latest_period_only=source.latest_period_only,
-                        recorded_cell_review=(
-                            reviews.get(company.corp_code) if source.latest_period_only else None
-                        ),
-                    )
-                    entry = CashSurveyEntry(
-                        company,
-                        result=attach_cash_table(result, source.bodies, source.table_section),
-                    )
-                except ProviderStopped:
-                    entry = CashSurveyEntry(company, skipped="provider_stopped")
+            entry = _query_company(
+                company, source, run, allowed, minimum_krw, financial_api, reviews
+            )
         entries.append(entry)
     return CashSurveyResult(run, universe, scope, minimum_krw, max_companies, tuple(entries))
 

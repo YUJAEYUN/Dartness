@@ -22,6 +22,21 @@
 | 현금 보고서와 엑셀 대조 | `scripts/cash_workbook_verification.py`, `scripts/export_cash_run_review.py` | [전수 결과와 엑셀 확인](execution-observation.md#cash-run-review) | tests/test_assemble_cash_evaluation.py |
 | 공통 DART 통신·응답 | src/dartness/disclosures/client.py, src/dartness/disclosures/responses.py, src/dartness/disclosures/viewer_client.py | [실제 연결](../guides/dart-live-check.md) | tests/test_dart_smoke.py, tests/test_provider_stop.py |
 
+<a id="cash-workflow"></a>
+## 현금 조회에서 문제가 생긴 단계 찾기
+
+아래 파일은 별도 표시가 없으면 `src/dartness/cash/workflows/`에 있습니다.
+
+| 확인할 상황 | 시작할 코드 | 함께 실행할 테스트 |
+|---|---|---|
+| 재개 후 같은 법인을 다시 요청하거나 중단 사유가 달라짐 | `universe.py`의 `collect_universe_cash`에서 대상 선택과 `_CashCollection`의 수집·저장 순서 확인 | `test_cash_checkpoint.py`, `test_cash_workflow_contract.py` |
+| 다른 기간이나 다른 정정본을 선택함 | `latest.py`의 `_SourceSelection`과 `_validity`에서 날짜와 정정 관계 확인 | `test_latest_cash.py` |
+| API와 원문의 값이 다르거나 응답이 없음 | `financial_api.py`의 `query_cash_financial_api`에서 원문 확인, API 응답, 금액 대조 순서 확인 | `test_cash_financial_api.py`, `test_cash_workflow_contract.py` |
+| 한 법인의 결과가 빠지거나 처리 한도가 다름 | `survey.py`의 `query_cash_survey`에서 전체 명부를, `_query_company`에서 한 법인의 판정을 확인 | `test_cash_survey.py` |
+| 결과를 합치거나 저장된 엑셀을 열 때 검증이 실패함 | `scripts/assemble_cash_evaluation.py`의 `_checked_row`에서 목록과 원문을, `scripts/cash_workbook_verification.py`에서 엑셀을 대조 | `test_assemble_cash_evaluation.py` |
+
+`tests/test_cash_workflow_contract.py`는 세 법인의 합성 자료를 사용합니다. 통신 중단, 자료 없음, 다른 접수번호, 1원 차이와 처리 한도가 결과에 어떻게 남는지 확인합니다. 실제 공시별 금액은 [원문 대조 사례](../evaluations/new-cash-sources-2026.md)와 함께 확인합니다.
+
 ## 폴더와 책임
 
 ```text

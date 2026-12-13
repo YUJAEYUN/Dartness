@@ -40,6 +40,7 @@ from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.history import HistoryResponse, _replay_pages
 from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.responses import read_archive
+from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer import viewer_parameters
 from dartness.query_contract import SEOUL, QueryRun, SnapshotRequest
 from scripts.cash_review_output import CashReviewTooLarge, render_cash_review
@@ -53,6 +54,7 @@ from scripts.cash_workbook_verification import (
     CashWorkbookRow,
     cash_status_counts,
     check_cash_workbook,
+    expected_cash_caption,
     read_cash_artifact,
     requested_review_sheet,
     required_text,
@@ -289,25 +291,27 @@ def _checked_table_link(
     return checked.highlight_url, url if legacy else checked.highlight_url
 
 
-def _checked_row(
-    entry: dict[str, object], company: ListedCompany, run: _Run, audit: _Audit
-) -> CashWorkbookRow | None:
-    if not _matches(entry, _identity(company)):
-        raise ValueError("cash_assembly_roster_company_mismatch")
-    status = entry.get("status")
-    if status not in TERMINAL_CASH_STATUSES:
-        raise ValueError("cash_assembly_processed_outcome_required")
-    request, pages = _listing_scope(run, company, audit)
-    if status == "needs_review":
-        required_text(entry.get("reason"))
-        if entry.get("query_result") is not None:
-            review = collection_object(entry["query_result"])
-            if review.get("status") != status or review.get("selected_report") is not None:
-                raise ValueError("cash_assembly_unverified_review")
-        return None
+@dataclass(frozen=True)
+class _CashClaim:
+    """Reported values awaiting comparison with the archived filing."""
 
-    result = collection_object(entry.get("query_result"))
-    report = collection_object(result.get("selected_report"))
+    receipt: str
+    basis: CashBasis
+    statement: str
+    locator: str
+    as_of: date
+    amount: Decimal
+    raw_amount: AmountInput
+    source: str
+
+
+def _checked_claim(
+    result: dict[str, object],
+    report: dict[str, object],
+    status: object,
+    company: ListedCompany,
+    run: _Run,
+) -> _CashClaim:
     receipt = required_text(report.get("receipt"))
     basis = required_text(report.get("basis"))
     statement = report.get("source_statement", "balance_sheet")
@@ -323,6 +327,7 @@ def _checked_row(
     if (
         RECEIPT_NUMBER.fullmatch(receipt) is None
         or basis not in OWN_CASH_BASIS_LABELS
+        or not isinstance(statement, str)
         or statement not in ("balance_sheet", "cash_flow")
         or cash_flow != locator.startswith("TABLE-GROUP[{XBRL}CF_")
         or won_amount(report.get("minimum_krw")) != run.minimum
@@ -358,17 +363,30 @@ def _checked_row(
         )
     ):
         raise ValueError("cash_assembly_confirmed_result_mismatch")
+    return _CashClaim(
+        receipt, cast(CashBasis, basis), statement, locator, value_date, amount, raw_amount, source
+    )
+
+
+def _checked_listing(
+    result: dict[str, object],
+    report: dict[str, object],
+    receipt: str,
+    request: ListRequest,
+    pages: list[_PageRecord],
+    audit: _Audit,
+) -> dict[str, Disclosure]:
     listing = collection_object(result.get("history"))
     responses = collection_array(listing.get("response_sha256"))
     if (
         responses != [p.sha256 for p in pages]
-        or listing.get("full_period", False) is not run.full_period
+        or listing.get("full_period", False) is not request.full_period
         or not _matches(
             listing,
             {
-                "start": run.history_start.isoformat(),
-                "end": run.query.execution_date.isoformat(),
-                "corp_code": company.corp_code,
+                "start": request.start.isoformat(),
+                "end": request.end.isoformat(),
+                "corp_code": request.corp_code,
             },
         )
     ):
@@ -380,10 +398,22 @@ def _checked_row(
     listed = {item.receipt: item for item in _replay_pages(request, captured, None).items}
     if (
         receipt not in listed
-        or listed[receipt].corp_code != company.corp_code
+        or listed[receipt].corp_code != request.corp_code
         or report.get("published_on") != listed[receipt].filed_on.isoformat()
     ):
         raise ValueError("cash_assembly_selected_receipt_outside_listing")
+    return listed
+
+
+def _selected_document(
+    result: dict[str, object],
+    report: dict[str, object],
+    claim: _CashClaim,
+    company: ListedCompany,
+    listed: dict[str, Disclosure],
+    audit: _Audit,
+) -> tuple[bytes, str, str]:
+    receipt, source = claim.receipt, claim.source
     selected_archive = None
     for item in collection_array(result.get("input_archives")):
         archive = collection_object(item)
@@ -406,47 +436,89 @@ def _checked_row(
     )
     validity = collection_object(result.get("validity"))
     main_hash = _digest(validity.get("body_response_sha256"))
+    if document is None:
+        raise ValueError("cash_assembly_selected_document_or_body_mismatch")
+    document_hash = _sha(document)
     if (
-        document is None
-        or _sha(document) != _digest(report.get("document_sha256"))
+        document_hash != _digest(report.get("document_sha256"))
         or (source, main_hash) not in audit.raw
         or receipt not in collection_array(validity.get("family_receipts"))
     ):
         raise ValueError("cash_assembly_selected_document_or_body_mismatch")
 
-    table = collection_object(report.get("table_link"))
-    query = CashQuery(company.corp_code, value_date)
-    financial_basis = cast(CashBasis, basis)
+    return document, document_hash, main_hash
+
+
+def _replay_cash_value(
+    claim: _CashClaim,
+    result: dict[str, object],
+    report: dict[str, object],
+    filing: Disclosure,
+    document: bytes,
+    document_hash: str,
+    executed_at: datetime,
+) -> CashValue:
+    query = CashQuery(filing.corp_code, claim.as_of)
     cover = read_native_metadata(document, periodic=True)
     section = find_cash_source(
-        document, company.corp_code, financial_basis, report_code=cover.report_code
+        document, filing.corp_code, claim.basis, report_code=cover.report_code
     )
     evidence = CashEvidence(
-        source,
-        _sha(document),
+        claim.source,
+        document_hash,
         section.locator,
-        "현금흐름표" if cash_flow else "재무상태표",
-        receipt,
+        "현금흐름표" if claim.statement == "cash_flow" else "재무상태표",
+        claim.receipt,
     )
-    value = extract_document_cash(
-        query, document, section, financial_basis, evidence, run.query.executed_at
-    )
+    value = extract_document_cash(query, document, section, claim.basis, evidence, executed_at)
     if (
         not isinstance(value, CashValue)
-        or value.source_statement != statement
-        or value.raw_amount != raw_amount
-        or value.amount_krw != amount
-        or value.evidence.locator != locator
+        or value.source_statement != claim.statement
+        or value.raw_amount != claim.raw_amount
+        or value.amount_krw != claim.amount
+        or value.evidence.locator != claim.locator
         or section.sha256 != report.get("section_sha256")
-        or not value_date <= cover.period_end <= listed[receipt].filed_on
+        or not claim.as_of <= cover.period_end <= filing.filed_on
         or (
             result.get("run_scope") == "captured_history_latest_period_family"
-            and value_date != cover.period_end
+            and claim.as_of != cover.period_end
         )
         or report.get("issuer_krw_translation")
         != (value.issuer_krw_translation.to_dict() if value.issuer_krw_translation else None)
     ):
         raise ValueError("cash_assembly_confirmed_source_statement_mismatch")
+    return value
+
+
+def _checked_row(
+    entry: dict[str, object], company: ListedCompany, run: _Run, audit: _Audit
+) -> CashWorkbookRow | None:
+    if not _matches(entry, _identity(company)):
+        raise ValueError("cash_assembly_roster_company_mismatch")
+    status = entry.get("status")
+    if status not in TERMINAL_CASH_STATUSES:
+        raise ValueError("cash_assembly_processed_outcome_required")
+    request, pages = _listing_scope(run, company, audit)
+    if status == "needs_review":
+        required_text(entry.get("reason"))
+        if entry.get("query_result") is not None:
+            review = collection_object(entry["query_result"])
+            if review.get("status") != status or review.get("selected_report") is not None:
+                raise ValueError("cash_assembly_unverified_review")
+        return None
+
+    result = collection_object(entry.get("query_result"))
+    report = collection_object(result.get("selected_report"))
+    claim = _checked_claim(result, report, status, company, run)
+    listed = _checked_listing(result, report, claim.receipt, request, pages, audit)
+    filing = listed[claim.receipt]
+    document, document_hash, main_hash = _selected_document(
+        result, report, claim, company, listed, audit
+    )
+    table = collection_object(report.get("table_link"))
+    value = _replay_cash_value(
+        claim, result, report, filing, document, document_hash, run.query.executed_at
+    )
     url, worker_url = _checked_table_link(audit, table, value, main_hash, run.query.executed_at)
     if url is not None and report.get("issuer_krw_translation") is not None:
         raise ValueError(VIEWER_EVIDENCE_MISMATCH)
@@ -456,21 +528,24 @@ def _checked_row(
     entry["query_result"] = result
     if status == "document_non_match":
         return None
-    prior = " · 이전 자료" if value_date < run.query.anchor_date else ""
-    translated = " · 공시 원화 참고표" if report.get("issuer_krw_translation") is not None else ""
-    evidence_label = " · 현금흐름표 기말" if cash_flow else ""
+    cash_flow = value.source_statement == "cash_flow"
     return CashWorkbookRow(
         company.name,
-        _numeric_eok(amount),
-        f"{value_date:%Y.%m.%d} · {OWN_CASH_BASIS_LABELS[basis]}{prior}{translated}"
-        f"{evidence_label}",
+        _numeric_eok(value.amount_krw),
+        expected_cash_caption(
+            claim.as_of,
+            run.query.anchor_date,
+            OWN_CASH_BASIS_LABELS[claim.basis],
+            translated=value.issuer_krw_translation is not None,
+            cash_flow=cash_flow,
+        ),
         url,
         worker_url,
         cash_match_note(
             value.raw_amount,
             value.amount_krw,
-            listed[receipt].filed_on,
-            receipt,
+            filing.filed_on,
+            claim.receipt,
             url,
             cash_flow=cash_flow,
             locator=value.evidence.locator,
