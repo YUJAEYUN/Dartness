@@ -4,6 +4,7 @@
 
 ## 현재 상태
 
+- Python 함수의 분기가 늘어난 PR은 [함수별 복잡도 기준](guides/quality-guards.md#complexity)에서 통과·차단 사례와 로컬 검사 방법을 확인합니다.
 - 대시보드에서 [실행 경로](design/execution-observation.md)와 [시스템 지도](system-status.md#system-map)를 볼 수 있습니다. 실행 경로에는 공개 표본의 요청과 엑셀, 직접 가져온 기록을 표시합니다. 현금 보고서에서는 조건·처리 건수·충족 법인의 공시 근거를 확인할 수 있습니다. 개별 결과 셀의 경로와 Cloud 자동 관측은 미연결입니다.
 - 현금 조회의 수집·최신 공시 선택·재무 API 대조·엑셀 검증을 수정할 때는 [코드와 테스트 위치](design/python-layout.md#cash-workflow)에서 시작합니다. [변경 전후 대조 범위](briefings/0231-cash-workflow.md)를 함께 확인합니다.
 - [현금 조회 결과와 원문 대조](briefings/0229-cash-integrity.md)에서 기수·날짜·재무 범위의 충돌을 확인합니다. 전수 결과를 합칠 때 보관 원문과 엑셀을 다시 대조하고 선택한 확인 내역을 보존합니다.
