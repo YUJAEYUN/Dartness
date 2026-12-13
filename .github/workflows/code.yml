@@ -52,6 +52,12 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m ruff check .
       - run: python -m ruff format --check .
+      - name: Check Python complexity increases
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python -m scripts.check_complexity --base "$BASE_SHA" --head "$HEAD_SHA"
       - run: python -m mypy
       - name: Run Python tests with branch coverage
         run: >-

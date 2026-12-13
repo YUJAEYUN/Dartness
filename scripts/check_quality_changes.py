@@ -85,6 +85,14 @@ def git(*args: str, root: Path = ROOT) -> bytes:
     return subprocess.run(["git", *args], cwd=root, capture_output=True, check=True).stdout
 
 
+def commit_id(ref: str, root: Path) -> str:
+    return (
+        git("rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}", root=root)
+        .decode()
+        .strip()
+    )
+
+
 def changed_pairs(base: str, head: str, root: Path = ROOT) -> list[tuple[str | None, str | None]]:
     fields = (
         git("diff", "--name-status", "-z", "--find-renames", base, head, "--", root=root)
@@ -208,16 +216,8 @@ def main(root: Path = ROOT) -> int:
     parser.add_argument("--head", required=True)
     args = parser.parse_args()
     try:
-        base = (
-            git("rev-parse", "--verify", "--end-of-options", f"{args.base}^{{commit}}", root=root)
-            .decode()
-            .strip()
-        )
-        head = (
-            git("rev-parse", "--verify", "--end-of-options", f"{args.head}^{{commit}}", root=root)
-            .decode()
-            .strip()
-        )
+        base = commit_id(args.base, root)
+        head = commit_id(args.head, root)
         findings, settings = compare(base, head, root)
         report = [
             "## 새 검사 우회 구문 확인",

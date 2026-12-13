@@ -54,6 +54,7 @@
 | 지정 법인 전체 유형 공시 이력 | [입력·상한·응답 보존](../guides/dart-live-check.md#filing-history). src/dartness/disclosures/collection.py, tests/test_dart_history.py, tests/test_history_request_budget.py. 현금 실행은 [목록 계약](../specs/disclosure-list.md)의 잔여 예산을 저장/재생/재개에 보존. 기존 목록 완전성을 재사용하며 관계/유효성/금액은 확정하지 않음 |
 | 지정 접수번호 전체 원문 수집 | [명시적 모드·최대 2회·원문/키 보호](../guides/dart-live-check.md#exact-receipts). src/dartness/disclosures/receipts.py, src/dartness/dart_collect.py, tests/test_dart_receipts.py. 원본/정정 선택 없이 지정 제출서류만 수집하며 관계·금액·전체 이력의 완전성은 판정하지 않음 |
 | DART 실제 수집 | [수동 검사와 범위](../guides/dart-live-check.md), [평가용 여러 법인 수집](../guides/dart-live-check.md#evaluation-collection). 코드는 src/dartness/dart_collect.py, 워크플로는 .github/workflows/collect-filings.yml |
+| Python 함수 복잡도 증가 | [함수별 기준과 해결 방법](../guides/quality-guards.md#complexity), scripts/check_complexity.py, tests/test_complexity_changes.py |
 | 예외 처리·검사 우회 변경 | [적용 규칙·PR 비교·보고와 한계](../guides/quality-guards.md). scripts/check_quality_changes.py, dashboard/scripts/quality-markers.mjs |
 | CI·브랜치 설정 | [검사와 설정 방법](../guides/ci.md) |
 | 다른 법인 평가 결과 | [현금 표 추출 첫 평가와 수정 결과](../evaluations/cash-table-dart-2025.md). 자료는 tests/fixtures/cash/dart-2025-eval(현재 개발용), 테스트는 tests/test_cash_eval_2025.py. [두 번째 평가(검증용 5개 법인)](../evaluations/cash-table-dart-2025-second.md)의 자료는 tests/fixtures/cash/dart-2025-eval-2, 테스트는 tests/test_cash_eval_2025_second.py. [세 번째 평가(12월이 아닌 결산)](../evaluations/cash-table-dart-2025-third.md)는 tests/fixtures/cash/dart-2025-eval-3, tests/test_cash_eval_2025_third.py |
