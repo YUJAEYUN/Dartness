@@ -148,3 +148,21 @@ def test_repeated_names_are_compared_in_definition_order(repo: Path) -> None:
     assert main(repo) == 1
     summary = (repo / "summary.md").read_text()
     assert "src/overloads.py:1" in summary and "12" in summary
+
+
+def test_multiline_function_header_retains_the_previous_score(repo: Path) -> None:
+    source = repo / "src/multiline.py"
+    source.write_text(function("lookup", 12).replace("def ", "def \\\n    "))
+    commit(repo)
+    source.write_text(function("lookup", 12))
+    commit(repo)
+    assert main(repo) == 0
+
+
+def test_impossible_ruff_score_is_rejected() -> None:
+    from scripts.check_complexity import _score
+
+    with pytest.raises(ValueError):
+        _score(
+            {"code": "C901", "location": {"row": 1}, "message": "`check` is too complex (0 > 0)"}
+        )
