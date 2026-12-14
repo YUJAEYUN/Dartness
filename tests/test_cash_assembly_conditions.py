@@ -68,3 +68,22 @@ def test_direct_filing_cannot_supply_a_second_display_unit_in_the_summary(
     path.write_text(json.dumps(report))
     with pytest.raises(ValueError, match="mismatch"):
         assemble_cash_evaluation(data.root, data.pin, data.history_start, (), tmp_path / "invalid")
+
+
+@pytest.mark.parametrize("change", ["assembly_minimum", "requested_currency"])
+def test_reexport_checks_assembly_and_requested_currency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    data = _run_inputs(tmp_path, monkeypatch, include_review=False)
+    folder = tmp_path / "combined"
+    assemble_cash_evaluation(data.root, data.pin, data.history_start, (data.first,), folder)
+    path = folder / "report.json"
+    report = json.loads(path.read_text())
+    if change == "assembly_minimum":
+        report["assembly"]["minimum_krw"] = "900"
+    else:
+        row = report["survey"]["companies"][0]["query_result"]["selected_report"]
+        row["requested_currency"] = "USD"
+    path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="mismatch"):
+        export_cash_run_review(folder, tmp_path / "invalid.json")

@@ -153,6 +153,16 @@ describe("현금 조회 결과", () => {
     expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
   });
 
+  it.each(["assembly", "requested_currency", "confirmed_dates"])(
+    "요약하기 전 저장본의 다른 위치에 남은 조건도 대조한다 (%s)", field => {
+      const input = savedReport();
+      if (field === "assembly") Object.assign(input, { assembly: { minimum_krw: "50000000001" } });
+      if (field === "requested_currency") Object.assign(selectedReport(input), { requested_currency: "USD" });
+      if (field === "confirmed_dates") Object.assign(input.intake, { confirmed_dates: { earliest_date: "2026-10-30" } });
+      expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    },
+  );
+
   it("조회 조건의 같은 금액은 앞자리나 소수점 뒤의 0과 무관하게 비교한다", () => {
     const input = compactReport();
     input.intake.conditions.minimum_krw.value = "050000000000.00";
