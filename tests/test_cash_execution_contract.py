@@ -107,3 +107,24 @@ def test_reviewer_failure_preserves_only_received_responses(timeout: bool) -> No
         outcomes.append(("reviewer", "invalid_response"))
     assert [(r.role, r.outcome) for r in audit.runs] == outcomes
     assert [r.response_sha256 for r in audit.runs] == received
+
+
+def test_agreed_wrong_period_is_reported_before_invalid_unit() -> None:
+    task, evidence, previous = prepared()
+    positions = {n.text: n.id for n in task.nodes}
+
+    def wrong_selection(current: CellTask, role: AgentRole) -> AgentRun:
+        run = choose(current, role)
+        reply = json.loads(run.response)
+        reply["selection"].update(
+            period=positions["제0기2024.12.31현재"], unit=positions["재무상태표"]
+        )
+        return replace(run, response=json.dumps(reply))
+
+    value, audit = review_cells(
+        task, previous.query, "individual", evidence, previous, wrong_selection
+    )
+    assert [r.outcome for r in audit.runs] == ["selected", "selected"]
+    assert isinstance(value, CashNeedsReview)
+    assert value.detail == f"{previous.detail};cell_review:cell_period_mismatch"
+    assert audit.reason == "cell_period_mismatch" and audit.selection is None

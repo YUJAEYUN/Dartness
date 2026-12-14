@@ -29,6 +29,9 @@
 
 | 확인할 상황 | 시작할 코드 | 함께 실행할 테스트 |
 |---|---|---|
+| 중단 직전의 요청 횟수나 저장한 원문 수가 다름 | `src/dartness/universe_cash_runner.py`의 `_RunRecorder`에서 요청과 저장 기록을, `_collect_confirmed`에서 재개 조건을 확인 | `test_checkpoint_runner.py`, `test_cash_execution_contract.py` |
+| 소규모 조회의 재무 API 호출이 실패함 | `src/dartness/small_cash_e2e.py`의 `_collect_companies`에서 저장한 원문을, `_query_companies`에서 법인별 대조 순서를 확인 | `test_small_cash_e2e.py`, `test_cash_execution_contract.py` |
+| 두 검수자가 같은 칸을 골라도 금액이 확정되지 않음 | `src/dartness/cash/verification/cell_review.py`의 `validate_cells`에서 계정, 열 제목, 기간, 단위와 금액 위치를 확인 | `test_cash_cell_review.py`, `test_cash_execution_contract.py` |
 | 재개 후 같은 법인을 다시 요청하거나 중단 사유가 달라짐 | `universe.py`의 `collect_universe_cash`에서 대상 선택과 `_CashCollection`의 수집·저장 순서 확인 | `test_cash_checkpoint.py`, `test_cash_workflow_contract.py` |
 | 다른 기간이나 다른 정정본을 선택함 | `latest.py`의 `_SourceSelection`과 `_validity`에서 날짜와 정정 관계 확인 | `test_latest_cash.py` |
 | API와 원문의 값이 다르거나 응답이 없음 | `financial_api.py`의 `query_cash_financial_api`에서 원문 확인, API 응답, 금액 대조 순서 확인 | `test_cash_financial_api.py`, `test_cash_workflow_contract.py` |

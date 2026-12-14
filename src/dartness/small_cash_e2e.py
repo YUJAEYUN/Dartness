@@ -18,15 +18,16 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.result import CashReportResult
 from dartness.cash.verification.viewer import cash_statement_viewer_url, verify_cash_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
-from dartness.cash.workflows.latest import BodyObservation, query_latest_cash
+from dartness.cash.workflows.latest import BodyObservation, LatestCashResult, query_latest_cash
 from dartness.cash.workflows.survey import attach_cash_table
 from dartness.dart_collect import corp_codes
 from dartness.disclosures.bundle import load_history
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
+from dartness.disclosures.history import FilingHistory
 from dartness.disclosures.receipts import collect_receipts, ensure_no_credential
 from dartness.disclosures.responses import CollectionError, _api_status
-from dartness.disclosures.types import Fetch
+from dartness.disclosures.types import Disclosure, Fetch
 from dartness.disclosures.viewer_client import fetch_dart_viewer
 from dartness.query_contract import SEOUL, QueryRun, SnapshotRequest
 from dartness.sample_reuse import reusable_source
@@ -114,6 +115,218 @@ class Capture:
         return payload
 
 
+@dataclass(frozen=True)
+class _CollectedCompany:
+    entry: dict[str, object]
+    name: str
+    folder: Path
+    reports: tuple[StoredCashReport, ...]
+    bodies: tuple[BodyObservation, ...]
+
+
+def _listed_profile(cap: Capture, code: str, stock: str) -> tuple[str, str]:
+    profile = json.loads(cap.api("company.json", {"corp_code": code}))
+    if not isinstance(profile, dict):
+        raise CollectionError("invalid_company_profile")
+    _api_status(profile.get("status"))
+    name = profile.get("corp_name")
+    if (
+        profile.get("corp_code") != code
+        or profile.get("stock_code") != stock
+        or profile.get("corp_cls") not in ("Y", "K", "N")
+        or not isinstance(name, str)
+        or not name.strip()
+    ):
+        raise CollectionError("sample_listed_profile_mismatch")
+    return name, profile["corp_cls"]
+
+
+def _capture_history(
+    cap: Capture, stock: str, code: str, folder: Path, start: date, end: date
+) -> tuple[FilingHistory, tuple[Disclosure, ...]]:
+    request = parse_history_request(code, start.isoformat(), end.isoformat())
+    manifest, files = collect_history(cap.api, request)
+    files["manifest.json"] = json.dumps(manifest, ensure_ascii=False).encode()
+    for filename, payload in files.items():
+        path = folder / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+        cap.files[f"{stock}/history/{filename}"] = payload
+    return load_history(folder, datetime.now(UTC))
+
+
+def _periodic_sources(
+    cap: Capture, stock: str, listed: tuple[Disclosure, ...]
+) -> tuple[tuple[StoredCashReport, ...], tuple[BodyObservation, ...]]:
+    periodic = tuple(
+        r
+        for r in listed
+        if any(word in r.report_name for word in ("사업보고서", "반기보고서", "분기보고서"))
+    )
+    if not 1 <= len(periodic) <= 2:
+        raise CollectionError("sample_periodic_count_outside_one_or_two")
+    receipts = [r.receipt for r in periodic]
+    original, archives = collect_receipts(cap.api, receipts)
+    cap.files[f"{stock}/sources/manifest.json"] = json.dumps(original).encode()
+    for filename, payload in archives.items():
+        cap.files[f"{stock}/sources/{filename}"] = payload
+    reports = tuple(StoredCashReport(r, archives[f"{r.receipt}/document.zip"]) for r in periodic)
+    bodies = tuple(
+        BodyObservation(
+            r.receipt,
+            cap.page(f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={r.receipt}"),
+            datetime.now(UTC),
+        )
+        for r in periodic
+    )
+    return reports, bodies
+
+
+def _collect_companies(
+    cap: Capture, stocks: tuple[str, ...], start: date, end: date, root: Path
+) -> tuple[list[dict[str, object]], list[_CollectedCompany]]:
+    entries: list[dict[str, object]] = []
+    ready: list[_CollectedCompany] = []
+    try:
+        known = corp_codes(cap.api, list(stocks))
+    except CollectionError as error:
+        known = {}
+        registry_failure = str(error)
+    else:
+        registry_failure = "company_not_found_in_registry"
+    for stock in stocks:
+        entry: dict[str, object] = {"stock_code": stock, "status": "needs_review"}
+        entries.append(entry)
+        try:
+            if stock not in known:
+                raise CollectionError(registry_failure)
+            code, _ = known[stock]
+            entry["corp_code"] = code
+            name, market = _listed_profile(cap, code, stock)
+            entry.update(corp_name=name, market=market)
+            folder = root / stock
+            history, listed = _capture_history(cap, stock, code, folder, start, end)
+            reports, bodies = _periodic_sources(cap, stock, listed)
+            ready.append(_CollectedCompany(entry, name, folder, reports, bodies))
+            entry["history"] = history.to_dict()
+        except (ValueError, CollectionError) as error:
+            entry["reason"] = str(error)
+    return entries, ready
+
+
+def _require_execution_day(run: QueryRun) -> None:
+    if datetime.now(UTC).astimezone(SEOUL).date() != run.execution_date:
+        raise CollectionError("financial_api_execution_day_changed")
+
+
+def _sample_financial_api(
+    business_year: str | None, run: QueryRun, cap: Capture
+) -> FinancialApiConfig | None:
+    if business_year is None:
+        return None
+
+    def financial_fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        _require_execution_day(run)
+        payload = cap.api(endpoint, params)
+        _require_execution_day(run)
+        return payload
+
+    return FinancialApiConfig(business_year, financial_fetch)
+
+
+def _attach_viewer(
+    result: LatestCashResult,
+    bodies: tuple[BodyObservation, ...],
+    cap: Capture,
+    financial_api: FinancialApiConfig | None,
+) -> LatestCashResult:
+    report = result.report
+    if report is None or not isinstance(report.value, CashValue):
+        return result
+    value = report.value
+    main = next(b.payload for b in bodies if b.receipt == report.disclosure.receipt)
+    try:
+        if financial_api is not None:
+            payload = cap.page(
+                cash_statement_viewer_url(
+                    main,
+                    report.disclosure.receipt,
+                    report.disclosure.corp_code,
+                    "separate",
+                    source_statement=value.source_statement,
+                )
+            )
+            result = attach_cash_table(result, bodies, payload)
+            if result.report is None:
+                raise ValueError("selected_report_required")
+            report = result.report
+        else:
+            link = verify_cash_viewer(value, main, cap.page, datetime.now(UTC))
+            report = replace(report, viewer_link=link)
+    except ValueError as error:
+        report = replace(report, viewer_link_failure=str(error))
+    return result.with_report(report)
+
+
+def _query_companies(
+    ready: list[_CollectedCompany],
+    cap: Capture,
+    run: QueryRun,
+    minimum: Decimal,
+    financial_api: FinancialApiConfig | None,
+) -> list[tuple[str, CashReportResult]]:
+    rows: list[tuple[str, CashReportResult]] = []
+    for company in ready:
+        entry = company.entry
+        try:
+            history, _ = load_history(company.folder, run.executed_at)
+            result = query_latest_cash(
+                run,
+                str(entry["corp_code"]),
+                "separate",
+                minimum,
+                history,
+                company.reports,
+                company.bodies,
+                financial_api=financial_api,
+            )
+            result = _attach_viewer(result, company.bodies, cap, financial_api)
+            report = result.report
+            if report is not None and report.status == "document_match":
+                rows.append((company.name, report))
+            entry.update(status=result.status, reason=result.reason, query_result=result.to_dict())
+            if result.table_issue is not None:
+                entry["review_reason"] = result.table_issue.value
+        except CollectionError as error:
+            if financial_api is not None:
+                raise
+            entry["reason"] = str(error)
+        except ValueError as error:
+            entry["reason"] = str(error)
+    return rows
+
+
+def _request_summary(cap: Capture) -> dict[str, object]:
+    return {
+        "api_requests": cap.api_count,
+        "reused_api_responses": cap.reused_count,
+        "network_response_bytes": sum(
+            size
+            for r in cap.requests
+            if isinstance(size := r.get("bytes"), int) and r.get("transport") != "reused"
+        ),
+        "reused_response_bytes": sum(
+            size
+            for r in cap.requests
+            if isinstance(size := r.get("bytes"), int) and r.get("transport") == "reused"
+        ),
+        "web_requests": cap.web_count,
+        "api_limit": 20,
+        "web_limit": 6,
+        "requests": cap.requests,
+    }
+
+
 def run_sample(
     fetch: Fetch,
     web: Callable[[str], bytes],
@@ -138,162 +351,25 @@ def run_sample(
     if end != started.astimezone(SEOUL).date() or start > end:
         raise ValueError("explicit_history_through_execution_day_required")
     cap = Capture(fetch, web, reuse=reuse, output=output, validator=validator)
-    entries: list[dict[str, object]] = []
-    ready: list[
-        tuple[str, str, Path, tuple[StoredCashReport, ...], tuple[BodyObservation, ...]]
-    ] = []
     minimum = Decimal("50000000000")
     with tempfile.TemporaryDirectory(prefix="dartness-sample-") as temp:
         root = Path(temp)
-        try:
-            known = corp_codes(cap.api, list(stocks))
-        except CollectionError as error:
-            known = {}
-            registry_failure = str(error)
-        else:
-            registry_failure = "company_not_found_in_registry"
-        for stock in stocks:
-            entry: dict[str, object] = {"stock_code": stock, "status": "needs_review"}
-            entries.append(entry)
-            try:
-                if stock not in known:
-                    raise CollectionError(registry_failure)
-                code, _ = known[stock]
-                entry["corp_code"] = code
-                profile = json.loads(cap.api("company.json", {"corp_code": code}))
-                if not isinstance(profile, dict):
-                    raise CollectionError("invalid_company_profile")
-                _api_status(profile.get("status"))
-                name = profile.get("corp_name")
-                if (
-                    profile.get("corp_code") != code
-                    or profile.get("stock_code") != stock
-                    or profile.get("corp_cls") not in ("Y", "K", "N")
-                    or not isinstance(name, str)
-                    or not name.strip()
-                ):
-                    raise CollectionError("sample_listed_profile_mismatch")
-                entry.update(corp_name=name, market=profile["corp_cls"])
-                request = parse_history_request(code, start.isoformat(), end.isoformat())
-                manifest, files = collect_history(cap.api, request)
-                folder = root / stock
-                files["manifest.json"] = json.dumps(manifest, ensure_ascii=False).encode()
-                for filename, payload in files.items():
-                    path = folder / filename
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(payload)
-                    cap.files[f"{stock}/history/{filename}"] = payload
-                history, listed = load_history(folder, datetime.now(UTC))
-                periodic = tuple(
-                    r
-                    for r in listed
-                    if any(
-                        word in r.report_name for word in ("사업보고서", "반기보고서", "분기보고서")
-                    )
-                )
-                if not 1 <= len(periodic) <= 2:
-                    raise CollectionError("sample_periodic_count_outside_one_or_two")
-                receipts = [r.receipt for r in periodic]
-                original, archives = collect_receipts(cap.api, receipts)
-                cap.files[f"{stock}/sources/manifest.json"] = json.dumps(original).encode()
-                for filename, payload in archives.items():
-                    cap.files[f"{stock}/sources/{filename}"] = payload
-                reports = tuple(
-                    StoredCashReport(r, archives[f"{r.receipt}/document.zip"]) for r in periodic
-                )
-                bodies = tuple(
-                    BodyObservation(
-                        r.receipt,
-                        cap.page(f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={r.receipt}"),
-                        datetime.now(UTC),
-                    )
-                    for r in periodic
-                )
-                ready.append((stock, name, folder, reports, bodies))
-                entry["history"] = history.to_dict()
-            except (ValueError, CollectionError) as error:
-                entry["reason"] = str(error)
+        entries, ready = _collect_companies(cap, stocks, start, end, root)
         run = QueryRun(SnapshotRequest("cash", "latest", 12), datetime.now(UTC))
-
-        def financial_fetch(endpoint: str, params: dict[str, str]) -> bytes:
-            if datetime.now(UTC).astimezone(SEOUL).date() != run.execution_date:
-                raise CollectionError("financial_api_execution_day_changed")
-            payload = cap.api(endpoint, params)
-            if datetime.now(UTC).astimezone(SEOUL).date() != run.execution_date:
-                raise CollectionError("financial_api_execution_day_changed")
-            return payload
-
-        financial_api = (
-            FinancialApiConfig(financial_api_business_year, financial_fetch)
-            if financial_api_business_year is not None
-            else None
-        )
-        rows: list[tuple[str, CashReportResult]] = []
-        for stock, name, folder, reports, bodies in ready:
-            entry = next(e for e in entries if e["stock_code"] == stock)
-            try:
-                history, _ = load_history(folder, run.executed_at)
-                result = query_latest_cash(
-                    run,
-                    str(entry["corp_code"]),
-                    "separate",
-                    minimum,
-                    history,
-                    reports,
-                    bodies,
-                    financial_api=financial_api,
-                )
-                report = result.report
-                if report is not None and isinstance(report.value, CashValue):
-                    value = report.value
-                    main = next(b.payload for b in bodies if b.receipt == report.disclosure.receipt)
-                    try:
-                        if financial_api is not None:
-                            payload = cap.page(
-                                cash_statement_viewer_url(
-                                    main,
-                                    report.disclosure.receipt,
-                                    report.disclosure.corp_code,
-                                    "separate",
-                                    source_statement=value.source_statement,
-                                )
-                            )
-                            result = attach_cash_table(result, bodies, payload)
-                            if result.report is None:
-                                raise ValueError("selected_report_required")
-                            report = result.report
-                        else:
-                            link = verify_cash_viewer(value, main, cap.page, datetime.now(UTC))
-                            report = replace(report, viewer_link=link)
-                    except ValueError as error:
-                        report = replace(report, viewer_link_failure=str(error))
-                    result = result.with_report(report)
-                    if report.status == "document_match":
-                        rows.append((name, report))
-                entry.update(
-                    status=result.status, reason=result.reason, query_result=result.to_dict()
-                )
-                if result.table_issue is not None:
-                    entry["review_reason"] = result.table_issue.value
-            except CollectionError as error:
-                if financial_api is not None:
-                    raise
-                entry["reason"] = str(error)
-            except ValueError as error:
-                entry["reason"] = str(error)
+        financial_api = _sample_financial_api(financial_api_business_year, run, cap)
+        rows = _query_companies(ready, cap, run, minimum, financial_api)
         counts = dict(Counter(str(e["status"]) for e in entries))
-        output = root / "matches.xlsx"
+        workbook_path = root / "matches.xlsx"
         write_cash_matches_workbook(
             tuple(rows),
-            output,
+            workbook_path,
             run=run,
             minimum_krw=minimum,
             summary=f"지정 표본 {len(stocks)}개 · 개발용 E2E · 전수 아님",
         )
-        cap.files["matches.xlsx"] = output.read_bytes()
+        cap.files["matches.xlsx"] = workbook_path.read_bytes()
     if financial_api_business_year is not None:
-        if datetime.now(UTC).astimezone(SEOUL).date() != run.execution_date:
-            raise CollectionError("financial_api_execution_day_changed")
+        _require_execution_day(run)
     audit: dict[str, object] = {
         "scope": "explicit_live_sample_not_market_universe",
         "stocks": stocks,
@@ -305,22 +381,7 @@ def run_sample(
         "max_age_months": 12,
         "basis": "separate",
         "minimum_krw": str(minimum),
-        "api_requests": cap.api_count,
-        "reused_api_responses": cap.reused_count,
-        "network_response_bytes": sum(
-            size
-            for r in cap.requests
-            if isinstance(size := r.get("bytes"), int) and r.get("transport") != "reused"
-        ),
-        "reused_response_bytes": sum(
-            size
-            for r in cap.requests
-            if isinstance(size := r.get("bytes"), int) and r.get("transport") == "reused"
-        ),
-        "web_requests": cap.web_count,
-        "api_limit": 20,
-        "web_limit": 6,
-        "requests": cap.requests,
+        **_request_summary(cap),
         "companies": entries,
         "counts": counts,
         "all_values_verified": all(

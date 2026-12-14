@@ -6,7 +6,7 @@
 |---|---|
 | 제품 방향·업무 수행·코드 보강 판단 | [업무 수행 기준](../specs/agent-work-contract.md), [역할](../design/architecture.md). 런타임은 Codex/Claude Code, CLI는 도구 호출 방식. 현금은 검증 사례이며 임의 요청 자동 지원은 미완료 |
 | 코드 역할·의존성 경계 | [Python 탐색 지도](../design/python-layout.md), [자동 검사 규칙](../consistency.md#arch-001). cash/contract.py·result.py·evidence.py와 extraction/verification/workflows, tests/test_cash_architecture.py. 정적 import 검사와 실제 권한 격리를 구분 |
-| 현금 조회 순서와 중단 시 결과 | [단계별 코드와 테스트](../design/python-layout.md#cash-workflow), [조회 중단과 재개](../specs/universe-cash-run.md). tests/test_cash_workflow_contract.py |
+| 현금 조회 순서와 중단 시 결과 | [단계별 코드와 테스트](../design/python-layout.md#cash-workflow), [전수 실행](../specs/universe-cash-run.md), [저장과 재개](../specs/cash-checkpoint.md), [금액 칸 검증](../specs/cash-cell-review.md). tests/test_cash_workflow_contract.py, tests/test_cash_execution_contract.py |
 | 원문 링크 검증·API 금액 충돌 공통화 | [코드 위치와 책임](../design/python-layout.md#viewer-result), [기존 금액 계약](../specs/cash-financial-api.md). cash/verification/viewer_result.py·cash_report.py·cash/workflows/survey.py, tests/test_viewer_path_regression.py·test_viewer_result.py. 두 경로의 검증 대상·오프라인·저장 범위 증명은 유지 |
 | 제공기관 응답 중단·검증용 고정 상한 제거 | [실행 계약](../specs/universe-cash-run.md), [재개 기록](../specs/cash-checkpoint.md). cash/workflows/universe.py·intake.py·survey.py·checkpoint.py, disclosures/client.py·history.py·listing.py, tests/test_provider_stop.py. 명시적null/양수 예산과 한도/인증/서버 원인·미처리·명부 미완성을 구분 |
 | DART 호출 한도에서 다음 키로 전환 | [공시 수집 계약](../specs/filing-tools.md#api-key-failover)과 [현금 조회의 예산·저장 규칙](../specs/universe-cash-run.md#api-key-failover). OpenDART의 `020`에서만 전환하며 두 요청을 각각 계수 |
