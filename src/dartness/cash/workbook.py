@@ -17,7 +17,12 @@ from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.worksheet import Worksheet
 
 from dartness.amounts import AmountInput
-from dartness.cash.contract import FINANCIAL_API_ENDPOINT, CashValue, IssuerKrwTranslation
+from dartness.cash.contract import (
+    FINANCIAL_API_ENDPOINT,
+    CashValue,
+    IssuerKrwTranslation,
+    validate_cash_minimum,
+)
 from dartness.cash.result import CashReportResult
 from dartness.query_contract import QueryRun
 
@@ -41,6 +46,12 @@ def _eok(value: Decimal) -> Decimal:
     if not isinstance(parts.exponent, int):
         raise ValueError("finite_workbook_amount_required")
     return Decimal((parts.sign, parts.digits, parts.exponent - 8))
+
+
+def format_cash_minimum(minimum_krw: Decimal) -> str:
+    """Format the exact threshold in units of 100 million won, without a unit suffix."""
+    minimum = format(_eok(minimum_krw), ",f")
+    return minimum.rstrip("0").rstrip(".") if "." in minimum else minimum
 
 
 def _numeric_eok(value: Decimal) -> Decimal:
@@ -74,9 +85,7 @@ def write_cash_report_workbook(
         raise ValueError("xlsx_output_required")
     result = replace(result)
     book, sheet = _new_cash_sheet("지정 공시 확인")
-    minimum = format(_eok(result.minimum_krw), ",f")
-    if "." in minimum:
-        minimum = minimum.rstrip("0").rstrip(".")
+    minimum = format_cash_minimum(result.minimum_krw)
     day = result.checked_at.astimezone(ZoneInfo("Asia/Seoul")).date()
     requested = f"기준 {result.request_run.anchor_date} | " if result.request_run else ""
     scope_note = (
@@ -302,13 +311,10 @@ def write_cash_matches_workbook(
     """Render confirmed rows; the survey layer supplies counts, never unknown financial values."""
     if output.suffix.lower() != ".xlsx":
         raise ValueError("xlsx_output_required")
-    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
-        raise ValueError("nonnegative_exact_minimum_required")
+    validate_cash_minimum(minimum_krw)
     seen: set[str] = set()
     book, sheet = _new_cash_sheet("현금 조건 조회")
-    minimum = format(_eok(minimum_krw), ",f")
-    if "." in minimum:
-        minimum = minimum.rstrip("0").rstrip(".")
+    minimum = format_cash_minimum(minimum_krw)
     _text(
         sheet,
         1,

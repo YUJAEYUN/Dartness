@@ -11,15 +11,13 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import cast
 from urllib.parse import urlsplit
 
 from openpyxl.comments import Comment
 from openpyxl.worksheet.hyperlink import Hyperlink
 
-from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 from dartness.cash.checkpoint import _snapshot
-from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashValue
+from dartness.cash.contract import CashEvidence, CashQuery, CashValue
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.stored_json import decode_cash_object
 from dartness.cash.verification.viewer import verify_cash_viewer
@@ -32,6 +30,7 @@ from dartness.cash.workbook import (
     add_cash_review_sheet,
     cash_match_note,
     cash_survey_summary,
+    format_cash_minimum,
 )
 from dartness.cash.workflows.survey import validate_survey_universe
 from dartness.companies.universe import ListedCompany
@@ -42,12 +41,18 @@ from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.responses import read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer import viewer_parameters
-from dartness.query_contract import SEOUL, QueryRun, SnapshotRequest
+from dartness.query_contract import SEOUL, QueryRun
 from scripts.cash_review_output import CashReviewTooLarge, render_cash_review
+from scripts.cash_saved_result import (
+    SavedCashClaim,
+    SavedCashConditions,
+    read_saved_claim,
+    read_saved_conditions,
+    required_text,
+)
 from scripts.cash_workbook_verification import (
     EMPTY_WORKBOOK_NOTICE,
     OWN_CASH_BASIS_LABELS,
-    RECEIPT_NUMBER,
     TERMINAL_CASH_STATUSES,
     VIEWER_EVIDENCE_MISMATCH,
     WORKBOOK_MISMATCH,
@@ -55,11 +60,9 @@ from scripts.cash_workbook_verification import (
     cash_status_counts,
     check_cash_workbook,
     expected_cash_caption,
+    expected_cash_heading,
     read_cash_artifact,
-    requested_review_sheet,
-    required_text,
     saved_review_rows,
-    won_amount,
 )
 
 _DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -291,81 +294,28 @@ def _checked_table_link(
     return checked.highlight_url, url if legacy else checked.highlight_url
 
 
-@dataclass(frozen=True)
-class _CashClaim:
-    """Reported values awaiting comparison with the archived filing."""
-
-    receipt: str
-    basis: CashBasis
-    statement: str
-    locator: str
-    as_of: date
-    amount: Decimal
-    raw_amount: AmountInput
-    source: str
-
-
 def _checked_claim(
     result: dict[str, object],
     report: dict[str, object],
     status: object,
     company: ListedCompany,
     run: _Run,
-) -> _CashClaim:
-    receipt = required_text(report.get("receipt"))
-    basis = required_text(report.get("basis"))
-    statement = report.get("source_statement", "balance_sheet")
-    locator = required_text(report.get("locator"))
-    cash_flow = statement == "cash_flow"
-    value_date = date.fromisoformat(required_text(report.get("actual_as_of")))
-    amount = won_amount(report.get("amount_krw"))
-    raw_amount = AmountInput(
-        required_text(report.get("raw_amount")), required_text(report.get("unit"))
+) -> SavedCashClaim:
+    claim = read_saved_claim(
+        result,
+        report,
+        status,
+        company.corp_code,
+        SavedCashConditions(run.query, run.minimum, "standalone"),
     )
-    quote = normalize_krw_amount(raw_amount)
-    source = f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
     if (
-        RECEIPT_NUMBER.fullmatch(receipt) is None
-        or basis not in OWN_CASH_BASIS_LABELS
-        or not isinstance(statement, str)
-        or statement not in ("balance_sheet", "cash_flow")
-        or cash_flow != locator.startswith("TABLE-GROUP[{XBRL}CF_")
-        or won_amount(report.get("minimum_krw")) != run.minimum
-        or (amount >= run.minimum) != (status == "document_match")
-        or not isinstance(quote, NormalizedAmount)
-        or quote.amount_krw != amount
-        or report.get("failure") is not None
-        or not run.query.earliest_date <= value_date <= run.query.anchor_date
-        or not _matches(
-            result,
-            {
-                "status": status,
-                "selected_receipt": receipt,
-                "latest_correction_verified": True,
-                "requested_as_of": run.query.anchor_date.isoformat(),
-                "earliest_date": run.query.earliest_date.isoformat(),
-                "executed_at": run.query.executed_at.isoformat(),
-                "basis": basis,
-            },
-        )
-        or not _matches(
-            report,
-            {
-                "corp_code": company.corp_code,
-                "status": status,
-                "currency": "KRW",
-                "source_url": source,
-                "request_mode": "latest",
-                "requested_as_of": run.query.anchor_date.isoformat(),
-                "is_prior": value_date < run.query.anchor_date,
-                "checked_at": run.query.executed_at.isoformat(),
-            },
-        )
+        (claim.statement == "cash_flow") != claim.locator.startswith("TABLE-GROUP[{XBRL}CF_")
+        or result.get("latest_correction_verified") is not True
+        or result.get("executed_at") != run.query.executed_at.isoformat()
+        or report.get("checked_at") != run.query.executed_at.isoformat()
     ):
         raise ValueError("cash_assembly_confirmed_result_mismatch")
-    return _CashClaim(
-        receipt, cast(CashBasis, basis), statement, locator, value_date, amount, raw_amount, source
-    )
+    return claim
 
 
 def _checked_listing(
@@ -408,7 +358,7 @@ def _checked_listing(
 def _selected_document(
     result: dict[str, object],
     report: dict[str, object],
-    claim: _CashClaim,
+    claim: SavedCashClaim,
     company: ListedCompany,
     listed: dict[str, Disclosure],
     audit: _Audit,
@@ -450,7 +400,7 @@ def _selected_document(
 
 
 def _replay_cash_value(
-    claim: _CashClaim,
+    claim: SavedCashClaim,
     result: dict[str, object],
     report: dict[str, object],
     filing: Disclosure,
@@ -579,13 +529,10 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
     survey = collection_object(report["survey"])
     intake = collection_object(report["intake"])
     day = universe.execution_date
-    checked_at = _observed(survey.get("executed_at"), day)
-    age = collection_integer(survey.get("max_age_months"))
-    minimum = won_amount(survey.get("minimum_krw"))
-    include_review = requested_review_sheet(survey, intake)
-    query = QueryRun(
-        SnapshotRequest("cash", "latest", age, include_review=include_review), checked_at
-    )
+    saved = read_saved_conditions(survey, intake)
+    query, minimum = saved.query, saved.minimum
+    age = query.request.max_age_months
+    include_review = query.request.include_review
     validate_survey_universe(query, universe)
     conditions = {
         "roster_sha256": pin,
@@ -605,10 +552,8 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
     if (
         checkpoint.get("execution_date") != day.isoformat()
         or history_start > day
-        or minimum < 0
         or report.get("run_scope") != "current_opendart_universe_with_bounded_source_collection"
         or collection_object(report["checkpoint"]).get("sha256") != pin
-        or intake.get("source") != "confirmed_runtime_intake"
         or not _matches(
             survey,
             {
@@ -659,7 +604,11 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
         if (checked := _checked_row(row, c, run, audit)) is not None
     ]
     workbook_rows = _checked_workbook(
-        read_cash_artifact(folder, "matches.xlsx"), wanted, include_review=include_review
+        read_cash_artifact(folder, "matches.xlsx"),
+        wanted,
+        include_review=include_review,
+        heading=expected_cash_heading(query, minimum, counts),
+        review_companies=entries,
     )
     return _Root(run, roster, report, survey, processed, workbook_rows, audit)
 
@@ -759,18 +708,25 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
             root.run.history_start,
             full_period=True,
         )
+        batch_companies = companies[cursor - start : after - start]
         rows = [
             checked
-            for row, company in zip(
-                companies[cursor - start : after - start], root.roster[cursor:after], strict=True
-            )
+            for row, company in zip(batch_companies, root.roster[cursor:after], strict=True)
             if (checked := _checked_row(row, company, batch_run, audit)) is not None
         ]
         payload = read_cash_artifact(folder, filename)
         if _sha(payload) != _digest(batch.get("workbook_sha256")):
             raise ValueError("cash_assembly_workbook_hash_mismatch")
+        # Each batch workbook counts the entire roster, even for a partial slice.
+        batch_counts = cash_status_counts(batch_companies)
+        batch_counts["not_processed"] = len(root.roster) - len(batch_companies)
         verified.extend(
-            _checked_workbook(payload, rows, include_review=root.run.query.request.include_review)
+            _checked_workbook(
+                payload,
+                rows,
+                include_review=batch_run.query.request.include_review,
+                heading=expected_cash_heading(batch_run.query, batch_run.minimum, batch_counts),
+            )
         )
         api += collection_integer(batch["api_requests"])
         web += collection_integer(batch["web_requests"])
@@ -801,7 +757,7 @@ def _write_workbook(
 ) -> None:
     book, sheet = _new_cash_sheet("현금 조건 조회")
     summary = cash_survey_summary(counts, assembled=True)
-    minimum = format(root.run.minimum.scaleb(-8).normalize(), ",f")
+    minimum = format_cash_minimum(root.run.minimum)
     day = root.run.query.execution_date
     _text(
         sheet,

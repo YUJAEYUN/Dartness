@@ -15,6 +15,7 @@ from dartness.cash.contract import (
     CashTableIssue,
     CashValue,
     FinancialApiConfig,
+    validate_cash_minimum,
 )
 from dartness.cash.evidence import CellAudit
 from dartness.cash.extraction.candidates import (
@@ -457,8 +458,7 @@ def _latest_request(
         "consolidated",
     ):
         raise ValueError("explicit_cash_run_and_basis_required")
-    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
-        raise ValueError("nonnegative_exact_minimum_required")
+    validate_cash_minimum(minimum_krw)
     if type(latest_period_only) is not bool or (
         latest_period_only and run.request.mode != "latest"
     ):

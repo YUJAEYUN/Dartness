@@ -22,6 +22,10 @@ export type CashReview = {
 };
 
 const conditionMessages = {
+  period: "법인별로 기록한 조회 기간이 전체 조회 조건과 달라요.",
+  failure: "공시 금액을 확인하지 못한 법인이 충족 결과에 포함돼 있어요.",
+  minimum: "보고서에 기록된 최소 금액이 조회 조건과 달라요.",
+  currency: "요청한 통화와 보고서의 원화 금액이 일치하지 않아요.",
   amount: "조건 충족으로 기록된 금액이 조회 기준보다 낮아요.",
   date: "조건 충족으로 기록된 잔액 기준일이 조회 기준일보다 늦어요.",
   age: "조건 충족으로 기록된 잔액 기준일이 조회 허용 기간보다 이전이에요.",
@@ -92,7 +96,7 @@ function legacyReviewReason(value: unknown): string {
   return correctionReasonAliases.has(code) ? "correction_pair_evidence_required" : "other";
 }
 
-type CashMatchConditions = { minimum: CashAmount; anchor: string; earliest: string; scope: string };
+type CashMatchConditions = { mode: string; minimum: CashAmount; anchor: string; earliest: string; scope: string };
 
 function date(value: unknown): string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw Error("현금 기준일이 필요합니다.");
@@ -139,13 +143,16 @@ function verifiedTable(value: unknown, receipt: string): URL | null {
       locations.some(key => !/^\d{1,10}$/.test(params.get(key) ?? "")) || Number(params.get("length")) < 1) return null;
   return url;
 }
+// Only unsigned text can be highlighted. A source cell may have a leading sign.
+const unsignedStatementNumber = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/;
+
 function amountLink(value: unknown, url: URL, amount: CashAmount): string | null {
   const highlight = record(value).amount_highlight;
   if (!highlight || typeof highlight !== "object" || Array.isArray(highlight)) return null;
   const { text, unit, url: target } = record(highlight);
   const scale = typeof unit === "string" ? wonUnitScale.get(unit) : undefined;
   if (scale === undefined || typeof text !== "string" || text.length > 48 ||
-      !/^\d+(?:,\d{3})*(?:\.\d+)?$/.test(text)) return null;
+      !unsignedStatementNumber.test(text)) return null;
   const expected = `${url.href}#:~:text=${encodeURIComponent(text)}`;
   return target === expected && sameAmount(parseMoney(text.replaceAll(",", ""), scale), amount) ? expected : null;
 }
@@ -186,7 +193,7 @@ function checkedAmount(source: Record<string, unknown>, display: CashAmount) {
   const scale = wonUnitScale.get(unit);
   if (typeof raw !== "string" || scale === undefined) throw new CashReviewConditionError("sourceUnit");
   const text = raw.trim();
-  if (text.length > 48 || !/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(text))
+  if (text.length > 48 || !unsignedStatementNumber.test(text.replace(/^[+-]/, "")))
     throw new CashReviewConditionError("sourceUnit");
   const amount = parseMoney(text.replace(/^[+-]|,/g, ""), scale);
   const negative = text.startsWith("-") && (amount.whole !== 0n || amount.fraction !== "");
@@ -209,8 +216,29 @@ function documentAmount(found: Record<string, unknown>, display: CashAmount) {
   return reported;
 }
 
+// Compact and historical reports omit some fields. Check every retained copy.
+function checkSavedConditions(query: Record<string, unknown>, found: Record<string, unknown>,
+    actual: string, { mode, minimum, anchor, earliest }: CashMatchConditions) {
+  for (const saved of [query.minimum_krw, found.minimum_krw]) {
+    if (saved !== undefined && !sameAmount(parseMoney(saved), minimum))
+      throw new CashReviewConditionError("minimum");
+  }
+  if (found.requested_currency !== undefined && found.requested_currency !== "KRW")
+    throw new CashReviewConditionError("currency");
+  if (found.failure != null) throw new CashReviewConditionError("failure");
+  if (query.basis !== undefined && query.basis !== found.basis)
+    throw new CashReviewConditionError("scope");
+  if ((query.requested_as_of !== undefined && query.requested_as_of !== anchor) ||
+      (found.requested_as_of !== undefined && found.requested_as_of !== anchor) ||
+      (query.earliest_date !== undefined && query.earliest_date !== earliest) ||
+      (found.request_mode !== undefined && found.request_mode !== mode) ||
+      (found.is_prior !== undefined && found.is_prior !== (actual < anchor)))
+    throw new CashReviewConditionError("period");
+}
+
 function row(company: Record<string, unknown>, code: string, sample: boolean, compact: boolean,
-    { minimum, anchor, earliest, scope }: CashMatchConditions): CashRow {
+    conditions: CashMatchConditions): CashRow {
+  const { minimum, anchor, earliest, scope } = conditions;
   const query = record(company.query_result);
   const found = record(query.selected_report);
   const { receipt } = found;
@@ -224,6 +252,7 @@ function row(company: Record<string, unknown>, code: string, sample: boolean, co
       found.currency !== "KRW" || !basis) throw Error("충족 결과와 공시의 식별자가 일치해야 합니다.");
   const parsedAmount = parseMoney(found.amount_krw);
   const actualDate = date(found.actual_as_of);
+  checkSavedConditions(query, found, actualDate, conditions);
   if (belowMinimum(parsedAmount, minimum)) throw new CashReviewConditionError("amount");
   if (actualDate > anchor) throw new CashReviewConditionError("date");
   if (actualDate < earliest) throw new CashReviewConditionError("age");
@@ -293,7 +322,24 @@ function queryConditions(data: Record<string, unknown>, sample: boolean) {
   ];
   if (sample) conditions.push({ label: "조회 대상", value: `공개 표본 ${Array.isArray(data.companies) ? data.companies.length : 0}곳`, field: undefined });
   else conditions.push({ label: "조회 대상", value: "실행일 현재 상장법인", field: "universe" });
-  return { conditions, match: { minimum, anchor, earliest, scope } };
+  return { conditions, match: { mode, minimum, anchor, earliest, scope } };
+}
+
+function checkRunConditions(root: Record<string, unknown>, match: CashMatchConditions, months: unknown) {
+  const { mode, anchor, earliest, minimum, scope } = match;
+  if (root.assembly !== undefined) {
+    const saved = record(root.assembly);
+    if (!sameAmount(parseMoney(saved.minimum_krw), minimum)) throw new CashReviewConditionError("minimum");
+    if (saved.scope !== scope) throw new CashReviewConditionError("scope");
+    if (mode !== "latest" || saved.execution_date !== anchor || saved.max_age_months !== months)
+      throw new CashReviewConditionError("period");
+  }
+  if (isRecord(root.intake) && root.intake.confirmed_dates !== undefined) {
+    const dates = record(root.intake.confirmed_dates);
+    if (dates.anchor_date !== anchor || dates.earliest_date !== earliest ||
+        (mode === "latest" && dates.execution_date !== anchor))
+      throw new CashReviewConditionError("period");
+  }
 }
 
 export function parseCashReview(input: unknown): CashReview | null {
@@ -310,6 +356,7 @@ export function parseCashReview(input: unknown): CashReview | null {
       (!sample && (data.query_type !== "cash" || data.run_scope !== "provided_universe_and_captured_reports")))
     throw Error("보고서 대상 수와 법인 목록이 일치해야 합니다.");
   const { conditions, match } = queryConditions(data, sample);
+  checkRunConditions(root, match, data.max_age_months);
   const observed = { document_match: 0, document_non_match: 0, needs_review: 0, not_processed: 0 };
   const seen = new Set<string>();
   const remainingStocks = sample && Array.isArray(root.stocks) ? new Set<unknown>(root.stocks) : null;
