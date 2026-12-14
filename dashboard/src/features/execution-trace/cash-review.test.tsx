@@ -126,6 +126,16 @@ describe("현금 조회 결과", () => {
     expect(() => parseCashReview(input)).toThrow();
   });
 
+  it.each(["query", "report"])("법인별 최소 금액이 전체 조회 조건과 다르면 거절한다 (%s)", (level) => {
+    const input = savedReport();
+    const [company] = input.survey.companies;
+    if (!("query_result" in company) || !company.query_result) throw Error("법인별 결과가 필요합니다.");
+    const target = level === "query" ? company.query_result : selectedReport(input);
+    // Both thresholds would include the company. The recorded request must still agree.
+    Object.assign(target, { minimum_krw: "50000000001" });
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+  });
+
   it("조회 조건의 같은 금액은 앞자리나 소수점 뒤의 0과 무관하게 비교한다", () => {
     const input = compactReport();
     input.intake.conditions.minimum_krw.value = "050000000000.00";
@@ -256,6 +266,15 @@ describe("현금 조회 결과", () => {
     for (const input of [savedReport(), compactReport()]) {
       const selected = selectedReport(input);
       Object.assign(selected, { amount_krw: "69807545190", raw_amount: "1", unit: "원" }, fields);
+      expect(() => parseStoredExecution(JSON.stringify(input))).toThrow(CashReviewConditionError);
+    }
+  });
+
+  it("원본과 요약에서 원문 환산액이 표시 금액과 1원이라도 다르면 거절한다", () => {
+    for (const input of [savedReport(), compactReport()]) {
+      const document = Object.assign(selectedReport(input).document_amount, { amount_krw: "166741090356" });
+      expect(parseCashReview(input)?.rows[0].original).toBe("166,741,090,356 원");
+      document.amount_krw = "166741090355";
       expect(() => parseStoredExecution(JSON.stringify(input))).toThrow(CashReviewConditionError);
     }
   });
@@ -577,6 +596,21 @@ describe("현금 조회 결과", () => {
       input.companies[0].query_result.selected_report.table_link.url = url;
       expect(parseCashReview(input)?.rows[0].evidenceUrl).toBeNull();
     }
+  });
+
+  it.each([
+    { text: "166,741,090,356", valid: true },
+    { text: "166741090356", valid: true },
+    { text: "166741090,356", valid: false },
+  ])("강조 주소와 표시 문자열이 일치해도 쉼표 위치가 잘못되면 강조 링크만 제외한다 ($text)", ({ text, valid }) => {
+    const input = compactReport();
+    const table = selectedReport(input).table_link;
+    const url = `${table.url}#:~:text=${encodeURIComponent(text)}`;
+    Object.assign(table.amount_highlight, { text, url });
+    expect(parseCashReview(input)?.rows[0]).toMatchObject({
+      amount: "1,667.41090356", original: "166,741,090,356 원",
+      tableUrl: table.url, evidenceUrl: valid ? url : null,
+    });
   });
 
   it("금액이나 단위가 다르거나 다른 위치를 가리키는 강조 링크는 표시하지 않는다", () => {
