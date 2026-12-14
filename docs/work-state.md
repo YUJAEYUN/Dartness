@@ -6,7 +6,7 @@
 
 - Python 함수의 분기가 늘어난 PR은 [함수별 복잡도 기준](guides/quality-guards.md#complexity)에서 통과·차단 사례와 로컬 검사 방법을 확인합니다.
 - 대시보드에서 [실행 경로](design/execution-observation.md)와 [시스템 지도](system-status.md#system-map)를 볼 수 있습니다. 실행 경로에는 공개 표본의 요청과 엑셀, 직접 가져온 기록을 표시합니다. 현금 보고서에서는 조건·처리 건수·충족 법인의 공시 근거를 확인할 수 있습니다. 개별 결과 셀의 경로와 Cloud 자동 관측은 미연결입니다.
-- 현금 조회의 수집·최신 공시 선택·재무 API 대조·엑셀 검증을 수정할 때는 [코드와 테스트 위치](design/python-layout.md#cash-workflow)에서 시작합니다. [변경 전후 대조 범위](briefings/0231-cash-workflow.md)를 함께 확인합니다.
+- 현금 조회의 수집·최신 공시 선택·재무 API 대조·엑셀 검증을 수정할 때는 [코드와 테스트 위치](design/python-layout.md#cash-workflow)에서 시작합니다. 변경 전후 대조 범위는 [공시 수집과 결과 통합](briefings/0231-cash-workflow.md), [실행 중단과 금액 칸 검증](briefings/0235-cash-execution.md)에서 확인합니다.
 - [현금 조회 결과와 원문 대조](briefings/0229-cash-integrity.md)에서 기수·날짜·재무 범위의 충돌을 확인합니다. 전수 결과를 합칠 때 보관 원문과 엑셀을 다시 대조하고 선택한 확인 내역을 보존합니다.
 - 저장한 현금 결과를 화면에서 열 때 [충족 행의 조건과 원문 기록](design/execution-observation.md#cash-report-review)을 대조합니다. 허용 기간, 재무 범위, 원문 숫자와 단위를 환산한 값에 충돌이 있으면 파일을 거절합니다. 내부 베타의 자연어 요청부터 근거 확인까지는 [#212](https://github.com/YUJAEYUN/Dartness/issues/212)에서 확인합니다.
 - 현금 결과의 엑셀과 대시보드는 검증 기록에서 원문 금액의 정확한 위치를 읽습니다. 보관된 공식 표 418개에 금액 강조 링크를 적용한 보완 엑셀을 다시 열어 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)

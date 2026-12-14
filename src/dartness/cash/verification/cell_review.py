@@ -19,7 +19,13 @@ from dartness.cash.contract import (
 )
 from dartness.cash.evidence import CellAudit as CellAudit
 from dartness.cash.evidence import CellSelection as CellSelection
-from dartness.cash.extraction.source_cells import SourceNode, source_grid, source_hash, source_nodes
+from dartness.cash.extraction.source_cells import (
+    CellAttributes,
+    SourceNode,
+    source_grid,
+    source_hash,
+    source_nodes,
+)
 from dartness.cash.extraction.table import (
     check_balance_title,
     check_cash_attributes,
@@ -165,13 +171,9 @@ def _unit(text: str) -> str | None:
     return match[1] if match else None
 
 
-def validate_cells(
-    task: CellTask,
-    selection: CellSelection,
-    query: CashQuery,
-    basis: CashBasis,
-    evidence: CashEvidence,
-) -> CashValue:
+def _bound_grid(
+    task: CellTask, query: CashQuery, basis: CashBasis, evidence: CashEvidence
+) -> tuple[tuple[SourceNode, ...], CellAttributes]:
     # Reparse fixed source instead of trusting a caller-supplied/agent-modified catalogue.
     nodes, attributes = source_grid(task.task.source_text)
     if nodes != task.nodes:
@@ -193,6 +195,105 @@ def validate_cells(
         evidence.document_sha256,
     ):
         raise ValueError("cell_request_binding_mismatch")
+    return nodes, attributes
+
+
+def _check_cash_account(nodes: tuple[SourceNode, ...], account: SourceNode) -> None:
+    if core_account_name(account.text) != "현금및현금성자산":
+        raise ValueError("cash_account_not_confirmed")
+    if (
+        sum(
+            n.table is not None
+            and n.row is not None
+            and core_account_name(n.text) == "현금및현금성자산"
+            for n in nodes
+        )
+        != 1
+    ):
+        raise ValueError("ambiguous_cash_rows")
+
+
+def _column_period(
+    nodes: tuple[SourceNode, ...],
+    value_position: tuple[int, int, int],
+    header: SourceNode,
+    period: SourceNode,
+    as_of: date,
+) -> tuple[str, date]:
+    parsed = _period(period.text)
+    if parsed is None:
+        raise ValueError("explicit_cell_period_required")
+    label, actual = parsed
+    if actual != as_of:
+        raise ValueError("cell_period_mismatch")
+    if header.id != period.id and (not label or _compact(header.text) != label):
+        raise ValueError("cell_header_period_mismatch")
+    table, row, column = value_position
+    for candidate in nodes:
+        if (
+            candidate.table != table
+            or candidate.row is None
+            or candidate.column is None
+            or candidate.row >= row
+            or not candidate.column <= column < candidate.column + candidate.colspan
+        ):
+            continue
+        text = _compact(candidate.text)
+        if label and re.fullmatch(r"제[0-9]+기(?:(?:[1-3]분기|반기)?말)?|당기|전기|전전기", text):
+            if text != label:
+                raise ValueError("competing_cell_period_headers")
+        parsed_header = _period(candidate.text)
+        if parsed_header is not None and parsed_header[1] != actual:
+            raise ValueError("competing_cell_period_headers")
+    return label, actual
+
+
+def _check_group_context(
+    context_nodes: tuple[SourceNode, ...],
+    basis: CashBasis,
+    label: str,
+    actual: date,
+    applied_unit: str,
+) -> None:
+    for node in context_nodes:
+        check_balance_title(node.text, basis)
+    periods = [p for node in context_nodes if (p := _period(node.text)) is not None]
+    check_period_order(periods)
+    mapped_dates = {day for term, day in periods if term == label}
+    if label and mapped_dates != {actual}:
+        raise ValueError("competing_cell_period_context")
+    units = {_unit(n.text) for n in context_nodes}
+    if units - {None, applied_unit}:
+        raise ValueError("conflicting_cell_units")
+
+
+def _selection_evidence(
+    evidence: CashEvidence, nodes: tuple[SourceNode, ...], selected: dict[str, int]
+) -> CashEvidence:
+    locator = (
+        evidence.locator
+        + " / "
+        + "; ".join(
+            f"{key}=node[{identifier}] chars[{nodes[identifier].start}:{nodes[identifier].end}]"
+            for key, identifier in selected.items()
+        )
+    )
+    return replace(
+        evidence,
+        locator=locator,
+        context="Source-node selection; semantic applicability is reviewed, not proven.\n"
+        + "\n".join(f"{k}: {nodes[i].text}" for k, i in selected.items()),
+    )
+
+
+def validate_cells(
+    task: CellTask,
+    selection: CellSelection,
+    query: CashQuery,
+    basis: CashBasis,
+    evidence: CashEvidence,
+) -> CashValue:
+    nodes, attributes = _bound_grid(task, query, basis, evidence)
     selected = selection.to_dict()
     if any(type(v) is not int or not 0 <= v < len(nodes) for v in selected.values()):
         raise ValueError("cell_reference_missing")
@@ -216,42 +317,10 @@ def validate_cells(
         or not header.column <= value.column < header.column + header.colspan
     ):
         raise ValueError("cell_row_column_mismatch")
-    if core_account_name(account.text) != "현금및현금성자산":
-        raise ValueError("cash_account_not_confirmed")
-    if (
-        sum(
-            n.table is not None
-            and n.row is not None
-            and core_account_name(n.text) == "현금및현금성자산"
-            for n in nodes
-        )
-        != 1
-    ):
-        raise ValueError("ambiguous_cash_rows")
-    parsed = _period(period.text)
-    if parsed is None:
-        raise ValueError("explicit_cell_period_required")
-    label, actual = parsed
-    if actual != query.as_of:
-        raise ValueError("cell_period_mismatch")
-    if header.id != period.id and (not label or _compact(header.text) != label):
-        raise ValueError("cell_header_period_mismatch")
-    for candidate in nodes:
-        if (
-            candidate.table != value.table
-            or candidate.row is None
-            or candidate.column is None
-            or candidate.row >= value.row
-            or not candidate.column <= value.column < candidate.column + candidate.colspan
-        ):
-            continue
-        text = _compact(candidate.text)
-        if label and re.fullmatch(r"제[0-9]+기(?:(?:[1-3]분기|반기)?말)?|당기|전기|전전기", text):
-            if text != label:
-                raise ValueError("competing_cell_period_headers")
-        parsed_header = _period(candidate.text)
-        if parsed_header is not None and parsed_header[1] != actual:
-            raise ValueError("competing_cell_period_headers")
+    _check_cash_account(nodes, account)
+    label, actual = _column_period(
+        nodes, (value.table, value.row, value.column), header, period, query.as_of
+    )
     for context in (period, unit):
         if context.start >= value.start or context.table not in (
             None,
@@ -263,17 +332,7 @@ def validate_cells(
     if applied_unit is None:
         raise ValueError("explicit_cell_unit_required")
     # Start at the code-verified group boundary, never at an agent-selected node.
-    context_nodes = nodes[: value.id]
-    for node in context_nodes:
-        check_balance_title(node.text, basis)
-    periods = [p for node in context_nodes if (p := _period(node.text)) is not None]
-    check_period_order(periods)
-    mapped_dates = {day for term, day in periods if term == label}
-    if label and mapped_dates != {actual}:
-        raise ValueError("competing_cell_period_context")
-    units = {_unit(n.text) for n in context_nodes}
-    if units - {None, applied_unit}:
-        raise ValueError("conflicting_cell_units")
+    _check_group_context(nodes[: value.id], basis, label, actual, applied_unit)
     candidates = [
         n
         for n in nodes
@@ -290,20 +349,7 @@ def validate_cells(
     normalized = normalize_krw_amount(amount)
     if not isinstance(normalized, NormalizedAmount):
         raise ValueError("invalid_cell_amount_or_unit")
-    locator = (
-        evidence.locator
-        + " / "
-        + "; ".join(
-            f"{key}=node[{identifier}] chars[{nodes[identifier].start}:{nodes[identifier].end}]"
-            for key, identifier in selected.items()
-        )
-    )
-    grounded = replace(
-        evidence,
-        locator=locator,
-        context="Source-node selection; semantic applicability is reviewed, not proven.\n"
-        + "\n".join(f"{k}: {nodes[i].text}" for k, i in selected.items()),
-    )
+    grounded = _selection_evidence(evidence, nodes, selected)
     return CashValue(query, basis, actual, amount, normalized.amount_krw, grounded)
 
 
