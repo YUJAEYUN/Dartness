@@ -15,6 +15,7 @@ from dartness.cash.contract import (
     FinancialApiConfig,
     bases_for_scope,
     validate_business_year,
+    validate_cash_minimum,
 )
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer import cash_statement_viewer_url
@@ -78,13 +79,10 @@ class UniverseCashPlan:
             raise ValueError("invalid_profile_workers")
         if self.request.query_type != "cash" or self.scope not in ("standalone", "consolidated"):
             raise ValueError("cash_plan_required")
-        if (
-            not isinstance(self.minimum_krw, Decimal)
-            or not self.minimum_krw.is_finite()
-            or self.minimum_krw < 0
-            or type(self.history_start) is not date
-        ):
-            raise ValueError("exact_cash_amount_and_history_start_required")
+        amount_and_date_error = "exact_cash_amount_and_history_start_required"
+        validate_cash_minimum(self.minimum_krw, error=amount_and_date_error)
+        if type(self.history_start) is not date:
+            raise ValueError(amount_and_date_error)
         for value in (self.max_api_requests, self.max_web_requests):
             if value is not None and (type(value) is not int or value < 1):
                 raise ValueError("invalid_universe_cash_budget")

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from functools import cached_property
 from html.parser import HTMLParser
-from itertools import pairwise
+from itertools import chain, pairwise
 from types import MappingProxyType
 
 from dartness.account_label import core_account_name
@@ -27,6 +27,7 @@ from dartness.cash.contract import (
 _CELL_TAGS = ("td", "te", "th")
 # Compared after outline markers and note references are removed (account_label.py).
 _CASH_ACCOUNT = "현금및현금성자산"
+_UNIT_MENTION = re.compile(r"(?:단위|(?<![a-z])unit)[:：]([^()]*)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -52,8 +53,22 @@ class _Tables(HTMLParser):
         self.parts: list[str] | None = None
         self.cell_tag = ""
         self.cell_attributes: tuple[tuple[str, str | None], ...] = ()
+        self.outside: list[str] = []
+        self.outside_parts: list[str] = []
+
+    def _finish_block(self, tag: str | None = None) -> None:
+        if tag in (None, "p", "title", "table", "br") and self.outside_parts:
+            text = "".join(self.outside_parts).strip()
+            if text:
+                self.outside.append(text)
+            self.outside_parts.clear()
+
+    def close(self) -> None:
+        super().close()
+        self._finish_block()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._finish_block(tag)
         if tag in ("script", "style"):
             raise ValueError("실행 코드·스타일이 포함된 구간은 지원하지 않습니다")
         if tag == "table":
@@ -74,6 +89,7 @@ class _Tables(HTMLParser):
             self.cell_attributes = tuple(attrs)
 
     def handle_endtag(self, tag: str) -> None:
+        self._finish_block(tag)
         if tag in _CELL_TAGS:
             if self.parts is None or self.row is None or tag != self.cell_tag:
                 raise ValueError("셀의 끝이 불명확합니다")
@@ -92,6 +108,8 @@ class _Tables(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self.parts is not None:
             self.parts.append(data)
+        elif self.table is None:
+            self.outside_parts.append(data)
 
 
 def _compact(text: str) -> str:
@@ -102,14 +120,48 @@ class BalanceConflict(ValueError):
     """Explicitly contradictory source facts cannot be resolved by another reader."""
 
 
-def balance_title(basis: CashBasis) -> str:
-    return "연결재무상태표" if basis == "consolidated" else "재무상태표"
-
-
-def check_balance_title(text: str, basis: CashBasis) -> None:
+def check_statement_title(text: str, basis: CashBasis, statement: str) -> None:
     title = re.sub(r"^[0-9.\-]+", "", _compact(text))
-    if title in {"재무상태표", "연결재무상태표"} and title != balance_title(basis):
+    opposite = statement if basis == "consolidated" else f"연결{statement}"
+    if title == opposite:
         raise BalanceConflict("선정한 재무 범위와 표 제목이 다릅니다")
+
+
+def _require_statement_title(
+    context: Sequence[Sequence[_Cell]], outside: Sequence[str], basis: CashBasis, statement: str
+) -> None:
+    for text in chain(outside, (cell.text for row in context for cell in row)):
+        check_statement_title(text, basis, statement)
+    expected = f"연결{statement}" if basis == "consolidated" else statement
+    if not context or len(context[0]) != 1 or _compact(context[0][0].text) != expected:
+        if statement == "현금흐름표":
+            raise ValueError("현금흐름표의 재무 범위를 확인할 수 없습니다")
+        raise ValueError("선정한 재무 범위와 표 제목이 다릅니다")
+
+
+def declared_unit(text: str) -> str | None:
+    match = re.fullmatch(r"\(단위[:：]([^()]+)\)", _compact(text))
+    return match[1] if match else None
+
+
+def conflicting_unit(texts: Iterable[str], unit: str) -> bool:
+    """A competing unit can invalidate a table without qualifying as its unit declaration."""
+    return any(stated != unit for text in texts for stated in _UNIT_MENTION.findall(_compact(text)))
+
+
+def _statement_unit(
+    context: Sequence[Sequence[_Cell]], rows: Sequence[Sequence[_Cell]], outside: Sequence[str]
+) -> str | None:
+    # External text may contradict the table but cannot supply a missing declaration.
+    units = [unit for row in context for cell in row if (unit := declared_unit(cell.text))]
+    cells = (cell.text for row in chain(context, rows) for cell in row)
+    if units and conflicting_unit(chain(outside, cells), units[0]):
+        raise BalanceConflict("표에 서로 다른 단위가 표시되어 있습니다")
+    return units[0] if len(units) == 1 else None
+
+
+def is_krw_unit(unit: str) -> bool:
+    return isinstance(normalize_krw_amount(AmountInput("1", unit)), NormalizedAmount)
 
 
 def check_period_order(periods: Iterable[tuple[str, date]]) -> None:
@@ -144,7 +196,7 @@ def check_cash_attributes(
         raise BalanceConflict("현금 칸의 재무 범위와 표 제목이 다릅니다")
 
 
-def _read_section(html: str) -> tuple[list[list[_Cell]], list[list[_Cell]]]:
+def _read_section(html: str) -> tuple[list[list[_Cell]], list[list[_Cell]], tuple[str, ...]]:
     if len(html.encode("utf-8")) > 256 * 1024:
         raise ValueError("지원하는 구간 크기를 넘었습니다")
     parser = _Tables()
@@ -152,12 +204,13 @@ def _read_section(html: str) -> tuple[list[list[_Cell]], list[list[_Cell]]]:
     parser.close()
     if parser.table is not None or len(parser.tables) != 2:
         raise ValueError("완전한 기간·단위 표와 금액 표가 필요합니다")
-    return parser.tables[0], parser.tables[1]
+    return parser.tables[0], parser.tables[1], tuple(parser.outside)
 
 
-def _periods_and_unit(context: Sequence[Sequence[_Cell]]) -> tuple[dict[str, date], str]:
+def _periods_and_unit(
+    context: Sequence[Sequence[_Cell]], rows: Sequence[Sequence[_Cell]], outside: Sequence[str]
+) -> tuple[dict[str, date], str]:
     periods: dict[str, date] = {}
-    units: list[str] = []
     for row in context:
         for cell in row:
             text = _compact(cell.text)
@@ -172,15 +225,11 @@ def _periods_and_unit(context: Sequence[Sequence[_Cell]]) -> tuple[dict[str, dat
                         raise BalanceConflict("기간 이름이 중복되며 기준일이 다릅니다")
                     raise ValueError("기간 이름이 중복됩니다")
                 periods[match[1]] = period
-            unit = re.fullmatch(r"\(단위[:：]([^()]+)\)", text)
-            if unit:
-                units.append(unit[1])
-    if len(set(units)) > 1:
-        raise BalanceConflict("표에 서로 다른 단위가 표시되어 있습니다")
-    if not periods or len(units) != 1:
+    unit = _statement_unit(context, rows, outside)
+    if not periods or unit is None:
         raise ValueError("명시한 기간과 단일 적용 단위를 확인할 수 없습니다")
     check_period_order(periods.items())
-    return periods, units[0]
+    return periods, unit
 
 
 type _Rows = tuple[tuple[_Cell, ...], ...]
@@ -193,13 +242,13 @@ class BalanceTable:
     text: str
 
     @cached_property
-    def cells(self) -> tuple[_Rows, _Rows]:
-        context, rows = _read_section(self.text)
-        return tuple(map(tuple, context)), tuple(map(tuple, rows))
+    def cells(self) -> tuple[_Rows, _Rows, tuple[str, ...]]:
+        context, rows, outside = _read_section(self.text)
+        return tuple(map(tuple, context)), tuple(map(tuple, rows)), outside
 
     @cached_property
     def period_context(self) -> tuple[Mapping[str, date], str]:
-        periods, unit = _periods_and_unit(self.cells[0])
+        periods, unit = _periods_and_unit(*self.cells)
         return MappingProxyType(periods), unit
 
 
@@ -243,13 +292,8 @@ def read_cash_cell(
         return review("basis_unavailable", "선정 구간의 재무 범위가 요청과 다릅니다")
     try:
         table = BalanceTable(html_section) if isinstance(html_section, str) else html_section
-        context, rows = table.cells
-        title = balance_title(basis)
-        for row in context:
-            for cell in row:
-                check_balance_title(cell.text, basis)
-        if not context or len(context[0]) != 1 or _compact(context[0][0].text) != title:
-            raise ValueError("선정한 재무 범위와 표 제목이 다릅니다")
+        context, rows, outside = table.cells
+        _require_statement_title(context, outside, basis, "재무상태표")
         periods, unit = table.period_context
         labels = [label for label, period in periods.items() if period == query.as_of]
         if not labels:
@@ -347,19 +391,12 @@ def cash_table_dates(html_section: str | BalanceTable) -> tuple[date, ...]:
 def balance_cash_absent(html_section: str, basis: CashBasis) -> bool:
     """Distinguish a fully readable sheet without the account from a failed cell lookup."""
     try:
-        context, rows = _read_section(html_section)
-        periods, unit = _periods_and_unit(context)
+        context, rows, outside = _read_section(html_section)
+        _require_statement_title(context, outside, basis, "재무상태표")
+        periods, unit = _periods_and_unit(context, rows, outside)
     except ValueError:
         return False
-    title = balance_title(basis)
-    if (
-        not context
-        or len(context[0]) != 1
-        or _compact(context[0][0].text) != title
-        or not isinstance(normalize_krw_amount(AmountInput("1", unit)), NormalizedAmount)
-        or len(rows) < 2
-        or not all(cell.header for cell in rows[0])
-    ):
+    if not is_krw_unit(unit) or len(rows) < 2 or not all(cell.header for cell in rows[0]):
         return False
     header = [_compact(cell.text) for cell in rows[0]]
     if (

@@ -49,6 +49,13 @@ def bases_for_scope(scope: CashScope) -> tuple[CashBasis, ...]:
     raise ValueError("unsupported_cash_scope")
 
 
+def validate_cash_minimum(
+    minimum_krw: Decimal, *, error: str = "nonnegative_exact_minimum_required"
+) -> None:
+    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
+        raise ValueError(error)
+
+
 def _text(value: str) -> None:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("nonempty text required")

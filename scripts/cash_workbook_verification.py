@@ -1,11 +1,10 @@
 """Check saved cash workbook rows and match them to a stored report."""
 
 import io
-import re
 from collections import Counter
 from dataclasses import dataclass
-from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
@@ -22,19 +21,24 @@ from dartness.cash.workbook import (
     CASH_REVIEW_EMPTY,
     CASH_REVIEW_TITLE,
     _cash_evidence_note,
-    _eok,
     _numeric_eok,
     cash_match_note,
     cash_survey_summary,
+    format_cash_minimum,
 )
 from dartness.cash.workflows.survey import cash_review_row
 from dartness.disclosures.bundle import collection_array, collection_object
 from dartness.disclosures.responses import read_archive
 from dartness.disclosures.viewer import viewer_parameters
-from dartness.query_contract import SEOUL
+from dartness.query_contract import QueryRun
+from scripts.cash_saved_result import (
+    read_saved_claim,
+    read_saved_conditions,
+    required_text,
+    won_amount,
+)
 
 _LIMIT = 32 * 1024 * 1024
-RECEIPT_NUMBER = re.compile(r"[0-9]{14}")
 TERMINAL_CASH_STATUSES = ("document_match", "document_non_match", "needs_review")
 _CASH_STATUSES = (*TERMINAL_CASH_STATUSES, "not_processed")
 OWN_CASH_BASIS_LABELS = {
@@ -55,12 +59,6 @@ _LEGACY_EVIDENCE_NOTES = {
 }
 
 
-def required_text(value: object) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("cash_assembly_expected_text")
-    return value
-
-
 def read_cash_artifact(root: Path, name: str) -> bytes:
     path = root / name
     if path.is_symlink() or path.resolve() != root.resolve() / name or not path.is_file():
@@ -70,16 +68,6 @@ def read_cash_artifact(root: Path, name: str) -> bytes:
     if len(payload) > _LIMIT:
         raise ValueError("cash_assembly_input_too_large")
     return payload
-
-
-def won_amount(value: object) -> Decimal:
-    try:
-        amount = Decimal(required_text(value))
-    except InvalidOperation as error:
-        raise ValueError("cash_assembly_invalid_amount") from error
-    if not amount.is_finite() or abs(amount.adjusted()) > 24:
-        raise ValueError("cash_assembly_invalid_amount")
-    return amount
 
 
 def cash_status_counts(rows: list[dict[str, object]]) -> dict[str, int]:
@@ -264,14 +252,6 @@ def _review_workbook_urls(
     return expected, expected
 
 
-def _saved_amount(row: dict[str, object], expected: Decimal) -> AmountInput:
-    raw = AmountInput(required_text(row.get("raw_amount")), required_text(row.get("unit")))
-    quote = normalize_krw_amount(raw)
-    if not isinstance(quote, NormalizedAmount) or quote.amount_krw != expected:
-        raise ValueError(WORKBOOK_MISMATCH)
-    return raw
-
-
 def _saved_translation(value: object, amount: Decimal) -> IssuerKrwTranslation | None:
     if value is None:
         return None
@@ -291,66 +271,46 @@ def _saved_translation(value: object, amount: Decimal) -> IssuerKrwTranslation |
     return translation
 
 
-def requested_review_sheet(survey: dict[str, object], intake: object) -> bool:
-    include = survey.get("include_review_requested", False)
-    if type(include) is not bool:
-        raise ValueError(WORKBOOK_MISMATCH)
-    if intake is not None:
-        conditions = collection_object(collection_object(intake).get("conditions"))
-        if "include_review" in conditions:
-            selected = collection_object(conditions["include_review"])
-            if selected.get("value") is not include:
-                raise ValueError(WORKBOOK_MISMATCH)
-    return include
+def expected_cash_heading(
+    run: QueryRun, minimum: Decimal, counts: dict[str, int], *, assembled: bool = False
+) -> str:
+    summary = cash_survey_summary(counts, assembled=assembled)
+    return (
+        f"{run.execution_date} 조회 | 기준 {run.anchor_date} | "
+        f"{format_cash_minimum(minimum)}억원 이상\n{summary}"
+    )
 
 
 def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -> None:
     """Check report and workbook contents before pairing saved inputs lacking a common digest."""
     survey = collection_object(report.get("survey"))
     companies = [collection_object(row) for row in collection_array(survey.get("companies"))]
-    amount_minimum = won_amount(survey.get("minimum_krw"))
-    anchor = date.fromisoformat(required_text(survey.get("requested_as_of")))
-    observed = datetime.fromisoformat(required_text(survey.get("executed_at")))
-    if observed.utcoffset() is None:
-        raise ValueError("cash_review_run_time_zone_required")
+    conditions = read_saved_conditions(survey, report.get("intake"))
+    if "assembly" in report:
+        conditions.check_assembly(collection_object(report["assembly"]))
     wanted = []
     for company in companies:
-        if company.get("status") != "document_match":
+        if company.get("status") not in ("document_match", "document_non_match"):
             continue
         result = collection_object(company.get("query_result"))
         row = collection_object(result.get("selected_report"))
-        receipt = required_text(row.get("receipt"))
-        basis = _BASIS_LABELS.get(required_text(row.get("basis")))
-        actual = date.fromisoformat(required_text(row.get("actual_as_of")))
-        amount = won_amount(row.get("amount_krw"))
-        if (
-            basis is None
-            or amount < amount_minimum
-            or actual > anchor
-            or RECEIPT_NUMBER.fullmatch(receipt) is None
-            or result.get("selected_receipt") != receipt
-            or row.get("source_url") != f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
-            or won_amount(row.get("minimum_krw")) != amount_minimum
-            or row.get("requested_as_of") != anchor.isoformat()
-            or row.get("corp_code") != company.get("corp_code")
-            or row.get("status") != "document_match"
-            or result.get("status") != "document_match"
-        ):
-            raise ValueError("cash_review_result_row_mismatch")
+        claim = read_saved_claim(
+            result, row, company["status"], required_text(company.get("corp_code")), conditions
+        )
+        if company["status"] == "document_non_match":
+            continue
+        receipt, amount = claim.receipt, claim.amount
         url, workbook_url = _review_workbook_urls(row, receipt, amount)
-        flow = row.get("source_statement") == "cash_flow"
-        document = row.get("document_amount")
+        flow = claim.statement == "cash_flow"
         note = cash_match_note(
-            _saved_amount(row, amount),
+            claim.raw_amount,
             amount,
             date.fromisoformat(required_text(row.get("published_on"))),
             receipt,
             url,
             cash_flow=flow,
-            locator=required_text(row.get("locator")),
-            document=_saved_amount(collection_object(document), amount)
-            if document is not None
-            else None,
+            locator=claim.locator,
+            document=claim.document,
             translation=_saved_translation(row.get("issuer_krw_translation"), amount),
         )
         wanted.append(
@@ -358,9 +318,9 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
                 required_text(company.get("current_name")),
                 _numeric_eok(amount),
                 expected_cash_caption(
-                    actual,
-                    anchor,
-                    basis,
+                    claim.as_of,
+                    conditions.query.anchor_date,
+                    _BASIS_LABELS[claim.basis],
                     translated=row.get("issuer_krw_translation") is not None,
                     cash_flow=flow,
                 ),
@@ -370,16 +330,15 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
                 flow,
             )
         )
-    minimum = format(_eok(amount_minimum), ",f")
-    if "." in minimum:
-        minimum = minimum.rstrip("0").rstrip(".")
-    counts = cash_status_counts(companies)
-    summary = cash_survey_summary(counts, assembled="assembly" in report)
-    day = observed.astimezone(SEOUL).date()
     check_cash_workbook(
         workbook,
         wanted,
-        include_review=requested_review_sheet(survey, report.get("intake")),
+        include_review=conditions.query.request.include_review,
         review_companies=companies,
-        heading=f"{day} 조회 | 기준 {anchor} | {minimum}억원 이상\n{summary}",
+        heading=expected_cash_heading(
+            conditions.query,
+            conditions.minimum,
+            cash_status_counts(companies),
+            assembled="assembly" in report,
+        ),
     )

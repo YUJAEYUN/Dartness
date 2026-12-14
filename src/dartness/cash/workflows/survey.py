@@ -15,6 +15,7 @@ from dartness.cash.contract import (
     CashValue,
     FinancialApiConfig,
     bases_for_scope,
+    validate_cash_minimum,
 )
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer_result import attach_verified_viewer
@@ -174,8 +175,7 @@ def _validate_survey_request(
         or scope not in ("standalone", "consolidated")
     ):
         raise ValueError("cash_survey_request_required")
-    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
-        raise ValueError("nonnegative_exact_minimum_required")
+    validate_cash_minimum(minimum_krw)
     if type(max_companies) is not int or max_companies < 1:
         raise ValueError("positive_company_limit_required")
 

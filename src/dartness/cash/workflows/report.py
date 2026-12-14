@@ -12,6 +12,7 @@ from dartness.cash.contract import (
     CashNeedsReview,
     CashQuery,
     CashTableIssue,
+    validate_cash_minimum,
 )
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import CashReportResult
@@ -52,8 +53,7 @@ def inspect_cash_report(
         raise ValueError("request_company_mismatch")
     if not isinstance(checked_at, datetime) or checked_at.utcoffset() is None:
         raise ValueError("aware_check_time_required")
-    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
-        raise ValueError("nonnegative_exact_minimum_required")
+    validate_cash_minimum(minimum_krw)
     if not isinstance(disclosure.receipt, str) or not re.fullmatch(
         r"[0-9]{14}", disclosure.receipt
     ):

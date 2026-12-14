@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
-from dartness.cash.contract import CashBasis, CashQuery, CashScope
+from dartness.cash.contract import CashBasis, CashQuery, CashScope, validate_cash_minimum
 from dartness.cash.extraction.candidates import (
     ReportCashCandidates,
     StoredCashReport,
@@ -89,8 +89,7 @@ def query_cash_reports(
         raise ValueError("cash_query_run_required")
     if basis not in ("separate", "individual", "standalone", "consolidated"):
         raise ValueError("explicit_cash_basis_required")
-    if not isinstance(minimum_krw, Decimal) or not minimum_krw.is_finite() or minimum_krw < 0:
-        raise ValueError("nonnegative_exact_minimum_required")
+    validate_cash_minimum(minimum_krw)
     key = CandidateKey(corp_code, "cash", "cash-and-cash-equivalents", basis, "KRW")
     request = CandidateRequest(run, key)
     sources = []

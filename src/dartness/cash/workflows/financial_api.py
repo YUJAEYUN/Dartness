@@ -18,6 +18,7 @@ from dartness.cash.contract import (
     CashTableIssue,
     CashValue,
     bases_for_scope,
+    validate_cash_minimum,
 )
 from dartness.cash.contract import FinancialApiConfig as FinancialApiConfig
 from dartness.cash.contract import validate_business_year as validate_business_year
@@ -70,9 +71,7 @@ class _FinancialRequest:
         cutoff = self.checked_at.astimezone(ZoneInfo("Asia/Seoul")).date()
         if max(disclosure.filed_on, query.as_of) > cutoff:
             raise ValueError("future_publication_or_financial_date")
-        minimum = self.minimum_krw
-        if not isinstance(minimum, Decimal) or not minimum.is_finite() or minimum < 0:
-            raise ValueError("nonnegative_exact_minimum_required")
+        validate_cash_minimum(self.minimum_krw)
 
     @property
     def fs_div(self) -> str:

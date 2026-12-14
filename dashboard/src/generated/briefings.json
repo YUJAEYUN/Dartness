@@ -2,6 +2,86 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0241-cash-consistency.md",
+      "sha256": "3cd360e8673281a39cc4a4438fbae9b23502f972f380ed74b32951d9e0cba1eb",
+      "pr": 241,
+      "issue": 240,
+      "date": "2026-12-14",
+      "stages": [
+        "D",
+        "F",
+        "H",
+        "I"
+      ],
+      "title": "현금 조회에서 서로 다른 근거가 섞이지 않도록 검사하기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "공시 안에서 단위나 재무 범위가 충돌하면 해당 법인의 금액을 확정하지 않습니다. 저장한 기준이 서로 다르면 결과를 합치거나 요약하기 전에 멈춥니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "table",
+            "header": [
+              "상황",
+              "처리"
+            ],
+            "rows": [
+              [
+                "표에는 천원, 표 앞에는 원이라고 적혀 있음",
+                "콜론 모양과 관계없이 금액 확정을 보류합니다."
+              ],
+              [
+                "재무상태표에 법인 자체와 연결 표시가 함께 있음",
+                "현금흐름표로 넘어가 금액을 확정하지 않습니다."
+              ],
+              [
+                "600원 이상으로 실행했고 저장한 요청은 900원 이상임",
+                "700원을 보유한 법인이 들어간 결과 파일을 새로 만들지 않습니다."
+              ],
+              [
+                "공시 금액은 맞지만 강조 링크의 숫자 구분이 잘못됨",
+                "화면에서 금액을 유지하고 강조 링크를 표시하지 않습니다."
+              ]
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 동일한 금융 판단 기준을 공유하고 독립적인 원문 대조를 유지하기로 했습니다. 에이전트는 표 밖의 제목과 단위를 충돌 검사에 사용하고, 요약에도 원문 환산액이 남도록 했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "없음. 기존 금액 기준과 법인 자체 우선 원칙을 유지합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "대신증권 공시를 변형한 표와 합성 조회 기록에서 오류를 재현했습니다. 조회 기준에 소수 자릿수가 많아도 통합 엑셀을 다시 열어 정확한 기준을 확인했습니다. 새 전수 조회와 실제 DART 화면의 강조 위치 확인은 수행하지 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[현금 표를 읽는 기준](../specs/cash-table-extraction.md)",
+              "[분할 결과를 합칠 때의 검사](../specs/universe-cash-run.md#full-market-cash-slices)",
+              "[저장 결과와 엑셀 확인](../design/execution-observation.md#cash-run-review)",
+              "[테스트와 구현 변경](https://github.com/YUJAEYUN/Dartness/pull/241)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0237-cash-excel-boundary.md",
       "sha256": "3d69c41f1581eeb78cf7207c8ff5c4b1f5c3e57281e042878b7757e4ecb56c87",
       "pr": 237,

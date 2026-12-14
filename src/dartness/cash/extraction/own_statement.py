@@ -7,10 +7,15 @@ from itertools import groupby
 from xml.etree import ElementTree
 
 from dartness.account_label import core_account_name
-from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
+from dartness.amounts import AmountInput
 from dartness.cash.contract import CashEvidence, CashNeedsReview, CashQuery
 from dartness.cash.extraction.source_cells import SourceNode, source_nodes
-from dartness.cash.extraction.table import CashCell, cash_table_review
+from dartness.cash.extraction.table import (
+    CashCell,
+    cash_table_review,
+    conflicting_unit,
+    is_krw_unit,
+)
 
 _TERM = r"제(?P<serial>[0-9]+)(?:\((?P<marker>당|전|전전)\))?기(?:기?말)?"
 _HEADER = re.compile(_TERM)
@@ -19,7 +24,6 @@ _DECLARED_PERIOD = re.compile(
     r"(?P<day>[0-9]{1,2})일현재"
 )
 _UNIT = re.compile(r"\(단위:([^()]+)\)")
-_UNIT_MENTION = re.compile(r"(?:단위|(?<![a-z])unit)[:：]([^()]*)", re.IGNORECASE)
 _PERIOD_MARKERS = ("당", "전", "전전")
 _AMOUNT_CELL_ATTRS = {"align", "valign", "width", "height", "rowspan", "colspan"}
 
@@ -79,7 +83,7 @@ def _declared_periods(
     if len(declarations) != 1 or sum(bool(re.search(r"단위[:：]", text)) for text in unit_row) != 1:
         raise ValueError("적용할 단위를 하나로 확인할 수 없습니다")
     unit = declarations[0]
-    if not isinstance(normalize_krw_amount(AmountInput("0", unit)), NormalizedAmount):
+    if not is_krw_unit(unit):
         raise ValueError("명시된 단위가 지원하는 원화 단위와 다릅니다")
     return periods, unit
 
@@ -125,12 +129,7 @@ def _statement(section: str) -> _Statement:
 
     context, amounts = rows(0), rows(1)
     declarations, unit = _declared_periods(context)
-    if any(
-        stated != unit
-        for node in nodes
-        if node.table is not None
-        for stated in _UNIT_MENTION.findall(_compact(node.text))
-    ):
+    if conflicting_unit((node.text for node in nodes if node.table is not None), unit):
         raise ValueError("선정한 표에 다른 단위가 표시되어 있습니다")
     if (
         not amounts

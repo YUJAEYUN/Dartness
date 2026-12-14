@@ -95,7 +95,9 @@ def _matching_report(company: dict[str, object]) -> dict[str, object]:
         )
     document = selected.get("document_amount")
     if document is not None:
-        row["document_amount"] = _fields(collection_object(document), "raw_amount", "unit")
+        row["document_amount"] = _fields(
+            collection_object(document), "raw_amount", "unit", "amount_krw"
+        )
     translation = selected.get("issuer_krw_translation")
     if translation is not None:
         row["issuer_krw_translation"] = _fields(

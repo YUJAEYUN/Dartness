@@ -27,9 +27,11 @@ from dartness.cash.extraction.source_cells import (
     source_nodes,
 )
 from dartness.cash.extraction.table import (
-    check_balance_title,
     check_cash_attributes,
     check_period_order,
+    check_statement_title,
+    conflicting_unit,
+    declared_unit,
 )
 from dartness.disclosures.types import ReportSection
 from dartness.interpretation import (
@@ -166,11 +168,6 @@ def _period(text: str) -> tuple[str, date] | None:
     return match[1] or "", date(int(match[2]), int(match[3]), int(match[4]))
 
 
-def _unit(text: str) -> str | None:
-    match = re.fullmatch(r"\(단위[:：]([^()]+)\)", _compact(text))
-    return match[1] if match else None
-
-
 def _bound_grid(
     task: CellTask, query: CashQuery, basis: CashBasis, evidence: CashEvidence
 ) -> tuple[tuple[SourceNode, ...], CellAttributes]:
@@ -256,14 +253,13 @@ def _check_group_context(
     applied_unit: str,
 ) -> None:
     for node in context_nodes:
-        check_balance_title(node.text, basis)
+        check_statement_title(node.text, basis, "재무상태표")
     periods = [p for node in context_nodes if (p := _period(node.text)) is not None]
     check_period_order(periods)
     mapped_dates = {day for term, day in periods if term == label}
     if label and mapped_dates != {actual}:
         raise ValueError("competing_cell_period_context")
-    units = {_unit(n.text) for n in context_nodes}
-    if units - {None, applied_unit}:
+    if conflicting_unit((node.text for node in context_nodes), applied_unit):
         raise ValueError("conflicting_cell_units")
 
 
@@ -328,7 +324,7 @@ def validate_cells(
             value.table,
         ):
             raise ValueError("cell_context_not_adjacent")
-    applied_unit = _unit(unit.text)
+    applied_unit = declared_unit(unit.text)
     if applied_unit is None:
         raise ValueError("explicit_cell_unit_required")
     # Start at the code-verified group boundary, never at an agent-selected node.

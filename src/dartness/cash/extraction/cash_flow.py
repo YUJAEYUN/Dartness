@@ -7,13 +7,26 @@ from datetime import date, datetime
 
 from dartness.account_label import core_account_name
 from dartness.amounts import AmountInput
-from dartness.cash.contract import CashBasis, CashEvidence, CashQuery, CashResult, CashValue
+from dartness.cash.contract import (
+    CashBasis,
+    CashEvidence,
+    CashQuery,
+    CashResult,
+    CashTableIssue,
+    CashValue,
+)
 from dartness.cash.extraction.table import (
+    BalanceConflict,
     CashCell,
     _Cell,
     _compact,
     _read_section,
+    _require_statement_title,
+    _statement_unit,
     cash_table_review,
+    check_cash_attributes,
+    check_period_order,
+    is_krw_unit,
     normalize_cash_cell,
 )
 
@@ -23,18 +36,14 @@ _PERIOD = re.compile(
 )
 _CLOSING = re.compile(r"(?:기말|당기말|분기말|반기말)(?:의)?현금및현금성자산")
 _ROMAN_OUTLINE = re.compile(r"^[IVXLCDM]+\s*\.\s*")
-_DECIMALS = {"원": "0", "천원": "-3", "백만원": "-6", "억원": "-8"}
 _CONTEXT_PERIODS = {3: "FQA", 6: "HYA", 9: "TQA", 12: "FY"}
 
 
 def _current_column(
-    context: list[list[_Cell]], rows: list[list[_Cell]], basis: CashBasis
+    context: list[list[_Cell]], rows: list[list[_Cell]], outside: tuple[str, ...], basis: CashBasis
 ) -> tuple[int, date, date, str]:
-    title = "연결현금흐름표" if basis == "consolidated" else "현금흐름표"
-    if not context or len(context[0]) != 1 or _compact(context[0][0].text) != title:
-        raise ValueError("현금흐름표의 재무 범위를 확인할 수 없습니다")
+    _require_statement_title(context, outside, basis, "현금흐름표")
     periods: dict[str, tuple[date, date]] = {}
-    units: list[str] = []
     for row in context[1:]:
         for cell in row:
             text = _compact(cell.text)
@@ -46,10 +55,9 @@ def _current_column(
                 if start > end or period[1] in periods:
                     raise ValueError("현금흐름표 기간의 순서가 맞지 않거나 이름이 중복됩니다")
                 periods[period[1]] = (start, end)
-            unit = re.fullmatch(r"\(단위:([^()]+)\)", text)
-            if unit:
-                units.append(unit[1])
-    if len(units) != 1 or units[0] not in _DECIMALS:
+    check_period_order((label, end) for label, (_, end) in periods.items())
+    unit = _statement_unit(context, rows, outside)
+    if unit is None or not is_krw_unit(unit):
         raise ValueError("현금흐름표의 원화 단위를 확인할 수 없습니다")
     if not rows or not all(cell.header for cell in rows[0]):
         raise ValueError("현금흐름표의 머리글을 확인할 수 없습니다")
@@ -65,16 +73,15 @@ def _current_column(
     ):
         raise ValueError("현금흐름표의 기간과 당기 머리글을 연결할 수 없습니다")
     start, end = periods[headers[1]]
-    return 1, start, end, units[0]
+    return 1, start, end, unit
 
 
 def cash_flow_period(html_section: str, basis: CashBasis) -> tuple[date, date]:
-    context, rows = _read_section(html_section)
-    _, start, end, _ = _current_column(context, rows, basis)
+    _, start, end, _ = _current_column(*_read_section(html_section), basis)
     return start, end
 
 
-def _check_native_cell(cell: _Cell, start: date, end: date, basis: CashBasis, unit: str) -> None:
+def _check_native_cell(cell: _Cell, start: date, end: date, basis: CashBasis) -> None:
     months = (end.year - start.year) * 12 + end.month - start.month + 1
     period = _CONTEXT_PERIODS.get(months)
     attrs = dict(cell.attributes)
@@ -84,10 +91,9 @@ def _check_native_cell(cell: _Cell, start: date, end: date, basis: CashBasis, un
         period is None
         or start.day != 1
         or end.day != monthrange(end.year, end.month)[1]
-        or len(attrs) != len(cell.attributes)
         or attrs.get("acode") != "ifrs-full_CashAndCashEquivalents"
         or attrs.get("anegated") != "N"
-        or attrs.get("adecimal") != _DECIMALS[unit]
+        or attrs.get("adecimal") is None
         or attrs.get("acontext") != f"CFY{end.year}e{period}_{scope}"
     ):
         raise ValueError("현금흐름표 기말 셀의 계정·단위·기간·범위가 원문 표기와 일치하지 않습니다")
@@ -103,8 +109,8 @@ def read_cash_flow_cash(
     rendered: bool = False,
 ) -> CashResult:
     try:
-        context, rows = _read_section(html_section)
-        column, start, end, unit = _current_column(context, rows, basis)
+        context, rows, outside = _read_section(html_section)
+        column, start, end, unit = _current_column(context, rows, outside, basis)
         if end != query.as_of:
             return cash_table_review(
                 query,
@@ -124,8 +130,10 @@ def read_cash_flow_cash(
         if len(row) != len(rows[0]) or any(cell.header for cell in row):
             raise ValueError("현금흐름표 기말 현금 행의 열 구조가 머리글과 다릅니다")
         cell = row[column]
+        amount = AmountInput(cell.text, unit)
+        check_cash_attributes(cell.attributes, amount, basis)
         if not rendered:
-            _check_native_cell(cell, start, end, basis, unit)
+            _check_native_cell(cell, start, end, basis)
         located = replace(
             evidence,
             locator=f"{evidence.locator} / table[2]/tr[{index}]/td[{column + 1}]",
@@ -133,10 +141,17 @@ def read_cash_flow_cash(
                 f"{context[0][0].text} / {row[0].text} / {start}~{end} / 단위 {unit} / 범위 {basis}"
             ),
         )
-        raw = CashCell(AmountInput(cell.text, unit), located, cell.attributes)
+        raw = CashCell(amount, located, cell.attributes)
         result = normalize_cash_cell(query, basis, raw, evidence, checked_at)
         if isinstance(result, CashValue):
             return replace(result, source_statement="cash_flow")
         return result
     except ValueError as error:
-        return cash_table_review(query, "extraction_failed", checked_at, evidence, str(error))
+        return cash_table_review(
+            query,
+            "extraction_failed",
+            checked_at,
+            evidence,
+            str(error),
+            table_issue=CashTableIssue.CONFLICT if isinstance(error, BalanceConflict) else None,
+        )
