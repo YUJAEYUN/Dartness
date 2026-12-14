@@ -80,6 +80,8 @@ src/dartness/
 │   └── ...                   # 목록·원문·수집
 ├── interpretation_records.py # 에이전트 실행·검토 기록의 순수 타입
 ├── companies/                # 공통 법인 명부·기업개황
+├── filing_tools.py           # 공시 목록·후보 검색과 선택한 원문 수집
+├── dart_collect.py           # 평가용 공시·API 자료 수집
 ├── cash_report.py            # 지정 공시 CLI 진입점
 ├── cash_bundle_runner.py     # 저장 자료 CLI 진입점
 └── universe_cash_runner.py   # 전수 수집 CLI 진입점
@@ -113,7 +115,7 @@ workflows는 기존 Fetch/구간 읽기 콜백을 활용합니다. 모든 함수
 [세 가지 참조 규칙](../consistency.md#arch-001)은 tests/test_cash_architecture.py로 검사합니다. 직접·상대·패키지 멤버 별칭·함수 안의 정적 import와 간접 의존성까지 확인합니다. 검사기에 위반 예제를 넣어 실제로 거절하는 테스트도 함께 둡니다.
 
 - 계약·결과·근거 타입은 추출·검증·조회 실행·통신·파일/출력 구현에 의존하지 않습니다.
-- disclosures/companies는 cash를 참조하지 않습니다.
+- [공통 수집 코드와 두 수집 명령](../consistency.md#arch-002)은 현금 판정 패키지를 참조하지 않습니다. 공통 도구는 평가용 수집 명령에도 의존하지 않습니다.
 - 추출·검증은 조회 흐름이나 구체 통신·파일 입출력 구현을 import하지 않습니다.
 
 [조회와 엑셀 저장 분리](../consistency.md#arch-004)는 `tests/test_cash_without_excel.py`에서 실제 실행으로 확인합니다. `survey.py`의 기존 저장 함수는 호출 시에만 `cash/workbook.py`로 연결됩니다. 항상 엑셀을 만드는 `universe_cash_runner.py`와 `full_evaluation.py`는 시작할 때 작성기를 직접 불러옵니다.

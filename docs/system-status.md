@@ -13,7 +13,7 @@
 | ID | 역할 | 상태 | 열 | 행 | 확인한 범위 | 근거 |
 |---|---|---|---|---|---|---|
 | runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
-| collection | 공시 목록과 원문 | 구현 | 1 | 0 | 한 법인과 제출 기간으로 공시를 조회하고, 선택한 접수번호의 원문을 받습니다. 공식 DART를 사용합니다. | [공시 도구 계약](specs/filing-tools.md), src/dartness/filing_tools.py, tests/test_filing_tools.py |
+| collection | 공시 목록과 원문 | 구현 | 1 | 0 | 현금 판정 코드 없이도 공식 DART에서 법인과 제출 기간으로 공시를 찾고, 선택한 접수번호의 원문을 받습니다. | [공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/test_filing_tools.py, tests/test_cash_architecture.py |
 | cash | 현금 확인 | 일부 | 2 | 0 | 최신 원문을 검증하고, 공식 관계를 확인한 같은 날 정정표를 수집합니다. 12월 9일 전수 조회에서 확인이 남은 법인을 별도로 기록했습니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [작업 상태](work-state.md) |
 | gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
 | trace | 실행 근거 | 일부 | 1 | 1 | 기록한 요청과 원문을 봅니다. 보관한 전수 결과에서 보류 이유와 공시 후보를 보고, 같은 엑셀인지 파일 해시로 확인할 수 있습니다. | [실행 기록](design/execution-observation.md), [전수 결과 확인 방법](design/execution-observation.md#cash-run-review) |
@@ -130,7 +130,7 @@ flowchart LR
 | CASH-002 | 확인 불가 금액을 0원으로 대체 금지 | [현금 예시](specs/cash-query-contract.md#examples), tests/test_cash_contract.py |
 | CASH-003 | 실제 자료 날짜 혼동 금지·허용된 이전 자료는 요청/실제 날짜 표시 | [현금 예시](specs/cash-query-contract.md#examples), tests/test_cash_contract.py, [날짜 예시](specs/common-query-contract.md), tests/test_query_contract.py |
 | ARCH-001 | 계약·결과·근거 타입에서 실행 구현 참조 금지 | [규칙](consistency.md#arch-001), tests/test_cash_architecture.py |
-| ARCH-002 | 공통 공시·법인에서 현금 업무 참조 금지 | [규칙](consistency.md#arch-002), tests/test_cash_architecture.py |
+| ARCH-002 | 공시·법인 수집 코드와 두 수집 명령을 현금 판정에서 분리 | [규칙](consistency.md#arch-002), tests/test_cash_architecture.py |
 | ARCH-003 | 추출·검증에서 조회 흐름·구체 IO 참조 금지 | [규칙](consistency.md#arch-003), tests/test_cash_architecture.py |
 | ARCH-004 | 엑셀 도구 없이 조회 조건 확인과 법인별 현금 판정 | [규칙](consistency.md#arch-004), tests/test_cash_without_excel.py |
 
