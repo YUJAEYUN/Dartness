@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
@@ -20,6 +20,9 @@ from dartness.amounts import AmountInput
 from dartness.cash.contract import FINANCIAL_API_ENDPOINT, CashValue, IssuerKrwTranslation
 from dartness.cash.result import CashReportResult
 from dartness.query_contract import QueryRun
+
+if TYPE_CHECKING:
+    from dartness.cash.workflows.survey import CashSurveyResult
 
 CASH_NUMBER_FORMAT = "#,##0.00"
 CASH_REVIEW_TITLE = "확인 필요·미처리 내역입니다. 조건 미충족이나 0원을 뜻하지 않습니다."
@@ -265,6 +268,26 @@ def cash_survey_summary(counts: Mapping[str, int], *, assembled: bool) -> str:
         return f"{summary} · 개발용(전수 검증 미완료)"
     caption = "전체 대상 처리" if counts["not_processed"] == 0 else "일부 대상 처리"
     return f"{caption} · {summary}"
+
+
+def write_cash_survey_workbook(result: "CashSurveyResult", output: Path) -> None:
+    result = replace(result)
+    rows = tuple(
+        (entry.company.name, entry.result.report)
+        for entry in result.entries
+        if entry.result is not None
+        and entry.result.report is not None
+        and entry.status == "document_match"
+    )
+    summary = cash_survey_summary(result.counts, assembled=False)
+    write_cash_matches_workbook(
+        rows,
+        output,
+        run=result.run,
+        minimum_krw=result.minimum_krw,
+        summary=summary,
+        review_rows=result.review_rows(),
+    )
 
 
 def write_cash_matches_workbook(

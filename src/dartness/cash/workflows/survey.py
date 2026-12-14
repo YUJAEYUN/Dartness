@@ -18,7 +18,6 @@ from dartness.cash.contract import (
 )
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer_result import attach_verified_viewer
-from dartness.cash.workbook import cash_survey_summary, write_cash_matches_workbook
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
@@ -223,6 +222,16 @@ class CashSurveyResult:
     def all_values_verified(self) -> bool:
         return self.all_targets_processed and self.counts["needs_review"] == 0
 
+    def review_rows(self) -> tuple[tuple[str, str, str], ...] | None:
+        """Preserve the distinction between an omitted review and an empty review."""
+        if not self.run.request.include_review:
+            return None
+        return tuple(
+            cash_review_row(entry.company.name, entry.status, entry.reason)
+            for entry in self.entries
+            if entry.status in ("not_processed", "needs_review")
+        )
+
     def to_dict(self) -> dict[str, object]:
         return {
             "run_scope": "provided_universe_and_captured_reports",
@@ -386,28 +395,7 @@ def cash_review_row(name: str, status: str, reason: str | None) -> tuple[str, st
 
 
 def write_cash_survey_workbook(result: CashSurveyResult, output: Path) -> None:
-    result = replace(result)
-    counts = result.counts
-    rows = tuple(
-        (entry.company.name, entry.result.report)
-        for entry in result.entries
-        if entry.result is not None
-        and entry.result.report is not None
-        and entry.status == "document_match"
-    )
-    summary = cash_survey_summary(counts, assembled=False)
-    review_rows = None
-    if result.run.request.include_review:
-        review_rows = tuple(
-            cash_review_row(entry.company.name, entry.status, entry.reason)
-            for entry in result.entries
-            if entry.status in ("not_processed", "needs_review")
-        )
-    write_cash_matches_workbook(
-        rows,
-        output,
-        run=result.run,
-        minimum_krw=result.minimum_krw,
-        summary=summary,
-        review_rows=review_rows,
-    )
+    """Keep the original export entry point without loading Excel for queries."""
+    from dartness.cash.workbook import write_cash_survey_workbook as export
+
+    export(result, output)

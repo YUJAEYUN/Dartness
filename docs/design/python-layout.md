@@ -29,6 +29,7 @@
 
 | 확인할 상황 | 시작할 코드 | 함께 실행할 테스트 |
 |---|---|---|
+| 조건 질문이나 법인별 조회에서 엑셀 오류가 발생함 | `survey.py`의 `query_cash_survey`와 `src/dartness/cash/workbook.py`의 `write_cash_survey_workbook`을 구분해 확인 | `test_cash_without_excel.py`, `test_cash_survey.py` |
 | 중단 직전의 요청 횟수나 저장한 원문 수가 다름 | `src/dartness/universe_cash_runner.py`의 `_RunRecorder`에서 요청과 저장 기록을, `_collect_confirmed`에서 재개 조건을 확인 | `test_checkpoint_runner.py`, `test_cash_execution_contract.py` |
 | 소규모 조회의 재무 API 호출이 실패함 | `src/dartness/small_cash_e2e.py`의 `_collect_companies`에서 저장한 원문을, `_query_companies`에서 법인별 대조 순서를 확인 | `test_small_cash_e2e.py`, `test_cash_execution_contract.py` |
 | 두 검수자가 같은 칸을 골라도 금액이 확정되지 않음 | `src/dartness/cash/verification/cell_review.py`의 `validate_cells`에서 계정, 열 제목, 기간, 단위와 금액 위치를 확인 | `test_cash_cell_review.py`, `test_cash_execution_contract.py` |
@@ -109,11 +110,13 @@ workflows는 기존 Fetch/구간 읽기 콜백을 활용합니다. 모든 함수
 
 ## 자동으로 지키는 경계
 
-[정합성 규칙](../consistency.md#arch-001)의 세 경계를 tests/test_cash_architecture.py로 검사합니다. 직접·상대·패키지 멤버 별칭·함수 안의 정적 import와 간접 의존성까지 확인합니다. 검사기에 위반 예제를 넣어 실제로 거절하는 테스트도 함께 둡니다.
+[세 가지 참조 규칙](../consistency.md#arch-001)은 tests/test_cash_architecture.py로 검사합니다. 직접·상대·패키지 멤버 별칭·함수 안의 정적 import와 간접 의존성까지 확인합니다. 검사기에 위반 예제를 넣어 실제로 거절하는 테스트도 함께 둡니다.
 
 - 계약·결과·근거 타입은 추출·검증·조회 실행·통신·파일/출력 구현에 의존하지 않습니다.
 - disclosures/companies는 cash를 참조하지 않습니다.
 - 추출·검증은 조회 흐름이나 구체 통신·파일 입출력 구현을 import하지 않습니다.
+
+[조회와 엑셀 저장 분리](../consistency.md#arch-004)는 `tests/test_cash_without_excel.py`에서 실제 실행으로 확인합니다. `survey.py`의 기존 저장 함수는 호출 시에만 `cash/workbook.py`로 연결됩니다. 항상 엑셀을 만드는 `universe_cash_runner.py`와 `full_evaluation.py`는 시작할 때 작성기를 직접 불러옵니다.
 
 기존 tests/test_package_boundaries.py의 재사용 패키지→지정 CLI 10개 역참조 금지와 tests/test_interpretation_architecture.py의 해석 경계도 유지합니다. AgentRole·AgentReceipt·InterpretationAudit는 interpretation_records.py로 분리하고 기존 interpretation.py에서 재노출합니다. 기존 순수 의존성 검사는 같은 표준 라이브러리 허용 범위를 두 파일 각각에 적용하며 새 기록 타입 모듈 참조만 연결합니다. 정적 검사이며 동적 import·콜백의 실제 행동·전체 에이전트 도구 권한을 통제하는 보안 경계는 아닙니다.
 

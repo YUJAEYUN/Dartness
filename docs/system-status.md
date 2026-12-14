@@ -132,6 +132,7 @@ flowchart LR
 | ARCH-001 | 계약·결과·근거 타입에서 실행 구현 참조 금지 | [규칙](consistency.md#arch-001), tests/test_cash_architecture.py |
 | ARCH-002 | 공통 공시·법인에서 현금 업무 참조 금지 | [규칙](consistency.md#arch-002), tests/test_cash_architecture.py |
 | ARCH-003 | 추출·검증에서 조회 흐름·구체 IO 참조 금지 | [규칙](consistency.md#arch-003), tests/test_cash_architecture.py |
+| ARCH-004 | 엑셀 도구 없이 조회 조건 확인과 법인별 현금 판정 | [규칙](consistency.md#arch-004), tests/test_cash_without_excel.py |
 
 ## 개발 기반
 

@@ -2,6 +2,69 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0237-cash-excel-boundary.md",
+      "sha256": "3d69c41f1581eeb78cf7207c8ff5c4b1f5c3e57281e042878b7757e4ecb56c87",
+      "pr": 237,
+      "issue": 236,
+      "date": "2026-12-14",
+      "stages": [
+        "A",
+        "H",
+        "I"
+      ],
+      "title": "엑셀 저장 도구가 없어도 현금 조회하기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "엑셀 저장 도구를 불러올 수 없어도 조회 조건을 확인하고 준비한 공시로 법인별 금액을 판정할 수 있습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "예전에는 엑셀 도구를 불러오지 못하면 “몇 개월 전까지의 자료를 볼까요?”라는 질문도 꺼내지 못했습니다. 이제 질문에 답하고 조건을 정할 수 있습니다.",
+              "법인별 조건 충족 여부와 원문 근거를 엑셀 없이 확인할 수 있습니다. 기존 저장 함수를 호출하면 그때 엑셀 도구를 불러옵니다.",
+              "엑셀을 반드시 만드는 전수 실행은 시작할 때 저장 도구가 필요합니다. 도구가 없으면 DART 요청 전에 멈춥니다."
+            ]
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 조회와 저장을 분리하고 같은 문제가 반복되지 않게 검사하기로 했습니다. 에이전트는 기존 저장 함수의 호출 방법을 유지하고, 엑셀 도구를 차단한 별도 프로세스에서 질문과 판정을 검사하도록 했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "없음. 금액 판정 기준, 엑셀 서식과 설치 목록은 유지했습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "두 테스트는 변경 전에는 엑셀 모듈을 불러오는 단계에서 실패했고 변경 후에는 통과했습니다. 저장한 공시와 합성 자료로 조회 결과와 엑셀 26쌍을 대조했습니다. 금액 메모 24개와 원문 강조 링크 6개를 포함해 비교한 내용이 같았습니다. 실제 DART 조회와 브라우저 클릭은 하지 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[조회 조건과 질문](../specs/query-intake.md)",
+              "[현금 조회 결과와 엑셀 저장](../specs/cash-survey.md#survey-export)",
+              "[코드와 테스트 위치](../design/python-layout.md#cash-workflow)",
+              "[변경 내역과 검증 기록](https://github.com/YUJAEYUN/Dartness/pull/237)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0235-cash-execution.md",
       "sha256": "5a388dc5dbdd9391ed2c8fcac055e95aa7d92da86ddf83d71d55ee5d781e6960",
       "pr": 235,
