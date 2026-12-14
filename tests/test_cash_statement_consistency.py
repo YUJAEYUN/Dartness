@@ -84,3 +84,26 @@ def test_thousand_won_cash_flow_with_won_precision(excerpt: tuple[str, str, str]
     )
     result = _inspect(cover, balance, flow.replace(cell, changed))
     _assert_cash_flow(result, "1,663,409,515.123", "1663409515123")
+
+
+@pytest.mark.parametrize(
+    ("group", "before", "after"),
+    [
+        ("balance", "4-1. 재무상태표</TITLE>", "4-1. 연결재무상태표</TITLE>"),
+        ("flow", "4-4. 현금흐름표</TITLE>", "4-4. 연결현금흐름표</TITLE>"),
+        ("flow", "<TABLE ", "<P>(단위：원)</P><TABLE "),
+        ("balance", "<TABLE ", "<P>(단위：원)</P><TABLE "),
+    ],
+)
+def test_group_context_cannot_contradict_the_table(
+    excerpt: tuple[str, str, str], group: str, before: str, after: str
+) -> None:
+    cover, balance, flow = excerpt
+    statement = balance if group == "balance" else flow
+    assert before in statement
+    changed = statement.replace(before, after, 1)
+    result = _inspect(
+        cover, changed if group == "balance" else balance, changed if group == "flow" else flow
+    )
+    assert result.status == "needs_review"
+    assert result.to_dict()["amount_krw"] is None

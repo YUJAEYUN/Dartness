@@ -136,6 +136,23 @@ describe("현금 조회 결과", () => {
     expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
   });
 
+  it.each([
+    ["query", "basis", "consolidated"],
+    ["query", "earliest_date", "2026-10-30"],
+    ["query", "requested_as_of", "2026-12-02"],
+    ["report", "requested_as_of", "2020-12-03"],
+    ["report", "request_mode", "as_of"],
+    ["report", "is_prior", false],
+    ["report", "failure", "cash_source_conflict"],
+  ] as const)("저장한 조회 조건이나 결과가 서로 다르면 거절한다 (%s %s)", (level, field, value) => {
+    const input = savedReport();
+    const [company] = input.survey.companies;
+    if (!("query_result" in company) || !company.query_result) throw Error("법인별 결과가 필요합니다.");
+    const target = level === "query" ? company.query_result : selectedReport(input);
+    Object.assign(target, { [field]: value });
+    expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+  });
+
   it("조회 조건의 같은 금액은 앞자리나 소수점 뒤의 0과 무관하게 비교한다", () => {
     const input = compactReport();
     input.intake.conditions.minimum_krw.value = "050000000000.00";
