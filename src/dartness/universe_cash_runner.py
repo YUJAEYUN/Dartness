@@ -14,6 +14,7 @@ from typing import cast
 
 from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
 from dartness.cash.contract import CashBasis, CashScope, bases_for_scope
+from dartness.cash.workbook import write_cash_survey_workbook
 from dartness.cash.workflows.full_evaluation import (
     CashSliceOptions,
     parse_cash_slice_config,
@@ -25,7 +26,6 @@ from dartness.cash.workflows.intake import (
     prepare_intake_execution,
     split_intake_execution,
 )
-from dartness.cash.workflows.survey import write_cash_survey_workbook
 from dartness.cash.workflows.universe import (
     UniverseCashPlan,
     UniverseCashResult,

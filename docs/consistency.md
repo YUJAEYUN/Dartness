@@ -360,4 +360,7 @@ LG전자 사전 정답은 원문에서 고정한 뒤 새 세션을 실행했고 
 <a id="arch-003"></a>
 규칙 **ARCH-003**: cash/extraction과 cash/verification은 workflows·체크포인트·엑셀·구체 HTTP/파일 입출력 구현을 직접 또는 간접 import하지 않습니다. 입력 자료와 명시적 콜백을 사용하며 실행 순서는 workflows/CLI가 연결합니다. tests/test_cash_architecture.py가 검사합니다. 정적 import 검사이며 동적 실행·콜백 권한을 격리한다는 뜻은 아닙니다.
 
+<a id="arch-004"></a>
+규칙 **ARCH-004**에 따라 [조건 확인과 현금 일괄 조회](specs/cash-survey.md#survey-export)는 엑셀 도구 없이 동작해야 합니다. `tests/test_cash_without_excel.py`는 새 Python 프로세스에서 `openpyxl`과 `dartness.cash.workbook`을 차단합니다. 질문과 응답, 합성 공시의 판정, 저장 실패 시 파일이 생기지 않는지 확인합니다. 기존 저장 함수는 호출할 때만 엑셀 모듈을 불러오므로 실제 동작으로 검사합니다.
+
 새 요구는 원본 docs의 기준·이유와 보존할 사례를 먼저 정합니다. 객관적인 구조는 정적 검사, 관측 가능한 행동은 회귀/계약 테스트, 의미 판단은 근거를 갖춘 리뷰·평가에 연결합니다. 검사에는 정상·위반 사례를 함께 두고 기존 CI에서 실행합니다. 모든 피드백을 일괄 규칙으로 만들지 않고 해당 실패를 막는 범위와 한계를 기록합니다. 규칙 변경·예외·검사 완화는 기존 위임 정책을 따릅니다.
