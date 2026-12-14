@@ -213,6 +213,7 @@ nav:
   - 법인 자체 재무상태표의 다른 서식에서 현금 확인: briefings/0208-own-balance-format.md
   - 같은 날 제출된 분기보고서의 정정본 확인: briefings/0209-same-day-quarterly-correction.md
   - 같은 공시의 현금흐름표 기말 현금 확인: briefings/0210-closing-cash-flow.md
+  - 현금 조회에서 서로 다른 근거가 섞이지 않도록 검사하기: briefings/0241-cash-consistency.md
   - 엑셀 저장 도구가 없어도 현금 조회하기: briefings/0237-cash-excel-boundary.md
   - 현금 조회가 멈춘 지점과 금액을 보류한 이유 찾기: briefings/0235-cash-execution.md
   - 현금 조회 코드를 단계별로 나누기: briefings/0231-cash-workflow.md
