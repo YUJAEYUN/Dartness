@@ -82,12 +82,51 @@ def test_cash_models_do_not_depend_on_execution_or_parsing() -> None:
     assert_boundary(graph, MODELS, FORBIDDEN | set(ROLES) | {"dartness.interpretation"})
 
 
+def assert_collection_boundary(graph: Mapping[str, set[str]]) -> None:
+    packages = {"dartness.disclosures", "dartness.companies"}
+    # Importing either command also runs the root package initializer.
+    shared = {"dartness", "dartness.filing_tools"}
+    evaluation = "dartness.dart_collect"
+    assert packages | shared | {evaluation} <= graph.keys()
+    shared.update(module for module in graph if matches(module, packages))
+    # The evaluation collector also gathers cash rows. Keep it out of generic collection.
+    assert_boundary(graph, shared, {"dartness.cash", evaluation})
+    assert_boundary(graph, {evaluation}, {"dartness.cash"})
+
+
 def test_shared_disclosures_and_companies_do_not_depend_on_cash() -> None:
-    # ARCH-002: future query types may reuse source collection without pulling in cash workflows.
-    graph = repository_graph()
-    origins = {m for m in graph if matches(m, {"dartness.disclosures", "dartness.companies"})}
-    assert origins
-    assert_boundary(graph, origins, {"dartness.cash"})
+    # ARCH-002: collection must remain reusable regardless of the financial question.
+    assert_collection_boundary(repository_graph())
+
+
+@pytest.mark.parametrize(
+    "origin,source,forbidden",
+    [
+        ("dartness", "from . import cash", "dartness.cash"),
+        ("dartness.disclosures.history", "import dartness.cash.contract", "dartness.cash"),
+        ("dartness.companies.universe", "import dartness.helper", "dartness.cash"),
+        ("dartness.filing_tools", "from . import cash as feature", "dartness.cash"),
+        ("dartness.filing_tools", "from .dart_collect import api_cash", "dartness.dart_collect"),
+        ("dartness.dart_collect", "def read():\n    import dartness.helper", "dartness.cash"),
+    ],
+)
+def test_checker_rejects_feature_dependencies_in_collection(
+    origin: str, source: str, forbidden: str
+) -> None:
+    graph: dict[str, set[str]] = {
+        "dartness": set(),
+        "dartness.disclosures": set(),
+        "dartness.companies": set(),
+        "dartness.filing_tools": {"dartness.disclosures.history"},
+        "dartness.dart_collect": {"dartness.disclosures.history"},
+        "dartness.helper": {"dartness.cash.contract"},
+    }
+    graph[origin] = imports(origin, source, package=origin == "dartness")
+    with pytest.raises(AssertionError) as caught:
+        assert_collection_boundary(graph)
+    trail = str(caught.value).splitlines()[0].split(" -> ")
+    assert trail[0] == origin
+    assert matches(trail[-1], {forbidden})
 
 
 def test_extraction_and_verification_do_not_import_workflows_or_io() -> None:

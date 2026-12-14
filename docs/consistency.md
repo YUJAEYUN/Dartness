@@ -355,7 +355,12 @@ LG전자 사전 정답은 원문에서 고정한 뒤 새 세션을 실행했고 
 규칙 **ARCH-001**: 현금 계약·결과·근거 타입은 추출·검증·조회 흐름·구체 통신·파일/출력 구현을 직접 또는 간접 import하지 않습니다. 데이터 구조만 사용하려고 실행 구현까지 불러오는 결합을 방지합니다. tests/test_cash_architecture.py가 실제 import 그래프와 위반 반례를 검사합니다.
 
 <a id="arch-002"></a>
-규칙 **ARCH-002**: 공통 disclosures/companies는 cash 업무를 직접 또는 간접 import하지 않습니다. 현금 전용 결과로 만드는 처리는 cash 쪽에 두어 다른 조회 유형의 재사용을 막지 않습니다. tests/test_cash_architecture.py가 검사합니다.
+규칙 **ARCH-002**는 현금 판정 코드 없이도 공시 목록과 원문을 수집할 수 있도록 합니다.
+
+- 공통 공시·법인 패키지(`disclosures`, `companies`), 공시 도구(`filing_tools`), 공통 시작 파일(`dartness/__init__.py`)은 현금 판정 패키지(`dartness.cash`)와 평가 자료 수집 명령(`dart_collect`)을 불러오지 않습니다.
+- `dart_collect`는 평가용 현금 계정을 모을 수 있지만 판정 패키지에는 의존하지 않습니다. 두 명령에서 함께 쓰는 수집 코드는 공통 패키지에 둡니다.
+
+`tests/test_cash_architecture.py`가 코드에 적힌 직접·간접 import를 따라가며 위반 경로를 보여 줍니다. 실행 중 이름을 조합해 불러오는 모듈은 이 검사 범위에 포함되지 않습니다.
 
 <a id="arch-003"></a>
 규칙 **ARCH-003**: cash/extraction과 cash/verification은 workflows·체크포인트·엑셀·구체 HTTP/파일 입출력 구현을 직접 또는 간접 import하지 않습니다. 입력 자료와 명시적 콜백을 사용하며 실행 순서는 workflows/CLI가 연결합니다. tests/test_cash_architecture.py가 검사합니다. 정적 import 검사이며 동적 실행·콜백 권한을 격리한다는 뜻은 아닙니다.
