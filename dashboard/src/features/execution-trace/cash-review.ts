@@ -50,6 +50,7 @@ const bases = new Map([
 const wonUnitScale = new Map([["원", 0], ["천원", 3], ["백만원", 6], ["억원", 8]]);
 const directReviewReasons = new Map([
   ["archive_hash_mismatch", ["원문 수집", "보관한 원문 파일이 수집 기록과 일치하지 않습니다."]],
+  ["cash_statement_amount_mismatch", ["금액 확인", "재무상태표와 현금흐름표의 기말 현금및현금성자산 금액이 다릅니다."]],
   ["document_viewer_amount_mismatch", ["금액 확인", "공시 원문과 DART 화면의 현금 금액이 다릅니다."]],
   ["api_viewer_amount_mismatch", ["금액 확인", "재무 API와 DART 화면의 현금 금액이 다릅니다."]],
   ["basis_scope_mismatch", ["재무제표 확인", "요청한 재무 범위와 준비한 자료가 다릅니다."]],
@@ -238,6 +239,35 @@ function checkSavedConditions(query: Record<string, unknown>, found: Record<stri
     throw new CashReviewConditionError("period");
 }
 
+// A disagreement cannot be counted as either a match or a non-match.
+function checkStatementComparison(query: unknown) {
+  const report = isRecord(query) ? query.selected_report : undefined;
+  if (!isRecord(report) || report.statement_comparison === undefined) return;
+  const proof = report.statement_comparison;
+  if (!isRecord(proof)) throw new CashReviewConditionError("failure");
+  if (proof.status === "not_compared") {
+    if (typeof proof.reason !== "string" || !proof.reason.trim() ||
+        Object.keys(proof).some(key => key !== "status" && key !== "reason"))
+      throw new CashReviewConditionError("failure");
+    return;
+  }
+  if (proof.status !== "matched" || typeof proof.difference_krw !== "string" ||
+      !sameAmount(parseMoney(proof.difference_krw), { whole: 0n, fraction: "" }))
+    throw new CashReviewConditionError("failure");
+  const display = parseMoney(report.amount_krw);
+  const balance = proof.balance_sheet;
+  const flow = proof.cash_flow;
+  if (!isRecord(balance) || !isRecord(flow) || balance.document_sha256 !== flow.document_sha256 ||
+      (report.document_sha256 !== undefined && report.document_sha256 !== balance.document_sha256))
+    throw new CashReviewConditionError("failure");
+  for (const source of [balance, flow]) {
+    if (source.as_of !== report.actual_as_of) throw new CashReviewConditionError("period");
+    if (!sameAmount(parseMoney(source.amount_krw), display))
+      throw new CashReviewConditionError("sourceAmount");
+    checkedAmount(source, display);
+  }
+}
+
 function checkConflicts(company: Record<string, unknown>, query: Record<string, unknown>,
     found: Record<string, unknown>) {
   const api = query.financial_api;
@@ -393,6 +423,8 @@ export function parseCashReview(input: unknown): CashReview | null {
       throw Error("법인 상태를 중복 없이 구분해야 합니다.");
     seen.add(code);
     observed[status]++;
+    if (status === "document_match" || status === "document_non_match")
+      checkStatementComparison(company.query_result);
     if (status === "document_match") rows.push(row(company, code, sample, compact, match));
     if (status === "needs_review" || status === "not_processed") {
       pending.push(pendingRow(company, code, status, compact));

@@ -159,6 +159,39 @@ class SavedCashClaim:
     document: AmountInput | None
 
 
+def _check_statement_comparison(report: dict[str, object]) -> None:
+    """Check the saved amounts before projecting a row without its archive."""
+    if "statement_comparison" not in report:
+        return
+    comparison = collection_object(report["statement_comparison"])
+    if comparison.get("status") == "not_compared":
+        if set(comparison) != {"status", "reason"}:
+            raise ValueError("cash_review_amount_mismatch")
+        required_text(comparison["reason"])
+        return
+    if comparison.get("status") != "matched" or won_amount(comparison.get("difference_krw")) != 0:
+        raise ValueError("cash_review_amount_mismatch")
+    native = collection_object(report.get("document_amount", report))
+    balance = collection_object(comparison.get("balance_sheet"))
+    flow = collection_object(comparison.get("cash_flow"))
+    if (
+        balance.get("raw_amount") != native.get("raw_amount")
+        or balance.get("locator") != native.get("locator")
+        or required_text(flow.get("locator")) == balance.get("locator")
+    ):
+        raise ValueError("cash_review_amount_mismatch")
+    amount = won_amount(report.get("amount_krw"))
+    for cell in (balance, flow):
+        if (
+            won_amount(cell.get("amount_krw")) != amount
+            or cell.get("unit") != native.get("unit")
+            or cell.get("as_of") != report.get("actual_as_of")
+            or cell.get("document_sha256") != report.get("document_sha256")
+        ):
+            raise ValueError("cash_review_amount_mismatch")
+        _saved_amount(cell, amount)
+
+
 def _check_no_conflict(
     entry: dict[str, object], result: dict[str, object], report: dict[str, object]
 ) -> None:
@@ -177,6 +210,7 @@ def _check_no_conflict(
         or api.get("document_amount_check") == "mismatch"
     ):
         raise ValueError("cash_review_amount_mismatch")
+    _check_statement_comparison(report)
 
 
 def read_saved_claim(

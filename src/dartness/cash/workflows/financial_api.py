@@ -26,6 +26,11 @@ from dartness.cash.extraction.document_cash import extract_document_cash, find_c
 from dartness.cash.extraction.financial_payload import read_cash_row
 from dartness.cash.result import CashReportResult
 from dartness.cash.result import FinancialCashResult as FinancialCashResult
+from dartness.cash.verification.statements import (
+    STATEMENT_CONFLICT,
+    StatementComparison,
+    compare_statements,
+)
 from dartness.cash.workflows.report import inspect_cash_report
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.responses import CollectionError, read_archive
@@ -91,6 +96,7 @@ class _NativeSource:
     document_sha256: str
     section: ReportSection
     value: CashValue | None
+    comparison: StatementComparison | None = None
 
 
 def _read_native_source(request: _FinancialRequest, archive: bytes) -> _NativeSource:
@@ -130,7 +136,10 @@ def _read_native_source(request: _FinancialRequest, archive: bytes) -> _NativeSo
         if value.table_issue == CashTableIssue.CONFLICT:
             raise ValueError("api_native_source_conflict")
         return _NativeSource(digest, section, None)
-    return _NativeSource(digest, section, value)
+    comparison = compare_statements(document, value, request.checked_at, report_code=native_code)
+    if comparison.status == "mismatch":
+        raise ValueError(STATEMENT_CONFLICT)
+    return _NativeSource(digest, section, value, comparison)
 
 
 def _read_api_amount(
@@ -185,6 +194,7 @@ def _compare_amounts(
         "api_document_amount_mismatch" if mismatch else None,
         document_value=None if mismatch else native,
         api_response_sha256=None if mismatch else evidence.document_sha256,
+        statement_comparison=source.comparison,
     )
     result = FinancialCashResult(
         report,

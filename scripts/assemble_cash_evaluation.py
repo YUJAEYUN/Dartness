@@ -19,8 +19,9 @@ from openpyxl.worksheet.hyperlink import Hyperlink
 from dartness.cash.checkpoint import _snapshot
 from dartness.cash.contract import CashEvidence, CashQuery, CashValue, bases_for_scope
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
-from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT
+from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT, CashReportResult
 from dartness.cash.stored_json import decode_cash_object
+from dartness.cash.verification.statements import STATEMENT_CONFLICT, compare_statements
 from dartness.cash.verification.viewer import ViewerAmountConflict, verify_cash_viewer
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import (
@@ -70,6 +71,8 @@ from scripts.cash_workbook_verification import (
 
 _DIGEST = re.compile(r"[0-9a-f]{64}")
 _checked_workbook = check_cash_workbook
+_REPLAY_HOLDS = {DOCUMENT_VIEWER_CONFLICT, STATEMENT_CONFLICT}
+_STATEMENT_MISMATCH = "cash_assembly_statement_evidence_mismatch"
 
 
 def _sha(payload: bytes) -> str:
@@ -433,6 +436,25 @@ def _selected_document(
     return archive_bytes, document, document_hash, main_hash
 
 
+def _check_statement_evidence(
+    report: dict[str, object],
+    value: CashValue,
+    document: bytes,
+    checked_at: datetime,
+    report_code: str,
+) -> None:
+    """Even a legacy match must survive comparison with the archived cash flow."""
+    if value.source_statement != "balance_sheet":
+        if "statement_comparison" in report:
+            raise ValueError(_STATEMENT_MISMATCH)
+        return
+    comparison = compare_statements(document, value, checked_at, report_code=report_code)
+    if comparison.status == "mismatch" or (
+        "statement_comparison" in report and report["statement_comparison"] != comparison.to_dict()
+    ):
+        raise ValueError(_STATEMENT_MISMATCH)
+
+
 def _replay_cash_value(
     claim: SavedCashClaim,
     result: dict[str, object],
@@ -471,7 +493,37 @@ def _replay_cash_value(
         != (value.issuer_krw_translation.to_dict() if value.issuer_krw_translation else None)
     ):
         raise ValueError("cash_assembly_confirmed_source_statement_mismatch")
+    _check_statement_evidence(report, value, document, executed_at, cover.report_code)
     return value
+
+
+def _check_held_amounts(
+    reason: str,
+    original: CashReportResult,
+    report: dict[str, object],
+    audit: _Audit,
+    main_hash: str,
+) -> None:
+    if reason == STATEMENT_CONFLICT:
+        if original.failure != reason or original.to_dict() != report:
+            raise ValueError(_STATEMENT_MISMATCH)
+        return
+    if not isinstance(original.value, CashValue):
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+    main = read_cash_artifact(audit.folder, audit.raw[original.disclosure.source_url, main_hash])
+    checked, _ = attach_verified_viewer(
+        original,
+        None,
+        main,
+        lambda url: _saved_section(audit, url),
+        original.checked_at,
+    )
+    replayed = checked.to_dict()
+    if "statement_comparison" not in report:
+        # Older viewer holds predate this optional check. Both amounts still replay above.
+        replayed.pop("statement_comparison", None)
+    if checked.failure != reason or replayed != report:
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
 
 
 def _check_review(
@@ -483,12 +535,12 @@ def _check_review(
     pages: list[_PageRecord],
 ) -> None:
     reason = required_text(entry.get("reason"))
-    if entry.get("query_result") is None and reason != DOCUMENT_VIEWER_CONFLICT:
+    if entry.get("query_result") is None and reason not in _REPLAY_HOLDS:
         return
     review = collection_object(entry.get("query_result"))
     if review.get("status") != "needs_review":
         raise ValueError("cash_assembly_unverified_review")
-    if reason != DOCUMENT_VIEWER_CONFLICT:
+    if reason not in _REPLAY_HOLDS:
         if review.get("selected_report") is not None:
             raise ValueError("cash_assembly_unverified_review")
         return
@@ -525,16 +577,7 @@ def _check_review(
         checked_at,
         report_code=cover.report_code,
     )
-    main = read_cash_artifact(audit.folder, audit.raw[filing.source_url, main_hash])
-    checked, _ = attach_verified_viewer(
-        replace(original, request_run=run.query),
-        None,
-        main,
-        lambda url: _saved_section(audit, url),
-        checked_at,
-    )
-    if checked.failure != reason or checked.to_dict() != report:
-        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+    _check_held_amounts(reason, replace(original, request_run=run.query), report, audit, main_hash)
 
 
 def _checked_row(

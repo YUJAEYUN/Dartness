@@ -13,6 +13,7 @@ from dartness.cash.contract import (
     CashQuery,
     CashResult,
     CashTableIssue,
+    CashValue,
     validate_cash_minimum,
 )
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
@@ -25,6 +26,7 @@ from dartness.cash.verification.cell_review import (
     review_cells,
 )
 from dartness.cash.verification.interpretation import interpret_cash_section
+from dartness.cash.verification.statements import STATEMENT_CONFLICT, compare_statements
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure, ReportSection
 from dartness.interpretation import AgentExecutionError, AgentExecutor, AgentRole, AgentRun
@@ -94,6 +96,8 @@ def inspect_cash_report(
         raise ValueError("future_publication_or_financial_date")
     section, value, digest, failure, interpretation = None, None, None, None, None
     cell_audit = None
+    comparison = None
+    held_balance = None
     try:
         files = read_archive(archive)
         main_name = f"{disclosure.receipt}.xml"
@@ -124,6 +128,10 @@ def inspect_cash_report(
             value, section, interpretation = interpret_cash_section(
                 query, basis, evidence, section, value, checked_at, interpreter
             )
+        if isinstance(value, CashValue) and value.source_statement == "balance_sheet":
+            comparison = compare_statements(document, value, checked_at, report_code=report_code)
+            if comparison.status == "mismatch":
+                held_balance, value, failure = value, None, STATEMENT_CONFLICT
     except (CollectionError, ValueError) as error:
         failure = str(error)
     return CashReportResult(
@@ -138,4 +146,6 @@ def inspect_cash_report(
         failure,
         interpretation_audit=interpretation,
         cell_review_audit=cell_audit,
+        document_value=held_balance,
+        statement_comparison=comparison,
     )
