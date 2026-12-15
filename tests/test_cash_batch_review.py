@@ -3,6 +3,7 @@
 import io
 import json
 from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -109,14 +110,8 @@ def test_batch_ignores_readable_and_unbound_sources(tmp_path: Path) -> None:
     assert not list(tmp_path.iterdir())
 
 
-def test_slice_saves_holds_before_review_and_keeps_original_workbook(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    checkpoint = tmp_path / "checkpoint.json"
-    execution = bound()
-    provider, _ = pinned_setup(monkeypatch, checkpoint, execution)
-    with ZipFile(io.BytesIO(provider.payloads["document.xml"])) as archive:
+def _merged_archive(payload: bytes) -> bytes:
+    with ZipFile(io.BytesIO(payload)) as archive:
         name = archive.namelist()[0]
         text = archive.read(name).decode()
     merged = text.replace(
@@ -127,7 +122,17 @@ def test_slice_saves_holds_before_review_and_keeps_original_workbook(
     buffer = io.BytesIO()
     with ZipFile(buffer, "w") as archive:
         archive.writestr(name, merged)
-    provider.payloads["document.xml"] = buffer.getvalue()
+    return buffer.getvalue()
+
+
+def test_slice_saves_holds_before_review_and_keeps_original_workbook(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    checkpoint = tmp_path / "checkpoint.json"
+    execution = bound()
+    provider, _ = pinned_setup(monkeypatch, checkpoint, execution)
+    provider.payloads["document.xml"] = _merged_archive(provider.payloads["document.xml"])
     artifacts: dict[str, bytes] = {}
     calls: list[str] = []
 
@@ -190,3 +195,39 @@ def test_reviews_use_frozen_input_and_preserve_only_observed_responses(
         assert isinstance(audit, dict) and audit["task_sha256"] == answers.task_sha256
         assert audit["reason"] == "cell_execution_timeout" and len(audit["runs"]) == 1
         assert audit["runs"][0]["role"] == "proposer"
+
+
+@pytest.mark.parametrize(
+    "elapsed, reason",
+    [(49, "cash_slice_time_budget"), (12 * 60, "cash_slice_execution_day_boundary")],
+)
+def test_slice_stops_starting_reviews_after_budget_expires(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, elapsed: int, reason: str
+) -> None:
+    checkpoint = tmp_path / "checkpoint.json"
+    execution = bound()
+    provider, _ = pinned_setup(monkeypatch, checkpoint, execution)
+    provider.payloads["document.xml"] = _merged_archive(provider.payloads["document.xml"])
+    artifacts: dict[str, bytes] = {}
+    calls: list[str] = []
+
+    def late(index: Path, role: AgentRole, pin: str) -> AgentRun:
+        calls.append(pin)
+        return AgentRun("late", "{}", "synthetic")
+
+    stop = run_cash_slice(
+        execution,
+        CashSliceOptions(PIN, 0, 1),
+        checkpoint,
+        fetch=provider.fetch,
+        web=provider.web,
+        clock=lambda: NOW + timedelta(minutes=elapsed if calls else 0),
+        save=artifacts.__setitem__,
+        cell_review=batch_cell_reader(tmp_path, late),
+    )
+    assert stop == reason and len(calls) == 1
+    saved = json.loads(artifacts["slice.json"])
+    assert saved["status"] == "stopped_slice" and saved["next_index"] == 2
+    assert saved["counts"]["needs_review"] == 2
+    side = json.loads(artifacts["batches/000000/cell-reviews.json"])
+    assert all(row["reason"] == "cell_execution_timeout" for row in side["companies"])
