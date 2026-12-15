@@ -583,3 +583,33 @@ def test_rejects_copy_of_empty_stopped_slice_but_accepts_distinct_attempts(
     assemble_cash_evaluation(
         inputs.root, inputs.pin, inputs.history_start, (stopped, duplicate), tmp_path / "partial"
     )
+
+
+@pytest.mark.parametrize("change", ["missing", "reason"])
+def test_reject_altered_batch_review_even_when_its_file_hash_was_updated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    data = _run_inputs(tmp_path, monkeypatch, include_review=True)
+    slice_file = data.second / "slice.json"
+    manifest = json.loads(slice_file.read_bytes())
+    batch = manifest["batches"][0]
+    path = data.second / batch["workbook_file"]
+    book = load_workbook(path)
+    try:
+        review = book["확인 내역"]
+        # Two firms outside this batch, followed by the firm with no filing.
+        assert review.max_row == 5
+        if change == "reason":
+            review["C5"] = "금액 기준 미달"
+        else:
+            review.delete_rows(3)
+        book.save(path)
+    finally:
+        book.close()
+    batch["workbook_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    slice_file.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="workbook_mismatch"):
+        assemble_cash_evaluation(
+            data.root, data.pin, data.history_start, (data.first, data.second), tmp_path / "wrong"
+        )
+    assert not (tmp_path / "wrong").exists()

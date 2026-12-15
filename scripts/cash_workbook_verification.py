@@ -187,7 +187,9 @@ def check_cash_workbook(
             raise ValueError(WORKBOOK_MISMATCH)
         if heading is not None and sheet["A1"].value != heading:
             raise ValueError("cash_review_workbook_conditions_or_coverage_mismatch")
-        if include_review and review_companies is not None:
+        if include_review:
+            if review_companies is None:
+                raise ValueError(WORKBOOK_MISMATCH)
             _check_saved_reviews(book["확인 내역"], review_companies)
         checked = []
         for row_index, expected in enumerate(wanted, 3):

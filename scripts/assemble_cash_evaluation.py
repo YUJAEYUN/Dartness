@@ -715,6 +715,29 @@ class _Slice:
     last_observed: datetime
 
 
+def _batch_review_rows(
+    root: _Root, processed: list[dict[str, object]], start: int, selected_count: int
+) -> list[dict[str, object]] | None:
+    """Reconstruct rows omitted from the prefix but shown in each batch workbook."""
+    if not root.run.query.request.include_review:
+        return None
+    rows = []
+    for index, company in enumerate(root.roster):
+        offset = index - start
+        if 0 <= offset < len(processed):
+            rows.append(processed[offset])
+            continue
+        stopped = 0 <= offset < selected_count
+        rows.append(
+            {
+                "current_name": company.name,
+                "status": "not_processed",
+                "reason": "provider_stopped" if stopped else "company_limit_reached",
+            }
+        )
+    return rows
+
+
 def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
     manifest = _object_file(folder, "slice.json")
     status = manifest.get("status")
@@ -818,6 +841,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
                 payload,
                 rows,
                 include_review=batch_run.query.request.include_review,
+                review_companies=_batch_review_rows(root, batch_companies, cursor, len(selected)),
                 heading=expected_cash_heading(batch_run.query, batch_run.minimum, batch_counts),
             )
         )

@@ -156,10 +156,13 @@ def _compact(text: str) -> str:
     return "".join(text.split())
 
 
+_PERIOD_LABEL = r"제[0-9]+기(?:(?:[1-3]분기|반기)?말)?|당기|전기|전전기"
+
+
 def _period(text: str) -> tuple[str, date] | None:
     value = _compact(text)
     match = re.fullmatch(
-        r"(제[0-9]+기(?:(?:[1-3]분기|반기)?말)?|당기|전기|전전기)?"
+        rf"({_PERIOD_LABEL})?"
         r"([0-9]{4})[.년/-]([0-9]{1,2})[.월/-]([0-9]{1,2})(?:일)?(?:현재)?",
         value,
     )
@@ -210,13 +213,7 @@ def _check_cash_account(nodes: tuple[SourceNode, ...], account: SourceNode) -> N
         raise ValueError("ambiguous_cash_rows")
 
 
-def _column_period(
-    nodes: tuple[SourceNode, ...],
-    value_position: tuple[int, int, int],
-    header: SourceNode,
-    period: SourceNode,
-    as_of: date,
-) -> tuple[str, date]:
+def _column_period(header: SourceNode, period: SourceNode, as_of: date) -> tuple[str, date]:
     parsed = _period(period.text)
     if parsed is None:
         raise ValueError("explicit_cell_period_required")
@@ -225,23 +222,6 @@ def _column_period(
         raise ValueError("cell_period_mismatch")
     if header.id != period.id and (not label or _compact(header.text) != label):
         raise ValueError("cell_header_period_mismatch")
-    table, row, column = value_position
-    for candidate in nodes:
-        if (
-            candidate.table != table
-            or candidate.row is None
-            or candidate.column is None
-            or candidate.row >= row
-            or not candidate.column <= column < candidate.column + candidate.colspan
-        ):
-            continue
-        text = _compact(candidate.text)
-        if label and re.fullmatch(r"제[0-9]+기(?:(?:[1-3]분기|반기)?말)?|당기|전기|전전기", text):
-            if text != label:
-                raise ValueError("competing_cell_period_headers")
-        parsed_header = _period(candidate.text)
-        if parsed_header is not None and parsed_header[1] != actual:
-            raise ValueError("competing_cell_period_headers")
     return label, actual
 
 
@@ -251,19 +231,40 @@ def check_cell_scope(nodes: tuple[SourceNode, ...], basis: CashBasis) -> None:
         check_statement_title(node.text, basis, "재무상태표")
 
 
-def _check_group_context(
-    context_nodes: tuple[SourceNode, ...],
+def _period_columns(
+    nodes: tuple[SourceNode, ...],
+    value_position: tuple[int, int, int],
     label: str,
     actual: date,
-    applied_unit: str,
-) -> None:
-    periods = [p for node in context_nodes if (p := _period(node.text)) is not None]
-    check_period_order(periods)
-    mapped_dates = {day for term, day in periods if term == label}
-    if label and mapped_dates != {actual}:
+) -> set[int]:
+    """Find every column for this date, including headings outside the selected span."""
+    periods = {n.id: p for n in nodes if (p := _period(n.text)) is not None}
+    check_period_order(periods.values())
+    by_label: dict[str, set[date]] = {}
+    for term, day in periods.values():
+        by_label.setdefault(term, set()).add(day)
+    if label and by_label.get(label) != {actual}:
         raise ValueError("competing_cell_period_context")
-    if conflicting_unit((node.text for node in context_nodes), applied_unit):
-        raise ValueError("conflicting_cell_units")
+
+    table, row, column = value_position
+    columns: set[int] = set()
+    for node in nodes:
+        if node.table != table or node.row is None or node.row >= row or node.column is None:
+            continue
+        if node.id in periods:
+            term, day = periods[node.id]
+            dates = by_label[term] if term else {day}
+        else:
+            term = _compact(node.text)
+            if not re.fullmatch(_PERIOD_LABEL, term):
+                continue
+            dates = by_label.get(term, set())
+        span = range(node.column, node.column + node.colspan)
+        if column in span and (dates != {actual} or (label and term and label != term)):
+            raise ValueError("competing_cell_period_headers")
+        if actual in dates:
+            columns.update(span)
+    return columns
 
 
 def _selection_evidence(
@@ -282,6 +283,17 @@ def _selection_evidence(
         locator=locator,
         context="Source-node selection; semantic applicability is reviewed, not proven.\n"
         + "\n".join(f"{k}: {nodes[i].text}" for k, i in selected.items()),
+    )
+
+
+def _covers_period(node: SourceNode, table: int, row: int, columns: set[int]) -> bool:
+    """A merged cell may start in an earlier row or outside the period columns."""
+    return (
+        node.table == table
+        and node.row is not None
+        and node.row <= row < node.row + node.rowspan
+        and node.column is not None
+        and not columns.isdisjoint(range(node.column, node.column + node.colspan))
     )
 
 
@@ -317,9 +329,7 @@ def validate_cells(
     ):
         raise ValueError("cell_row_column_mismatch")
     _check_cash_account(nodes, account)
-    label, actual = _column_period(
-        nodes, (value.table, value.row, value.column), header, period, query.as_of
-    )
+    label, actual = _column_period(header, period, query.as_of)
     for context in (period, unit):
         if context.start >= value.start or context.table not in (
             None,
@@ -332,14 +342,14 @@ def validate_cells(
         raise ValueError("explicit_cell_unit_required")
     # Start at the code-verified group boundary, never at an agent-selected node.
     check_cell_scope(nodes, basis)
-    _check_group_context(nodes[: value.id], label, actual, applied_unit)
+    preceding = nodes[: value.id]
+    columns = _period_columns(preceding, (value.table, value.row, value.column), label, actual)
+    if conflicting_unit((node.text for node in preceding), applied_unit):
+        raise ValueError("conflicting_cell_units")
     candidates = [
         n
         for n in nodes
-        if n.table == value.table
-        and n.row == value.row
-        and n.column is not None
-        and header.column <= n.column < header.column + header.colspan
+        if _covers_period(n, value.table, value.row, columns)
         and isinstance(normalize_krw_amount(AmountInput(n.text, applied_unit)), NormalizedAmount)
     ]
     if candidates != [value]:

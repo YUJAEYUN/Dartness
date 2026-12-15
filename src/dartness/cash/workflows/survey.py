@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
@@ -17,8 +17,9 @@ from dartness.cash.contract import (
     bases_for_scope,
     validate_cash_minimum,
 )
+from dartness.cash.evidence import CellAudit
 from dartness.cash.extraction.candidates import StoredCashReport
-from dartness.cash.verification.cell_review import CellTask
+from dartness.cash.verification.cell_review import CellExecutor, CellTask
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workflows.latest import (
     BodyObservation,
@@ -27,6 +28,7 @@ from dartness.cash.workflows.latest import (
     LatestCashResult,
     latest_cell_task,
     query_latest_cash,
+    review_latest_cells,
 )
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.responses import ProviderStopped
@@ -62,8 +64,11 @@ class CashSurveyEntry:
     skipped: (
         Literal["source_bundle_missing", "company_limit_reached", "provider_stopped"] | None
     ) = None
+    execution_audit: CellAudit | None = None
 
     def __post_init__(self) -> None:
+        if self.execution_audit is not None and self.execution_audit.reason != self.failure:
+            raise ValueError("cell_execution_failure_mismatch")
         if self.failure is not None and not self.failure.strip():
             raise ValueError("company_failure_reason_required")
         if self.skipped not in (
@@ -104,6 +109,8 @@ class CashSurveyEntry:
         }
         if self.result is not None and self.result.table_issue is not None:
             row["review_reason"] = self.result.table_issue.value
+        if self.execution_audit is not None:
+            row["cell_review_audit"] = self.execution_audit.to_dict()
         return row
 
 
@@ -389,29 +396,56 @@ _REVIEW_MESSAGES = {
 }
 
 
+def _held_sources(
+    survey: CashSurveyResult,
+    sources: Mapping[str, CashSurveySources | CashSourceFailure],
+) -> Iterator[tuple[ListedCompany, LatestCashResult, CashSurveySources]]:
+    # Freeze the mapping before a parent callback can change a later company's input.
+    pinned = dict(sources)
+    for entry in survey.entries:
+        source = pinned.get(entry.company.corp_code)
+        result = entry.result
+        if (
+            result is not None
+            and entry.status == "needs_review"
+            and isinstance(source, CashSurveySources)
+            and source.latest_period_only
+            and source.history == result.history
+            and source.reports == result.inputs
+        ):
+            yield entry.company, result, source
+
+
 def survey_cell_tasks(
     survey: CashSurveyResult,
     sources: Mapping[str, CashSurveySources | CashSourceFailure],
 ) -> dict[str, CellTask]:
     """Prepare inputs for the parent runtime without calling an agent or writing files."""
-    tasks: dict[str, CellTask] = {}
-    for entry in survey.entries:
-        code = entry.company.corp_code
-        source = sources.get(code)
-        result = entry.result
-        if (
-            result is None
-            or entry.status != "needs_review"
-            or not isinstance(source, CashSurveySources)
-            or not source.latest_period_only
-            or source.history != result.history
-            or source.reports != result.inputs
-        ):
+    return {
+        company.corp_code: task
+        for company, result, source in _held_sources(survey, sources)
+        if (task := latest_cell_task(result, source.basis, source.bodies)) is not None
+    }
+
+
+def review_survey_cells(
+    survey: CashSurveyResult,
+    sources: Mapping[str, CashSurveySources | CashSourceFailure],
+    review: CellExecutor,
+) -> tuple[CashSurveyEntry, ...]:
+    """Only return rechecks, keeping the original roster, holds and totals intact."""
+    checks: list[CashSurveyEntry] = []
+    for company, previous, source in _held_sources(survey, sources):
+        reviewed = review_latest_cells(previous, source.basis, source.bodies, review)
+        if reviewed is None:
             continue
-        task = latest_cell_task(result, source.basis, source.bodies)
-        if task is not None:
-            tasks[code] = task
-    return tasks
+        audit = reviewed.failed_cell_review
+        if audit is not None and audit.reason.startswith("cell_execution_"):
+            checks.append(CashSurveyEntry(company, failure=audit.reason, execution_audit=audit))
+        else:
+            result = attach_cash_table(reviewed, source.bodies, source.table_section)
+            checks.append(CashSurveyEntry(company, result=result))
+    return tuple(checks)
 
 
 def cash_review_row(name: str, status: str, reason: str | None) -> tuple[str, str, str]:
