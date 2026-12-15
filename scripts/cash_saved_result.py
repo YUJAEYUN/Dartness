@@ -175,8 +175,9 @@ def _check_statement_comparison(report: dict[str, object]) -> None:
     balance = collection_object(comparison.get("balance_sheet"))
     flow = collection_object(comparison.get("cash_flow"))
     if (
-        balance.get("raw_amount") != native.get("raw_amount")
-        or balance.get("locator") != native.get("locator")
+        not re.fullmatch(r"[a-f0-9]{64}", str(report.get("document_sha256")))
+        or balance.get("raw_amount") != native.get("raw_amount")
+        or required_text(balance.get("locator")) != native.get("locator")
         or required_text(flow.get("locator")) == balance.get("locator")
     ):
         raise ValueError("cash_review_amount_mismatch")
