@@ -1,0 +1,58 @@
+{
+  "purpose": "exact receipt source collection; no extraction, relation or version selection",
+  "mode": "exact_receipts",
+  "complete": true,
+  "collected_at": "2026-12-15T06:48:42.113839+00:00",
+  "request_count": 2,
+  "requested_receipts": [
+    "20260407000793",
+    "20260330001850"
+  ],
+  "reports": [
+    {
+      "receipt": "20260407000793",
+      "status": "collected",
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260407000793",
+      "archive_sha256": "c981a39976f8bda71e175ccf21f7b2f613c92bcd107ad991400f1e03fe3116cd",
+      "main_document": "20260407000793.xml",
+      "main_document_sha256": "7f71e20b536fa87da63b4f7aaae37404673ae99dcfe43fe2869df7112b5292ff",
+      "documents": [
+        {
+          "name": "20260407000793.xml",
+          "bytes": 888950,
+          "sha256": "7f71e20b536fa87da63b4f7aaae37404673ae99dcfe43fe2869df7112b5292ff"
+        },
+        {
+          "name": "20260407000793_00760.xml",
+          "bytes": 298930,
+          "sha256": "98e6fef42568e3ee0fd65dd1d4ac7788ca90526fa861bab11ce8c84f15d1a2fe"
+        }
+      ]
+    },
+    {
+      "receipt": "20260330001850",
+      "status": "collected",
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260330001850",
+      "archive_sha256": "e6bbc2f7b052bda9d36f37931ed31f91a04c67751435c7fa9aad0ce40ae913c5",
+      "main_document": "20260330001850.xml",
+      "main_document_sha256": "4c9d8cd1220e8e59f6719e3a614a816bc9ac9db8a31dbcc52c54543168834b11",
+      "documents": [
+        {
+          "name": "20260330001850.xml",
+          "bytes": 1561883,
+          "sha256": "4c9d8cd1220e8e59f6719e3a614a816bc9ac9db8a31dbcc52c54543168834b11"
+        },
+        {
+          "name": "20260330001850_00760.xml",
+          "bytes": 469518,
+          "sha256": "e32b9d0672b8275028a1d1a737f2ff08d6eb8ddd6522b9d611dde5089783921f"
+        },
+        {
+          "name": "20260330001850_00761.xml",
+          "bytes": 478117,
+          "sha256": "9f604450a3431237437f48194a6d1eb858936105842756e7b6b1173b6077893f"
+        }
+      ]
+    }
+  ]
+}
