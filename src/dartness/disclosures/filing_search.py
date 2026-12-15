@@ -130,11 +130,11 @@ class _Search(HTMLParser):
             return False
         raw = self.get_starttag_text() or ""
         return all(value is None for _, value in attrs) and bool(
-            re.fullmatch(r"<(?:[A-Za-z][\w.-]*: +)?[\w.() -]+>", raw) and re.search("[가-힣]", raw)
+            re.fullmatch(r"<(?:[A-Za-z][\w.-]*: )?[\w.() -]+>", raw) and re.search("[가-힣]", raw)
         )
 
     def _check_structure(self, tag: str) -> None:
-        if "<" in (self.get_starttag_text() or "")[1:]:
+        if (self.get_starttag_text() or "").find("<", 1) != -1:
             raise ValueError("nested_tag_in_attribute")
         if not self.tags and (self.seen_body or tag != "document"):
             raise ValueError("invalid_root")

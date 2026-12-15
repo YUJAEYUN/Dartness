@@ -500,3 +500,14 @@ def test_literal_cell_keeps_priority_and_fallback_is_visible_across_pages(
     assert spaced["cell"] == 2 and spaced.get("spacing_ignored") is True
     assert spaced["text"] == "당기 | 부 여 | 250"
     assert _run(capsys, "verify", *query, "--locator", spaced["locator"])["match"] == spaced
+
+
+def test_other_colon_titles_allow_padding_and_still_reject_invalid_suffixes(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    paragraph = "<DOCUMENT><BODY><P><ABC:   사업 개요></P><P>본문</P></BODY></DOCUMENT>"
+    _save_xml(source, paragraph)
+    result = _run(capsys, "find", *source, "--term", "본문")
+    assert result["unsearched"] == {"count": 1, "first_lines": [1]}
+    _save_xml(source, paragraph.replace("사업 개요", " " * 12_000 + "단어!"))
+    _reject(capsys, "find", *source, "--term", "본문")
