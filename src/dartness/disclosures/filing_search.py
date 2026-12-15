@@ -153,6 +153,8 @@ class _Search(HTMLParser):
             if len(self.unsearched_lines) < 20:
                 self.unsearched_lines.append(self.getpos()[0])
             return
+        if tag.endswith(":"):
+            raise ValueError("invalid_tag_name")
         if tag in _HIDDEN and self._visible():
             self._omit_content()
         self.tags.append(tag)
