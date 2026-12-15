@@ -18,12 +18,14 @@ from dartness.cash.contract import (
     validate_cash_minimum,
 )
 from dartness.cash.extraction.candidates import StoredCashReport
+from dartness.cash.verification.cell_review import CellTask
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
     CorrectionPair,
     LatestCashResult,
+    latest_cell_task,
     query_latest_cash,
 )
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
@@ -383,6 +385,31 @@ _REVIEW_MESSAGES = {
     "no_data": "DART에서 요청한 자료를 찾지 못했습니다.",
     "no_periodic_sources_in_captured_history": "조회 기간에 정기보고서를 찾지 못했습니다.",
 }
+
+
+def survey_cell_tasks(
+    survey: CashSurveyResult,
+    sources: Mapping[str, CashSurveySources | CashSourceFailure],
+) -> dict[str, CellTask]:
+    """Prepare inputs for the parent runtime without calling an agent or writing files."""
+    tasks: dict[str, CellTask] = {}
+    for entry in survey.entries:
+        code = entry.company.corp_code
+        source = sources.get(code)
+        result = entry.result
+        if (
+            result is None
+            or entry.status != "needs_review"
+            or not isinstance(source, CashSurveySources)
+            or not source.latest_period_only
+            or source.history != result.history
+            or source.reports != result.inputs
+        ):
+            continue
+        task = latest_cell_task(result, source.basis, source.bodies)
+        if task is not None:
+            tasks[code] = task
+    return tasks
 
 
 def cash_review_row(name: str, status: str, reason: str | None) -> tuple[str, str, str]:

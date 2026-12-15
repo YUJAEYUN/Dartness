@@ -9,20 +9,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from dartness.cash.contract import (
-    CashEvidence,
-    CashNeedsReview,
-    CashQuery,
-    CashScope,
-    CashValue,
-)
+from dartness.cash.contract import CashQuery, CashScope, CashValue
 from dartness.cash.result import CashReportResult, FinancialCashResult
-from dartness.cash.verification.cell_review import cell_task
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.report import inspect_cash_report as inspect_cash_report
-from dartness.cash.workflows.report import replay_cell_review
+from dartness.cash.workflows.report import pending_cell_task, replay_cell_review
 from dartness.cash_cell_handoff import prepare_cell_handoff
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.responses import CollectionError
@@ -256,21 +249,8 @@ def _audit_record(
             "tool_permission_isolation": "not_attested",
         }
     if args.prepare_cell_review is not None:
-        task = None
-        if (
-            isinstance(result.value, CashNeedsReview)
-            and result.value.reason == "extraction_failed"
-            and result.section is not None
-            and result.document_sha256 is not None
-        ):
-            evidence = CashEvidence(
-                result.disclosure.source_url,
-                result.document_sha256,
-                result.section.locator,
-                "Code-verified native balance group",
-                result.disclosure.receipt,
-            )
-            task = cell_task(result.query, result.basis, evidence, result.section)
+        task = pending_cell_task(result.value, result.basis, result.section)
+        if task is not None:
             args.prepare_cell_review.parent.mkdir(parents=True, exist_ok=True)
             prepare_cell_handoff(task, args.prepare_cell_review)
             print(f"Cell review task SHA256: {task.fingerprint}")

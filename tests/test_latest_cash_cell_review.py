@@ -19,7 +19,7 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.cell_review import cell_task
 from dartness.cash.workflows.latest import BodyObservation, LatestCashResult, query_latest_cash
 from dartness.cash.workflows.report import inspect_cash_report
-from dartness.cash.workflows.survey import CashSurveySources, query_cash_survey
+from dartness.cash.workflows.survey import CashSurveySources, query_cash_survey, survey_cell_tasks
 from dartness.disclosures.receipts import collect_receipts
 from dartness.interpretation import AgentRun
 from dartness.subagent_handoff import RecordedSubagents
@@ -263,3 +263,59 @@ def test_saved_bundle_replays_only_latest_original_and_writes_outputs(
     assert result["selected_report"]["cell_review_audit"]["reason"] == "cell_checks_passed"
     assert result["selected_report"]["table_link"]["status"] == "unverified"
     assert output.with_suffix(".xlsx").is_file()
+
+
+@pytest.mark.parametrize("case", ["merged", "readable", "no_body", "wrong_body", "full_history"])
+def test_batch_only_prepares_reviewable_latest_cells(case: str) -> None:
+    filing = synthetic(True) if case == "readable" else sample()
+    proof = body(filing)
+    if case == "wrong_body":
+        proof = replace(proof, payload=b"<html></html>")
+    source = CashSurveySources(
+        "separate",
+        history_for((filing.disclosure,)),
+        (filing,),
+        () if case == "no_body" else (proof,),
+        latest_period_only=case != "full_history",
+    )
+    survey = query_cash_survey(
+        request(None), roster(), "standalone", MINIMUM, {CORP: source}, max_companies=1
+    )
+    before = survey.counts
+    tasks = survey_cell_tasks(survey, {CORP: source})
+    assert survey.counts == before
+    assert before["not_processed"] == 2
+    if case == "merged":
+        assert list(tasks) == [CORP]
+        assert tasks[CORP].fingerprint == selected(filing).task_sha256
+        assert before["needs_review"] == 1
+    else:
+        assert tasks == {}
+
+
+def test_batch_does_not_retry_failed_cell_review_or_switch_source() -> None:
+    filing = sample()
+    source = CashSurveySources(
+        "separate",
+        history_for((filing.disclosure,)),
+        (filing,),
+        (body(filing),),
+        latest_period_only=True,
+    )
+    bad = replace(selected(filing), task_sha256="0" * 64)
+    failed = query_cash_survey(
+        request(None),
+        roster(),
+        "standalone",
+        MINIMUM,
+        {CORP: source},
+        max_companies=1,
+        recorded_cell_reviews={CORP: bad},
+    )
+    assert failed.counts["needs_review"] == 1
+    assert survey_cell_tasks(failed, {CORP: source}) == {}
+    pending = query_cash_survey(
+        request(None), roster(), "standalone", MINIMUM, {CORP: source}, max_companies=1
+    )
+    changed = replace(source, reports=(synthetic(True),))
+    assert survey_cell_tasks(pending, {CORP: changed}) == {}

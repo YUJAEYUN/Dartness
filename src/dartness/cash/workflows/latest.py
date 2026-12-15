@@ -25,8 +25,13 @@ from dartness.cash.extraction.candidates import (
     read_cash_candidates,
 )
 from dartness.cash.result import CashReportResult, FinancialCashResult
+from dartness.cash.verification.cell_review import CellTask
 from dartness.cash.workflows.financial_api import query_cash_financial_api
-from dartness.cash.workflows.report import inspect_cash_report, replay_cell_review
+from dartness.cash.workflows.report import (
+    inspect_cash_report,
+    pending_cell_task,
+    replay_cell_review,
+)
 from dartness.correction_binding import CorrectionWebInputs, bind_native_correction
 from dartness.correction_html import read_body_history
 from dartness.disclosure_candidate import CandidateKey, CandidateRequest, DisclosureCandidate
@@ -386,13 +391,13 @@ def _correction_pair(
 
 def _validity(
     request: CandidateRequest,
-    chosen: DisclosureCandidate,
+    receipt: str,
+    actual_date: date,
     reports: dict[str, StoredCashReport],
     metadata: dict[str, NativeReportMetadata],
     bodies: tuple[BodyObservation, ...],
     pairs: tuple[CorrectionPair, ...],
 ) -> dict[str, object] | CorrectionLookup:
-    receipt = chosen.source.document_id.removesuffix(".xml")
     stored, meta = reports[receipt], metadata[receipt]
     family = tuple(
         report
@@ -430,7 +435,7 @@ def _validity(
         return pair
     original, web = pair
     binding = bind_native_correction(
-        request, chosen.actual_date, original, stored, web, report_code=meta.report_code
+        request, actual_date, original, stored, web, report_code=meta.report_code
     )
     if binding.status not in ("amounts_equal", "amounts_differ") or binding.observation is None:
         raise ValueError("correction_binding_unresolved:" + str(binding.failure))
@@ -636,12 +641,12 @@ def query_latest_cash(
         for receipt, source in archives.items():
             selection.read(source, metadata[receipt], recorded)
         chosen = selection.choose(metadata, latest_period_only)
-        checked = _validity(request, chosen, archives, metadata, bodies, pairs)
+        receipt = chosen.source.document_id.removesuffix(".xml")
+        checked = _validity(request, receipt, chosen.actual_date, archives, metadata, bodies, pairs)
         if isinstance(checked, CorrectionLookup):
             correction_lookup = checked
             raise ValueError("correction_pair_evidence_required")
         validity = checked
-        receipt = chosen.source.document_id.removesuffix(".xml")
         selected, meta = archives[receipt], metadata[receipt]
         result = selection.reviewed or selection.inspect(selected, meta, chosen.actual_date)
         if not isinstance(result.value, CashValue) or result.failure:
@@ -676,3 +681,39 @@ def query_latest_cash(
         ),
         selected_candidate=chosen,
     )
+
+
+def latest_cell_task(
+    result: LatestCashResult, basis: CashBasis, bodies: tuple[BodyObservation, ...]
+) -> CellTask | None:
+    """Recheck the pinned source before sharing a table. Never change the original outcome."""
+    if (
+        not result.latest_period_only
+        or result.request.run.request.mode != "latest"
+        or result.financial_api_requested
+        or result.report is not None
+        or result.failed_cell_review is not None
+        or result.request.key.basis != basis
+        or len(result.inputs) != 1
+        or len(result.sources) != 1
+        or result.table_issue not in (None, CashTableIssue.COLUMN)
+    ):
+        return None
+    source = result.inputs[0]
+    if result.sources[0].report != source or not result.sources[0].failure:
+        return None
+    request = result.request
+    try:
+        archives = _listed_archives(request, result.history, result.inputs, True)
+        receipt = source.disclosure.receipt
+        meta = _metadata(source)
+        if not request.run.earliest_date <= meta.period_end <= request.run.anchor_date:
+            return None
+        # A single filing must pass the same body and correction checks as final selection.
+        _validity(request, receipt, meta.period_end, archives, {receipt: meta}, bodies, ())
+        inspection = _SourceSelection(request, basis, result.minimum_krw)
+        report = inspection.inspect(source, meta, meta.period_end)
+        return pending_cell_task(report.value, report.basis, report.section)
+    except (ValueError, CollectionError):
+        # The survey retains the original hold even when a review cannot be prepared.
+        return None
