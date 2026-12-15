@@ -17,10 +17,9 @@ from dartness.cash.contract import (
     bases_for_scope,
     validate_cash_minimum,
 )
-from dartness.cash.evidence import CellAudit
+from dartness.cash.evidence import STATEMENT_CONFLICT, CellAudit
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
-from dartness.cash.verification.statements import STATEMENT_CONFLICT
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workflows.latest import (
     BodyObservation,

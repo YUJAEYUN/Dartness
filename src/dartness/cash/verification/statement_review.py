@@ -8,13 +8,15 @@ from dataclasses import asdict, dataclass
 
 from dartness.amounts import parse_amount_number
 from dartness.cash.contract import CashValue
+from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.source_cells import SourceNode, source_hash, source_nodes
 from dartness.cash.result import CashReportResult
 from dartness.cash.stored_json import CheckpointError, decode_cash_object
-from dartness.cash.verification.statements import STATEMENT_CONFLICT
+from dartness.cash.verification.interpretation import cash_interpretation_task
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.section import find_balance_section, find_cash_flow_section
+from dartness.disclosures.types import ReportSection
 from dartness.interpretation import AgentExecutionError, AgentRun
 
 
@@ -56,6 +58,26 @@ class StatementReviewTask:
 type StatementReader = Callable[[StatementReviewTask], AgentRun]
 
 
+def _matches_balance(report: CashReportResult, original: ReportSection) -> bool:
+    prior = report.interpretation_audit
+    if prior is None:
+        return original == report.section
+    value = report.document_value
+    if value is None or prior.selection is None or original.kind != "tagged_balance":
+        return False
+    start, end = prior.selection
+    if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(original.text):
+        return False
+    text = original.text[start:end]
+    locator = f"{original.locator} / chars[{start}:{end}]"
+    task = cash_interpretation_task(report.query, report.basis, value.evidence, original)
+    return (
+        prior.task_sha256 == task.fingerprint
+        and report.section == ReportSection(text, locator, source_hash(text))
+        and value.evidence.locator.startswith(locator + " / ")
+    )
+
+
 def statement_review_task(report: CashReportResult, archive: bytes) -> StatementReviewTask | None:
     """Reopen the same main XML and show both tables without exposing the earlier choices."""
     if report.failure != STATEMENT_CONFLICT:
@@ -68,7 +90,7 @@ def statement_review_task(report: CashReportResult, archive: bytes) -> Statement
     corp = report.query.corp_code
     balance = find_balance_section(document, corp, report.basis, report_code=meta.report_code)
     flow = find_cash_flow_section(document, corp, report.basis, report_code=meta.report_code)
-    if not flow or balance != report.section or meta.period_end != report.query.as_of:
+    if not flow or not _matches_balance(report, balance) or meta.period_end != report.query.as_of:
         raise ValueError("statement_review_source_mismatch")
     task = StatementReviewTask(
         receipt,
@@ -84,23 +106,44 @@ def statement_review_task(report: CashReportResult, archive: bytes) -> Statement
     return task
 
 
-def _same_cell(nodes: tuple[SourceNode, ...], choice: object, expected: CashValue) -> bool:
+def _amount_cell(nodes: tuple[SourceNode, ...], choice: object) -> SourceNode:
     if type(choice) is not int or not 0 <= choice < len(nodes):
         raise ValueError("invalid_id")
     node = nodes[choice]
     if (
-        node.table != 1
-        or not node.row
+        not node.row
         or not node.column
         or node.rowspan != 1
         or node.colspan != 1
         or parse_amount_number(node.text) is None
     ):
         raise ValueError("invalid_amount_cell")
-    position = f" / table[2]/tr[{node.row + 1}]/td[{node.column + 1}]"
-    return (
-        expected.evidence.locator.endswith(position) and expected.raw_amount.raw_value == node.text
-    )
+    return node
+
+
+def _balance_cell(node: SourceNode, report: CashReportResult) -> SourceNode | None:
+    # Readers see the whole group. Only the initial extractor used region-local coordinates.
+    prior = report.interpretation_audit
+    if prior is None:
+        return node
+    if prior.selection is None or report.section is None:
+        raise ValueError("missing_balance_region")
+    offset = prior.selection[0]
+    for local in source_nodes(report.section.text):
+        if (local.start + offset, local.end + offset) == (node.start, node.end):
+            return local
+    return None
+
+
+def _same_cell(node: SourceNode | None, expected: CashValue) -> bool:
+    if node is None or expected.raw_amount.raw_value != node.text:
+        return False
+    locator = expected.evidence.locator
+    if "value=node[" in locator:
+        return f"value=node[{node.id}] chars[{node.start}:{node.end}]" in locator
+    if node.table != 1 or node.row is None or node.column is None:
+        raise ValueError("invalid_amount_cell")
+    return locator.endswith(f" / table[2]/tr[{node.row + 1}]/td[{node.column + 1}]")
 
 
 def _check_selection(
@@ -118,8 +161,9 @@ def _check_selection(
     comparison = report.statement_comparison
     if data["decision"] != "select" or comparison is None or comparison.cash_flow is None:
         raise ValueError("invalid_selection")
-    same_bs = _same_cell(task.balance_sheet, bs, comparison.balance_sheet)
-    same_cf = _same_cell(task.cash_flow, cf, comparison.cash_flow)
+    balance = _balance_cell(_amount_cell(task.balance_sheet, bs), report)
+    same_bs = _same_cell(balance, comparison.balance_sheet)
+    same_cf = _same_cell(_amount_cell(task.cash_flow, cf), comparison.cash_flow)
     audit["selection"] = {"balance_sheet": bs, "cash_flow": cf}
     return "same_cells" if same_bs and same_cf else "different_cells"
 
@@ -141,6 +185,9 @@ def _record(
     audit.update(
         session_id=run.session_id, provider=run.provider, response_sha256=source_hash(run.response)
     )
+    for prior in (report.cell_review_audit, report.interpretation_audit):
+        if prior is not None and any(r.session_id == run.session_id for r in prior.runs):
+            return "session_reused"
     return _check_selection(task, run.response, report, audit)
 
 

@@ -364,7 +364,15 @@ def normalize_cash_cell(
             "현금 금액이나 적용 단위를 해석할 수 없습니다",
             table_issue=CashTableIssue.AMOUNT_UNIT,
         )
-    return CashValue(query, basis, query.as_of, cell.amount, normalized.amount_krw, cell.evidence)
+    return CashValue(
+        query,
+        basis,
+        query.as_of,
+        cell.amount,
+        normalized.amount_krw,
+        cell.evidence,
+        cell_attributes=cell.attributes,
+    )
 
 
 def extract_cash_table(

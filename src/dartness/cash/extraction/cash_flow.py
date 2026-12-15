@@ -81,15 +81,20 @@ def cash_flow_period(html_section: str, basis: CashBasis) -> tuple[date, date]:
     return start, end
 
 
-def _check_native_cell(
-    cell: _Cell, start: date, end: date, basis: CashBasis, *, comparison: bool
+def check_native_cash_attributes(
+    attributes: tuple[tuple[str, str | None], ...],
+    start: date,
+    end: date,
+    basis: CashBasis,
+    *,
+    allow_closing_code: bool = False,
 ) -> None:
     months = (end.year - start.year) * 12 + end.month - start.month + 1
     period = _CONTEXT_PERIODS.get(months)
     allowed = {"ifrs-full_CashAndCashEquivalents"}
-    if comparison:
+    if allow_closing_code:
         allowed.add("dart_CashAndCashEquivalentsAtEndOfPeriodCf")
-    attrs = dict(cell.attributes)
+    attrs = dict(attributes)
     member = "ConsolidatedMember" if basis == "consolidated" else "SeparateMember"
     scope = f"ifrs-full_ConsolidatedAndSeparateFinancialStatementsAxis_ifrs-full_{member}"
     if (
@@ -101,7 +106,7 @@ def _check_native_cell(
         or attrs.get("adecimal") is None
         or attrs.get("acontext") != f"CFY{end.year}e{period}_{scope}"
     ):
-        raise ValueError("현금흐름표 기말 셀의 계정·단위·기간·범위가 원문 표기와 일치하지 않습니다")
+        raise ValueError("현금 잔액 칸의 계정·단위·기간·범위가 원문 표기와 일치하지 않습니다")
 
 
 def read_cash_flow_cash(
@@ -141,7 +146,9 @@ def read_cash_flow_cash(
         amount = AmountInput(cell.text, unit)
         check_cash_attributes(cell.attributes, amount, basis)
         if not rendered:
-            _check_native_cell(cell, start, end, basis, comparison=comparison_start is not None)
+            check_native_cash_attributes(
+                cell.attributes, start, end, basis, allow_closing_code=comparison_start is not None
+            )
         located = replace(
             evidence,
             locator=f"{evidence.locator} / table[2]/tr[{index}]/td[{column + 1}]",

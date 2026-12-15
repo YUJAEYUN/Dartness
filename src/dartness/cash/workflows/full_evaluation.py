@@ -11,12 +11,12 @@ from datetime import datetime, time, timedelta
 from pathlib import Path
 
 from dartness.cash.checkpoint import code_fingerprint, load_pinned_cash_roster, plan_fingerprint
+from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.verification.cell_review import CellExecutor
 from dartness.cash.verification.statement_review import (
     StatementReader,
     review_statement_conflict,
 )
-from dartness.cash.verification.statements import STATEMENT_CONFLICT
 from dartness.cash.workbook import write_cash_survey_workbook
 from dartness.cash.workflows.intake import IntakeExecution, _unique
 from dartness.cash.workflows.survey import CashSurveyEntry, review_survey_cells

@@ -1,88 +1,22 @@
 """Compare two independently identified closing balances, never pick one by amount."""
 
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import datetime
-from decimal import Decimal, localcontext
-from typing import Literal
+from hashlib import sha256
 
 from dartness.cash.contract import CashValue
-from dartness.cash.extraction.cash_flow import read_cash_flow_cash
+from dartness.cash.evidence import StatementComparison
+from dartness.cash.extraction.cash_flow import check_native_cash_attributes, read_cash_flow_cash
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.section import find_cash_flow_section
-
-STATEMENT_CONFLICT = "cash_statement_amount_mismatch"
-
-
-def amount_difference(first: Decimal, second: Decimal) -> str:
-    left, right = first.as_tuple(), second.as_tuple()
-    assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
-    with localcontext() as context:
-        context.prec = (
-            max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
-        )
-        context.Emax = max(context.Emax, first.adjusted() + 1, second.adjusted() + 1)
-        context.Emin = min(context.Emin, left.exponent, right.exponent)
-        return str(first - second)
-
-
-def statement_amount(value: CashValue) -> dict[str, str | None]:
-    return {
-        "raw_amount": value.raw_amount.raw_value,
-        "unit": value.raw_amount.unit,
-        "amount_krw": format(value.amount_krw, "f"),
-        "document_sha256": value.evidence.document_sha256,
-        "locator": value.evidence.locator,
-        "as_of": value.as_of.isoformat(),
-    }
-
-
-@dataclass(frozen=True)
-class StatementComparison:
-    balance_sheet: CashValue
-    cash_flow: CashValue | None = None
-    reason: str | None = None
-
-    def __post_init__(self) -> None:
-        balance, flow = self.balance_sheet, self.cash_flow
-        if (flow is None) != bool(self.reason) or balance.source_statement != "balance_sheet":
-            raise ValueError("invalid_statement_comparison")
-        if flow is not None and (
-            flow.source_statement != "cash_flow"
-            or flow.query != balance.query
-            or flow.basis != balance.basis
-            or flow.raw_amount.unit != balance.raw_amount.unit
-            or flow.evidence.receipt_number != balance.evidence.receipt_number
-            or flow.evidence.document_sha256 != balance.evidence.document_sha256
-            or flow.evidence.source_url != balance.evidence.source_url
-            or balance.issuer_krw_translation is not None
-        ):
-            raise ValueError("incomparable_cash_statements")
-
-    @property
-    def status(self) -> Literal["matched", "mismatch", "not_compared"]:
-        if self.cash_flow is None:
-            return "not_compared"
-        return (
-            "matched" if self.balance_sheet.amount_krw == self.cash_flow.amount_krw else "mismatch"
-        )
-
-    def to_dict(self) -> dict[str, object]:
-        if self.cash_flow is None:
-            return {"status": self.status, "reason": self.reason}
-        return {
-            "status": self.status,
-            "balance_sheet": statement_amount(self.balance_sheet),
-            "cash_flow": statement_amount(self.cash_flow),
-            "difference_krw": amount_difference(
-                self.balance_sheet.amount_krw, self.cash_flow.amount_krw
-            ),
-        }
 
 
 def compare_statements(
     document: bytes, balance: CashValue, checked_at: datetime, *, report_code: str
 ) -> StatementComparison:
     """Compare only the cover period. The two prior columns can end on different dates."""
+    if sha256(document).hexdigest() != balance.evidence.document_sha256:
+        raise ValueError("cash_statement_document_mismatch")
     if balance.issuer_krw_translation is not None:
         return StatementComparison(balance, reason="issuer_reference")
     try:
@@ -96,6 +30,15 @@ def compare_statements(
         return StatementComparison(balance, reason="cash_flow_or_cover_unverified")
     if balance.as_of != cover.period_end:
         return StatementComparison(balance, reason="not_current_balance")
+    try:
+        if {"acode", "acontext", "adecimal", "anegated"}.intersection(
+            dict(balance.cell_attributes)
+        ):
+            check_native_cash_attributes(
+                balance.cell_attributes, cover.period_start, cover.period_end, balance.basis
+            )
+    except ValueError:
+        return StatementComparison(balance, reason="balance_cell_unverified")
     evidence = replace(balance.evidence, locator=section.locator)
     flow = read_cash_flow_cash(
         balance.query,

@@ -22,15 +22,12 @@ from dartness.cash.contract import (
 )
 from dartness.cash.contract import FinancialApiConfig as FinancialApiConfig
 from dartness.cash.contract import validate_business_year as validate_business_year
+from dartness.cash.evidence import STATEMENT_CONFLICT, StatementComparison
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.extraction.financial_payload import read_cash_row
 from dartness.cash.result import CashReportResult
 from dartness.cash.result import FinancialCashResult as FinancialCashResult
-from dartness.cash.verification.statements import (
-    STATEMENT_CONFLICT,
-    StatementComparison,
-    compare_statements,
-)
+from dartness.cash.verification.statements import compare_statements
 from dartness.cash.workflows.report import inspect_cash_report
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.responses import CollectionError, read_archive

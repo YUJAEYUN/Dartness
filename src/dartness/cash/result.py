@@ -14,9 +14,10 @@ from dartness.cash.contract import (
     CashValue,
     IssuerKrwTranslation,
 )
-from dartness.cash.evidence import CashViewerLink, CellAudit
-from dartness.cash.verification.statements import (
+from dartness.cash.evidence import (
     STATEMENT_CONFLICT,
+    CashViewerLink,
+    CellAudit,
     StatementComparison,
     amount_difference,
     statement_amount,
@@ -79,16 +80,22 @@ class CashReportResult:
             raise ValueError("cash_statement_outcome_mismatch")
         if mismatch and (self.value is not None or self.document_value is None):
             raise ValueError("conflicting_cash_cannot_be_confirmed")
-        if comparison is not None:
+        if comparison is not None and comparison.cash_flow is not None:
             balance = comparison.balance_sheet
             if not self._matches_source(balance):
                 raise ValueError("statement_comparison_identity_mismatch")
+            if self.api_response_sha256 and self.document_value is None:
+                if (
+                    not isinstance(self.value, CashValue)
+                    or self.value.amount_krw != balance.amount_krw
+                ):
+                    raise ValueError("statement_comparison_balance_mismatch")
+                return
             native = self.document_value or self.value
             if isinstance(native, CashValue) and native != balance:
                 raise ValueError("statement_comparison_balance_mismatch")
 
     def __post_init__(self) -> None:
-        self._validate_statements()
         if self.disclosure.corp_code != self.query.corp_code:
             raise ValueError("request_company_mismatch")
         if isinstance(self.value, CashValue) and not self._matches_source(
@@ -108,6 +115,7 @@ class CashReportResult:
             )
         ):
             raise ValueError("document_value_identity_or_amount_mismatch")
+        self._validate_statements()
         if self.conflicting_viewer_krw is not None and (
             self.failure != DOCUMENT_VIEWER_CONFLICT
             or self.value is not None

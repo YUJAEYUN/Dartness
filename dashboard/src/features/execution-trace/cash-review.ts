@@ -239,8 +239,30 @@ function checkSavedConditions(query: Record<string, unknown>, found: Record<stri
     throw new CashReviewConditionError("period");
 }
 
+function checkStatementSources(report: Record<string, unknown>, balance: Record<string, unknown>,
+    flow: Record<string, unknown>, compact: boolean) {
+  // An API row carries the original balance sheet amount separately, in its own display unit.
+  const native = report.document_amount ?? report;
+  const digest = balance.document_sha256;
+  if (!isRecord(native) || typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest) ||
+      flow.document_sha256 !== digest ||
+      (report.document_sha256 !== undefined && report.document_sha256 !== digest) ||
+      (native.document_sha256 !== undefined && native.document_sha256 !== digest))
+    throw new CashReviewConditionError("failure");
+  const shortened = compact && native === report && native.locator === "document";
+  if (typeof balance.locator !== "string" || !balance.locator.trim() ||
+      typeof flow.locator !== "string" || !flow.locator.trim() ||
+      balance.locator.trim() === flow.locator.trim() ||
+      (!shortened && native.locator !== undefined && native.locator !== balance.locator))
+    throw new CashReviewConditionError("failure");
+  if (balance.unit !== flow.unit || balance.unit !== native.unit)
+    throw new CashReviewConditionError("sourceUnit");
+  if (balance.raw_amount !== native.raw_amount)
+    throw new CashReviewConditionError("sourceAmount");
+}
+
 // A disagreement cannot be counted as either a match or a non-match.
-function checkStatementComparison(query: unknown) {
+function checkStatementComparison(query: unknown, compact: boolean) {
   const report = isRecord(query) ? query.selected_report : undefined;
   if (!isRecord(report) || report.statement_comparison === undefined) return;
   const proof = report.statement_comparison;
@@ -257,9 +279,8 @@ function checkStatementComparison(query: unknown) {
   const display = parseMoney(report.amount_krw);
   const balance = proof.balance_sheet;
   const flow = proof.cash_flow;
-  if (!isRecord(balance) || !isRecord(flow) || balance.document_sha256 !== flow.document_sha256 ||
-      (report.document_sha256 !== undefined && report.document_sha256 !== balance.document_sha256))
-    throw new CashReviewConditionError("failure");
+  if (!isRecord(balance) || !isRecord(flow)) throw new CashReviewConditionError("failure");
+  checkStatementSources(report, balance, flow, compact);
   for (const source of [balance, flow]) {
     if (source.as_of !== report.actual_as_of) throw new CashReviewConditionError("period");
     if (!sameAmount(parseMoney(source.amount_krw), display))
@@ -424,7 +445,7 @@ export function parseCashReview(input: unknown): CashReview | null {
     seen.add(code);
     observed[status]++;
     if (status === "document_match" || status === "document_non_match")
-      checkStatementComparison(company.query_result);
+      checkStatementComparison(company.query_result, compact);
     if (status === "document_match") rows.push(row(company, code, sample, compact, match));
     if (status === "needs_review" || status === "not_processed") {
       pending.push(pendingRow(company, code, status, compact));

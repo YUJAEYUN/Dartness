@@ -2,6 +2,8 @@
 
 import re
 from dataclasses import dataclass
+from decimal import Decimal, localcontext
+from typing import Literal
 from urllib.parse import quote, urlsplit
 
 from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
@@ -100,3 +102,73 @@ class CashViewerLink:
                 "url": self.highlight_url,
             }
         return result
+
+
+STATEMENT_CONFLICT = "cash_statement_amount_mismatch"
+
+
+def amount_difference(first: Decimal, second: Decimal) -> str:
+    left, right = first.as_tuple(), second.as_tuple()
+    assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
+    with localcontext() as context:
+        context.prec = (
+            max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
+        )
+        context.Emax = max(context.Emax, first.adjusted() + 1, second.adjusted() + 1)
+        context.Emin = min(context.Emin, left.exponent, right.exponent)
+        return str(first - second)
+
+
+def statement_amount(value: CashValue) -> dict[str, str | None]:
+    return {
+        "raw_amount": value.raw_amount.raw_value,
+        "unit": value.raw_amount.unit,
+        "amount_krw": format(value.amount_krw, "f"),
+        "document_sha256": value.evidence.document_sha256,
+        "locator": value.evidence.locator,
+        "as_of": value.as_of.isoformat(),
+    }
+
+
+@dataclass(frozen=True)
+class StatementComparison:
+    balance_sheet: CashValue
+    cash_flow: CashValue | None = None
+    reason: str | None = None
+
+    def __post_init__(self) -> None:
+        balance, flow = self.balance_sheet, self.cash_flow
+        if (flow is None) != bool(self.reason) or balance.source_statement != "balance_sheet":
+            raise ValueError("invalid_statement_comparison")
+        if flow is not None and (
+            flow.source_statement != "cash_flow"
+            or flow.evidence.locator == balance.evidence.locator
+            or flow.query != balance.query
+            or flow.basis != balance.basis
+            or flow.raw_amount.unit != balance.raw_amount.unit
+            or flow.evidence.receipt_number != balance.evidence.receipt_number
+            or flow.evidence.document_sha256 != balance.evidence.document_sha256
+            or flow.evidence.source_url != balance.evidence.source_url
+            or balance.issuer_krw_translation is not None
+        ):
+            raise ValueError("incomparable_cash_statements")
+
+    @property
+    def status(self) -> Literal["matched", "mismatch", "not_compared"]:
+        if self.cash_flow is None:
+            return "not_compared"
+        return (
+            "matched" if self.balance_sheet.amount_krw == self.cash_flow.amount_krw else "mismatch"
+        )
+
+    def to_dict(self) -> dict[str, object]:
+        if self.cash_flow is None:
+            return {"status": self.status, "reason": self.reason}
+        return {
+            "status": self.status,
+            "balance_sheet": statement_amount(self.balance_sheet),
+            "cash_flow": statement_amount(self.cash_flow),
+            "difference_krw": amount_difference(
+                self.balance_sheet.amount_krw, self.cash_flow.amount_krw
+            ),
+        }

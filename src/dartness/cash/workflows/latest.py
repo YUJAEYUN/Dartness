@@ -18,7 +18,7 @@ from dartness.cash.contract import (
     FinancialApiConfig,
     validate_cash_minimum,
 )
-from dartness.cash.evidence import CellAudit
+from dartness.cash.evidence import STATEMENT_CONFLICT, CellAudit
 from dartness.cash.extraction.candidates import (
     ReportCashCandidates,
     StoredCashReport,
@@ -27,7 +27,6 @@ from dartness.cash.extraction.candidates import (
 )
 from dartness.cash.result import CashReportResult, FinancialCashResult
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
-from dartness.cash.verification.statements import STATEMENT_CONFLICT
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.report import (
     inspect_cash_report,

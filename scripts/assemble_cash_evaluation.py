@@ -18,10 +18,11 @@ from openpyxl.worksheet.hyperlink import Hyperlink
 
 from dartness.cash.checkpoint import _snapshot
 from dartness.cash.contract import CashEvidence, CashQuery, CashValue, bases_for_scope
+from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT, CashReportResult
 from dartness.cash.stored_json import decode_cash_object
-from dartness.cash.verification.statements import STATEMENT_CONFLICT, compare_statements
+from dartness.cash.verification.statements import compare_statements
 from dartness.cash.verification.viewer import ViewerAmountConflict, verify_cash_viewer
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import (
