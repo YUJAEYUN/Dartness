@@ -119,7 +119,7 @@ def test_replayed_hold_rejects_modified_difference(
 def test_prior_workbook_api_hold_keeps_its_original_explanation() -> None:
     from scripts.cash_workbook_verification import saved_review_rows
 
-    company = {
+    company: dict[str, object] = {
         "current_name": "시험법인",
         "status": "needs_review",
         "reason": "api_viewer_amount_mismatch",
