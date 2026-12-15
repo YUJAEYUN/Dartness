@@ -68,6 +68,8 @@ function companyRow(html: string, name: string) {
 describe("현금 조회 결과", () => {
   it.each([
     ["missing_file", "DART에서 공시 원문 파일을 찾지 못했습니다."],
+    ["api_viewer_amount_mismatch", "재무 API와 DART 화면의 현금 금액이 다릅니다."],
+    ["document_viewer_amount_mismatch", "공시 원문과 DART 화면의 현금 금액이 다릅니다."],
     ["no_data", "DART에서 요청한 공시 자료를 찾지 못했습니다."],
   ])("원본과 요약에서 DART의 %s 응답을 해당 회사의 미확인 이유로 표시한다", (code, message) => {
     const raw = savedReport();
@@ -144,11 +146,18 @@ describe("현금 조회 결과", () => {
     ["report", "request_mode", "as_of"],
     ["report", "is_prior", false],
     ["report", "failure", "cash_source_conflict"],
+    ["company", "reason", "document_viewer_amount_mismatch"],
+    ["company", "review_reason", "api_viewer_amount_mismatch"],
+    ["query", "reason", "api_viewer_amount_mismatch"],
+    ["query", "financial_api", { path: "needs_review" }],
+    ["query", "financial_api", { difference_krw: "100" }],
+    ["report", "viewer_conflict", { difference_krw: "1" }],
+    ["report", "table_link", { status: "unverified", failure: "document_viewer_amount_mismatch" }],
   ] as const)("저장한 조회 조건이나 결과가 서로 다르면 거절한다 (%s %s)", (level, field, value) => {
     const input = savedReport();
     const [company] = input.survey.companies;
     if (!("query_result" in company) || !company.query_result) throw Error("법인별 결과가 필요합니다.");
-    const target = level === "query" ? company.query_result : selectedReport(input);
+    const target = level === "company" ? company : level === "query" ? company.query_result : selectedReport(input);
     Object.assign(target, { [field]: value });
     expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
   });

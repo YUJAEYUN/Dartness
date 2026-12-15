@@ -354,3 +354,31 @@ def test_api_sample_cannot_complete_after_day_changes_during_workbook(
             today,
             financial_api_business_year=str(today.year - 1),
         )
+
+
+def test_sample_document_only_holds_conflicting_viewer() -> None:
+    from test_assemble_cash_evaluation import WithNoFiling
+
+    today, payloads = fixture()
+    receipt = json.loads(payloads["list.json"])["list"][0]["rcept_no"]
+    payloads["body"] += (
+        "<script>var node1 = {};"
+        "node1['text'] = \"4-1. 재무상태표\";"
+        f"node1['rcpNo'] = \"{receipt}\";"
+        "node1['dcmNo'] = \"1\";node1['eleId'] = \"2\";node1['offset'] = \"0\";"
+        "node1['length'] = \"3\";node1['dtd'] = \"dart4.xsd\";</script>"
+    ).encode()
+    section = WithNoFiling().web("https://dart.fss.or.kr/report/viewer.do")
+    assert b">700<" in section
+    result, _ = run_sample(
+        lambda e, p: payloads[e],
+        lambda u: section.replace(b">700<", b">999<")
+        if "/report/viewer.do" in u
+        else payloads["body"],
+        ("267270",),
+        today.replace(day=1),
+        today,
+    )
+    assert result["web_requests"] == 2
+    assert result["counts"] == {"needs_review": 1}
+    assert result["all_values_verified"] is False

@@ -125,6 +125,7 @@ def saved_review_rows(
             detail = entry.get("reason")
             reason = required_text(detail) if detail is not None else None
             generic = legacy and reason in (
+                "api_viewer_amount_mismatch",
                 "no_data",
                 "missing_file",
                 "no_periodic_sources_in_captured_history",
@@ -147,7 +148,7 @@ def _check_saved_reviews(sheet: Worksheet, companies: list[dict[str, object]]) -
         if tuple(cell.value for cell in sheet[3]) != (CASH_REVIEW_EMPTY, None, None):
             raise ValueError(WORKBOOK_MISMATCH)
         return
-    # Old workbooks used a generic explanation for a small set of missing-source reasons.
+    # Old workbooks used a generic explanation for a small set of review reasons.
     legacy = saved_review_rows(companies, legacy=True)
     for index, (current, old) in enumerate(zip(rows, legacy, strict=True), start=3):
         cells = tuple(sheet.cell(index, column) for column in (1, 2, 3))
@@ -294,9 +295,7 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
             continue
         result = collection_object(company.get("query_result"))
         row = collection_object(result.get("selected_report"))
-        claim = read_saved_claim(
-            result, row, company["status"], required_text(company.get("corp_code")), conditions
-        )
+        claim = read_saved_claim(result, row, company, conditions)
         if company["status"] == "document_non_match":
             continue
         receipt, amount = claim.receipt, claim.amount

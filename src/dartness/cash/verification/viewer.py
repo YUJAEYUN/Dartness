@@ -110,11 +110,12 @@ class _Tables(HTMLParser):
         self.handle_data(f"&#{name};")
 
 
-class FinancialApiViewerConflict(ValueError):
-    def __init__(self, api_amount: Decimal, document_amount: Decimal) -> None:
-        super().__init__("api_viewer_amount_mismatch")
-        self.api_amount = api_amount
-        self.document_amount = document_amount
+class ViewerAmountConflict(ValueError):
+    """Two independently readable balances disagree at the requested date and scope."""
+
+    def __init__(self, viewer_amount: Decimal) -> None:
+        super().__init__("viewer_cash_value_mismatch")
+        self.viewer_amount = viewer_amount
 
 
 def _verify_cash_viewer(
@@ -155,17 +156,11 @@ def _verify_cash_viewer(
         if cash_flow
         else extract_cash_table(value.query, section, value.basis, evidence, checked_at)
     )
-    if (
-        not compare_raw
-        and isinstance(rendered, CashValue)
-        and rendered.amount_krw != value.amount_krw
-    ):
-        raise FinancialApiViewerConflict(value.amount_krw, rendered.amount_krw)
-    if not isinstance(rendered, CashValue) or (
-        rendered.amount_krw != value.amount_krw
-        or (compare_raw and rendered.raw_amount != value.raw_amount)
-        or rendered.as_of != value.as_of
-    ):
+    if not isinstance(rendered, CashValue) or rendered.as_of != value.as_of:
+        raise ValueError("viewer_cash_value_mismatch")
+    if rendered.amount_krw != value.amount_krw:
+        raise ViewerAmountConflict(rendered.amount_krw)
+    if compare_raw and rendered.raw_amount != value.raw_amount:
         raise ValueError("viewer_cash_value_mismatch")
     displayed = rendered.raw_amount
     # Require a single occurrence anywhere in the page before targeting just this amount.

@@ -130,4 +130,4 @@ python -m dartness.cash_report, python -m dartness.cash_bundle_runner, python -m
 
 ## 원문 링크 검증의 공통 처리 {#viewer-result}
 
-cash.verification.viewer_result.attach_verified_viewer가 두 경로의 검증기 선택·API 금액 충돌·일반 검증 실패와 보고서 동기화를 담당합니다. 호출부는 검증 대상·입력 경로·통신·저장을 유지합니다. API 충돌의 금액 없는 보류·원문/fallback의 숫자/단위 비교·저장 API의 범위 증명과 오프라인 제한을 바꾸지 않습니다. 두 경로48사례와 공통 경계8사례는 기존 값 그대로 유지합니다.
+`cash.verification.viewer_result.attach_verified_viewer`가 단건과 여러 법인 조회에서 검증기 선택·금액 충돌·링크 실패와 보고서 동기화를 담당합니다. 호출부는 입력·통신·저장을 맡습니다. [금액 차이 처리](../specs/cash-report-slice.md#table-link)는 tests/test_viewer_path_regression.py와 tests/test_viewer_disagreement.py에서, 저장본을 합칠 때의 재검증은 tests/test_assembly_viewer_conflict.py에서 확인합니다.

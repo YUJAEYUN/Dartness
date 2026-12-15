@@ -7,7 +7,7 @@ import re
 import tempfile
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -17,10 +17,12 @@ from openpyxl.comments import Comment
 from openpyxl.worksheet.hyperlink import Hyperlink
 
 from dartness.cash.checkpoint import _snapshot
-from dartness.cash.contract import CashEvidence, CashQuery, CashValue
+from dartness.cash.contract import CashEvidence, CashQuery, CashValue, bases_for_scope
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
+from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT
 from dartness.cash.stored_json import decode_cash_object
-from dartness.cash.verification.viewer import verify_cash_viewer
+from dartness.cash.verification.viewer import ViewerAmountConflict, verify_cash_viewer
+from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import (
     CASH_NUMBER_FORMAT,
     _new_cash_sheet,
@@ -32,6 +34,7 @@ from dartness.cash.workbook import (
     cash_survey_summary,
     format_cash_minimum,
 )
+from dartness.cash.workflows.report import inspect_cash_report
 from dartness.cash.workflows.survey import validate_survey_universe
 from dartness.companies.universe import ListedCompany
 from dartness.disclosures.bundle import collection_array, collection_integer, collection_object
@@ -246,23 +249,33 @@ def _listing_scope(
     return request, records
 
 
-def _checked_table_link(
-    audit: _Audit,
-    table: dict[str, object],
-    value: CashValue,
-    main_hash: str,
-    checked_at: datetime,
-) -> tuple[str | None, str | None]:
-    legacy = "amount_highlight" not in table
-    source = value.evidence.source_url
-    if table.get("status") == "unverified":
-        if table.get("amount_highlight") is not None:
-            raise ValueError(VIEWER_EVIDENCE_MISMATCH)
-        table["amount_highlight"] = None
-        return None, source if legacy else None
-    if table.get("status") != "verified_table_section":
+def _saved_section(audit: _Audit, url: str) -> bytes:
+    files = [name for (saved_url, _), name in audit.raw.items() if url == saved_url]
+    if not files:
+        raise ValueError("missing_viewer_section")
+    if len(files) != 1:
         raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+    return read_cash_artifact(audit.folder, files[0])
 
+
+def _check_unverified_table(
+    audit: _Audit, value: CashValue, main_hash: str, checked_at: datetime
+) -> None:
+    # Legacy records can mark a real disagreement as a broken link.
+    main = read_cash_artifact(audit.folder, audit.raw[value.evidence.source_url, main_hash])
+    try:
+        verify_cash_viewer(value, main, lambda url: _saved_section(audit, url), checked_at)
+    except ViewerAmountConflict as error:
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH) from error
+    except ValueError as error:
+        if str(error) == VIEWER_EVIDENCE_MISMATCH:
+            raise
+
+
+def _pinned_table_pages(
+    audit: _Audit, table: dict[str, object], value: CashValue, main_hash: str
+) -> tuple[str, bytes, bytes]:
+    source = value.evidence.source_url
     url = required_text(table.get("url"))
     section_hash = _digest(table.get("section_response_sha256"))
     if (
@@ -277,8 +290,32 @@ def _checked_table_link(
     section = read_cash_artifact(audit.folder, audit.raw[url, section_hash])
     if _sha(main) != main_hash or _sha(section) != section_hash:
         raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+    return url, main, section
+
+
+def _checked_table_link(
+    audit: _Audit,
+    table: dict[str, object],
+    value: CashValue,
+    main_hash: str,
+    checked_at: datetime,
+) -> tuple[str | None, str | None]:
+    legacy = "amount_highlight" not in table
+    source = value.evidence.source_url
+    if table.get("status") == "unverified":
+        _check_unverified_table(audit, value, main_hash, checked_at)
+        if table.get("amount_highlight") is not None:
+            raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+        table["amount_highlight"] = None
+        return None, source if legacy else None
+    if table.get("status") != "verified_table_section":
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+
+    url, main, section = _pinned_table_pages(audit, table, value, main_hash)
     try:
         checked = verify_cash_viewer(value, main, lambda _: section, checked_at)
+    except ViewerAmountConflict as error:
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH) from error
     except ValueError as error:
         if not legacy:
             raise ValueError(VIEWER_EVIDENCE_MISMATCH) from error
@@ -297,15 +334,13 @@ def _checked_table_link(
 def _checked_claim(
     result: dict[str, object],
     report: dict[str, object],
-    status: object,
-    company: ListedCompany,
+    entry: dict[str, object],
     run: _Run,
 ) -> SavedCashClaim:
     claim = read_saved_claim(
         result,
         report,
-        status,
-        company.corp_code,
+        entry,
         SavedCashConditions(run.query, run.minimum, "standalone"),
     )
     if (
@@ -358,12 +393,12 @@ def _checked_listing(
 def _selected_document(
     result: dict[str, object],
     report: dict[str, object],
-    claim: SavedCashClaim,
+    receipt: str,
     company: ListedCompany,
     listed: dict[str, Disclosure],
     audit: _Audit,
-) -> tuple[bytes, str, str]:
-    receipt, source = claim.receipt, claim.source
+) -> tuple[bytes, bytes, str, str]:
+    source = listed[receipt].source_url
     selected_archive = None
     for item in collection_array(result.get("input_archives")):
         archive = collection_object(item)
@@ -381,9 +416,8 @@ def _selected_document(
             selected_archive = audit.raw[key]
     if selected_archive is None:
         raise ValueError("cash_assembly_archive_evidence_missing")
-    document = read_archive(read_cash_artifact(audit.folder, selected_archive)).get(
-        receipt + ".xml"
-    )
+    archive_bytes = read_cash_artifact(audit.folder, selected_archive)
+    document = read_archive(archive_bytes).get(receipt + ".xml")
     validity = collection_object(result.get("validity"))
     main_hash = _digest(validity.get("body_response_sha256"))
     if document is None:
@@ -396,7 +430,7 @@ def _selected_document(
     ):
         raise ValueError("cash_assembly_selected_document_or_body_mismatch")
 
-    return document, document_hash, main_hash
+    return archive_bytes, document, document_hash, main_hash
 
 
 def _replay_cash_value(
@@ -440,6 +474,69 @@ def _replay_cash_value(
     return value
 
 
+def _check_review(
+    entry: dict[str, object],
+    company: ListedCompany,
+    run: _Run,
+    audit: _Audit,
+    request: ListRequest,
+    pages: list[_PageRecord],
+) -> None:
+    reason = required_text(entry.get("reason"))
+    if entry.get("query_result") is None and reason != DOCUMENT_VIEWER_CONFLICT:
+        return
+    review = collection_object(entry.get("query_result"))
+    if review.get("status") != "needs_review":
+        raise ValueError("cash_assembly_unverified_review")
+    if reason != DOCUMENT_VIEWER_CONFLICT:
+        if review.get("selected_report") is not None:
+            raise ValueError("cash_assembly_unverified_review")
+        return
+
+    # A selected report can be retained on hold only if both saved amounts replay.
+    receipt = required_text(review.get("selected_receipt"))
+    report = collection_object(review.get("selected_report"))
+    listed = _checked_listing(review, report, receipt, request, pages, audit)
+    filing = listed[receipt]
+    archive, document, _, main_hash = _selected_document(
+        review, report, receipt, company, listed, audit
+    )
+    basis = next((b for b in bases_for_scope("standalone") if b == review.get("basis")), None)
+    cover = read_native_metadata(document, periodic=True)
+    native = collection_object(report.get("document_amount"))
+    as_of = date.fromisoformat(required_text(native.get("as_of")))
+    if (
+        basis is None
+        or review.get("reason") != reason
+        or not as_of <= cover.period_end <= filing.filed_on
+        or (
+            review.get("run_scope") == "captured_history_latest_period_family"
+            and as_of != cover.period_end
+        )
+    ):
+        raise ValueError("cash_assembly_unverified_review")
+    checked_at = run.query.executed_at
+    original = inspect_cash_report(
+        filing,
+        CashQuery(company.corp_code, as_of),
+        basis,
+        run.minimum,
+        archive,
+        checked_at,
+        report_code=cover.report_code,
+    )
+    main = read_cash_artifact(audit.folder, audit.raw[filing.source_url, main_hash])
+    checked, _ = attach_verified_viewer(
+        replace(original, request_run=run.query),
+        None,
+        main,
+        lambda url: _saved_section(audit, url),
+        checked_at,
+    )
+    if checked.failure != reason or checked.to_dict() != report:
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+
+
 def _checked_row(
     entry: dict[str, object], company: ListedCompany, run: _Run, audit: _Audit
 ) -> CashWorkbookRow | None:
@@ -450,20 +547,16 @@ def _checked_row(
         raise ValueError("cash_assembly_processed_outcome_required")
     request, pages = _listing_scope(run, company, audit)
     if status == "needs_review":
-        required_text(entry.get("reason"))
-        if entry.get("query_result") is not None:
-            review = collection_object(entry["query_result"])
-            if review.get("status") != status or review.get("selected_report") is not None:
-                raise ValueError("cash_assembly_unverified_review")
+        _check_review(entry, company, run, audit, request, pages)
         return None
 
     result = collection_object(entry.get("query_result"))
     report = collection_object(result.get("selected_report"))
-    claim = _checked_claim(result, report, status, company, run)
+    claim = _checked_claim(result, report, entry, run)
     listed = _checked_listing(result, report, claim.receipt, request, pages, audit)
     filing = listed[claim.receipt]
-    document, document_hash, main_hash = _selected_document(
-        result, report, claim, company, listed, audit
+    _, document, document_hash, main_hash = _selected_document(
+        result, report, claim.receipt, company, listed, audit
     )
     table = collection_object(report.get("table_link"))
     value = _replay_cash_value(
