@@ -272,6 +272,27 @@ def _check_unverified_table(
             raise
 
 
+def _pinned_table_pages(
+    audit: _Audit, table: dict[str, object], value: CashValue, main_hash: str
+) -> tuple[str, bytes, bytes]:
+    source = value.evidence.source_url
+    url = required_text(table.get("url"))
+    section_hash = _digest(table.get("section_response_sha256"))
+    if (
+        urlsplit(url).path != "/report/viewer.do"
+        or viewer_parameters(url).get("rcpNo") != [value.evidence.receipt_number]
+        or _digest(table.get("main_response_sha256")) != main_hash
+        or (url, section_hash) not in audit.raw
+    ):
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+
+    main = read_cash_artifact(audit.folder, audit.raw[source, main_hash])
+    section = read_cash_artifact(audit.folder, audit.raw[url, section_hash])
+    if _sha(main) != main_hash or _sha(section) != section_hash:
+        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+    return url, main, section
+
+
 def _checked_table_link(
     audit: _Audit,
     table: dict[str, object],
@@ -290,20 +311,7 @@ def _checked_table_link(
     if table.get("status") != "verified_table_section":
         raise ValueError(VIEWER_EVIDENCE_MISMATCH)
 
-    url = required_text(table.get("url"))
-    section_hash = _digest(table.get("section_response_sha256"))
-    if (
-        urlsplit(url).path != "/report/viewer.do"
-        or viewer_parameters(url).get("rcpNo") != [value.evidence.receipt_number]
-        or _digest(table.get("main_response_sha256")) != main_hash
-        or (url, section_hash) not in audit.raw
-    ):
-        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
-
-    main = read_cash_artifact(audit.folder, audit.raw[source, main_hash])
-    section = read_cash_artifact(audit.folder, audit.raw[url, section_hash])
-    if _sha(main) != main_hash or _sha(section) != section_hash:
-        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+    url, main, section = _pinned_table_pages(audit, table, value, main_hash)
     try:
         checked = verify_cash_viewer(value, main, lambda _: section, checked_at)
     except ViewerAmountConflict as error:
