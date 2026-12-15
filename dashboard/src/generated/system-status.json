@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "fee8eeed545a98b727cff3285fe89e62883756ab28c46fe0ab192a5cd3a076b6",
+  "sourceSha256": "5955cb6b64857a240ebb947971e0ba41d8538c685161ceb529c8d973531bbebf",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "architecture": {
     "points": [
@@ -321,7 +321,7 @@
     },
     {
       "group": "나중",
-      "task": "금융업 현금·검증 가능한 원화 참고표가 없는 외화·미지원 관계",
+      "task": "재무상태표와 현금흐름표 모두에서 금액을 확인하지 못한 경우, 검증 가능한 원화 참고표가 없는 외화, 미지원 관계",
       "status": "확인 필요로 기록. 새 사례에서 기준이 필요할 때 논의"
     }
   ],
