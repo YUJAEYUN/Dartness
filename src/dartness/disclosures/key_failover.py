@@ -7,7 +7,7 @@ from threading import Lock
 from dartness.disclosures.responses import CollectionError, DartQuotaExceeded, check_provider_error
 
 type KeyedFetch = Callable[[str, dict[str, str], str], bytes]
-_KEY_NAMES = ("DART_API_KEY", "DART_API_KEY_2", "DART_API_KEY_3")
+DART_KEY_NAMES = ("DART_API_KEY", "DART_API_KEY_2", "DART_API_KEY_3")
 
 
 def _check_quota(endpoint: str, payload: bytes) -> None:
@@ -28,7 +28,7 @@ class DartKeyPool:
 
     @classmethod
     def from_environment(cls, environment: Mapping[str, str]) -> "DartKeyPool":
-        primary, *optional = (environment.get(name, "").strip() for name in _KEY_NAMES)
+        primary, *optional = (environment.get(name, "").strip() for name in DART_KEY_NAMES)
         keys = tuple(dict.fromkeys((primary, *(key for key in optional if key))))
         if any(not re.fullmatch(r"[A-Za-z0-9]{40}", key) for key in keys):
             raise CollectionError("missing_or_invalid_key")

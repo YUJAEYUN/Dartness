@@ -289,3 +289,28 @@ def test_saved_document_outputs_feed_find_then_verify_after_key_removal(
     assert "외화자산" in row["text"]
     assert _run(capsys, "verify", *query, "--locator", row["locator"])["match"] == row
     assert calls == ["document.xml"]
+
+
+def test_image_contents_do_not_create_or_hide_currency_tokens(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _save_xml(
+        source,
+        """<DOCUMENT><BODY>
+<P>T<IMAGE><IMG>image.png</IMG></IMAGE>RY</P>
+<P>TRY<IMAGE><IMG>logo.jpg</IMG></IMAGE>5,000</P>
+<P>T<SCRIPT>hidden</SCRIPT>RY</P>
+</BODY></DOCUMENT>""",
+    )
+    (hit,) = _run(capsys, "find", *source, "--term", "TRY")["matches"]
+    assert hit["line"] == 3 and hit["text_truncated"] is True
+    assert hit["text"] == "TRY … 5,000"
+
+
+def test_refuses_a_redirected_source_even_when_the_hash_is_valid(
+    source: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    link = tmp_path / "redirect.zip"
+    link.symlink_to(source[1])
+    source[1] = str(link)
+    _reject(capsys, "find", *source, "--term", "TRY")

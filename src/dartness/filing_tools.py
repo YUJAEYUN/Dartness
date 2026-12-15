@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
-from dartness.disclosures.key_failover import DartKeyPool
+from dartness.disclosures.key_failover import DART_KEY_NAMES, DartKeyPool
 from dartness.disclosures.local_tools import catalog, search_archive
 from dartness.disclosures.market_discovery import (
     discover_market_filings,
@@ -116,11 +116,7 @@ def _local_summary(args: argparse.Namespace) -> str:
         )
     )
     rendered = json.dumps(result, ensure_ascii=False)
-    keys = tuple(
-        key
-        for name in ("DART_API_KEY", "DART_API_KEY_2", "DART_API_KEY_3")
-        if (key := os.environ.get(name, "").strip())
-    )
+    keys = tuple(key for name in DART_KEY_NAMES if (key := os.environ.get(name, "").strip()))
     ensure_no_credential(rendered, {}, keys)
     return rendered
 

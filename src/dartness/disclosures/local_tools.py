@@ -91,7 +91,7 @@ def _main_document(path: Path, receipt: str) -> bytes:
     if not re.fullmatch("[0-9]{14}", receipt):
         raise CollectionError("invalid_receipt")
     try:
-        if not path.is_file():
+        if path.is_symlink() or not path.is_file():
             raise CollectionError("invalid_archive_path")
         payload = read_collection_file(path.parent, path.name, 32 * 1024 * 1024)
         if not zipfile.is_zipfile(io.BytesIO(payload)):

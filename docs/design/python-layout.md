@@ -18,6 +18,7 @@
 | 확정 조건·전수 수집 연결 | src/dartness/cash/workflows/intake.py, src/dartness/cash/workflows/universe.py | [실행 연결](../specs/intake-cash-execution.md), [전수 실행](../specs/universe-cash-run.md) | tests/test_intake_cash_execution.py, tests/test_universe_cash.py |
 | 저장 자료 읽기·재개 | src/dartness/cash/workflows/bundle.py, src/dartness/cash/checkpoint.py | [저장 실행](../specs/cash-bundle-runner.md), [재개](../specs/cash-checkpoint.md) | tests/test_collection_bundle.py, tests/test_cash_checkpoint.py |
 | 고객 엑셀 | src/dartness/cash/workbook.py | [출력](../specs/output-example.md) | tests/test_cash_workbook.py, tests/test_api_workbook_source_units.py |
+| 공시 도구 목록·원문 검색·위치 재검증 | src/dartness/filing_tools.py, src/dartness/disclosures/local_tools.py, src/dartness/disclosures/filing_search.py | [검색 범위](../specs/filing-tools.md#search) | tests/test_filing_search.py |
 | 공시 목록 수집·저장 검증 | src/dartness/disclosures/collection.py, src/dartness/disclosures/bundle.py | [목록 수집](../specs/filing-tools.md) | tests/test_collection_bundle.py, tests/test_universe_cash.py |
 | 현금 보고서와 엑셀 대조 | `scripts/cash_workbook_verification.py`, `scripts/export_cash_run_review.py` | [전수 결과와 엑셀 확인](execution-observation.md#cash-run-review) | tests/test_assemble_cash_evaluation.py |
 | 공통 DART 통신·응답 | src/dartness/disclosures/client.py, src/dartness/disclosures/responses.py, src/dartness/disclosures/viewer_client.py | [실제 연결](../guides/dart-live-check.md) | tests/test_dart_smoke.py, tests/test_provider_stop.py |

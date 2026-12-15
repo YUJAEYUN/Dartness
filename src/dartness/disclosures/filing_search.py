@@ -32,14 +32,14 @@ class _Block:
     column: int
     in_thead: bool
     cells: list[_Cell] = field(default_factory=list)
-    nested_table: bool = False
+    omitted_content: bool = False
 
     def snippet(self, text: str, focus: int = 0) -> dict[str, object]:
         start = max(0, min(focus - _LEADING_CONTEXT, len(text) - _PREVIEW))
         return {
             "line": self.line,
             "text": text[start : start + _PREVIEW].replace("\0", "…"),
-            "text_truncated": self.nested_table or len(text) > _PREVIEW,
+            "text_truncated": self.omitted_content or len(text) > _PREVIEW,
         }
 
 
@@ -90,21 +90,26 @@ class _Search(HTMLParser):
             if self.tags != ["document"] or self.seen_body:
                 raise ValueError("invalid_body")
             self.seen_body = True
+        if tag in _HIDDEN and self._visible():
+            self._omit_content()
         self.tags.append(tag)
         if not self._visible():
             return
         if self.tags[-2] == "tr" and tag not in _CELLS:
             raise ValueError("invalid_row")
         if tag == "table":
-            if self.block:
-                self.block.nested_table = True
-                # Never join text across a nested table or search the omission marker.
-                self.handle_data(" \0 ")
+            self._omit_content()
             before = [] if self.tables else list(self.recent)
             self.tables.append(_Table(self.getpos()[0], before, self.block))
             self.block = None
         else:
             self._start_block(tag, attrs)
+
+    def _omit_content(self) -> None:
+        # A hidden element or an inner table must never join two otherwise separate tokens.
+        if self.block:
+            self.block.omitted_content = True
+            self.handle_data(" \0 ")
 
     def _start_block(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         line, column = self.getpos()
