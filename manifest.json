@@ -1,0 +1,1006 @@
+{
+  "purpose": "all-type one-company filing history; no correction or financial selection",
+  "mode": "filing_history",
+  "complete": true,
+  "started_at": "2026-12-15T06:39:24.636796+00:00",
+  "collected_at": "2026-12-15T06:39:36.114255+00:00",
+  "request_count": 10,
+  "request": {
+    "corp_code": "00103662",
+    "start": "2026-03-01",
+    "end": "2026-12-15",
+    "corp_cls": "",
+    "disclosure_type": ""
+  },
+  "items": [
+    {
+      "receipt": "20260306801288",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "불성실공시법인지정              ",
+      "filed_on": "2026-03-06",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260310800676",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주주총회소집결의              ",
+      "filed_on": "2026-03-10",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260316000810",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주주총회소집공고",
+      "filed_on": "2026-03-16",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260316000816",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "의결권대리행사권유참고서류",
+      "filed_on": "2026-03-16",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260316001121",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주요사항보고서(감자결정)",
+      "filed_on": "2026-03-16",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260316801554",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주주총회소집결의              ",
+      "filed_on": "2026-03-16",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260316801787",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "매매거래정지및정지해제(중요내용공시)              ",
+      "filed_on": "2026-03-16",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260317800258",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주주명부폐쇄기간또는기준일설정              ",
+      "filed_on": "2026-03-17",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260320001298",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "의결권대리행사권유참고서류",
+      "filed_on": "2026-03-20",
+      "filer_name": "피앤씨테크",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260320801448",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]단일판매ㆍ공급계약체결              ",
+      "filed_on": "2026-03-20",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260320801455",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의제기ㆍ신청(경영권분쟁소송)              ",
+      "filed_on": "2026-03-20",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260323001136",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "사업보고서제출기한연장신고서 (2025.12)",
+      "filed_on": "2026-03-23",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260323801865",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기타경영사항(자율공시)              (감사보고서 제출 지연)",
+      "filed_on": "2026-03-23",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260327001613",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주요사항보고서(감자결정)",
+      "filed_on": "2026-03-27",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260327802106",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집결의              ",
+      "filed_on": "2026-03-27",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260327802120",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주명부폐쇄기간또는기준일설정              ",
+      "filed_on": "2026-03-27",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260327802131",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의제기ㆍ신청(경영권분쟁소송)              ",
+      "filed_on": "2026-03-27",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260330801786",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의제기ㆍ신청(경영권분쟁소송)              ",
+      "filed_on": "2026-03-30",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260330802003",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의판결ㆍ결정              ",
+      "filed_on": "2026-03-30",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260330802383",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의판결ㆍ결정              ",
+      "filed_on": "2026-03-30",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260331803424",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "정기주주총회결과              ",
+      "filed_on": "2026-03-31",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260407003303",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-07",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260407800512",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "조회공시요구(외부감사의견)              ",
+      "filed_on": "2026-04-07",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260407800520",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "매매거래정지및정지해제(풍문등조회공시)              ",
+      "filed_on": "2026-04-07",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260407800595",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "감사보고서제출              ",
+      "filed_on": "2026-04-07",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260407800628",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "투자유의안내              (상장폐지 기준 해당)",
+      "filed_on": "2026-04-07",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260417800893",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "최대주주변경              ",
+      "filed_on": "2026-04-17",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260417800949",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "최대주주등소유주식변동신고서(최대주주변경시)              ",
+      "filed_on": "2026-04-17",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260421800667",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "대표이사(대표집행임원)변경(안내공시)              ",
+      "filed_on": "2026-04-21",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260422000514",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주식등의대량보유상황보고서(일반)",
+      "filed_on": "2026-04-22",
+      "filer_name": "피앤씨테크",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260422000540",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "임원ㆍ주요주주특정증권등소유상황보고서",
+      "filed_on": "2026-04-22",
+      "filer_name": "피앤씨테크",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260422000593",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주식등의대량보유상황보고서(일반)",
+      "filed_on": "2026-04-22",
+      "filer_name": "에이치케이홀딩스",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260422000621",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "임원ㆍ주요주주특정증권등소유상황보고서",
+      "filed_on": "2026-04-22",
+      "filer_name": "에이치케이홀딩스",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260422000643",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주식등의대량보유상황보고서(일반)",
+      "filed_on": "2026-04-22",
+      "filer_name": "나반홀딩스",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260422000659",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주식등의대량보유상황보고서(일반)",
+      "filed_on": "2026-04-22",
+      "filer_name": "에이치케이홀딩스",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260422800734",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기타시장안내              (상장폐지 이의신청서 제출)",
+      "filed_on": "2026-04-22",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260428800853",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기타시장안내              (개선기간 부여)",
+      "filed_on": "2026-04-28",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260430001826",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주요사항보고서(회생절차개시신청)",
+      "filed_on": "2026-04-30",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260430801692",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "대표이사(대표집행임원)변경(안내공시)              ",
+      "filed_on": "2026-04-30",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260504800325",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집결의              ",
+      "filed_on": "2026-05-04",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260515001127",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "분기보고서 (2026.03)",
+      "filed_on": "2026-05-15",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260515002923",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "주주총회소집공고",
+      "filed_on": "2026-05-15",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260515802721",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의제기ㆍ신청(경영권분쟁소송)              ",
+      "filed_on": "2026-05-15",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260515803280",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집결의              ",
+      "filed_on": "2026-05-15",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260518000384",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집공고",
+      "filed_on": "2026-05-18",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260526800611",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의제기ㆍ신청(경영권분쟁소송)              ",
+      "filed_on": "2026-05-26",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260528800774",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의판결ㆍ결정              ",
+      "filed_on": "2026-05-28",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260529000862",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집공고",
+      "filed_on": "2026-05-29",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260529800706",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집결의              ",
+      "filed_on": "2026-05-29",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260529800831",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기업지배구조보고서공시              ",
+      "filed_on": "2026-05-29",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260529802079",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의판결ㆍ결정              ",
+      "filed_on": "2026-05-29",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260602800852",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "소송등의판결ㆍ결정              ",
+      "filed_on": "2026-06-02",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260625800901",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "임시주주총회결과              ",
+      "filed_on": "2026-06-25",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260625000640",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주요사항보고서(감자결정)",
+      "filed_on": "2026-06-26",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260629000168",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "임원ㆍ주요주주특정증권등소유상황보고서",
+      "filed_on": "2026-06-29",
+      "filer_name": "조광식",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260629800411",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "대표이사(대표집행임원)변경(안내공시)              ",
+      "filed_on": "2026-06-29",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260701000387",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집공고",
+      "filed_on": "2026-07-01",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260701000465",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주요사항보고서(감자결정)",
+      "filed_on": "2026-07-01",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260701800475",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주주총회소집결의              ",
+      "filed_on": "2026-07-01",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260707000155",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주요사항보고서(회생절차개시신청)",
+      "filed_on": "2026-07-07",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260716000445",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]주요사항보고서(감자결정)",
+      "filed_on": "2026-07-16",
+      "filer_name": "광명전기",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260716000478",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[첨부정정]주요사항보고서(감자결정)",
+      "filed_on": "2026-07-16",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260716800437",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "임시주주총회결과              ",
+      "filed_on": "2026-07-16",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260814000759",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "반기보고서 (2026.06)",
+      "filed_on": "2026-08-14",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260814800388",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "반기검토의견부적정,의견거절또는완전자본잠식사실발생              ",
+      "filed_on": "2026-08-14",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260814800415",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기타시장안내              (상장적격성 실질심사 사유 발생)",
+      "filed_on": "2026-08-14",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260828800457",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]투자판단관련주요경영사항              (최대주주 변경을 수반하는 주식양수도계약 체결)",
+      "filed_on": "2026-08-28",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260907800381",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기타시장안내              (기업심사위원회 심의대상 결정)",
+      "filed_on": "2026-09-07",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20260922800513",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "단일판매ㆍ공급계약체결              ",
+      "filed_on": "2026-09-22",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20260930800960",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기타시장안내              (개선계획서 제출)",
+      "filed_on": "2026-09-30",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20261012800353",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]투자판단관련주요경영사항              (최대주주 변경을 수반하는 주식양수도계약 체결)",
+      "filed_on": "2026-10-12",
+      "filer_name": "광명전기",
+      "remarks": "유정"
+    },
+    {
+      "receipt": "20261028800728",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]단일판매ㆍ공급계약체결(자율공시)              ",
+      "filed_on": "2026-10-28",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20261029800887",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "기타시장안내              (개선기간 부여 결정)",
+      "filed_on": "2026-10-29",
+      "filer_name": "유가증권시장본부",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20261030800185",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "상장적격성실질심사관련주요개선계획(자율공시)              ",
+      "filed_on": "2026-10-30",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20261104800306",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]단일판매ㆍ공급계약체결              ",
+      "filed_on": "2026-11-04",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    },
+    {
+      "receipt": "20261113000503",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-11-13",
+      "filer_name": "광명전기",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261130800419",
+      "corp_code": "00103662",
+      "corp_name": "광명전기",
+      "corp_cls": "Y",
+      "stock_code": "017040",
+      "report_name": "[기재정정]투자판단관련주요경영사항              (최대주주 변경을 수반하는 주식양수도계약 체결)",
+      "filed_on": "2026-11-30",
+      "filer_name": "광명전기",
+      "remarks": "유"
+    }
+  ],
+  "responses": [
+    {
+      "file": "history/response-01.json",
+      "parameters": {
+        "bgn_de": "20260301",
+        "end_de": "20260331",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "2b6f3e0cf3cecab0b4a383aa06f0c8b198c513ca7c57d7fbfdadd0dcaa3edf8b"
+    },
+    {
+      "file": "history/response-02.json",
+      "parameters": {
+        "bgn_de": "20260401",
+        "end_de": "20260430",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "a109e4d78a5aa982d1c782caae9c6a7559c87a8f78746974227f7e89e7bfcb80"
+    },
+    {
+      "file": "history/response-03.json",
+      "parameters": {
+        "bgn_de": "20260501",
+        "end_de": "20260531",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "01eaa9f9af7eb6d5296d11ebea78e7e48df34608a8e9861188aa46354d2bebd8"
+    },
+    {
+      "file": "history/response-04.json",
+      "parameters": {
+        "bgn_de": "20260601",
+        "end_de": "20260630",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "8be4406d6395759183f993ef9f594919b6dfc7e371677ab514a752e3342e9116"
+    },
+    {
+      "file": "history/response-05.json",
+      "parameters": {
+        "bgn_de": "20260701",
+        "end_de": "20260731",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "0663cef5ede2ae231e357bc61473d3e8f1c4a1ed4fd47264cdfdf19ff7394b1b"
+    },
+    {
+      "file": "history/response-06.json",
+      "parameters": {
+        "bgn_de": "20260801",
+        "end_de": "20260831",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "f3254c90bec656255745456dc90b826a01b6cb1504fa7a7bbbd612ce3eb9ad06"
+    },
+    {
+      "file": "history/response-07.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "837e93e9269bc1c3948ec9fde63ea7b2de1d9211df1ab2a1f9817254577370f0"
+    },
+    {
+      "file": "history/response-08.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "c7f683544934b8479aee2dad24f19044c8d97f12710abc42798f8220697356bb"
+    },
+    {
+      "file": "history/response-09.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "00ee06800609031cea529ca85f17239bf69875cbc3650e5cbee02c34edbea742"
+    },
+    {
+      "file": "history/response-10.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261215",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00103662"
+      },
+      "response_sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    }
+  ]
+}
