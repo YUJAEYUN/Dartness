@@ -97,7 +97,7 @@
     }
   ],
   "catalogSource": "docs/specs/query-types.md",
-  "catalogSha256": "faaefaa5e4ca04bba19621b117814c608cc10bb614808825de8abdc2ff80c440",
+  "catalogSha256": "6efe35e5d487a58eb368cf507b2290b7a17ddcbe068bf41e07e0cc90262e6872",
   "queryTypes": [
     {
       "id": "cash",

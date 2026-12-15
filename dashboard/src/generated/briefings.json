@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0250-filing-search-gaps.md",
+      "sha256": "18242ce1a97fa157d5ce6ae4d5f04688e58260ddc21f330af0e795635539845d",
+      "pr": 250,
+      "issue": 249,
+      "date": "2026-12-15",
+      "stages": [
+        "D",
+        "F"
+      ],
+      "title": "공시 검색에서 놓친 근거 찾기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "공시 앞쪽의 게임 제목에서 멈췄던 검색이 뒤쪽까지 이어지고, ‘부여’로 ‘부 여’ 수량 행을 찾습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "크래프톤은 검색하지 못한 제목의 위치를 알리고 뒷부분에서 RSU 부여 기록을 찾습니다. 루닛은 ‘부 여’라고 띄어 쓴 행도 원래 표기 그대로 보여줍니다. 찾은 행을 다시 확인하는 검사와 놓친 내용을 찾는 독립 검토를 구분했습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 두 누락을 수정하고 독립 검토를 적용하는 데 동의했습니다. 에이전트는 표 한 칸의 한글 항목명 전체가 같을 때만 공백 차이를 허용했습니다. 같은 행에 그대로 일치하는 칸이 있으면 그 칸을 우선합니다. 꺾쇠로 감싼 문단 제목은 제한된 형태만 건너뜁니다. 속성에 여는 꺾쇠가 그대로 들어갔거나 제목으로 구분할 수 없는 콜론 끝 태그는 거절합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "추가 결정은 없습니다. 주식보상 대상이나 위탁 증권사를 자동으로 판정하는 기준은 정하지 않았습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "저장한 공시 6건에서 각 회사의 근거를 찾고 기존에 확인했던 51건도 다시 읽었습니다. 새 조사자와 별도 원문 검토자가 두 사례를 확인했습니다. 위탁 증권사를 특정할 근거는 찾지 못했습니다. 별도 검토자는 런타임에서 호출하며 자동 실행이나 권한 격리는 이번에 추가하지 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[회사별로 대조한 위치와 값](../evaluations/filing-search-compensation.md)",
+              "[독립 검토 방법](../guides/filing-tools.md#independent-review)",
+              "[원문 검색 보완 이슈](https://github.com/YUJAEYUN/Dartness/issues/249)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0248-viewer-amount-conflict.md",
       "sha256": "83549fd6e44c6e0b5e83f759c3c520270a8bd924aa3381989f76b70e12f6bcd6",
       "pr": 248,
