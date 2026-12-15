@@ -1,0 +1,156 @@
+"""Synthetic merged headings and parent runs. No live sessions or financial gold changes."""
+
+import io
+import json
+from dataclasses import replace
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+from test_cash_survey import roster
+from test_full_cash_evaluation import NOW, PIN, bound, pinned_setup
+from test_latest_cash import CORP, body, history_for, request, synthetic
+from test_latest_cash_cell_review import MINIMUM, sample, selected
+
+from dartness.cash.workflows import survey
+from dartness.cash.workflows.full_evaluation import CashSliceOptions, run_cash_slice
+from dartness.cash.workflows.survey import CashSourceFailure, CashSurveySources, query_cash_survey
+from dartness.cash_cell_handoff import batch_cell_reader
+from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
+
+
+def review_case(*, readable: bool = False) -> CashSurveySources:
+    filing = synthetic(True) if readable else sample()
+    return CashSurveySources(
+        "separate",
+        history_for((filing.disclosure,)),
+        (filing,),
+        (body(filing),),
+        latest_period_only=True,
+    )
+
+
+@pytest.mark.parametrize("case", ["agree", "same_session", "wrong_period", "timeout", "tamper"])
+def test_only_the_failed_table_is_sent_and_every_answer_is_rechecked(
+    tmp_path: Path, case: str
+) -> None:
+    source = review_case()
+    original = query_cash_survey(
+        request(None),
+        roster(),
+        "standalone",
+        MINIMUM,
+        {CORP: source, "00000001": CashSourceFailure("no_data")},
+        max_companies=2,
+    )
+    before = original.to_dict()
+    answers = selected(source.reports[0])
+    calls: list[str] = []
+
+    def read(index: Path, role: AgentRole, pin: str) -> AgentRun:
+        calls.append(role)
+        data = json.loads(index.read_text())
+        assert data["role"] == role and data["task_sha256"] == pin == answers.task_sha256
+        assert "minimum_krw" not in index.read_text()
+        run = answers.proposer if role == "proposer" else answers.reviewer
+        if case == "same_session":
+            return answers.proposer
+        if case == "wrong_period":
+            response = json.loads(run.response)
+            nodes = json.loads((index.parent / "task.json").read_text())["nodes"]
+            response["selection"]["value"] = next(n["id"] for n in nodes if n["text"] == "600")
+            return replace(run, response=json.dumps(response))
+        if case == "timeout" and role == "reviewer":
+            raise AgentExecutionError("timeout")
+        if case == "tamper" and role == "reviewer":
+            (index.parent / "nodes/0000.txt").write_text("changed")
+        return run
+
+    checks = survey.review_survey_cells(original, {CORP: source}, batch_cell_reader(tmp_path, read))
+    assert calls == ["proposer", "reviewer"]
+    assert original.to_dict() == before
+    assert len(checks) == 1 and checks[0].company.corp_code == CORP
+    checked = checks[0]
+    if case == "agree":
+        assert checked.status == "document_match"
+        assert checked.result is not None and checked.result.report is not None
+        report = checked.result.report
+        assert report.to_dict()["amount_krw"] == "700"
+        assert report.cell_review_audit and report.cell_review_audit.reason == "cell_checks_passed"
+        assert report.to_dict()["table_link"]["status"] == "unverified"
+    else:
+        assert checked.status == "needs_review"
+        if case in ("same_session", "wrong_period"):
+            assert checked.result and checked.result.failed_cell_review
+            assert checked.result.report is None
+        else:
+            assert checked.failure == (
+                "cell_execution_timeout" if case == "timeout" else "cell_execution_output_invalid"
+            )
+
+
+def test_batch_ignores_readable_and_unbound_sources(tmp_path: Path) -> None:
+    def unexpected(index: Path, role: AgentRole, pin: str) -> AgentRun:
+        pytest.fail("a readable or unbound case reached a session")
+
+    for readable in (True, False):
+        source = review_case(readable=readable)
+        initial = query_cash_survey(
+            request(None), roster(), "standalone", MINIMUM, {CORP: source}, max_companies=1
+        )
+        offered = source if readable else replace(source, bodies=())
+        assert (
+            survey.review_survey_cells(
+                initial, {CORP: offered}, batch_cell_reader(tmp_path, unexpected)
+            )
+            == ()
+        )
+    assert not list(tmp_path.iterdir())
+
+
+def test_slice_saves_holds_before_review_and_keeps_original_workbook(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    checkpoint = tmp_path / "checkpoint.json"
+    execution = bound()
+    provider, _ = pinned_setup(monkeypatch, checkpoint, execution)
+    with ZipFile(io.BytesIO(provider.payloads["document.xml"])) as archive:
+        name = archive.namelist()[0]
+        text = archive.read(name).decode()
+    merged = text.replace(
+        "<TH></TH><TH>제9기</TH>",
+        '<TH rowspan="2">과목</TH><TH colspan="2">기간</TH></TR><TR><TH>제9기</TH>',
+    )
+    assert merged != text
+    buffer = io.BytesIO()
+    with ZipFile(buffer, "w") as archive:
+        archive.writestr(name, merged)
+    provider.payloads["document.xml"] = buffer.getvalue()
+    artifacts: dict[str, bytes] = {}
+    calls: list[str] = []
+
+    def unavailable(index: Path, role: AgentRole, pin: str) -> AgentRun:
+        assert json.loads(artifacts["slice.json"])["next_index"] == 2
+        assert artifacts["batches/000000/matches.xlsx"]
+        calls.append(pin)
+        raise AgentExecutionError("unavailable")
+
+    stop = run_cash_slice(
+        execution,
+        CashSliceOptions(PIN, 0, 1),
+        checkpoint,
+        fetch=provider.fetch,
+        web=provider.web,
+        clock=lambda: NOW,
+        save=artifacts.__setitem__,
+        cell_review=batch_cell_reader(tmp_path, unavailable),
+    )
+    assert stop is None and len(set(calls)) == len(calls) == 2
+    saved = json.loads(artifacts["slice.json"])
+    assert saved["counts"]["needs_review"] == 2 and saved["counts"]["document_match"] == 0
+    assert saved["api_requests"] == 4 and saved["web_requests"] == 2
+    side = json.loads(artifacts["batches/000000/cell-reviews.json"])
+    assert side["tool_permission_isolation"] == "not_attested"
+    assert [r["corp_code"] for r in side["companies"]] == ["00000001", "00000002"]
+    assert all(r["reason"] == "cell_execution_unavailable" for r in side["companies"])
