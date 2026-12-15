@@ -1,0 +1,533 @@
+{
+  "purpose": "all-type one-company filing history; no correction or financial selection",
+  "mode": "filing_history",
+  "complete": true,
+  "started_at": "2026-12-15T06:49:51.529474+00:00",
+  "collected_at": "2026-12-15T06:49:57.901585+00:00",
+  "request_count": 10,
+  "request": {
+    "corp_code": "01201970",
+    "start": "2026-03-01",
+    "end": "2026-12-15",
+    "corp_cls": "",
+    "disclosure_type": ""
+  },
+  "items": [
+    {
+      "receipt": "20260324000693",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "사업보고서제출기한연장신고서 (2025.12)",
+      "filed_on": "2026-03-24",
+      "filer_name": "셀레스트라",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260324900746",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타경영사항(자율공시)              (감사보고서 제출 지연)",
+      "filed_on": "2026-03-24",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260324900759",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "[기재정정]회생절차개시결정              ",
+      "filed_on": "2026-03-24",
+      "filer_name": "셀레스트라",
+      "remarks": "코정"
+    },
+    {
+      "receipt": "20260407002850",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-07",
+      "filer_name": "셀레스트라",
+      "remarks": "연"
+    },
+    {
+      "receipt": "20260407900666",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "감사보고서제출              ",
+      "filed_on": "2026-04-07",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260407900928",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (상장폐지 관련)",
+      "filed_on": "2026-04-07",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260407900932",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "주권매매거래정지기간변경              (상장폐지 사유 발생)",
+      "filed_on": "2026-04-07",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260417900859",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (개선기간 종료에 따른 상장폐지 여부 결정 안내)",
+      "filed_on": "2026-04-17",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260421900543",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "[기재정정]회생절차개시결정              ",
+      "filed_on": "2026-04-21",
+      "filer_name": "셀레스트라",
+      "remarks": "코정"
+    },
+    {
+      "receipt": "20260428901184",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (상장폐지 관련 이의신청서 접수)",
+      "filed_on": "2026-04-28",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260512900914",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (개선계획 이행내역서 제출에 따른 안내)",
+      "filed_on": "2026-05-12",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260514900234",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "[기재정정]회생절차개시결정              ",
+      "filed_on": "2026-05-14",
+      "filer_name": "셀레스트라",
+      "remarks": "코정"
+    },
+    {
+      "receipt": "20260515001003",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "분기보고서 (2026.03)",
+      "filed_on": "2026-05-15",
+      "filer_name": "셀레스트라",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260515901022",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "반기또는분기매출액미달사실발생              ",
+      "filed_on": "2026-05-15",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260515901124",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "주권매매거래정지기간변경              (상장적격성 실질심사 대상(사유발생))",
+      "filed_on": "2026-05-15",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260515901139",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (상장적격성 실질심사 관련)",
+      "filed_on": "2026-05-15",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260518900307",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (상장적격성 실질심사 대상결정 기한 안내 )",
+      "filed_on": "2026-05-18",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260608901060",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "주권매매거래정지해제              (상장폐지에 따른 정리매매 개시)",
+      "filed_on": "2026-06-08",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260608901062",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (기업심사위원회 심의·의결 결과 안내)",
+      "filed_on": "2026-06-08",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260609900623",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타경영사항(자율공시)              (상장폐지결정등 효력정지 가처분 신청)",
+      "filed_on": "2026-06-09",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260609900639",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (정리매매 보류 관련)",
+      "filed_on": "2026-06-09",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260609900676",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "주권매매거래정지              (투자자 보호)",
+      "filed_on": "2026-06-09",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260611900195",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "[기재정정]회생절차개시결정              ",
+      "filed_on": "2026-06-11",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260814003475",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "반기보고서 (2026.06)",
+      "filed_on": "2026-08-14",
+      "filer_name": "셀레스트라",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260814902367",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "반기또는분기매출액미달사실발생              ",
+      "filed_on": "2026-08-14",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260814902644",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "반기검토(감사)의견부적정등사실확인(자본잠식률100분의50이상또는자기자본10억원미만포함)              ",
+      "filed_on": "2026-08-14",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260814902999",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (상장적격성 실질심사 사유 추가 관련 절차 미진행)",
+      "filed_on": "2026-08-14",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260824900223",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "회생절차폐지결정              ",
+      "filed_on": "2026-08-24",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260824900238",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (회생절차 폐지결정 관련 시장조치 미진행)",
+      "filed_on": "2026-08-24",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260923900240",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "본점소재지변경              ",
+      "filed_on": "2026-09-23",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261116000746",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-11-16",
+      "filer_name": "셀레스트라",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261116900809",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "반기또는분기매출액미달사실발생              ",
+      "filed_on": "2026-11-16",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261116900877",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "기타시장안내              (상장적격성 실질심사 사유 추가 관련 절차 미진행)",
+      "filed_on": "2026-11-16",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261214900508",
+      "corp_code": "01201970",
+      "corp_name": "셀레스트라",
+      "corp_cls": "K",
+      "stock_code": "352770",
+      "report_name": "주주명부폐쇄기간또는기준일설정              ",
+      "filed_on": "2026-12-14",
+      "filer_name": "셀레스트라",
+      "remarks": "코"
+    }
+  ],
+  "responses": [
+    {
+      "file": "history/response-01.json",
+      "parameters": {
+        "bgn_de": "20260301",
+        "end_de": "20260331",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "5a9cc16f7e9bfbb47d541d1d669a531fa3256f02581bde34e253415c41ccde08"
+    },
+    {
+      "file": "history/response-02.json",
+      "parameters": {
+        "bgn_de": "20260401",
+        "end_de": "20260430",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "d2aacf14ee6481e9968a3992e619f7c7a3f691cfe9ff354657e63ce20133ab39"
+    },
+    {
+      "file": "history/response-03.json",
+      "parameters": {
+        "bgn_de": "20260501",
+        "end_de": "20260531",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "c6bc51eaf3e7cb7bf7a1c6cefc1af969c046e0f6309a2aa66febaba355a9678f"
+    },
+    {
+      "file": "history/response-04.json",
+      "parameters": {
+        "bgn_de": "20260601",
+        "end_de": "20260630",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "6d73db9241c48f0e205c1a105d9fd7240d589f8f1caeef586e5453e32082a904"
+    },
+    {
+      "file": "history/response-05.json",
+      "parameters": {
+        "bgn_de": "20260701",
+        "end_de": "20260731",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "file": "history/response-06.json",
+      "parameters": {
+        "bgn_de": "20260801",
+        "end_de": "20260831",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "aac84ee7e246139113eee18a4967ed8460f824f9e6fdba727ee90d9600fdcc5c"
+    },
+    {
+      "file": "history/response-07.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "3f5323e0c34b3af32d4c673f492498a0e213b2410f5ac07b73d4fbe0d714a335"
+    },
+    {
+      "file": "history/response-08.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "file": "history/response-09.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "c09a4b4ee66e6dd253e3283df0064058ed7e821a5bce6627d45e14123faa5bbc"
+    },
+    {
+      "file": "history/response-10.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261215",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "01201970"
+      },
+      "response_sha256": "4b8b90f0b1ea108094e7e63976d0fa1d77dc5f62e4fbefa201599c1745c2f91e"
+    }
+  ]
+}
