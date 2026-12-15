@@ -19,7 +19,7 @@ from dartness.cash.contract import CashQuery, CashValue
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 
 
-def test_balance_sheet_cash_is_preferred_to_a_different_cash_flow_amount() -> None:
+def test_two_different_confirmed_balances_require_review_even_when_both_qualify() -> None:
     section = _group_payload(_native().decode(), "BS_S")[0]
     row = re.search(r"<TR[^>]*>\s*<TE[^>]*>\s*Ⅰ\.현금및예치금.*?</TR>", section, re.S)
     assert row is not None
@@ -28,8 +28,13 @@ def test_balance_sheet_cash_is_preferred_to_a_different_cash_flow_amount() -> No
         "dart_CashAndDuefromBanks", "ifrs-full_CashAndCashEquivalents"
     )
     result = inspect(_changed_group("BS_S", original, balance))
-    value = result.value
-    assert result.status == "document_match" and isinstance(value, CashValue)
+    # User decision in #254. Both original amounts stay visible for review.
+    value = result.document_value
+    assert result.status == "needs_review" and isinstance(value, CashValue)
+    assert result.failure == "cash_statement_amount_mismatch" and result.value is None
+    comparison = result.to_dict()["statement_comparison"]
+    assert isinstance(comparison, dict)
+    assert comparison["cash_flow"]["amount_krw"] == "1663409515000"
     assert value.amount_krw == Decimal("2864415868000")
     assert value.source_statement == "balance_sheet"
     assert "{XBRL}BS_S" in value.evidence.locator
