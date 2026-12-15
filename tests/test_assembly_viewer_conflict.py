@@ -114,3 +114,17 @@ def test_replayed_hold_rejects_modified_difference(
     with pytest.raises(ValueError, match="viewer_evidence_mismatch"):
         assemble_cash_evaluation(data.root, data.pin, data.history_start, (data.first,), output)
     assert not output.exists()
+
+
+def test_prior_workbook_api_hold_keeps_its_original_explanation() -> None:
+    from scripts.cash_workbook_verification import saved_review_rows
+
+    company = {
+        "current_name": "시험법인",
+        "status": "needs_review",
+        "reason": "api_viewer_amount_mismatch",
+    }
+    assert saved_review_rows([company])[0][2] == "재무 API와 DART 화면의 현금 금액이 다릅니다."
+    assert saved_review_rows([company], legacy=True)[0][2] == (
+        "공시 원문의 금액·날짜·단위·정정 근거를 확인해야 합니다."
+    )
