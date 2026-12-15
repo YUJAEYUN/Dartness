@@ -1,9 +1,14 @@
 """One blind reader can flag displaced cells but never certify a conflicting filing."""
 
 import json
+from dataclasses import replace
+from io import BytesIO
+from zipfile import ZipFile
 
 import pytest
+from test_assembly_statement_conflict import _archive
 from test_cash_statement_comparison import FLOW, inspect, paired_report
+from test_latest_cash_cell_review import recheck, sample, selected
 
 from dartness.cash.verification.statement_review import (
     StatementReviewTask,
@@ -119,3 +124,34 @@ def test_unbound_or_invented_agent_evidence_is_rejected(old: str, new: str) -> N
 
     audit = review_statement_conflict(inspect(source), source.archive, bad)
     assert audit and audit["status"] == "invalid_response"
+
+
+@pytest.mark.parametrize(
+    ("session", "status"),
+    [
+        ("blind-reader", "same_cells"),
+        ("synthetic-one", "session_reused"),
+        ("synthetic-two", "session_reused"),
+    ],
+)
+def test_merged_header_replay_matches_node_only_in_a_fresh_session(
+    session: str, status: str
+) -> None:
+    source = sample()
+    receipt = source.disclosure.receipt
+    with ZipFile(BytesIO(source.archive)) as files:
+        xml = files.read(receipt + ".xml").replace(b"</BODY>", (FLOW + "</BODY>").encode())
+    source = replace(source, archive=_archive(receipt, xml))
+    report = recheck(source, selected(source)).report
+    assert (
+        report and report.cell_review_audit and report.failure == "cash_statement_amount_mismatch"
+    )
+
+    def read(task: StatementReviewTask) -> AgentRun:
+        assert task.balance_sheet[9].text == "700"
+        return replace(answer(task, balance=9), session_id=session)
+
+    audit = review_statement_conflict(report, source.archive, read)
+    assert audit and audit["status"] == status
+    assert ("selection" in audit) == (session == "blind-reader")
+    assert report.value is None
