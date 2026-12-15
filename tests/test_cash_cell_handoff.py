@@ -1,16 +1,20 @@
 """Offline cell handoff integration; modified source and synthetic responses, not model accuracy."""
 
 import json
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal, Never
 
 import pytest
 from openpyxl import load_workbook
 from test_cash_cell_review import archive_for, choose, prepared
-from test_cash_report import ARCHIVE, NOW, QUERY, D
+from test_cash_report import ARCHIVE, NOW, QUERY, D, main_bytes
 
 from dartness import cash_report
+from dartness.cash.contract import CashNeedsReview, CashTableIssue
 from dartness.cash_cell_handoff import prepare_cell_handoff, verify_cell_handoff
+from dartness.disclosures.section import find_balance_section
 from dartness.subagent_handoff import RecordedSubagents
 
 
@@ -182,4 +186,46 @@ def test_cell_prepare_accepts_native_quarter_without_an_api_request(
     assert data["status"] == "document_non_match"
     assert data["actual_as_of"] == "2026-09-30"
     assert data["cell_review_execution"]["task_prepared"] is False
+    assert not packet.exists()
+
+
+@pytest.mark.parametrize("kind", ["tagged_balance", "own_statement", "cash_flow"])
+def test_ineligible_source_skips_cell_reviewer_and_packet(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: Literal["tagged_balance", "own_statement", "cash_flow"],
+) -> None:
+    def forbidden(*args: object, **kwargs: object) -> Never:
+        pytest.fail("ineligible source must not reach a cell reviewer")
+
+    section = find_balance_section(main_bytes(), D.corp_code, "individual")
+    if kind == "tagged_balance":
+        # Keep the group's separate tag but contradict the title outside the table.
+        source = archive_for(section.text.replace("<TABLE ", "<P>연결재무상태표</P><TABLE ", 1))
+    else:
+        # Isolate the kind check without inventing new filing formats.
+        source = ARCHIVE
+        monkeypatch.setattr(
+            "dartness.cash.workflows.report.find_cash_source",
+            lambda *args, **kwargs: replace(section, kind=kind),
+        )
+
+    result = cash_report.inspect_cash_report(
+        D, QUERY, "individual", Decimal(0), source, NOW, cell_reviewer=forbidden
+    )
+    assert isinstance(result.value, CashNeedsReview)
+    assert result.value.reason == "extraction_failed"
+    if kind == "tagged_balance":
+        assert result.value.table_issue == CashTableIssue.CONFLICT
+    assert result.cell_review_audit is None
+
+    archive = tmp_path / "source.zip"
+    archive.write_bytes(source)
+    packet = tmp_path / "packet"
+    output = tmp_path / "report.json"
+    assert invoke(monkeypatch, archive, output, ["--prepare-cell-review", str(packet)]) == 2
+    data = json.loads(output.read_text())
+    assert data["failure"] == "extraction_failed" and data["amount_krw"] is None
+    assert data["cell_review_execution"]["task_prepared"] is False
+    assert data["cell_review_execution"]["task_sha256"] is None
     assert not packet.exists()
