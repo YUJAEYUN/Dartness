@@ -4,7 +4,7 @@ import hashlib
 import json
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 import pytest
 
@@ -48,11 +48,36 @@ def source(tmp_path: Path) -> list[str]:
     return ["--archive", str(path), "--receipt", RECEIPT, "--document-sha256", SHA256]
 
 
-def _run(capsys: pytest.CaptureFixture[str], *args: str) -> dict[str, Any]:
+class _Snippet(TypedDict):
+    line: int
+    text: str
+    text_truncated: bool
+
+
+class _Match(_Snippet):
+    locator: str
+    section: list[_Snippet]
+    headers: list[_Snippet]
+    before_table: list[_Snippet]
+    cell: int
+    cell_line: int
+
+
+class _Result(TypedDict):
+    tools: list[dict[str, object]]
+    status: str
+    attempts: int
+    matches: list[_Match]
+    match: _Match
+    truncated: bool
+    next_offset: int | None
+
+
+def _run(capsys: pytest.CaptureFixture[str], *args: str) -> _Result:
     code = filing_tools.main(list(args))
     output = capsys.readouterr()
     assert not output.err
-    result: dict[str, Any] = json.loads(output.out)
+    result: _Result = json.loads(output.out)
     assert code == 0 and result["status"] == "ok", result
     assert result["attempts"] == 0
     return result
@@ -62,7 +87,7 @@ def _reject(capsys: pytest.CaptureFixture[str], *args: str) -> None:
     assert filing_tools.main(list(args)) != 0
     output = capsys.readouterr()
     assert not output.err
-    result: dict[str, Any] = json.loads(output.out)
+    result = json.loads(output.out)
     assert result["status"] == "error" and result["attempts"] == 0 and result["reason"]
     assert "match" not in result and "matches" not in result
     for value in ("private-filing", "private-input", RECEIPT, SHA256, "외화자산"):
@@ -163,3 +188,104 @@ def test_find_requires_the_selected_main_document_and_its_hash(
     with zipfile.ZipFile(source[1], "w") as archive:
         archive.writestr("attachment.xml", DOCUMENT)
     _reject(capsys, "find", *source, *term)
+
+
+def _save_xml(source: list[str], xml: str) -> None:
+    payload = xml.encode()
+    with zipfile.ZipFile(source[1], "w") as archive:
+        archive.writestr(f"{RECEIPT}.xml", payload)
+    source[-1] = hashlib.sha256(payload).hexdigest()
+
+
+def test_table_caption_and_header_preserve_local_evidence(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The first table models the structure that blocked receipt 20261113001048.
+    _save_xml(
+        source,
+        """<DOCUMENT><BODY>
+<TABLE><TR><TD><IMAGE><IMG-CAPTION ATOC="N">확인서</IMG-CAPTION>
+<IMG>TRY.png</IMG></IMAGE></TD></TR></TABLE>
+<SECTION-1><TITLE>별도 재무제표 주석</TITLE>
+<P>금융자산 (단위: 천원)</P>
+<TABLE><THEAD><TR><TH>구분</TH><TH>TRY</TH></TR></THEAD>
+<TBODY><TR><TD>현금및현금성자산</TD><TD>48</TD></TR></TBODY></TABLE>
+</SECTION-1><SECTION-1><TITLE>연결 주석</TITLE><P>TRY</P></SECTION-1>
+</BODY></DOCUMENT>""",
+    )
+    first, second = _run(capsys, "find", *source, "--term", "TRY")["matches"]
+    assert (first["line"], first["cell"], first["cell_line"]) == (6, 2, 6)
+    assert [item["text"] for item in second["section"]] == ["연결 주석"]
+    (row,) = _run(capsys, "find", *source, "--term", "현금및현금성자산")["matches"]
+    assert row["text"] == "현금및현금성자산 | 48"
+    assert [item["text"] for item in row["section"]] == ["별도 재무제표 주석"]
+    assert [item["text"] for item in row["headers"]] == ["구분 | TRY"]
+    assert row["before_table"][-1]["text"] == "금융자산 (단위: 천원)"
+
+
+def test_paging_rechecks_the_right_block_even_on_the_same_line(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _save_xml(source, "<DOCUMENT><BODY><P>TRY</P><P>TRY</P></BODY></DOCUMENT>")
+    query = [*source, "--term", "TRY"]
+    first = _run(capsys, "find", *query, "--limit", "1")
+    assert first["truncated"] and first["next_offset"] == 1
+    last = _run(capsys, "find", *query, "--limit", "1", "--offset", "1")
+    assert not last["truncated"] and last["next_offset"] is None
+    match = last["matches"][0]
+    assert first["matches"][0]["locator"] != match["locator"]
+    assert _run(capsys, "verify", *query, "--locator", match["locator"])["match"] == match
+
+
+@pytest.mark.parametrize("tail", ["", "</BODY></DOCUMENT><DOCUMENT/>", "<P>oops</BODY></DOCUMENT>"])
+def test_first_hit_is_not_accepted_from_an_incomplete_or_invalid_document(
+    source: list[str], capsys: pytest.CaptureFixture[str], tail: str
+) -> None:
+    _save_xml(source, "<DOCUMENT><BODY><P>TRY</P>" + tail)
+    _reject(capsys, "find", *source, "--term", "TRY", "--limit", "1")
+
+
+def test_rejects_truncated_and_unsafe_archives_and_never_prints_secrets(
+    source: list[str], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DART_API_KEY_2", "private-input")
+    _save_xml(source, "<DOCUMENT><BODY><P>TRY private-input</P></BODY></DOCUMENT>")
+    _reject(capsys, "find", *source, "--term", "TRY")
+    _save_xml(source, "<!DOCTYPE document><DOCUMENT><BODY><P>TRY</P></BODY></DOCUMENT>")
+    _reject(capsys, "find", *source, "--term", "TRY")
+    Path(source[1]).write_bytes(b"private-input")
+    _reject(capsys, "find", *source, "--term", "TRY")
+
+
+def test_saved_document_outputs_feed_find_then_verify_after_key_removal(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from test_dart_collect import KEY, archive
+
+    calls: list[str] = []
+
+    def fetch(endpoint: str, params: dict[str, str], key: str) -> bytes:
+        calls.append(endpoint)
+        assert params == {"rcept_no": RECEIPT} and key == KEY
+        return archive({f"{RECEIPT}.xml": DOCUMENT})
+
+    monkeypatch.setenv("DART_API_KEY", KEY)
+    monkeypatch.setattr(filing_tools, "fetch_bytes", fetch)
+    output = tmp_path / "saved"
+    assert filing_tools.main(["document", "--receipt", RECEIPT, "--output", str(output)]) == 0
+    saved = json.loads(capsys.readouterr().out)
+    monkeypatch.delenv("DART_API_KEY")
+    query = [
+        "--archive",
+        saved["archive_path"],
+        "--receipt",
+        saved["receipt"],
+        "--document-sha256",
+        saved["document_sha256"],
+        "--term",
+        "TRY",
+    ]
+    row = _run(capsys, "find", *query)["matches"][0]
+    assert "외화자산" in row["text"]
+    assert _run(capsys, "verify", *query, "--locator", row["locator"])["match"] == row
+    assert calls == ["document.xml"]
