@@ -347,3 +347,14 @@ def test_recorded_native_selections_on_curated_source_replay(name: str) -> None:
         assert audit.selection is not None
     else:
         assert isinstance(value, CashNeedsReview) and audit.selection is None
+
+
+def test_replay_rechecks_title_even_after_selected_amount() -> None:
+    changed = HTML.replace("</TABLE-GROUP>", "<P>연결재무상태표</P></TABLE-GROUP>")
+    report = inspect_cash_report(D, QUERY, "individual", Decimal(0), archive_for(changed), NOW)
+    assert report.section is not None and isinstance(report.value, CashNeedsReview)
+    evidence = report.value.evidence
+    assert evidence is not None
+    task = cell_task(QUERY, "individual", evidence, report.section)
+    with pytest.raises(ValueError, match="재무 범위와 표 제목"):
+        validate_cells(task, selection(task), QUERY, "individual", evidence)
