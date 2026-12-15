@@ -1,0 +1,698 @@
+{
+  "purpose": "all-type one-company filing history; no correction or financial selection",
+  "mode": "filing_history",
+  "complete": true,
+  "started_at": "2026-12-15T06:49:50.817570+00:00",
+  "collected_at": "2026-12-15T06:49:57.494259+00:00",
+  "request_count": 10,
+  "request": {
+    "corp_code": "00276083",
+    "start": "2026-03-01",
+    "end": "2026-12-15",
+    "corp_cls": "",
+    "disclosure_type": ""
+  },
+  "items": [
+    {
+      "receipt": "20260316001534",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주총회소집공고",
+      "filed_on": "2026-03-16",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260316900430",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "단일판매ㆍ공급계약체결              ",
+      "filed_on": "2026-03-16",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260316902343",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주총회소집결의              ",
+      "filed_on": "2026-03-16",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260323001684",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "사업보고서 (2025.12)",
+      "filed_on": "2026-03-23",
+      "filer_name": "피노",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260323902358",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "감사보고서제출              ",
+      "filed_on": "2026-03-23",
+      "filer_name": "피노",
+      "remarks": "코정"
+    },
+    {
+      "receipt": "20260326901082",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[첨부정정]감사보고서제출              ",
+      "filed_on": "2026-03-26",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260326001537",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주요사항보고서(유상증자결정)",
+      "filed_on": "2026-03-27",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260327000199",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-03-27",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260331903762",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "대표이사변경              ",
+      "filed_on": "2026-03-31",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260331904052",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "정기주주총회결과              ",
+      "filed_on": "2026-03-31",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260406900463",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "증권발행결과(자율공시)              (제3자배정 유상증자)",
+      "filed_on": "2026-04-06",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260407002523",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주식등의대량보유상황보고서(약식)",
+      "filed_on": "2026-04-07",
+      "filer_name": "ShuhuayiTechnologyCo.,Limited",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260407002739",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주식등의대량보유상황보고서(약식)",
+      "filed_on": "2026-04-07",
+      "filer_name": "삼성SDI",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260407003315",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주식등의대량보유상황보고서(약식)",
+      "filed_on": "2026-04-07",
+      "filer_name": "ATGlobalInvestorsMasterFundVCC-AlphaKoreaEquityFund",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260408900802",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "단일판매ㆍ공급계약체결              ",
+      "filed_on": "2026-04-08",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260410000129",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주식등의대량보유상황보고서(일반)",
+      "filed_on": "2026-04-10",
+      "filer_name": "EarnWideInternationalLimited",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260410900971",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "기업설명회(IR)개최              ",
+      "filed_on": "2026-04-10",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260515000576",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "분기보고서 (2026.03)",
+      "filed_on": "2026-05-15",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260601901321",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "전환청구권행사              (제3회차)",
+      "filed_on": "2026-06-01",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260610000681",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주요사항보고서(타법인주식및출자증권양수결정)",
+      "filed_on": "2026-06-10",
+      "filer_name": "피노",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260610900984",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주명부폐쇄기간또는기준일설정              ",
+      "filed_on": "2026-06-10",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260610901007",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주총회소집결의              (임시주주총회)",
+      "filed_on": "2026-06-10",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260612000534",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[기재정정]주요사항보고서(타법인주식및출자증권양수결정)",
+      "filed_on": "2026-06-12",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260612000548",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[첨부정정]주요사항보고서(타법인주식및출자증권양수결정)",
+      "filed_on": "2026-06-12",
+      "filer_name": "피노",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260616000147",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "합병등종료보고서(자산양수도)",
+      "filed_on": "2026-06-16",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260709900164",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "기타주요경영사항(종속회사의주요경영사항)              ",
+      "filed_on": "2026-07-09",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260710000366",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주총회소집공고",
+      "filed_on": "2026-07-10",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260727900307",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "임시주주총회결과              ",
+      "filed_on": "2026-07-27",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20260814001415",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[첨부추가]반기보고서 (2026.06)",
+      "filed_on": "2026-08-14",
+      "filer_name": "피노",
+      "remarks": "정"
+    },
+    {
+      "receipt": "20260828001955",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주요사항보고서(유상증자결정)",
+      "filed_on": "2026-08-28",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20260907900248",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "증권발행결과(자율공시)              (제3자배정 유상증자)",
+      "filed_on": "2026-09-07",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261105000001",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주요사항보고서(유상증자결정)",
+      "filed_on": "2026-11-05",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261105900005",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주권매매거래정지              (우회상장여부 및 요건충족확인)",
+      "filed_on": "2026-11-05",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261105900974",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주권매매거래정지해제              (우회상장 미해당)",
+      "filed_on": "2026-11-05",
+      "filer_name": "코스닥시장본부",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261106900877",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "타법인주식및출자증권취득결정              ",
+      "filed_on": "2026-11-06",
+      "filer_name": "피노",
+      "remarks": "코정"
+    },
+    {
+      "receipt": "20261106900886",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주총회소집결의              (임시주주총회)",
+      "filed_on": "2026-11-06",
+      "filer_name": "피노",
+      "remarks": "코정"
+    },
+    {
+      "receipt": "20261106900913",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주명부폐쇄기간또는기준일설정              ",
+      "filed_on": "2026-11-06",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261109900374",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "타법인주식및출자증권취득결정(종속회사의주요경영사항)              ",
+      "filed_on": "2026-11-09",
+      "filer_name": "피노",
+      "remarks": "코정"
+    },
+    {
+      "receipt": "20261109900377",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "타법인주식및출자증권취득결정(종속회사의주요경영사항)              ",
+      "filed_on": "2026-11-09",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261112000360",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[기재정정]반기보고서 (2026.06)",
+      "filed_on": "2026-11-12",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261113001309",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-11-13",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261127900583",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "증권발행결과(자율공시)              (제3자배정-상환전환우선주)",
+      "filed_on": "2026-11-27",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261127002023",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "임원ㆍ주요주주특정증권등거래계획보고서",
+      "filed_on": "2026-11-30",
+      "filer_name": "CNGRHongKongHongchuangNewEnergyCo.,Limited",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261127002040",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주요사항보고서(유상증자결정)",
+      "filed_on": "2026-11-30",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261204000613",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "주주총회소집공고",
+      "filed_on": "2026-12-04",
+      "filer_name": "피노",
+      "remarks": ""
+    },
+    {
+      "receipt": "20261204900351",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[기재정정]주주총회소집결의              ",
+      "filed_on": "2026-12-04",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261208900340",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[기재정정]타법인주식및출자증권취득결정              ",
+      "filed_on": "2026-12-08",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261208900710",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "[기재정정]타법인주식및출자증권취득결정(종속회사의주요경영사항)              ",
+      "filed_on": "2026-12-08",
+      "filer_name": "피노",
+      "remarks": "코"
+    },
+    {
+      "receipt": "20261209900741",
+      "corp_code": "00276083",
+      "corp_name": "피노",
+      "corp_cls": "K",
+      "stock_code": "033790",
+      "report_name": "타법인주식및출자증권취득결정(종속회사의주요경영사항)              ",
+      "filed_on": "2026-12-09",
+      "filer_name": "피노",
+      "remarks": "코"
+    }
+  ],
+  "responses": [
+    {
+      "file": "history/response-01.json",
+      "parameters": {
+        "bgn_de": "20260301",
+        "end_de": "20260331",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "59edd02f30632917da241c885d40b7e4e57d60b636ec6e79ffeb49ade7eed4a1"
+    },
+    {
+      "file": "history/response-02.json",
+      "parameters": {
+        "bgn_de": "20260401",
+        "end_de": "20260430",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "7e98f20f4c9cce0507e8c7d392a6a4d1c5ca7237ef7e8863d13f1667d6cda17d"
+    },
+    {
+      "file": "history/response-03.json",
+      "parameters": {
+        "bgn_de": "20260501",
+        "end_de": "20260531",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "40bb1115bcd708f44dddfd30304ff4efb7980d74906444d43d1cfd47882e203b"
+    },
+    {
+      "file": "history/response-04.json",
+      "parameters": {
+        "bgn_de": "20260601",
+        "end_de": "20260630",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "2ddb91b6ba59abcd1d9f9d191881bc05e6b6c7b1eca574b2530eae6776f0c561"
+    },
+    {
+      "file": "history/response-05.json",
+      "parameters": {
+        "bgn_de": "20260701",
+        "end_de": "20260731",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "f591471696c0effb07d41fe01c3a45199aa428ed53c7f3d98a9ccf538bf4180f"
+    },
+    {
+      "file": "history/response-06.json",
+      "parameters": {
+        "bgn_de": "20260801",
+        "end_de": "20260831",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "12e1337d70310e334ede407fbb73067a5746fdb4858933f945b305097c9ab7e2"
+    },
+    {
+      "file": "history/response-07.json",
+      "parameters": {
+        "bgn_de": "20260901",
+        "end_de": "20260930",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "03144a2f0069e0e595d89eab22e978885a302af0f31dea5ae1690d1354769260"
+    },
+    {
+      "file": "history/response-08.json",
+      "parameters": {
+        "bgn_de": "20261001",
+        "end_de": "20261031",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "5b9f448765008cd323ab5b94081c873aa00d39974e7ed5aa1964b00a19e8242b"
+    },
+    {
+      "file": "history/response-09.json",
+      "parameters": {
+        "bgn_de": "20261101",
+        "end_de": "20261130",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "2ddb86e02ae90d238edf341891c2e28105cd02d162ffb4cca6200c9f5bb515b9"
+    },
+    {
+      "file": "history/response-10.json",
+      "parameters": {
+        "bgn_de": "20261201",
+        "end_de": "20261215",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N",
+        "corp_code": "00276083"
+      },
+      "response_sha256": "d0d67bc14bf2086387dad40be2318897c608a7656719a10d09f6a021e9c2e1c1"
+    }
+  ]
+}
