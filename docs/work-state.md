@@ -18,7 +18,7 @@
 - [현금 조회 결과와 원문 대조](briefings/0229-cash-integrity.md)에서 기수·날짜·재무 범위의 충돌을 확인합니다. 전수 결과를 합칠 때 보관 원문과 엑셀을 다시 대조하고 선택한 확인 내역을 보존합니다.
 - 저장한 현금 결과를 화면에서 열 때 [충족 행의 조건과 원문 기록](design/execution-observation.md#cash-report-review)을 대조합니다. 허용 기간, 재무 범위, 원문 숫자와 단위를 환산한 값에 충돌이 있으면 파일을 거절합니다. 내부 베타의 자연어 요청부터 근거 확인까지는 [#212](https://github.com/YUJAEYUN/Dartness/issues/212)에서 확인합니다.
 - 현금 결과의 엑셀과 대시보드는 검증 기록에서 원문 금액의 정확한 위치를 읽습니다. 보관된 공식 표 418개에 금액 강조 링크를 적용한 보완 엑셀을 다시 열어 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
-- 저장한 공시는 [원문 검색과 위치 재확인](guides/filing-tools.md#search)에 재사용합니다. [TRY 개발 표본 7건](evaluations/filing-search-try.md)에서 검색된 45개 행을 재확인했습니다. TRY 보유액의 자동 판정과 환산 기준은 미정입니다.
+- 저장한 공시는 [원문 검색과 위치 재확인](guides/filing-tools.md#search)에 재사용합니다. 새 업무에서 누락 여부는 [독립 대조 절차](guides/filing-tools.md#independent-review)를 따릅니다. [주식보상 6건](evaluations/filing-search-compensation.md)과 [TRY 7건](evaluations/filing-search-try.md)은 개발용 표본입니다. 새 표본 평가와 유형별 자동 판정은 남아 있습니다.
 - 공시 목록과 원문 가져오기는 [도구 목록과 사용법](guides/filing-tools.md)에서 시작합니다. 한 법인의 목록에서 고른 접수번호를 원문과 함께 저장하고, 같은 저장본을 현금 검증에 전달할 수 있습니다. [선택 공시 연결 브리핑](briefings/0180-filing-selection-handoff.md)
 - 현재 구현은 공통 DART 수집과 현금 추출/API 대조·최신 선택·날짜/단위/금액 검사·엑셀·같은 실행의 저장/재개·제한된 원문 해석 연결입니다. 현금500억원은 사용자 입력 조건이며 첫 검증 사례입니다.
 - 요청에 명시된 현금 조건과 실제 공시 검색 범위를 [실행 전에 검사](guides/intake-cash-execution.md)합니다. 사용자 확인은 런타임이 받고, 수집 전 검사 결과를 같은 실행 설정과 대조합니다.

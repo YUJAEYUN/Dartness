@@ -385,3 +385,140 @@ def test_two_periods_in_a_single_row_keep_both_values_and_first_matching_cell(
     (row,) = _run(capsys, "find", *source, "--account-code", CODE)["matches"]
     assert (row["line"], row["cell"], row["cell_line"]) == (1, 2, 3)
     assert row["text"] == "현금및현금성자산 | 700 | 600"
+
+
+@pytest.mark.parametrize("label", ["<PUBG: 배틀그라운드>", "<SPAN><PUBG: 배틀그라운드></SPAN>"])
+def test_colon_label_is_skipped_without_joining_words_or_losing_later_evidence(
+    source: list[str], capsys: pytest.CaptureFixture[str], label: str
+) -> None:
+    # Synthetic paragraph based on line 409 of receipt 20261116001814.
+    _save_xml(
+        source,
+        "<DOCUMENT><BODY>" + "\n" * 408 + f"<P>R{label}SU</P>\n"
+        "<TABLE><TR><TD>RSU</TD><TD>주식보상</TD></TR></TABLE></BODY></DOCUMENT>",
+    )
+    query = [*source, "--term", "RSU"]
+    found = _run(capsys, "find", *query)
+    (row,) = found["matches"]
+    assert (row["line"], row["text"]) == (410, "RSU | 주식보상")
+    assert found["unsearched"] == {"count": 1, "first_lines": [409]}
+    checked = _run(capsys, "verify", *query, "--locator", row["locator"])
+    assert checked["match"] == row and checked["unsearched"] == found["unsearched"]
+    missing = _run(capsys, "find", *source, "--term", "배틀그라운드")
+    assert not missing["matches"] and missing["unsearched"] == found["unsearched"]
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "<P><TABLE: 잘못된표></P>",
+        "<P><SCRIPT: 숨김></P>",
+        "<P><TEMPLATE><SPAN><PUBG: 배틀그라운드></SPAN></TEMPLATE></P>",
+        "<P><PUBG: 이름='배틀그라운드'></P>",
+        '<P TITLE="<PUBG: 배틀그라운드>">설명</P>',
+        "<TABLE><TR><TD><PUBG: 배틀그라운드></TD></TR></TABLE>",
+        "<P><PUBG: 배틀그라운드></P><TABLE>",
+    ],
+)
+def test_colon_label_exception_does_not_mask_invalid_markup(
+    source: list[str], capsys: pytest.CaptureFixture[str], tail: str
+) -> None:
+    _save_xml(source, f"<DOCUMENT><BODY><P>RSU</P>{tail}</BODY></DOCUMENT>")
+    _reject(capsys, "find", *source, "--term", "RSU", "--limit", "1")
+
+
+@pytest.mark.parametrize(("label", "term"), [("부 여", "부여"), ("미지급금", "미 지 급 금")])
+def test_hangul_cell_spacing_preserves_display_text_location_and_query(
+    source: list[str], capsys: pytest.CaptureFixture[str], label: str, term: str
+) -> None:
+    # The first synthetic row models the separate cells in receipt 20261112000294.
+    _save_xml(
+        source,
+        f"""<DOCUMENT><BODY><TABLE>
+<TR>
+<TD>{label}</TD><TD>993,000</TD>
+</TR></TABLE></BODY></DOCUMENT>""",
+    )
+    query = [*source, "--term", term]
+    (row,) = _run(capsys, "find", *query)["matches"]
+    assert row["text"] == f"{label} | 993,000"
+    assert (row["line"], row["cell"], row["cell_line"]) == (2, 1, 3)
+    assert _run(capsys, "verify", *query, "--locator", row["locator"])["match"] == row
+    _reject(capsys, "verify", *source, "--term", label, "--locator", row["locator"])
+
+
+def test_spacing_is_ignored_only_for_a_whole_hangul_cell(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _save_xml(
+        source,
+        """<DOCUMENT><BODY>
+<P>부 여</P>
+<TABLE>
+<TR><TD>부 여일</TD><TD>신규 부 여</TD></TR>
+<TR><TD>부</TD><TD>여</TD></TR>
+<TR><TD>부<IMAGE><IMG>logo.jpg</IMG></IMAGE>여</TD></TR>
+<TR><TD>R SU</TD><TD>99 3000</TD></TR>
+</TABLE>
+<P>신규 부여 내역</P>
+</BODY></DOCUMENT>""",
+    )
+    (exact,) = _run(capsys, "find", *source, "--term", "부여")["matches"]
+    assert exact["text"] == "신규 부여 내역"
+    for term in ("RSU", "993000"):
+        assert not _run(capsys, "find", *source, "--term", term)["matches"]
+
+
+def test_escaped_attribute_text_does_not_hide_a_valid_document(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _save_xml(
+        source,
+        '<DOCUMENT><BODY><P TITLE="&lt;ABC: 설명&gt;">본문</P></BODY></DOCUMENT>',
+    )
+    (match,) = _run(capsys, "find", *source, "--term", "본문")["matches"]
+    assert match["text"] == "본문"
+    assert not _run(capsys, "find", *source, "--term", "설명")["matches"]
+
+
+def test_literal_cell_keeps_priority_and_fallback_is_visible_across_pages(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _save_xml(
+        source,
+        """<DOCUMENT><BODY><TABLE>
+<TR><TD>부 여</TD><TD>부여</TD></TR>
+<TR><TD>당기</TD><TD>부　여</TD><TD>250</TD></TR>
+</TABLE></BODY></DOCUMENT>""",
+    )
+    query = [*source, "--term", "부여"]
+    page = _run(capsys, "find", *query, "--limit", "1")
+    (literal,) = page["matches"]
+    assert literal["cell"] == 2 and "spacing_ignored" not in literal
+    assert page["next_offset"] == 1
+    (spaced,) = _run(capsys, "find", *query, "--offset", "1")["matches"]
+    assert spaced["cell"] == 2 and spaced.get("spacing_ignored") is True
+    assert spaced["text"] == "당기 | 부 여 | 250"
+    assert _run(capsys, "verify", *query, "--locator", spaced["locator"])["match"] == spaced
+
+
+def test_other_colon_titles_allow_padding_and_still_reject_invalid_suffixes(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    paragraph = "<DOCUMENT><BODY><P><ABC:   사업 개요></P><P>본문</P></BODY></DOCUMENT>"
+    _save_xml(source, paragraph)
+    result = _run(capsys, "find", *source, "--term", "본문")
+    assert result["unsearched"] == {"count": 1, "first_lines": [1]}
+    _save_xml(source, paragraph.replace("사업 개요", " " * 12_000 + "단어!"))
+    _reject(capsys, "find", *source, "--term", "본문")
+
+
+@pytest.mark.parametrize(
+    "paragraph",
+    ["<P>R<PUBG: 배틀그라운드/>SU</P>", "<P><SCRIPT: 숨김>RSU</SCRIPT:></P>"],
+)
+def test_unrecognized_trailing_colon_cannot_expose_or_join_text(
+    source: list[str], capsys: pytest.CaptureFixture[str], paragraph: str
+) -> None:
+    _save_xml(source, f"<DOCUMENT><BODY>{paragraph}</BODY></DOCUMENT>")
+    _reject(capsys, "find", *source, "--term", "RSU")

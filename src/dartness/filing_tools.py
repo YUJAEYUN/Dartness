@@ -80,7 +80,9 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("--document-sha256", required=True, help="SHA-256 of the main XML")
         query = command.add_mutually_exclusive_group(required=True)
         query.add_argument(
-            "--term", help="literal visible text with ASCII case folding and word boundaries"
+            "--term",
+            help="visible text with ASCII word boundaries, ignoring case for ASCII "
+            "and spacing for whole Hangul table labels",
         )
         query.add_argument("--account-code", help="exact case-sensitive ACODE on a table cell")
     find.add_argument("--limit", type=int, default=20, help="results per page (1-50, default 20)")

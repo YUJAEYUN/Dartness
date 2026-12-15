@@ -75,7 +75,10 @@ def catalog() -> list[dict[str, object]]:
                 "next_offset",
             ],
             "access": "offline",
-            "limitations": "주 XML만 검색합니다. unsearched에 빠진 문구 위치를 남깁니다.",
+            "limitations": (
+                "주 XML만 검색합니다. unsearched에 빠진 문구 위치를 남깁니다. "
+                "한글 표 항목을 공백 차이만 무시해 찾으면 spacing_ignored가 참입니다."
+            ),
         },
         {
             "name": "verify",
@@ -83,7 +86,7 @@ def catalog() -> list[dict[str, object]]:
             "inputs": [*_SOURCE, "--locator matches[i].locator"],
             "outputs": ["receipt", "document_sha256", "source_url", "match", "unsearched"],
             "access": "offline",
-            "limitations": "원문 출처, 최신 정정 관계, 단위와 금액은 별도로 검증해야 합니다.",
+            "limitations": "누락과 원문 출처, 최신 정정 관계, 단위와 금액은 따로 확인합니다.",
         },
     ]
 
