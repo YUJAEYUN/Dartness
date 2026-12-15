@@ -71,4 +71,23 @@ cash-cell-selection-v1은 task_sha256, decision(select/abstain), selection, reas
 
 cell_review_audit에는 작업/응답 해시·역할/세션·선택 번호·고정 검증 사유와 semantic_truth_guaranteed=false를 기록합니다. 모델 응답이 잘못됐거나 같은 세션이어도 유효한 실행 식별자가 있으면 실패 영수증을 남깁니다. cell_review_execution은 준비/저장 재생·모델 호출0·출처/권한 미인증을 구분합니다.
 
-[실행 평가](../evaluations/cash-cell-review-2026.md)는 정상 원문·병합 셀 변형본·실제 다른 계정의 보류를 구분합니다. 저장 자료에서 대상을 고르는 기능까지 제공합니다. 전수 실행 중의 자동 세션 호출은 후속입니다. 이 경로가 최신 정정이나 전체 에이전트 도구 격리를 인증하지 않습니다.
+[실행 평가](../evaluations/cash-cell-review-2026.md)는 정상 원문·병합 셀 변형본·실제 다른 계정의 보류를 구분합니다. 부모가 검토를 연결한 분할 실행에서만 대상 선별과 응답 검사를 이어갑니다. 운영 환경에서 세션을 자동으로 시작하는 부분은 남아 있습니다. 이 경로가 최신 정정이나 전체 에이전트 도구 격리를 인증하지 않습니다.
+
+<a id="batch-review"></a>
+## 분할 조회에서 검토 요청과 응답을 연결하는 방법
+
+부모 런타임이 기존 세션 호출 도구와 시간·비용 한도를 관리합니다. Python에서는 `dartness.cash_cell_handoff.batch_cell_reader`에 신뢰하는 부모의 함수와 이번 실행 전용 폴더를 넘깁니다. 폴더는 미리 만들고 답변은 원문 폴더 밖에 보관합니다.
+
+```python
+# read_role(index_path, role, task_sha256) -> AgentRun
+reader = batch_cell_reader(directory, read_role)
+checks = review_survey_cells(result.survey, dict(result.collected_sources), reader)
+```
+
+- 최신 자료의 일괄 조회 결과가 있으면 위와 같이 보류 건만 다시 검사합니다. 전수 분할 조회에서는 기존 `run_cash_slice`에 `cell_review=reader`를 넘깁니다. 두 경로 중 하나를 선택합니다. 기본값은 검토 끄기입니다.
+- 최초 엑셀과 진행 기록을 먼저 저장합니다. 제공기관 중단 시 검토를 시작하지 않습니다. 부모는 역할별 인덱스와 지정된 조각만 새 세션에 전달하고 플랫폼에서 확인한 세션 ID와 응답을 반환합니다. 첫 답변이 보류되거나 형식이 잘못되면 둘째 역할은 부르지 않습니다.
+- 작업 지문과 파일을 다시 확인합니다. 같은 작업 폴더에 다른 답변 파일이 추가되거나 내용이 바뀌면 보류합니다. 기간 이름이 같거나 같은 날짜로 연결되는 금액 열이 여러 개여도 보류합니다. 날짜만 적힌 머리글은 위쪽의 기간 표시와도 맞아야 합니다.
+- 부모는 실행 실패를 `AgentExecutionError`로 알리고 진행 중인 호출의 시간 제한을 지킵니다. 분할 조회기는 역할별 호출 전후에 기존 마감 시각을 검사합니다. 마감 후 시작할 작업과 늦은 응답은 허용하지 않습니다. 부모 함수를 강제로 종료할 수는 없습니다.
+- 검토 대상이 있으면 `batches/배치시작번호/cell-reviews.json`에 대상별 결과와 검사 사유를 따로 저장합니다. 둘째 호출 실패 시 이미 받은 첫 답변의 지문도 남깁니다. 원본 엑셀과 통합 집계에는 반영하지 않습니다. 원문 위치와 DART 화면의 금액 강조 링크 확인은 별개입니다.
+
+기본 명령과 GitHub Actions에는 세션 호출 함수를 등록하지 않습니다. 별도 모델 API, 새 권한, 자동 승인 기능을 추가하지 않습니다. [실제 세션과 저장 자료 대조](../evaluations/cash-cell-review-2026.md#batch-126)를 참고합니다.
