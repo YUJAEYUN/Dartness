@@ -77,7 +77,8 @@ def test_only_the_failed_table_is_sent_and_every_answer_is_rechecked(
         report = checked.result.report
         assert report.to_dict()["amount_krw"] == "700"
         assert report.cell_review_audit and report.cell_review_audit.reason == "cell_checks_passed"
-        assert report.to_dict()["table_link"]["status"] == "unverified"
+        link = report.to_dict()["table_link"]
+        assert isinstance(link, dict) and link["status"] == "unverified"
     else:
         assert checked.status == "needs_review"
         if case in ("same_session", "wrong_period"):
@@ -154,3 +155,38 @@ def test_slice_saves_holds_before_review_and_keeps_original_workbook(
     assert side["tool_permission_isolation"] == "not_attested"
     assert [r["corp_code"] for r in side["companies"]] == ["00000001", "00000002"]
     assert all(r["reason"] == "cell_execution_unavailable" for r in side["companies"])
+
+
+@pytest.mark.parametrize("case", ["abstain", "changed_source", "timeout", "extra_file"])
+def test_reviews_use_frozen_input_and_preserve_only_observed_responses(
+    case: str, tmp_path: Path
+) -> None:
+    source = review_case()
+    inputs = {CORP: source}
+    original = query_cash_survey(
+        request(None), roster(), "standalone", MINIMUM, inputs, max_companies=1
+    )
+    answers = selected(source.reports[0])
+    calls: list[str] = []
+
+    def read(index: Path, role: AgentRole, pin: str) -> AgentRun:
+        calls.append(role)
+        if case == "abstain":
+            decision = dict(task_sha256=pin, decision="abstain", selection=None, reason="no label")
+            return replace(answers.proposer, response=json.dumps(decision))
+        if case == "timeout" and role == "reviewer":
+            raise TimeoutError()
+        if case == "extra_file":
+            (index.parent / "peer-answer.json").write_text("untrusted")
+        inputs[CORP] = review_case(readable=True)
+        return answers.proposer
+
+    (checked,) = survey.review_survey_cells(original, inputs, batch_cell_reader(tmp_path, read))
+    assert checked.status == "needs_review"
+    if case in ("abstain", "extra_file"):
+        assert calls == ["proposer"]
+    if case == "timeout":
+        audit = checked.to_dict()["cell_review_audit"]
+        assert isinstance(audit, dict) and audit["task_sha256"] == answers.task_sha256
+        assert audit["reason"] == "cell_execution_timeout" and len(audit["runs"]) == 1
+        assert audit["runs"][0]["role"] == "proposer"
