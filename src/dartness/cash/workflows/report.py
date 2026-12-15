@@ -11,6 +11,7 @@ from dartness.cash.contract import (
     CashEvidence,
     CashNeedsReview,
     CashQuery,
+    CashResult,
     CashTableIssue,
     validate_cash_minimum,
 )
@@ -19,7 +20,7 @@ from dartness.cash.result import CashReportResult
 from dartness.cash.verification.cell_review import CellExecutor, CellTask, cell_task, review_cells
 from dartness.cash.verification.interpretation import interpret_cash_section
 from dartness.disclosures.responses import CollectionError, read_archive
-from dartness.disclosures.types import Disclosure
+from dartness.disclosures.types import Disclosure, ReportSection
 from dartness.interpretation import AgentExecutionError, AgentExecutor, AgentRole, AgentRun
 from dartness.subagent_handoff import RecordedSubagents
 
@@ -31,6 +32,22 @@ def replay_cell_review(recorded: RecordedSubagents) -> CellExecutor:
         return recorded.proposer if role == "proposer" else recorded.reviewer
 
     return read
+
+
+def pending_cell_task(
+    value: CashResult | None, basis: CashBasis, section: ReportSection | None
+) -> CellTask | None:
+    """Only hand off a failure the native cell reviewer can actually revisit."""
+    if (
+        not isinstance(value, CashNeedsReview)
+        or value.reason != "extraction_failed"
+        or value.table_issue == CashTableIssue.CONFLICT
+        or value.evidence is None
+        or section is None
+        or section.kind != "tagged_balance"
+    ):
+        return None
+    return cell_task(value.query, basis, value.evidence, section)
 
 
 def inspect_cash_report(
@@ -81,19 +98,20 @@ def inspect_cash_report(
             disclosure.receipt,
         )
         value = extract_document_cash(query, document, section, basis, evidence, checked_at)
-        if (
-            isinstance(value, CashNeedsReview)
+        if isinstance(value, CashNeedsReview) and cell_reviewer is not None:
+            task = pending_cell_task(value, basis, section)
+            if task is not None:
+                value, cell_audit = review_cells(task, query, basis, evidence, value, cell_reviewer)
+        elif (
+            interpreter is not None
+            and isinstance(value, CashNeedsReview)
             and section.kind == "tagged_balance"
             and value.table_issue != CashTableIssue.CONFLICT
             and value.reason != "issuer_reference_unverified"
         ):
-            if interpreter is not None:
-                value, section, interpretation = interpret_cash_section(
-                    query, basis, evidence, section, value, checked_at, interpreter
-                )
-            elif value.reason == "extraction_failed" and cell_reviewer is not None:
-                task = cell_task(query, basis, evidence, section)
-                value, cell_audit = review_cells(task, query, basis, evidence, value, cell_reviewer)
+            value, section, interpretation = interpret_cash_section(
+                query, basis, evidence, section, value, checked_at, interpreter
+            )
     except (CollectionError, ValueError) as error:
         failure = str(error)
     return CashReportResult(

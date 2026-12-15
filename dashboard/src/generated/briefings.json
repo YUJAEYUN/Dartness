@@ -2,6 +2,61 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0244-cell-review-preparation.md",
+      "sha256": "1b6597c34059a8dac25b01cdd75767424f3515383f6865504c84a7cc7df694ca",
+      "pr": 244,
+      "issue": 126,
+      "date": "2026-12-15",
+      "stages": [
+        "D",
+        "F"
+      ],
+      "title": "다시 읽을 수 있는 재무상태표만 검토에 넘기기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "저장한 공시에서 검토할 수 있는 표만 골라 두고, 법인 범위가 충돌하거나 본문을 확인하지 못한 건은 보류 사유를 유지합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "단건에서 검토 파일을 만들 때도 실행할 때와 같은 조건을 확인합니다. 여러 법인의 저장 자료를 조회한 뒤에는 원본 한 건과 해당 보고서의 본문 이력이 일치하는지 확인해 검토할 표를 따로 꺼낼 수 있습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "에이전트가 기존 셀 검증 조건을 재사용했습니다. 조회 금액, 기간, 법인 범위와 검토 답변을 적용하는 기준은 그대로입니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "새로 정할 조회 기준은 없습니다. 표가 선정돼도 검토 결과가 자동으로 엑셀에 들어가지는 않습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "단건의 표 충돌과 미지원 형식, 저장 자료의 병합 셀과 정상 표, 본문 누락과 불일치, 원본 교체, 재검토 실패를 검사하는 예시를 추가했습니다. 실시간 전수 수집이나 독립 세션의 도구 권한까지 검증하지는 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[셀 선택 계약](../specs/cash-cell-review.md)",
+              "[독립 검토](https://github.com/YUJAEYUN/Dartness/issues/126)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0243-runtime-manual.md",
       "sha256": "adf85ef72c23202a2969d190ad8b7d1853bb9ee2b9cbbde2915b179387d5a6d0",
       "pr": 243,
