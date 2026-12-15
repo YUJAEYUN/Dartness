@@ -19,6 +19,28 @@ from dartness.disclosures.types import Disclosure, ReportSection
 from dartness.interpretation_records import InterpretationAudit
 from dartness.query_contract import QueryRun
 
+DOCUMENT_VIEWER_CONFLICT = "document_viewer_amount_mismatch"
+
+
+def _difference(first: Decimal, second: Decimal) -> str:
+    left, right = first.as_tuple(), second.as_tuple()
+    assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
+    with localcontext() as context:
+        context.prec = (
+            max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
+        )
+        context.Emax = max(context.Emax, first.adjusted() + 1, second.adjusted() + 1)
+        context.Emin = min(context.Emin, left.exponent, right.exponent)
+        return str(first - second)
+
+
+def viewer_conflict_record(document: Decimal, viewer: Decimal) -> dict[str, str]:
+    return {
+        "document_krw": str(document),
+        "viewer_krw": str(viewer),
+        "difference_krw": _difference(document, viewer),
+    }
+
 
 @dataclass(frozen=True)
 class CashReportResult:
@@ -39,6 +61,7 @@ class CashReportResult:
     document_value: CashValue | None = None
     # Set only when the selected amount came from the API, never on document fallback.
     api_response_sha256: str | None = None
+    conflicting_viewer_krw: Decimal | None = None
     status: Literal["document_match", "document_non_match", "needs_review"] = field(init=False)
 
     def _matches_source(self, value: CashValue, *, api_sha256: str | None = None) -> bool:
@@ -74,6 +97,13 @@ class CashReportResult:
             )
         ):
             raise ValueError("document_value_identity_or_amount_mismatch")
+        if self.conflicting_viewer_krw is not None and (
+            self.failure != DOCUMENT_VIEWER_CONFLICT
+            or self.value is not None
+            or native is None
+            or native.amount_krw == self.conflicting_viewer_krw
+        ):
+            raise ValueError("invalid_viewer_conflict")
         if self.request_run is not None:
             run = self.request_run
             if run.request.query_type != "cash" or run.executed_at != self.checked_at:
@@ -143,13 +173,19 @@ class CashReportResult:
             result["source_statement"] = value.source_statement
         if self.document_value is not None:
             native = self.document_value
-            result["document_amount"] = {
+            document_amount = {
                 "raw_amount": native.raw_amount.raw_value,
                 "unit": native.raw_amount.unit,
                 "amount_krw": str(native.amount_krw),
                 "document_sha256": native.evidence.document_sha256,
                 "locator": native.evidence.locator,
             }
+            if self.conflicting_viewer_krw is not None:
+                document_amount["as_of"] = native.as_of.isoformat()
+                result["viewer_conflict"] = viewer_conflict_record(
+                    native.amount_krw, self.conflicting_viewer_krw
+                )
+            result["document_amount"] = document_amount
         if self.interpretation_audit is not None:
             result["interpretation_audit"] = self.interpretation_audit.to_dict()
         if self.cell_review_audit is not None:
@@ -178,24 +214,13 @@ class FinancialCashResult:
             raise ValueError("cash_value_identity_mismatch")
 
     def with_conflict(self, reason: str, api_amount: Decimal, document_amount: Decimal) -> Self:
-        left, right = api_amount.as_tuple(), document_amount.as_tuple()
-        assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
-        with localcontext() as context:
-            context.prec = (
-                max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
-            )
-            context.Emax = max(
-                context.Emax, api_amount.adjusted() + 1, document_amount.adjusted() + 1
-            )
-            context.Emin = min(context.Emin, left.exponent, right.exponent)
-            difference = str(api_amount - document_amount)
         return replace(
             self,
             report=replace(self.report, value=None, failure=reason, viewer_link=None),
             review_reason=reason,
             document_amount_check="mismatch",
             conflicting_amounts=(str(api_amount), str(document_amount)),
-            difference_krw=difference,
+            difference_krw=_difference(api_amount, document_amount),
         )
 
     def to_dict(self) -> dict[str, object]:

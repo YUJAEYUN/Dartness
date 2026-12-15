@@ -159,13 +159,35 @@ class SavedCashClaim:
     document: AmountInput | None
 
 
+def _check_no_conflict(
+    entry: dict[str, object], result: dict[str, object], report: dict[str, object]
+) -> None:
+    table = collection_object(report.get("table_link", {}))
+    api = collection_object(result.get("financial_api", {}))
+    if (
+        entry.get("reason") is not None
+        or entry.get("review_reason") is not None
+        or result.get("reason") is not None
+        or report.get("viewer_conflict") is not None
+        or table.get("failure") in ("document_viewer_amount_mismatch", "api_viewer_amount_mismatch")
+        or api.get("path") == "needs_review"
+        or api.get("difference_krw") is not None
+        or api.get("review_reason") is not None
+        or api.get("conflicting_amounts_krw") is not None
+        or api.get("document_amount_check") == "mismatch"
+    ):
+        raise ValueError("cash_review_amount_mismatch")
+
+
 def read_saved_claim(
     result: dict[str, object],
     report: dict[str, object],
-    status: object,
-    code: str,
+    entry: dict[str, object],
     conditions: SavedCashConditions,
 ) -> SavedCashClaim:
+    _check_no_conflict(entry, result, report)
+    status = entry.get("status")
+    code = required_text(entry.get("corp_code"))
     receipt = required_text(report.get("receipt"))
     basis = required_text(report.get("basis"))
     statement = required_text(report.get("source_statement", "balance_sheet"))

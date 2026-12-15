@@ -376,6 +376,8 @@ def query_cash_survey(
 
 
 _REVIEW_MESSAGES = {
+    "document_viewer_amount_mismatch": "공시 원문과 DART 화면의 현금 금액이 다릅니다.",
+    "api_viewer_amount_mismatch": "재무 API와 DART 화면의 현금 금액이 다릅니다.",
     "source_bundle_missing": "조회할 공시 자료가 준비되지 않았습니다.",
     "provider_stopped": "DART 응답 오류로 조회를 중단했습니다. 아직 처리하지 않았습니다.",
     "company_limit_reached": "이번 실행의 처리 한도에 도달했습니다.",

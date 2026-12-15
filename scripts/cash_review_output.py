@@ -38,6 +38,8 @@ _REPORT_FIELDS = (
     "source_statement",
 )
 _REASON_CODES = {
+    "api_viewer_amount_mismatch",
+    "document_viewer_amount_mismatch",
     "archive_hash_mismatch",
     "basis_scope_mismatch",
     "company_limit_reached",

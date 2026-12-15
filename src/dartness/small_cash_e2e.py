@@ -16,10 +16,9 @@ from pathlib import Path
 from dartness.cash.contract import CashValue, FinancialApiConfig, validate_business_year
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.result import CashReportResult
-from dartness.cash.verification.viewer import cash_statement_viewer_url, verify_cash_viewer
+from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
 from dartness.cash.workflows.latest import BodyObservation, LatestCashResult, query_latest_cash
-from dartness.cash.workflows.survey import attach_cash_table
 from dartness.dart_collect import corp_codes
 from dartness.disclosures.bundle import load_history
 from dartness.disclosures.client import fetch_bytes
@@ -238,34 +237,15 @@ def _attach_viewer(
     result: LatestCashResult,
     bodies: tuple[BodyObservation, ...],
     cap: Capture,
-    financial_api: FinancialApiConfig | None,
 ) -> LatestCashResult:
     report = result.report
     if report is None or not isinstance(report.value, CashValue):
         return result
-    value = report.value
     main = next(b.payload for b in bodies if b.receipt == report.disclosure.receipt)
-    try:
-        if financial_api is not None:
-            payload = cap.page(
-                cash_statement_viewer_url(
-                    main,
-                    report.disclosure.receipt,
-                    report.disclosure.corp_code,
-                    "separate",
-                    source_statement=value.source_statement,
-                )
-            )
-            result = attach_cash_table(result, bodies, payload)
-            if result.report is None:
-                raise ValueError("selected_report_required")
-            report = result.report
-        else:
-            link = verify_cash_viewer(value, main, cap.page, datetime.now(UTC))
-            report = replace(report, viewer_link=link)
-    except ValueError as error:
-        report = replace(report, viewer_link_failure=str(error))
-    return result.with_report(report)
+    report, api = attach_verified_viewer(
+        report, result.financial_api, main, cap.page, result.request.run.executed_at
+    )
+    return replace(result, financial_api=api).with_report(report)
 
 
 def _query_companies(
@@ -290,7 +270,7 @@ def _query_companies(
                 company.bodies,
                 financial_api=financial_api,
             )
-            result = _attach_viewer(result, company.bodies, cap, financial_api)
+            result = _attach_viewer(result, company.bodies, cap)
             report = result.report
             if report is not None and report.status == "document_match":
                 rows.append((company.name, report))
