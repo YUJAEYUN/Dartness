@@ -173,7 +173,7 @@ def _verify_viewer(
         and api_result.review_reason is None
     )
     if not isinstance(result.value, CashValue) or (
-        result.status != "document_match" and not verify_api_value
+        result.status != "document_match" and not verify_api_value and viewer_main is None
     ):
         return result, api_result
     offline = (

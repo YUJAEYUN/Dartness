@@ -1,4 +1,4 @@
-"""Check the approved hold policy across entrypoints using stored development sources and modified viewers."""
+"""Check the hold policy with stored development filings and modified viewer responses."""
 
 import json
 import sys

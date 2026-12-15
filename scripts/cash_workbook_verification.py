@@ -294,9 +294,7 @@ def validate_saved_review_workbook(report: dict[str, object], workbook: bytes) -
             continue
         result = collection_object(company.get("query_result"))
         row = collection_object(result.get("selected_report"))
-        claim = read_saved_claim(
-            result, row, company["status"], required_text(company.get("corp_code")), conditions
-        )
+        claim = read_saved_claim(result, row, company, conditions)
         if company["status"] == "document_non_match":
             continue
         receipt, amount = claim.receipt, claim.amount

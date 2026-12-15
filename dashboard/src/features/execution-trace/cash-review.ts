@@ -50,6 +50,8 @@ const bases = new Map([
 const wonUnitScale = new Map([["원", 0], ["천원", 3], ["백만원", 6], ["억원", 8]]);
 const directReviewReasons = new Map([
   ["archive_hash_mismatch", ["원문 수집", "보관한 원문 파일이 수집 기록과 일치하지 않습니다."]],
+  ["document_viewer_amount_mismatch", ["금액 확인", "공시 원문과 DART 화면의 현금 금액이 다릅니다."]],
+  ["api_viewer_amount_mismatch", ["금액 확인", "재무 API와 DART 화면의 현금 금액이 다릅니다."]],
   ["basis_scope_mismatch", ["재무제표 확인", "요청한 재무 범위와 준비한 자료가 다릅니다."]],
   ["company_limit_reached", ["조회 대기", "이번 실행에서 처리할 법인 수 한도에 도달했습니다."]],
   ["company_not_found_in_registry", ["법인 찾기", "DART 명부에서 해당 종목코드의 법인을 찾지 못했습니다."]],
@@ -236,6 +238,20 @@ function checkSavedConditions(query: Record<string, unknown>, found: Record<stri
     throw new CashReviewConditionError("period");
 }
 
+function checkConflicts(company: Record<string, unknown>, query: Record<string, unknown>,
+    found: Record<string, unknown>) {
+  const api = query.financial_api;
+  const link = found.table_link;
+  if (company.reason != null || company.review_reason != null || query.reason != null ||
+      found.viewer_conflict != null ||
+      (isRecord(link) && (link.failure === "api_viewer_amount_mismatch" ||
+        link.failure === "document_viewer_amount_mismatch")) ||
+      (isRecord(api) && (api.path === "needs_review" || api.review_reason != null ||
+        api.difference_krw != null || api.conflicting_amounts_krw != null ||
+        api.document_amount_check === "mismatch")))
+    throw new CashReviewConditionError("failure");
+}
+
 function row(company: Record<string, unknown>, code: string, sample: boolean, compact: boolean,
     conditions: CashMatchConditions): CashRow {
   const { minimum, anchor, earliest, scope } = conditions;
@@ -252,6 +268,7 @@ function row(company: Record<string, unknown>, code: string, sample: boolean, co
       found.currency !== "KRW" || !basis) throw Error("충족 결과와 공시의 식별자가 일치해야 합니다.");
   const parsedAmount = parseMoney(found.amount_krw);
   const actualDate = date(found.actual_as_of);
+  checkConflicts(company, query, found);
   checkSavedConditions(query, found, actualDate, conditions);
   if (belowMinimum(parsedAmount, minimum)) throw new CashReviewConditionError("amount");
   if (actualDate > anchor) throw new CashReviewConditionError("date");

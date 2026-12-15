@@ -162,7 +162,18 @@ def test_assembly_checks_the_original_workbook_threshold(
         )
 
 
-@pytest.mark.parametrize("field", ["financial_api", "table_link", "viewer_conflict"])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "financial_api",
+        "table_link",
+        "viewer_conflict",
+        "reason",
+        "review_reason",
+        "path",
+        "difference_krw",
+    ],
+)
 def test_saved_conflict_cannot_be_projected_as_a_match(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str
 ) -> None:
@@ -172,7 +183,11 @@ def test_saved_conflict_cannot_be_projected_as_a_match(
     report = json.loads(path.read_text())
     result = report["survey"]["companies"][0]["query_result"]
     selected = result["selected_report"]
-    if field == "financial_api":
+    if field in ("reason", "review_reason"):
+        report["survey"]["companies"][0][field] = "document_viewer_amount_mismatch"
+    elif field in ("path", "difference_krw"):
+        result["financial_api"] = {field: "needs_review" if field == "path" else "101"}
+    elif field == "financial_api":
         result[field] = {"review_reason": "api_viewer_amount_mismatch"}
     elif field == "table_link":
         selected[field]["failure"] = "document_viewer_amount_mismatch"

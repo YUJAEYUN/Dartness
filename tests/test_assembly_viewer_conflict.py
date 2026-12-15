@@ -19,9 +19,7 @@ def _disagreeing_section(section: bytes) -> bytes:
     return section.replace(b"<td>700</td>", b"<td>599</td>")
 
 
-def test_slice_viewer_disagreement_stays_on_hold_through_assembly_and_export(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _change_current_viewer_cell(monkeypatch: pytest.MonkeyPatch) -> None:
     original_web = WithNoFiling.web
 
     def web(source: WithNoFiling, url: str) -> bytes:
@@ -29,6 +27,12 @@ def test_slice_viewer_disagreement_stays_on_hold_through_assembly_and_export(
         return _disagreeing_section(page) if urlsplit(url).path == "/report/viewer.do" else page
 
     monkeypatch.setattr(WithNoFiling, "web", web)
+
+
+def test_slice_viewer_disagreement_stays_on_hold_through_assembly_and_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _change_current_viewer_cell(monkeypatch)
     data = _run_inputs(tmp_path, monkeypatch, include_review=True)
     held = json.loads((data.first / "slice.json").read_text())["companies"][0]
     assert held["corp_code"] == "00000002"
@@ -90,6 +94,22 @@ def test_legacy_link_cannot_hide_a_conflicting_amount_in_the_saved_section(
         table.update(status="unverified", failure="viewer_cash_value_mismatch")
     manifest_path.write_text(json.dumps(manifest))
 
+    output = tmp_path / "rejected"
+    with pytest.raises(ValueError, match="viewer_evidence_mismatch"):
+        assemble_cash_evaluation(data.root, data.pin, data.history_start, (data.first,), output)
+    assert not output.exists()
+
+
+def test_replayed_hold_rejects_modified_difference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _change_current_viewer_cell(monkeypatch)
+    data = _run_inputs(tmp_path, monkeypatch, include_review=True)
+    path = data.first / "slice.json"
+    manifest = json.loads(path.read_text())
+    selected = manifest["companies"][0]["query_result"]["selected_report"]
+    selected["viewer_conflict"]["difference_krw"] = "0"
+    path.write_text(json.dumps(manifest))
     output = tmp_path / "rejected"
     with pytest.raises(ValueError, match="viewer_evidence_mismatch"):
         assemble_cash_evaluation(data.root, data.pin, data.history_start, (data.first,), output)
