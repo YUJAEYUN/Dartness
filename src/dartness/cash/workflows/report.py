@@ -13,8 +13,10 @@ from dartness.cash.contract import (
     CashQuery,
     CashResult,
     CashTableIssue,
+    CashValue,
     validate_cash_minimum,
 )
+from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import CashReportResult
 from dartness.cash.verification.cell_review import (
@@ -25,6 +27,7 @@ from dartness.cash.verification.cell_review import (
     review_cells,
 )
 from dartness.cash.verification.interpretation import interpret_cash_section
+from dartness.cash.verification.statements import compare_statements
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure, ReportSection
 from dartness.interpretation import AgentExecutionError, AgentExecutor, AgentRole, AgentRun
@@ -62,20 +65,9 @@ def pending_cell_task(
     return task
 
 
-def inspect_cash_report(
-    disclosure: Disclosure,
-    query: CashQuery,
-    basis: CashBasis,
-    minimum_krw: Decimal,
-    archive: bytes,
-    checked_at: datetime,
-    *,
-    report_code: str = "11011",
-    interpreter: AgentExecutor | None = None,
-    cell_reviewer: CellExecutor | None = None,
-) -> CashReportResult:
-    if interpreter is not None and cell_reviewer is not None:
-        raise ValueError("choose_one_interpretation_contract")
+def _validate_inspection(
+    disclosure: Disclosure, query: CashQuery, minimum_krw: Decimal, checked_at: datetime
+) -> None:
     if not isinstance(disclosure, Disclosure) or not isinstance(query, CashQuery):
         raise ValueError("disclosure_and_cash_query_required")
     if disclosure.corp_code != query.corp_code:
@@ -92,8 +84,27 @@ def inspect_cash_report(
     cutoff = checked_at.astimezone(ZoneInfo("Asia/Seoul")).date()
     if max(disclosure.filed_on, query.as_of) > cutoff:
         raise ValueError("future_publication_or_financial_date")
+
+
+def inspect_cash_report(
+    disclosure: Disclosure,
+    query: CashQuery,
+    basis: CashBasis,
+    minimum_krw: Decimal,
+    archive: bytes,
+    checked_at: datetime,
+    *,
+    report_code: str = "11011",
+    interpreter: AgentExecutor | None = None,
+    cell_reviewer: CellExecutor | None = None,
+) -> CashReportResult:
+    if interpreter is not None and cell_reviewer is not None:
+        raise ValueError("choose_one_interpretation_contract")
+    _validate_inspection(disclosure, query, minimum_krw, checked_at)
     section, value, digest, failure, interpretation = None, None, None, None, None
     cell_audit = None
+    comparison = None
+    held_balance = None
     try:
         files = read_archive(archive)
         main_name = f"{disclosure.receipt}.xml"
@@ -124,6 +135,10 @@ def inspect_cash_report(
             value, section, interpretation = interpret_cash_section(
                 query, basis, evidence, section, value, checked_at, interpreter
             )
+        if isinstance(value, CashValue) and value.source_statement == "balance_sheet":
+            comparison = compare_statements(document, value, checked_at, report_code=report_code)
+            if comparison.status == "mismatch":
+                held_balance, value, failure = value, None, STATEMENT_CONFLICT
     except (CollectionError, ValueError) as error:
         failure = str(error)
     return CashReportResult(
@@ -138,4 +153,6 @@ def inspect_cash_report(
         failure,
         interpretation_audit=interpretation,
         cell_review_audit=cell_audit,
+        document_value=held_balance,
+        statement_comparison=comparison,
     )

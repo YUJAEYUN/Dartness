@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|---|
 | runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [실행 매뉴얼](design/architecture.md), [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
 | collection | 공시 목록과 원문 | 구현 | 1 | 0 | 공시를 찾고 선택한 접수번호의 원문을 받습니다. 저장된 원문에서 검색어·계정 코드의 위치를 찾아 다시 확인합니다. 보유 금액 판정은 따로 합니다. | [공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/test_filing_tools.py, tests/test_cash_architecture.py |
-| cash | 현금 확인 | 일부 | 2 | 0 | 제출기한 연장 신고와 임시주총 철회를 구분하고 최신 원문과 정정 관계를 확인합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조해 최초 결과와 따로 기록합니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [작업 상태](work-state.md) |
+| cash | 현금 확인 | 일부 | 2 | 0 | 최신 공시와 정정 관계를 확인합니다. 복잡한 표는 두 세션이 고른 금액 칸을 대조할 수 있습니다. 두 표의 잔액이 다르면 보류하고 별도 세션에서 두 칸을 다시 찾을 수 있습니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison) |
 | gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
 | trace | 실행 근거 | 일부 | 1 | 1 | 기록한 요청과 원문을 봅니다. 보관한 전수 결과에서 보류 이유와 공시 후보를 보고, 같은 엑셀인지 파일 해시로 확인할 수 있습니다. | [실행 기록](design/execution-observation.md), [전수 결과 확인 방법](design/execution-observation.md#cash-run-review) |
 | result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 조회 전체·다른 업무의 출력 검증은 남아 있습니다. | [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
@@ -49,7 +49,7 @@
 |---|---|---|---|---|
 | read-tool | 읽기 도구 격리 | 확인됨 | 컨테이너 원문 읽기·루트/입력 쓰기 차단·호스트 시험 자료 미노출·외부 연결 실패를 확인했습니다. | docs/guides/reader-isolation.md |
 | agent-tools | 전체 해석 에이전트 권한 | 막힘 | 현재 Cloud 세션의 호출 도구에는 하위 에이전트별 권한 인자가 없습니다. 읽기 도구 외의 도구를 막는 호스트 연결은 미완료입니다. | docs/guides/native-subagents.md |
-| cash-e2e | 전수 현금 조회 | 일부 확인 | 12월 9일 상장법인 2,768곳을 처리하고 엑셀과 대조했습니다. 392곳은 확인 필요로 기록했고, 신규 사용자 요청으로 베타를 평가하는 단계는 남아 있습니다. | docs/work-state.md |
+| cash-e2e | 전수 현금 조회 | 일부 확인 | 12월 9일 상장법인 2,768곳을 처리하고 엑셀과 대조했습니다. 392곳은 금액 판정을 보류했습니다. 실제 사용자가 원문 금액을 쉽게 찾고 후보를 추릴 수 있었다고 답했습니다. | docs/work-state.md |
 
 ## 처리 흐름 지도
 
@@ -101,7 +101,7 @@ flowchart LR
 | 지금 | 공통 수집·현금 추출/대조·조건 비교·엑셀 도구 | 12월 9일 상장법인 2,768곳 처리와 중단 뒤 재개 확인. 모든 금액을 판정한 것은 아닙니다. |
 | 지금 | [공시 목록과 원문 가져오기](guides/filing-tools.md) | 법인 코드·기간으로 목록을 조회하고, 선택한 접수번호의 ZIP·XML을 저장하는 도구 |
 | 다음 | 실제 조사 요청에 공시 도구 사용 | 도구로 확인한 근거와 읽지 못한 사례 기록 |
-| 다음 | 어려운 공시 재검토와 사용자 평가 | #121 전수 실행 완료. #126 자동 검토와 #212 실제 결과 평가가 남았습니다. |
+| 다음 | 어려운 공시 재검토 | #121 전수 실행과 #212 실사용 평가를 마쳤습니다. #126에서 검토 세션의 권한 제한과 자동 실행을 확인합니다. |
 | 나중 | 전체 해석 에이전트 도구 권한 제한 | 이슈 #126의 미완료. 확인된 읽기 도구 격리와 구분 |
 | 나중 | 재무상태표와 현금흐름표 모두에서 금액을 확인하지 못한 경우, 검증 가능한 원화 참고표가 없는 외화, 미지원 관계 | 확인 필요로 기록. 새 사례에서 기준이 필요할 때 논의 |
 

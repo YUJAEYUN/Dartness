@@ -8,6 +8,7 @@ from typing import cast
 from zoneinfo import ZoneInfo
 
 from dartness.cash.contract import CashBasis, CashQuery, CashScope, CashValue
+from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.result import CashReportResult
 from dartness.cash.workflows.report import inspect_cash_report
@@ -96,12 +97,18 @@ class NativeCorrectionBinding:
         }
 
 
+def _version_cell(report: CashReportResult) -> CashValue:
+    # Compare like-for-like source cells across versions, never release a held balance.
+    value = report.document_value if report.failure == STATEMENT_CONFLICT else report.value
+    if not isinstance(value, CashValue):
+        raise ValueError("native_cash_value_unavailable")
+    return value
+
+
 def _version(
     report: CashReportResult, meta: NativeReportMetadata, key: CandidateKey
 ) -> ReportVersion:
-    value = report.value
-    if not isinstance(value, CashValue):
-        raise ValueError("native_cash_value_unavailable")
+    value = _version_cell(report)
     evidence = value.evidence
     source = CandidateSource(
         report.disclosure.receipt,
@@ -257,11 +264,7 @@ def bind_native_correction(
             (web.original_main, web.correction_main) if same_day_quarter else None,
         )
         relation = assess_correction(request, va, vb, proof)
-        comparison = CorrectionCashComparison(
-            relation,
-            a.value if isinstance(a.value, CashValue) else None,
-            b.value if isinstance(b.value, CashValue) else None,
-        )
+        comparison = CorrectionCashComparison(relation, _version_cell(a), _version_cell(b))
         failure = comparison.reason
     except (CollectionError, ValueError) as error:
         failure = str(error)

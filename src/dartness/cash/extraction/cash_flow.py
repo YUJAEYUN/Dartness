@@ -81,22 +81,32 @@ def cash_flow_period(html_section: str, basis: CashBasis) -> tuple[date, date]:
     return start, end
 
 
-def _check_native_cell(cell: _Cell, start: date, end: date, basis: CashBasis) -> None:
+def check_native_cash_attributes(
+    attributes: tuple[tuple[str, str | None], ...],
+    start: date,
+    end: date,
+    basis: CashBasis,
+    *,
+    allow_closing_code: bool = False,
+) -> None:
     months = (end.year - start.year) * 12 + end.month - start.month + 1
     period = _CONTEXT_PERIODS.get(months)
-    attrs = dict(cell.attributes)
+    allowed = {"ifrs-full_CashAndCashEquivalents"}
+    if allow_closing_code:
+        allowed.add("dart_CashAndCashEquivalentsAtEndOfPeriodCf")
+    attrs = dict(attributes)
     member = "ConsolidatedMember" if basis == "consolidated" else "SeparateMember"
     scope = f"ifrs-full_ConsolidatedAndSeparateFinancialStatementsAxis_ifrs-full_{member}"
     if (
         period is None
         or start.day != 1
         or end.day != monthrange(end.year, end.month)[1]
-        or attrs.get("acode") != "ifrs-full_CashAndCashEquivalents"
+        or attrs.get("acode") not in allowed
         or attrs.get("anegated") != "N"
         or attrs.get("adecimal") is None
         or attrs.get("acontext") != f"CFY{end.year}e{period}_{scope}"
     ):
-        raise ValueError("현금흐름표 기말 셀의 계정·단위·기간·범위가 원문 표기와 일치하지 않습니다")
+        raise ValueError("현금 잔액 칸의 계정·단위·기간·범위가 원문 표기와 일치하지 않습니다")
 
 
 def read_cash_flow_cash(
@@ -107,10 +117,13 @@ def read_cash_flow_cash(
     checked_at: datetime,
     *,
     rendered: bool = False,
+    comparison_start: date | None = None,
 ) -> CashResult:
     try:
         context, rows, outside = _read_section(html_section)
         column, start, end, unit = _current_column(context, rows, outside, basis)
+        if comparison_start is not None and (start != comparison_start or rendered):
+            raise ValueError("두 표를 대조하려면 원문과 표지의 시작일이 같아야 합니다")
         if end != query.as_of:
             return cash_table_review(
                 query,
@@ -133,7 +146,9 @@ def read_cash_flow_cash(
         amount = AmountInput(cell.text, unit)
         check_cash_attributes(cell.attributes, amount, basis)
         if not rendered:
-            _check_native_cell(cell, start, end, basis)
+            check_native_cash_attributes(
+                cell.attributes, start, end, basis, allow_closing_code=comparison_start is not None
+            )
         located = replace(
             evidence,
             locator=f"{evidence.locator} / table[2]/tr[{index}]/td[{column + 1}]",

@@ -4,9 +4,11 @@
 
 ## 현재 상태
 
+- [한 공시의 두 잔액이 다르면](specs/cash-query-contract.md#statement-comparison) 판정을 보류합니다. [독립 검토](specs/cash-cell-review.md#statement-review)로 두 칸을 다시 찾을 수 있습니다. [원문 36건 대조와 두 세션의 9건 평가](evaluations/cash-cell-review-2026.md#statement-comparison)를 구분합니다.
+
 - [현금 조회의 공시 구분](specs/latest-cash-source.md#filing-withdrawals)은 제출기한 연장 신고와 임시주총 소집 철회를 이력에 보존합니다. [원문 후보와 실제 금액 검증](specs/latest-cash-source.md#notice-check)을 구분합니다. 대상이 불명확한 철회는 보류합니다.
 
-- [분할 조회의 독립 검토](specs/cash-cell-review.md#batch-review)는 부모가 역할별 실행 방법을 제공할 때만 동작합니다. [저장 공시 대조](evaluations/cash-cell-review-2026.md#batch-126)를 확인했습니다. 운영 자동 실행, 두 세션의 권한 제한과 새 서식 평가는 [#126](https://github.com/YUJAEYUN/Dartness/issues/126)에서 이어갑니다.
+- [분할 조회의 독립 검토](specs/cash-cell-review.md#batch-review)는 부모가 역할별 실행 방법을 제공할 때만 동작합니다. [저장 공시 대조](evaluations/cash-cell-review-2026.md#batch-126)를 확인했습니다. 운영 자동 실행과 두 세션의 권한 제한은 [#126](https://github.com/YUJAEYUN/Dartness/issues/126)에서 이어갑니다.
 
 - [Dartness 사용 설명서와 시스템 구성도](design/architecture.md)에서 조건 질문, 원문 검증, 별도 검토와 파일 확인을 따라갑니다. 12월 9일 최초 결과와 보완 엑셀을 구분하고 당시 보류된 392곳의 사유를 정리했습니다.
 
@@ -18,7 +20,7 @@
 - [조건 확인과 일괄 조회](specs/cash-survey.md#survey-export)는 엑셀 도구 없이 동작합니다. 전수·분할 실행은 엑셀 파일을 반드시 만듭니다. 변경할 때는 [저장 도구가 없을 때의 동작](briefings/0237-cash-excel-boundary.md)을 확인합니다.
 - 현금 조회의 수집·최신 공시 선택·재무 API 대조·엑셀 검증을 수정할 때는 [코드와 테스트 위치](design/python-layout.md#cash-workflow)에서 시작합니다. 변경 전후 대조 범위는 [공시 수집과 결과 통합](briefings/0231-cash-workflow.md), [실행 중단과 금액 칸 검증](briefings/0235-cash-execution.md)에서 확인합니다.
 - [현금 조회 결과와 원문 대조](briefings/0229-cash-integrity.md)에서 기수·날짜·재무 범위의 충돌을 확인합니다. 전수 결과를 합칠 때 보관 원문과 엑셀을 다시 대조하고 선택한 확인 내역을 보존합니다.
-- 저장한 현금 결과를 화면에서 열 때 [충족 행의 조건과 원문 기록](design/execution-observation.md#cash-report-review)을 대조합니다. 허용 기간, 재무 범위, 원문 숫자와 단위를 환산한 값에 충돌이 있으면 파일을 거절합니다. 내부 베타의 자연어 요청부터 근거 확인까지는 [#212](https://github.com/YUJAEYUN/Dartness/issues/212)에서 확인합니다.
+- 저장한 현금 결과를 화면에서 열 때 [충족 행의 조건과 원문 기록](design/execution-observation.md#cash-report-review)을 대조합니다. 허용 기간, 재무 범위, 원문 숫자와 단위를 환산한 값에 충돌이 있으면 파일을 거절합니다. 사용자가 금액을 쉽게 찾고 후보를 추릴 수 있었다고 답해 [실사용 평가 #212](https://github.com/YUJAEYUN/Dartness/issues/212)를 마쳤습니다.
 - 현금 결과의 엑셀과 대시보드는 검증 기록에서 원문 금액의 정확한 위치를 읽습니다. 보관된 공식 표 418개에 금액 강조 링크를 적용한 보완 엑셀을 다시 열어 확인했습니다. [근거 금액 바로가기](specs/cash-report-slice.md#table-link) · [작업 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
 - 저장한 공시는 [원문 검색과 위치 재확인](guides/filing-tools.md#search)에 재사용합니다. 새 업무에서 누락 여부는 [독립 대조 절차](guides/filing-tools.md#independent-review)를 따릅니다. [주식보상 6건](evaluations/filing-search-compensation.md)과 [TRY 7건](evaluations/filing-search-try.md)은 개발용 표본입니다. 새 표본 평가와 유형별 자동 판정은 남아 있습니다.
 - 공시 목록과 원문 가져오기는 [도구 목록과 사용법](guides/filing-tools.md)에서 시작합니다. 한 법인의 목록에서 고른 접수번호를 원문과 함께 저장하고, 같은 저장본을 현금 검증에 전달할 수 있습니다. [선택 공시 연결 브리핑](briefings/0180-filing-selection-handoff.md)

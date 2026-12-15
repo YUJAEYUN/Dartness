@@ -360,7 +360,15 @@ def validate_cells(
     if not isinstance(normalized, NormalizedAmount):
         raise ValueError("invalid_cell_amount_or_unit")
     grounded = _selection_evidence(evidence, nodes, selected)
-    return CashValue(query, basis, actual, amount, normalized.amount_krw, grounded)
+    return CashValue(
+        query,
+        basis,
+        actual,
+        amount,
+        normalized.amount_krw,
+        grounded,
+        cell_attributes=attributes[value.id],
+    )
 
 
 def review_cells(

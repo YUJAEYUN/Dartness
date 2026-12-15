@@ -39,6 +39,7 @@ _REPORT_FIELDS = (
 )
 _REASON_CODES = {
     "api_viewer_amount_mismatch",
+    "cash_statement_amount_mismatch",
     "document_viewer_amount_mismatch",
     "archive_hash_mismatch",
     "basis_scope_mismatch",

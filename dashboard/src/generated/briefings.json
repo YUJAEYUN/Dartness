@@ -2,6 +2,64 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0255-cash-statement-comparison.md",
+      "sha256": "d3edd6295bdf52ee13a3ba3bd0e15b83dc05581a2492b8862226bb3979bd4f4b",
+      "pr": 255,
+      "issue": 254,
+      "date": "2026-12-15",
+      "stages": [
+        "D",
+        "F"
+      ],
+      "title": "같은 공시에서 두 표의 현금 잔액이 다를 때",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "두 표에서 같은 날의 현금 잔액이 다르면 후보 명단에서 빼고 두 금액과 위치를 남깁니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "셀레스트라의 9월 말 재무상태표에는 232,751,377원, 현금흐름표에는 292,306,395원이 적혀 있습니다. 이전에는 첫 금액으로 500억 원 미만이라고 판정했습니다. 이제 두 값의 차이 59,555,018원을 기록하고 판정을 보류합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 두 금액이 모두 기준에 못 미쳐도 보류하고 한 번 더 살펴보도록 정했습니다. 코드는 같은 공시의 법인·범위·날짜·통화·표시 단위를 대조합니다. 별도 에이전트에는 기존 답을 알려주지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "다시 읽은 두 칸이 같아도 어느 금액이 맞는지는 알 수 없습니다. 공시 오류로 단정하거나 검토 답변으로 후보 명단을 바꾸지 않습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "저장 원문 36건에서 28건은 일치했고 1건은 달랐습니다. 3건은 비교할 기말 잔액을 확인하지 못했고 4건은 재무상태표 추출 단계에서 보류했습니다. 셀레스트라는 새 세션이 같은 두 칸을 골랐습니다. GitHub Actions에서 검토 세션을 자동 실행하거나 전수 결과를 다시 집계하지 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[셀레스트라의 두 금액 바로가기와 실제 원문 평가](../evaluations/cash-cell-review-2026.md#statement-comparison)",
+              "[조회 기준](../specs/cash-query-contract.md#statement-comparison)",
+              "[검토 절차](../specs/cash-cell-review.md#statement-review)",
+              "[이슈와 검사 기록](https://github.com/YUJAEYUN/Dartness/issues/254)",
+              "[변경 내역](https://github.com/YUJAEYUN/Dartness/pull/255)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0253-cash-filing-notices.md",
       "sha256": "6ffcdf0ddac2fce0a61daba156eee71efbcc36d65d801d3e69a72a6ed986e351",
       "pr": 253,

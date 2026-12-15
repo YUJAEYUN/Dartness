@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from decimal import Decimal, localcontext
+from decimal import Decimal
 from typing import Literal, Self
 
 from dartness.cash.contract import (
@@ -14,7 +14,14 @@ from dartness.cash.contract import (
     CashValue,
     IssuerKrwTranslation,
 )
-from dartness.cash.evidence import CashViewerLink, CellAudit
+from dartness.cash.evidence import (
+    STATEMENT_CONFLICT,
+    CashViewerLink,
+    CellAudit,
+    StatementComparison,
+    amount_difference,
+    statement_amount,
+)
 from dartness.disclosures.types import Disclosure, ReportSection
 from dartness.interpretation_records import InterpretationAudit
 from dartness.query_contract import QueryRun
@@ -22,23 +29,11 @@ from dartness.query_contract import QueryRun
 DOCUMENT_VIEWER_CONFLICT = "document_viewer_amount_mismatch"
 
 
-def _difference(first: Decimal, second: Decimal) -> str:
-    left, right = first.as_tuple(), second.as_tuple()
-    assert isinstance(left.exponent, int) and isinstance(right.exponent, int)
-    with localcontext() as context:
-        context.prec = (
-            max(len(left.digits), len(right.digits)) + abs(left.exponent - right.exponent) + 2
-        )
-        context.Emax = max(context.Emax, first.adjusted() + 1, second.adjusted() + 1)
-        context.Emin = min(context.Emin, left.exponent, right.exponent)
-        return str(first - second)
-
-
 def viewer_conflict_record(document: Decimal, viewer: Decimal) -> dict[str, str]:
     return {
         "document_krw": str(document),
         "viewer_krw": str(viewer),
-        "difference_krw": _difference(document, viewer),
+        "difference_krw": amount_difference(document, viewer),
     }
 
 
@@ -62,6 +57,7 @@ class CashReportResult:
     # Set only when the selected amount came from the API, never on document fallback.
     api_response_sha256: str | None = None
     conflicting_viewer_krw: Decimal | None = None
+    statement_comparison: StatementComparison | None = None
     status: Literal["document_match", "document_non_match", "needs_review"] = field(init=False)
 
     def _matches_source(self, value: CashValue, *, api_sha256: str | None = None) -> bool:
@@ -76,6 +72,28 @@ class CashReportResult:
             and from_api == (api_sha256 is not None)
             and evidence.document_sha256 == expected_sha256
         )
+
+    def _validate_statements(self) -> None:
+        comparison = self.statement_comparison
+        mismatch = comparison is not None and comparison.status == "mismatch"
+        if mismatch != (self.failure == STATEMENT_CONFLICT):
+            raise ValueError("cash_statement_outcome_mismatch")
+        if mismatch and (self.value is not None or self.document_value is None):
+            raise ValueError("conflicting_cash_cannot_be_confirmed")
+        if comparison is not None and comparison.cash_flow is not None:
+            balance = comparison.balance_sheet
+            if not self._matches_source(balance):
+                raise ValueError("statement_comparison_identity_mismatch")
+            if self.api_response_sha256 and self.document_value is None:
+                if (
+                    not isinstance(self.value, CashValue)
+                    or self.value.amount_krw != balance.amount_krw
+                ):
+                    raise ValueError("statement_comparison_balance_mismatch")
+                return
+            native = self.document_value or self.value
+            if isinstance(native, CashValue) and native != balance:
+                raise ValueError("statement_comparison_balance_mismatch")
 
     def __post_init__(self) -> None:
         if self.disclosure.corp_code != self.query.corp_code:
@@ -97,6 +115,7 @@ class CashReportResult:
             )
         ):
             raise ValueError("document_value_identity_or_amount_mismatch")
+        self._validate_statements()
         if self.conflicting_viewer_krw is not None and (
             self.failure != DOCUMENT_VIEWER_CONFLICT
             or self.value is not None
@@ -171,17 +190,15 @@ class CashReportResult:
         }
         if value is not None and value.source_statement == "cash_flow":
             result["source_statement"] = value.source_statement
+        if self.statement_comparison is not None:
+            result["statement_comparison"] = self.statement_comparison.to_dict()
         if self.document_value is not None:
             native = self.document_value
-            document_amount = {
-                "raw_amount": native.raw_amount.raw_value,
-                "unit": native.raw_amount.unit,
-                "amount_krw": str(native.amount_krw),
-                "document_sha256": native.evidence.document_sha256,
-                "locator": native.evidence.locator,
-            }
+            document_amount = statement_amount(native)
+            document_amount["amount_krw"] = str(native.amount_krw)
+            if self.conflicting_viewer_krw is None and self.failure != STATEMENT_CONFLICT:
+                document_amount.pop("as_of")
             if self.conflicting_viewer_krw is not None:
-                document_amount["as_of"] = native.as_of.isoformat()
                 result["viewer_conflict"] = viewer_conflict_record(
                     native.amount_krw, self.conflicting_viewer_krw
                 )
@@ -220,7 +237,7 @@ class FinancialCashResult:
             review_reason=reason,
             document_amount_check="mismatch",
             conflicting_amounts=(str(api_amount), str(document_amount)),
-            difference_krw=_difference(api_amount, document_amount),
+            difference_krw=amount_difference(api_amount, document_amount),
         )
 
     def to_dict(self) -> dict[str, object]:

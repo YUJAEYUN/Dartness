@@ -70,6 +70,7 @@ describe("현금 조회 결과", () => {
     ["missing_file", "DART에서 공시 원문 파일을 찾지 못했습니다."],
     ["api_viewer_amount_mismatch", "재무 API와 DART 화면의 현금 금액이 다릅니다."],
     ["document_viewer_amount_mismatch", "공시 원문과 DART 화면의 현금 금액이 다릅니다."],
+    ["cash_statement_amount_mismatch", "재무상태표와 현금흐름표의 기말 현금및현금성자산 금액이 다릅니다."],
     ["no_data", "DART에서 요청한 공시 자료를 찾지 못했습니다."],
   ])("원본과 요약에서 DART의 %s 응답을 해당 회사의 미확인 이유로 표시한다", (code, message) => {
     const raw = savedReport();
@@ -80,6 +81,104 @@ describe("현금 조회 결과", () => {
       const { review } = parseStoredExecution(JSON.stringify(input));
       expect(review?.pending[0]).toMatchObject({ name: "시험법인", status: "needs_review", reason: message });
     }
+  });
+
+  describe("같은 공시의 재무상태표와 현금흐름표", () => {
+    const cell = {
+      amount_krw: "166741090356", as_of: "2026-09-30", unit: "원",
+      raw_amount: "166,741,090,356", document_sha256: "a".repeat(64),
+    };
+    const paired = {
+      status: "matched",
+      balance_sheet: { ...cell, locator: "BS_S" },
+      cash_flow: { ...cell, locator: "CF_S" },
+      difference_krw: "0",
+    };
+    const thousands = { raw_amount: "166,741,090.356", unit: "천원" };
+
+    it("재무 API의 원 표시와 원문 두 표의 천원 표시를 구분한다", () => {
+      for (const input of [savedReport(), compactReport()]) {
+        const comparison = {
+          ...paired,
+          balance_sheet: { ...paired.balance_sheet, ...thousands },
+          cash_flow: { ...paired.cash_flow, ...thousands },
+        };
+        Object.assign(selectedReport(input), {
+          document_sha256: cell.document_sha256, raw_amount: cell.raw_amount, unit: "원",
+          document_amount: comparison.balance_sheet, statement_comparison: comparison,
+        });
+        expect(parseCashReview(input)?.rows[0].original).toBe("166,741,090.356 천원");
+      }
+    });
+
+    it.each([
+      ["원문 해시", { document_sha256: "b".repeat(64) }],
+      ["원문 위치", { locator: "BS_OTHER" }],
+      ["표시 단위", thousands],
+      ["원문 표기", { raw_amount: "166741090356" }],
+    ])("대조 기록과 별도로 저장된 재무상태표의 %s도 일치해야 한다", (_field, change) => {
+      const input = savedReport();
+      Object.assign(selectedReport(input), {
+        document_sha256: cell.document_sha256,
+        document_amount: { ...paired.balance_sheet, ...change },
+        statement_comparison: paired,
+      });
+      expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    });
+
+    it.each([undefined, "", "a".repeat(63), "g".repeat(64)])(
+      "두 표가 같은 값을 기록해도 원문 해시가 유효하지 않으면 거절한다 (%s)", digest => {
+        for (const input of [savedReport(), compactReport()]) {
+          Object.assign(selectedReport(input), { statement_comparison: {
+            ...paired,
+            balance_sheet: { ...paired.balance_sheet, document_sha256: digest },
+            cash_flow: { ...paired.cash_flow, document_sha256: digest },
+          } });
+          expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+        }
+      },
+    );
+
+    it("금액이 다른 두 표를 미충족으로 확정한 기록도 거절한다", () => {
+      const input = savedReport();
+      Object.assign(input.survey.companies[1], {
+        query_result: { selected_report: { statement_comparison: { status: "mismatch" } } },
+      });
+      expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    });
+
+    it.each([paired, { ...paired, difference_krw: "0E+3" }, { status: "not_compared", reason: "missing_cash_flow" }])(
+      "두 금액이 같거나 대조할 표가 없으면 기존 행을 유지한다 ($status)", comparison => {
+        const input = savedReport();
+        const original = parseCashReview(input)?.rows;
+        Object.assign(selectedReport(input), { statement_comparison: comparison });
+        expect(parseCashReview(input)?.rows).toEqual(original);
+      },
+    );
+
+    it.each([
+      ["사유가 빠진 충돌", { status: "mismatch" }],
+      ["재무상태표 금액 변경", { ...paired, balance_sheet: { ...paired.balance_sheet, amount_krw: "166741090357" } }],
+      ["현금흐름표 금액 변경", { ...paired, cash_flow: { ...paired.cash_flow, amount_krw: "166741090357" } }],
+      ["원문 금액 변경", { ...paired, cash_flow: { ...paired.cash_flow, raw_amount: "166,741,090,357" } }],
+      ["다른 기준일", { ...paired, cash_flow: { ...paired.cash_flow, as_of: "2025-09-30" } }],
+      ["다른 원문", { ...paired, cash_flow: { ...paired.cash_flow, document_sha256: "b".repeat(64) } }],
+      ["재무상태표 위치 누락", { ...paired, balance_sheet: { ...paired.balance_sheet, locator: undefined } }],
+      ["현금흐름표 위치 공백", { ...paired, cash_flow: { ...paired.cash_flow, locator: " " } }],
+      ["동일한 위치", { ...paired, cash_flow: { ...paired.cash_flow, locator: " BS_S " } }],
+      ["환산액만 같은 다른 단위", { ...paired, cash_flow: { ...paired.cash_flow, ...thousands } }],
+      ["두 표의 차이 변경", { ...paired, difference_krw: "1" }],
+      ["대조 결과에 한쪽 금액 누락", { ...paired, cash_flow: null }],
+      ["미대조 사유 누락", { status: "not_compared" }],
+      ["미대조 기록에 차이 포함", { status: "not_compared", difference_krw: "-1" }],
+      ["미대조 기록에 금액 포함", { status: "not_compared", cash_flow: { amount_krw: "166741090357" } }],
+      ["알 수 없는 대조 상태", { status: "unknown" }],
+    ])("충족 결과의 모순을 거절한다 (%s)", (_label, comparison) => {
+      for (const input of [savedReport(), compactReport()]) {
+        Object.assign(selectedReport(input), { statement_comparison: comparison });
+        expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+      }
+    });
   });
 
   it("원문 표시가 서로 모순되면 일반적인 판독 실패와 구분한다", () => {

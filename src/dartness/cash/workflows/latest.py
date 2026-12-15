@@ -18,7 +18,7 @@ from dartness.cash.contract import (
     FinancialApiConfig,
     validate_cash_minimum,
 )
-from dartness.cash.evidence import CellAudit
+from dartness.cash.evidence import STATEMENT_CONFLICT, CellAudit
 from dartness.cash.extraction.candidates import (
     ReportCashCandidates,
     StoredCashReport,
@@ -573,8 +573,9 @@ class _SourceSelection:
         ):
             # Only the attested cover period, not an inferred comparative date.
             self.reviewed = self.inspect(source, meta, meta.period_end, reviewer)
-            if isinstance(self.reviewed.value, CashValue) and self.reviewed.cell_review_audit:
-                recovered = candidate_from_cash_value(source, key, self.reviewed.value)
+            reviewed_value = self.reviewed.document_value or self.reviewed.value
+            if isinstance(reviewed_value, CashValue) and self.reviewed.cell_review_audit:
+                recovered = candidate_from_cash_value(source, key, reviewed_value)
                 candidates = ReportCashCandidates(source, (recovered,))
         self.sources.append(candidates)
         if candidates.failure:
@@ -698,7 +699,9 @@ def _select_cash(
         validity = checked
         selected, meta = archives[receipt], metadata[receipt]
         result = selection.reviewed or selection.inspect(selected, meta, chosen.actual_date)
-        if not isinstance(result.value, CashValue) or result.failure:
+        if result.failure == STATEMENT_CONFLICT:
+            reason = STATEMENT_CONFLICT
+        elif not isinstance(result.value, CashValue) or result.failure:
             raise ValueError("selected_source_unavailable")
         report = replace(result, request_run=request.run)
     except (ValueError, CollectionError) as error:
@@ -706,7 +709,7 @@ def _select_cash(
         chosen = None
     else:
         # Operational API errors must stop the run.
-        if financial_api is not None:
+        if financial_api is not None and reason is None:
             api_result, validity = _selected_financial_api(
                 selected, meta, report, validity, financial_api
             )

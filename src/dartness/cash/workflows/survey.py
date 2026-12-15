@@ -17,7 +17,7 @@ from dartness.cash.contract import (
     bases_for_scope,
     validate_cash_minimum,
 )
-from dartness.cash.evidence import CellAudit
+from dartness.cash.evidence import STATEMENT_CONFLICT, CellAudit
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
 from dartness.cash.verification.viewer_result import attach_verified_viewer
@@ -277,7 +277,7 @@ def attach_cash_table(
     result: LatestCashResult, bodies: tuple[BodyObservation, ...], payload: bytes | None
 ) -> LatestCashResult:
     report = result.report
-    if report is None:
+    if report is None or report.failure == STATEMENT_CONFLICT:
         return result
     failure: str | None = (
         "table_section_not_supplied"
@@ -383,6 +383,7 @@ def query_cash_survey(
 
 
 _REVIEW_MESSAGES = {
+    STATEMENT_CONFLICT: "재무상태표와 현금흐름표의 기말 현금및현금성자산 금액이 다릅니다.",
     "document_viewer_amount_mismatch": "공시 원문과 DART 화면의 현금 금액이 다릅니다.",
     "api_viewer_amount_mismatch": "재무 API와 DART 화면의 현금 금액이 다릅니다.",
     "source_bundle_missing": "조회할 공시 자료가 준비되지 않았습니다.",

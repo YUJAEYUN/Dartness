@@ -11,7 +11,12 @@ from datetime import datetime, time, timedelta
 from pathlib import Path
 
 from dartness.cash.checkpoint import code_fingerprint, load_pinned_cash_roster, plan_fingerprint
-from dartness.cash.verification.cell_review import CellExecutor, CellTask
+from dartness.cash.evidence import STATEMENT_CONFLICT
+from dartness.cash.verification.cell_review import CellExecutor
+from dartness.cash.verification.statement_review import (
+    StatementReader,
+    review_statement_conflict,
+)
 from dartness.cash.workbook import write_cash_survey_workbook
 from dartness.cash.workflows.intake import IntakeExecution, _unique
 from dartness.cash.workflows.survey import CashSurveyEntry, review_survey_cells
@@ -19,7 +24,7 @@ from dartness.cash.workflows.universe import UniverseCashResult, collect_univers
 from dartness.companies.universe import Clock
 from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.types import FetchSource, GuardedFetch, fetch_with_reservation
-from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
+from dartness.interpretation import AgentExecutionError, AgentRun
 from dartness.query_contract import SEOUL
 
 
@@ -63,31 +68,72 @@ def parse_cash_slice_config(raw: str) -> tuple[str, CashSliceOptions | None]:
     return json.dumps(envelope, ensure_ascii=False), CashSliceOptions(**options)
 
 
+def _review_statements(
+    entries: tuple[CashSurveyEntry, ...], reader: StatementReader
+) -> list[dict[str, object]]:
+    audits: list[dict[str, object]] = []
+    for entry in entries:
+        result = entry.result
+        if not result or not result.report or result.report.failure != STATEMENT_CONFLICT:
+            continue
+        report = result.report
+        # Bind to the selected receipt, never an earlier report from the same filing list.
+        archives = [s.archive for s in result.inputs if s.disclosure == report.disclosure]
+        if len(archives) != 1:
+            raise ValueError("statement_review_archive_mismatch")
+        audit = review_statement_conflict(report, archives[0], reader)
+        if audit is not None:
+            audits.append(
+                {
+                    "corp_code": entry.company.corp_code,
+                    "receipt": report.disclosure.receipt,
+                    **audit,
+                }
+            )
+    return audits
+
+
 def _save_reviews(
     result: UniverseCashResult,
     index: int,
-    review: CellExecutor,
+    review: CellExecutor | None,
+    statement_review: StatementReader | None,
     expired: Callable[[], bool],
     save: Callable[[str, bytes], None],
 ) -> None:
-    def bounded(task: CellTask, role: AgentRole) -> AgentRun:
+    def bounded(read: Callable[[], AgentRun]) -> AgentRun:
         if expired():
             raise AgentExecutionError("timeout")
-        response = review(task, role)
+        response = read()
         if expired():
             raise AgentExecutionError("timeout")
         return response
 
-    checks = review_survey_cells(result.survey, dict(result.collected_sources), bounded)
-    if checks:
-        data = {
-            "schema": "cash-cell-reviews-v1",
-            "tool_permission_isolation": "not_attested",
-            "companies": [entry.to_dict() for entry in checks],
-        }
-        save(
-            f"batches/{index:06d}/cell-reviews.json", json.dumps(data, ensure_ascii=False).encode()
+    def write(kind: str, companies: list[dict[str, object]]) -> None:
+        if companies:
+            data = {
+                "schema": f"cash-{kind}-reviews-v1",
+                "tool_permission_isolation": "not_attested",
+                "companies": companies,
+            }
+            save(
+                f"batches/{index:06d}/{kind}-reviews.json",
+                json.dumps(data, ensure_ascii=False).encode(),
+            )
+
+    entries = result.survey.entries
+    if review is not None:
+        checks = review_survey_cells(
+            result.survey,
+            dict(result.collected_sources),
+            lambda task, role: bounded(lambda: review(task, role)),
         )
+        write("cell", [entry.to_dict() for entry in checks])
+        # Only previously unselected reports can be revisited by the cell reviewers.
+        entries += checks
+    if statement_review is not None:
+        audits = _review_statements(entries, lambda task: bounded(lambda: statement_review(task)))
+        write("statement", audits)
 
 
 def _validate_slice_request(bound: IntakeExecution) -> None:
@@ -132,6 +178,7 @@ def run_cash_slice(
     clock: Clock,
     save: Callable[[str, bytes], None],
     cell_review: CellExecutor | None = None,
+    statement_review: StatementReader | None = None,
 ) -> str | None:
     """Save every finished prefix without extending a request or advancing over a gap."""
     _validate_slice_request(bound)
@@ -256,11 +303,12 @@ def run_cash_slice(
             persist(clock(), "stopped_slice", result.stop_reason)
             return result.stop_reason
         persist(clock(), "collecting_slice")
-        if cell_review is not None:
+        if cell_review is not None or statement_review is not None:
             _save_reviews(
                 result,
                 index,
                 cell_review,
+                statement_review,
                 lambda: window.stop(clock(), between_batches=False) is not None,
                 save,
             )

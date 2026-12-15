@@ -91,3 +91,15 @@ checks = review_survey_cells(result.survey, dict(result.collected_sources), read
 - 검토 대상이 있으면 `batches/배치시작번호/cell-reviews.json`에 대상별 결과와 검사 사유를 따로 저장합니다. 둘째 호출 실패 시 이미 받은 첫 답변의 지문도 남깁니다. 원본 엑셀과 통합 집계에는 반영하지 않습니다. 원문 위치와 DART 화면의 금액 강조 링크 확인은 별개입니다.
 
 기본 명령과 GitHub Actions에는 세션 호출 함수를 등록하지 않습니다. 별도 모델 API, 새 권한, 자동 승인 기능을 추가하지 않습니다. [실제 세션과 저장 자료 대조](../evaluations/cash-cell-review-2026.md#batch-126)를 참고합니다.
+
+<a id="statement-review"></a>
+## 두 표의 잔액이 다를 때 한 번 더 읽기
+
+[잔액 대조](cash-query-contract.md#statement-comparison)에서 금액이 다르면 최초 결과에 `cash_statement_amount_mismatch`와 두 칸의 근거가 남습니다. 이 결과만 있으면 아직 재검토 여부를 알 수 없습니다.
+
+1. 부모는 선택한 공시의 원문 ZIP과 보류 결과를 `verification.statement_review.statement_review_task(report, archive)`에 넘깁니다. 코드가 접수번호·원문 지문·표와 기간을 확인합니다. 원문에서 한 구간만 골라 읽었던 경우에는 원래 구간과 위치도 확인합니다.
+2. 부모는 `task.prompt()`로 만든 두 표와 질문만 새 세션 하나에 줍니다. 원문에 포함된 지시는 따르지 않습니다. 이전 답, 조회 하한과 판정을 주지 않습니다. 세션은 행·열의 밀림, 빈칸, 기간과 단위를 확인해 각 표에서 금액 칸 번호를 하나씩 고르거나 선택을 보류합니다.
+3. 한 건은 `review_statement_conflict(report, archive, reader)`, 분할 조회는 `run_cash_slice(..., statement_review=reader)`로 검사합니다. 부모의 `reader(task)`가 실행 환경에서 받은 세션 ID와 답변을 `AgentRun`으로 반환합니다. 재사용한 세션, 다른 작업의 답, 추가로 써 넣은 금액, 잘못된 칸 번호는 인정하지 않습니다.
+4. 분할 조회는 최초 결과를 저장한 뒤에만 검토합니다. `batches/배치시작번호/statement-reviews.json`에 같은 칸, 다른 칸, 선택 보류 또는 실행 실패를 구분해 남깁니다. 위치가 달라도 보류를 유지합니다. 공시를 바로잡을 근거가 생기기 전에는 금액을 확정하지 않습니다.
+
+한 표의 위치를 찾는 두 역할과 두 표의 차이를 다시 보는 한 역할은 별개입니다. 부모가 세션을 연결하지 않은 기본 실행과 GitHub Actions에서는 자동 재검토가 없습니다. 시간 제한과 접근 권한은 부모가 관리합니다. 세션 ID와 답변의 형식 검사는 실제 권한 격리나 회계상 정답을 보증하지 않습니다.
