@@ -2,6 +2,9 @@
 
 | 필요한 일 | 도구 | 준비할 것 |
 |---|---|---|
+| 지금 쓸 수 있는 명령과 입력·출력 확인 | `python -m dartness.filing_tools catalog` | 없음 |
+| 저장된 원문에서 문구나 계정 코드 찾기 | `python -m dartness.filing_tools find` | 원본 ZIP, 접수번호, 주 XML 해시, 검색어 또는 계정 코드 |
+| 같은 근거인지 다시 확인 | `python -m dartness.filing_tools verify` | 같은 원본과 검색 조건, 찾은 행의 위치 식별자 |
 | 한 법인이 기간 안에 어떤 공시를 제출했는지 확인 | `python -m dartness.filing_tools list` | DART 법인 코드 8자리, 제출일 범위, 최대 호출 수, 새 저장 폴더 |
 | 전체 등록법인에서 정기보고서 후보 찾기 | `python -m dartness.filing_tools discover` | 제출일 범위, 최대 호출 수, 새 저장 폴더 |
 | 접수번호를 아는 공시 원문 가져오기 | `python -m dartness.filing_tools document` | 접수번호 14자리, 새 저장 폴더 |
@@ -15,7 +18,11 @@ flowchart LR
     A[법인 코드와 제출일 범위] --> B[list로 목록 받기]
     B --> C[제목과 제출일을 보고 접수번호 선택]
     C --> D[document로 원문 받기]
-    D --> E[XML과 DART 링크로 근거 확인]
+    D --> E[저장된 원문]
+    E --> F[find로 근거 후보 찾기]
+    F --> G[verify로 같은 행 다시 읽기]
+    G --> H[시점·주체·단위와 항목 의미 확인]
+    E --> I[현금 조회는 기존 금액 검증으로 연결]
 ```
 
 1. 지정 법인이 3월에 제출한 공시를 검색합니다. 날짜 양끝을 포함하며, 이 날짜는 재무제표 기준일과 구분합니다.
@@ -36,6 +43,25 @@ flowchart LR
    ```
 
    `document_path`에서 주 XML을 읽고, `source_url`로 DART 공시를 열 수 있습니다. 원본 ZIP은 `archive_path`에 있고, `document_sha256`은 XML 파일이 바뀌었는지 확인할 때 사용합니다. 링크는 해당 공시를 엽니다. 최신 유효본, 재무제표 범위, 실제 표와 금액은 원문과 관련 정정 근거를 확인해 판단합니다. XML의 문장은 조사 자료로 읽습니다.
+
+## 저장된 원문을 여러 질문에 쓰기 {#search}
+
+`catalog`로 가능한 작업을 확인합니다. `document` 결과의 `archive_path`, `receipt`, `document_sha256`을 같은 이름의 변수로 전달합니다. 이미 저장한 자료가 있으면 수집을 건너뜁니다. 아래는 Bash 예시입니다.
+
+```bash
+export PYTHONPATH=src
+python -m dartness.filing_tools catalog
+source_args=(--archive "$archive_path" --receipt "$receipt" --document-sha256 "$document_sha256")
+python -m dartness.filing_tools find "${source_args[@]}" --term TRY
+# 확인할 행의 matches[i].locator 값을 locator 변수에 담습니다.
+python -m dartness.filing_tools verify "${source_args[@]}" --term TRY --locator "$locator"
+python -m dartness.filing_tools find "${source_args[@]}" --account-code ifrs-full_CashAndCashEquivalents
+```
+
+1. `find`는 한 번에 20건을 보여줍니다. `truncated`가 참이면 `next_offset`을 `--offset`에 넣어 이어서 봅니다. `--limit`은 1~50입니다. `text_truncated`와 `headers_truncated`는 해당 항목의 일부만 보여줬다는 뜻입니다.
+2. `unsearched.count`가 1 이상이면 꺾쇠 안의 일부 문구를 건너뛴 결과입니다. `unsearched.first_lines`에서 해당 위치를 확인합니다. 검색 결과가 없어도 공시에 관련 내용이 전혀 없다고 단정하지 않습니다.
+3. `verify`가 다시 읽은 내용과 처음 고른 행을 대조합니다. 머리글에만 TRY가 있으면 같은 표의 자산 항목을 추가 검색하고 `table_line`과 원문 열을 확인합니다. 예를 들어 하스의 표는 TRY 열의 숫자를 천원으로 표시합니다. [공시 7건의 대조 기록](../evaluations/filing-search-try.md)
+4. 법인·보고 시점·별도와 연결·부채와 자산·원화 환산 근거를 따로 확인합니다. 조건이 모호하면 필요한 부분을 사용자에게 묻습니다. 검색 결과를 그대로 합산하거나 현금 조회 엑셀에 전달하지 않습니다. [검색 범위와 한계](../specs/filing-tools.md#search)
 
 ## 전체 등록법인에서 후보 찾기 {#discover}
 

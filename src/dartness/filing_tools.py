@@ -1,4 +1,4 @@
-"""Discover and save checked DART listings and explicit receipt originals."""
+"""Collect DART filings and inspect saved evidence without financial interpretation."""
 
 import argparse
 import json
@@ -10,7 +10,8 @@ from xml.etree import ElementTree
 
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
-from dartness.disclosures.key_failover import DartKeyPool
+from dartness.disclosures.key_failover import DART_KEY_NAMES, DartKeyPool
+from dartness.disclosures.local_tools import catalog, search_archive
 from dartness.disclosures.market_discovery import (
     discover_market_filings,
     parse_discovery_dates,
@@ -44,10 +45,11 @@ def _request_limit(value: str) -> int | None:
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="python -m dartness.filing_tools",
-        description="Save official DART filing sources and print a JSON summary.",
+        description="Collect DART filings or check saved evidence. Run catalog for JSON usage.",
         allow_abbrev=False,
     )
     commands = parser.add_subparsers(dest="tool", required=True)
+    commands.add_parser("catalog", help="describe available filing tools", allow_abbrev=False)
     listing = commands.add_parser("list", help="list filings for one company", allow_abbrev=False)
     listing.add_argument("--corp-code", required=True, help="eight-digit DART company code")
     discovery = commands.add_parser(
@@ -68,7 +70,55 @@ def _parser() -> argparse.ArgumentParser:
     document.add_argument("--list-manifest", type=Path, help="saved list containing this receipt")
     for command in (listing, discovery, document):
         command.add_argument("--output", required=True, type=Path, help="new output directory")
+    find = commands.add_parser("find", help="search saved filing text or ACODE", allow_abbrev=False)
+    verify = commands.add_parser(
+        "verify", help="recheck a find locator in the same filing", allow_abbrev=False
+    )
+    for command in (find, verify):
+        command.add_argument("--archive", required=True, type=Path, help="document archive_path")
+        command.add_argument("--receipt", required=True, help="14-digit receipt number")
+        command.add_argument("--document-sha256", required=True, help="SHA-256 of the main XML")
+        query = command.add_mutually_exclusive_group(required=True)
+        query.add_argument(
+            "--term", help="literal visible text with ASCII case folding and word boundaries"
+        )
+        query.add_argument("--account-code", help="exact case-sensitive ACODE on a table cell")
+    find.add_argument("--limit", type=int, default=20, help="results per page (1-50, default 20)")
+    find.add_argument("--offset", type=int, default=0, help="skip this many hits (default 0)")
+    find.set_defaults(locator=None)
+    verify.add_argument("--locator", required=True, help="locator returned by find")
+    verify.set_defaults(limit=20, offset=0)
     return parser
+
+
+def _local_summary(args: argparse.Namespace) -> str:
+    result: dict[str, object] = {"status": "ok", "tool": args.tool, "attempts": 0}
+    if args.tool == "catalog":
+        result.update(
+            entrypoint="python -m dartness.filing_tools",
+            access={
+                "offline": "API 키와 네트워크 연결 없이 실행합니다.",
+                "OpenDART": "DART_API_KEY 환경변수와 새 출력 경로가 필요합니다.",
+            },
+            tools=catalog(),
+        )
+        return json.dumps(result, ensure_ascii=False)
+    result.update(
+        search_archive(
+            args.archive,
+            args.receipt,
+            args.document_sha256,
+            term=args.term,
+            account_code=args.account_code,
+            limit=args.limit,
+            offset=args.offset,
+            locator=args.locator,
+        )
+    )
+    rendered = json.dumps(result, ensure_ascii=False)
+    keys = tuple(key for name in DART_KEY_NAMES if (key := os.environ.get(name, "").strip()))
+    ensure_no_credential(rendered, {}, keys)
+    return rendered
 
 
 def _preview(row: dict[str, str]) -> dict[str, object]:
@@ -116,39 +166,52 @@ def _save_discovery_source(output: Path, name: str, payload: bytes, keys: tuple[
     temporary.rename(path)
 
 
+def _validate_collection(args: argparse.Namespace) -> None:
+    if args.tool == "discover":
+        args.first, args.last = parse_discovery_dates(args.start, args.end)
+    elif args.tool == "list":
+        if not re.fullmatch(r"[0-9]{8}", args.corp_code) or not all(
+            re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day) for day in (args.start, args.end)
+        ):
+            raise CollectionError("invalid_history_request")
+        args.request = parse_history_request(args.corp_code, args.start, args.end)
+    else:
+        if not re.fullmatch(r"[0-9]{14}", args.receipt):
+            raise CollectionError("invalid_receipt")
+        args.selected = (
+            select_filing(args.list_manifest, args.receipt)
+            if args.list_manifest is not None
+            else {}
+        )
+
+
+def _prepare_output(output: Path, keys: tuple[str, ...]) -> None:
+    try:
+        resolved = output.resolve()
+    except RuntimeError:
+        raise CollectionError("output_error") from None
+    ensure_no_credential(f"{output.absolute()}\n{resolved}", {}, keys)
+    try:
+        output.mkdir(parents=True)
+    except FileExistsError:
+        raise CollectionError("output_exists") from None
+
+
 def main(argv: list[str] | None = None) -> int:
     tool = None
     attempts = 0
-    selected = None
     try:
         args = _parser().parse_args(argv)
         tool = args.tool
-        if tool == "discover":
-            first, last = parse_discovery_dates(args.start, args.end)
-        elif tool == "list":
-            if not re.fullmatch(r"[0-9]{8}", args.corp_code) or not all(
-                re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", day) for day in (args.start, args.end)
-            ):
-                raise CollectionError("invalid_history_request")
-            request = parse_history_request(args.corp_code, args.start, args.end)
-        else:
-            if not re.fullmatch(r"[0-9]{14}", args.receipt):
-                raise CollectionError("invalid_receipt")
-            if args.list_manifest is not None:
-                selected = select_filing(args.list_manifest, args.receipt)
+        if tool in ("catalog", "find", "verify"):
+            print(_local_summary(args))
+            return 0
 
+        _validate_collection(args)
         pool = DartKeyPool.from_environment(os.environ)
         limit = args.max_requests if tool in ("list", "discover") else None
         output: Path = args.output
-        try:
-            resolved = output.resolve()
-        except RuntimeError:
-            raise CollectionError("output_error") from None
-        ensure_no_credential(f"{output.absolute()}\n{resolved}", {}, pool.keys)
-        try:
-            output.mkdir(parents=True)
-        except FileExistsError:
-            raise CollectionError("output_exists") from None
+        _prepare_output(output, pool.keys)
 
         def reserve() -> None:
             nonlocal attempts
@@ -170,15 +233,15 @@ def main(argv: list[str] | None = None) -> int:
         if tool == "discover":
             manifest = discover_market_filings(
                 fetch,
-                first,
-                last,
+                args.first,
+                args.last,
                 max_requests=args.max_requests,
                 save=lambda name, payload: _save_discovery_source(output, name, payload, pool.keys),
             )
             files: dict[str, bytes] = {}
             result.update(cast(dict[str, int], manifest["counts"]))
         elif tool == "list":
-            manifest, files = collect_history(fetch, request, max_requests=args.max_requests)
+            manifest, files = collect_history(fetch, args.request, max_requests=args.max_requests)
             items = cast(list[dict[str, str]], manifest["items"])
             result.update(
                 item_count=len(items),
@@ -187,8 +250,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             manifest, files = collect_receipts(fetch, [args.receipt], include_main_document=True)
-            if selected is not None:
-                manifest.update(selected)
+            manifest.update(args.selected)
             report = cast(list[dict[str, str]], manifest["reports"])[0]
             directory = output / report["receipt"]
             result.update(
