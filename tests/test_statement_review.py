@@ -7,7 +7,9 @@ from zipfile import ZipFile
 
 import pytest
 from test_assembly_statement_conflict import _archive
+from test_cash_interpretation import EXTRA, choose_original_tables
 from test_cash_statement_comparison import FLOW, inspect, paired_report
+from test_interpretation import response
 from test_latest_cash_cell_review import recheck, sample, selected
 
 from dartness.cash.verification.statement_review import (
@@ -15,7 +17,8 @@ from dartness.cash.verification.statement_review import (
     review_statement_conflict,
     statement_review_task,
 )
-from dartness.interpretation import AgentExecutionError, AgentRun
+from dartness.cash.workflows.report import inspect_cash_report
+from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun, InterpretationTask
 
 
 def answer(task: StatementReviewTask, balance: int = 8, flow: int = 11) -> AgentRun:
@@ -155,3 +158,53 @@ def test_merged_header_replay_matches_node_only_in_a_fresh_session(
     assert audit and audit["status"] == status
     assert ("selection" in audit) == (session == "blind-reader")
     assert report.value is None
+
+
+@pytest.mark.parametrize("before", [False, True])
+def test_interpreted_balance_rechecks_full_original_group_with_bound_offsets(before: bool) -> None:
+    source = paired_report()
+    receipt = source.disclosure.receipt
+    with ZipFile(BytesIO(source.archive)) as files:
+        xml = files.read(receipt + ".xml")
+    marker = b"<TABLE>" if before else b"</TABLE-GROUP>"
+    archive = _archive(receipt, xml.replace(marker, EXTRA.encode() + marker, 1))
+    original = inspect(source)
+
+    def choose_after_extra(task: InterpretationTask, role: AgentRole) -> AgentRun:
+        start = task.source_text.index(EXTRA) + len(EXTRA)
+        payload = response(task, start=start, anchor=task.source_text[start : start + 10])
+        return AgentRun(role, payload, "synthetic")
+
+    report = inspect_cash_report(
+        original.disclosure,
+        original.query,
+        original.basis,
+        original.minimum_krw,
+        archive,
+        original.checked_at,
+        report_code="11013",
+        interpreter=choose_after_extra if before else choose_original_tables,
+    )
+    prior = report.interpretation_audit
+    section = report.section
+    assert report.failure == "cash_statement_amount_mismatch"
+    assert section and prior and prior.selection and prior.status == "grounded_selection"
+
+    def read(task: StatementReviewTask) -> AgentRun:
+        assert "irrelevant extra table" in task.prompt()
+        node = task.balance_sheet[9 if before else 8]
+        assert node.text == "232,751,377"
+        return answer(task, balance=node.id)
+
+    checked = review_statement_conflict(report, archive, read)
+    assert checked and checked["status"] == "same_cells"
+    assert report.value is None
+    start, end = prior.selection
+    for altered in (
+        replace(report, section=replace(section, locator="changed")),
+        replace(report, section=replace(section, sha256="0" * 64)),
+        replace(report, section=replace(section, text=section.text + " ")),
+        replace(report, interpretation_audit=replace(prior, selection=(start + 1, end))),
+        replace(report, interpretation_audit=replace(prior, task_sha256="0" * 64)),
+    ):
+        assert review_statement_conflict(altered, archive, None) == {"status": "invalid_source"}

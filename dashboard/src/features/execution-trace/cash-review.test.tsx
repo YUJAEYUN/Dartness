@@ -94,6 +94,50 @@ describe("현금 조회 결과", () => {
       cash_flow: { ...cell, locator: "CF_S" },
       difference_krw: "0",
     };
+    const thousands = { raw_amount: "166,741,090.356", unit: "천원" };
+
+    it("재무 API의 원 표시와 원문 두 표의 천원 표시를 구분한다", () => {
+      for (const input of [savedReport(), compactReport()]) {
+        const comparison = {
+          ...paired,
+          balance_sheet: { ...paired.balance_sheet, ...thousands },
+          cash_flow: { ...paired.cash_flow, ...thousands },
+        };
+        Object.assign(selectedReport(input), {
+          document_sha256: cell.document_sha256, raw_amount: cell.raw_amount, unit: "원",
+          document_amount: comparison.balance_sheet, statement_comparison: comparison,
+        });
+        expect(parseCashReview(input)?.rows[0].original).toBe("166,741,090.356 천원");
+      }
+    });
+
+    it.each([
+      ["원문 해시", { document_sha256: "b".repeat(64) }],
+      ["원문 위치", { locator: "BS_OTHER" }],
+      ["표시 단위", thousands],
+      ["원문 표기", { raw_amount: "166741090356" }],
+    ])("대조 기록과 별도로 저장된 재무상태표의 %s도 일치해야 한다", (_field, change) => {
+      const input = savedReport();
+      Object.assign(selectedReport(input), {
+        document_sha256: cell.document_sha256,
+        document_amount: { ...paired.balance_sheet, ...change },
+        statement_comparison: paired,
+      });
+      expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+    });
+
+    it.each([undefined, "", "a".repeat(63), "g".repeat(64)])(
+      "두 표가 같은 값을 기록해도 원문 해시가 유효하지 않으면 거절한다 (%s)", digest => {
+        for (const input of [savedReport(), compactReport()]) {
+          Object.assign(selectedReport(input), { statement_comparison: {
+            ...paired,
+            balance_sheet: { ...paired.balance_sheet, document_sha256: digest },
+            cash_flow: { ...paired.cash_flow, document_sha256: digest },
+          } });
+          expect(() => parseCashReview(input)).toThrow(CashReviewConditionError);
+        }
+      },
+    );
 
     it("금액이 다른 두 표를 미충족으로 확정한 기록도 거절한다", () => {
       const input = savedReport();
@@ -119,6 +163,10 @@ describe("현금 조회 결과", () => {
       ["원문 금액 변경", { ...paired, cash_flow: { ...paired.cash_flow, raw_amount: "166,741,090,357" } }],
       ["다른 기준일", { ...paired, cash_flow: { ...paired.cash_flow, as_of: "2025-09-30" } }],
       ["다른 원문", { ...paired, cash_flow: { ...paired.cash_flow, document_sha256: "b".repeat(64) } }],
+      ["재무상태표 위치 누락", { ...paired, balance_sheet: { ...paired.balance_sheet, locator: undefined } }],
+      ["현금흐름표 위치 공백", { ...paired, cash_flow: { ...paired.cash_flow, locator: " " } }],
+      ["동일한 위치", { ...paired, cash_flow: { ...paired.cash_flow, locator: " BS_S " } }],
+      ["환산액만 같은 다른 단위", { ...paired, cash_flow: { ...paired.cash_flow, ...thousands } }],
       ["두 표의 차이 변경", { ...paired, difference_krw: "1" }],
       ["대조 결과에 한쪽 금액 누락", { ...paired, cash_flow: null }],
       ["미대조 사유 누락", { status: "not_compared" }],
