@@ -10,7 +10,7 @@
 | 어떤 값과 근거를 믿고 전달하는가 | [요구사항](specs/requirements.md) |
 | 지금 가능한 것과 남은 것은 무엇인가 | [시스템 상태](system-status.md) |
 | 다음 작업은 무엇인가 | [작업 상태](work-state.md) |
-| 에이전트·코드·CLI는 무엇을 맡는가 | [역할과 구조](design/architecture.md) |
+| 한 문장으로 요청하면 어떻게 엑셀까지 나오나 | [사용 설명서와 시스템 구성도](design/architecture.md) |
 | 어떤 실제 요청을 다루는가 | [업무 사례](specs/query-types.md) |
 | 공시를 찾고 원문을 가져오려면 | [공시 도구와 사용법](guides/filing-tools.md) |
 | 코드를 어디서 찾아야 하는가 | [Python 탐색 지도](design/python-layout.md) |

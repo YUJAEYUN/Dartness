@@ -4,7 +4,7 @@
 
 | 작업 | 먼저 읽을 문서 |
 |---|---|
-| 제품 방향·업무 수행·코드 보강 판단 | [업무 수행 기준](../specs/agent-work-contract.md), [역할](../design/architecture.md). 런타임은 Codex/Claude Code, CLI는 도구 호출 방식. 현금은 검증 사례이며 임의 요청 자동 지원은 미완료 |
+| 제품 방향·업무 수행·코드 보강 판단 | [업무 수행 기준](../specs/agent-work-contract.md), [실행 매뉴얼과 전수 검증 기록](../design/architecture.md). 런타임은 Codex/Claude Code, CLI는 도구 호출 방식. 현금은 검증 사례이며 임의 요청 자동 지원은 미완료 |
 | 코드 역할·의존성 경계 | [Python 탐색 지도](../design/python-layout.md), [자동 검사 규칙](../consistency.md#arch-001). cash/contract.py·result.py·evidence.py와 extraction/verification/workflows, tests/test_cash_architecture.py. 정적 import 검사와 실제 권한 격리를 구분 |
 | 현금 조회 순서와 중단 시 결과 | [단계별 코드와 테스트](../design/python-layout.md#cash-workflow), [전수 실행](../specs/universe-cash-run.md), [저장과 재개](../specs/cash-checkpoint.md), [금액 칸 검증](../specs/cash-cell-review.md). tests/test_cash_workflow_contract.py, tests/test_cash_execution_contract.py |
 | 원문 링크 검증·API 금액 충돌 공통화 | [코드 위치와 책임](../design/python-layout.md#viewer-result), [기존 금액 계약](../specs/cash-financial-api.md). cash/verification/viewer_result.py·cash_report.py·cash/workflows/survey.py, tests/test_viewer_path_regression.py·test_viewer_result.py. 두 경로의 검증 대상·오프라인·저장 범위 증명은 유지 |
@@ -42,7 +42,7 @@
 | 최신 관련 원문 우선 수집 | [사용자 승인·관련 기간·실제 원문 검증](../specs/latest-cash-source.md). cash/workflows/latest.py·universe.py·survey.py·checkpoint.py, tests/test_latest_period_scope.py. 최신 모드만 우선 수집, 비교열은 전체 경로 복귀, 지정일은 유지 |
 | 최신 유효 현금 공시 선택 | [이력 재검사·날짜/제출일 선택·관계·미지원 범위](../specs/latest-cash-source.md), [표지 날짜 검사](../specs/latest-cash-source.md#native-cover-dates). src/dartness/cash/workflows/latest.py, src/dartness/disclosures/history.py, tests/test_latest_cash.py. 지정 이력의 지원 정기보고서 안의 선택이며 전수/모든 정정 유형 완료가 아님 |
 | 저장 공시의 요청 기준일 선택 | [후보 생성·지원·보류와 실행](../specs/cash-report-slice.md#report-candidates). src/dartness/cash/extraction/candidates.py와 src/dartness/cash/workflows/snapshot.py가 실제 기간 열을 기존 날짜/후보 계약과 현금 실행에 연결합니다. tests/test_cash_snapshot.py. 제공 원문 묶음 안의 선택이며 전수·최신 정정·별도/개별 자동 판정은 미완료 |
-| M1 지정 공시 현금 실행 | [입력·지원 태그·범위·실패·검증](../specs/cash-report-slice.md). src/dartness/disclosures/section.py, src/dartness/cash_report.py, tests/test_cash_report.py. 전체 지정 원문에서 구역 선정 후 조건 비교. 전수·최신 정정·최종 엑셀은 미완료 |
+| M1 지정 공시 현금 실행 | [입력·지원 태그·범위·실패·검증](../specs/cash-report-slice.md). src/dartness/disclosures/section.py, src/dartness/cash_report.py, tests/test_cash_report.py. 지정 공시 한 건의 구역 선정과 조건 비교. 상장법인 전수 처리·엑셀·실제 재개는 [전수 검증 기록](../design/architecture.md), 정정 범위는 [최신 공시](../specs/latest-cash-source.md) 참고 |
 | 정정 전후 현금 셀 비교 | [출처·범위·두 값 비교와 한계](../specs/correction-cash-comparison.md). src/dartness/correction_cash.py, tests/test_correction_cash.py. 원화 현금 입력 비교이며 의미 추출·최신본 적용은 미구현 |
 | 전체 XML 정정·현금 바인딩 | [범위·기간·해시·미확인 경계](../specs/correction-evidence.md#native-binding). src/dartness/disclosures/document.py, src/dartness/correction_binding.py, tests/test_native_correction.py. 원문을 다시 읽어 기존 관계/셀 비교에 연결하며 최신 유효 버전 선택은 하지 않음 |
 | 실제 정정 웹 근거 관측 | [지원·해시·미확인 경계](../specs/correction-evidence.md#viewer-observation). src/dartness/correction_observation.py, src/dartness/correction_html.py, src/dartness/disclosures/viewer.py, tests/test_correction_observation.py. 양쪽 본문 목록과 정정표를 읽으며 전체 원문 바인딩·금액 영향·최신 유효성은 확정하지 않음 |
