@@ -479,3 +479,24 @@ def test_escaped_attribute_text_does_not_hide_a_valid_document(
     (match,) = _run(capsys, "find", *source, "--term", "본문")["matches"]
     assert match["text"] == "본문"
     assert not _run(capsys, "find", *source, "--term", "설명")["matches"]
+
+
+def test_literal_cell_keeps_priority_and_fallback_is_visible_across_pages(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _save_xml(
+        source,
+        """<DOCUMENT><BODY><TABLE>
+<TR><TD>부 여</TD><TD>부여</TD></TR>
+<TR><TD>당기</TD><TD>부　여</TD><TD>250</TD></TR>
+</TABLE></BODY></DOCUMENT>""",
+    )
+    query = [*source, "--term", "부여"]
+    page = _run(capsys, "find", *query, "--limit", "1")
+    (literal,) = page["matches"]
+    assert literal["cell"] == 2 and "spacing_ignored" not in literal
+    assert page["next_offset"] == 1
+    (spaced,) = _run(capsys, "find", *query, "--offset", "1")["matches"]
+    assert spaced["cell"] == 2 and spaced.get("spacing_ignored") is True
+    assert spaced["text"] == "당기 | 부 여 | 250"
+    assert _run(capsys, "verify", *query, "--locator", spaced["locator"])["match"] == spaced
