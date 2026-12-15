@@ -71,6 +71,7 @@ class _Result(TypedDict):
     match: _Match
     truncated: bool
     next_offset: int | None
+    unsearched: dict[str, object]
 
 
 def _run(capsys: pytest.CaptureFixture[str], *args: str) -> _Result:
@@ -313,4 +314,44 @@ def test_refuses_a_redirected_source_even_when_the_hash_is_valid(
     link = tmp_path / "redirect.zip"
     link.symlink_to(source[1])
     source[1] = str(link)
+    _reject(capsys, "find", *source, "--term", "TRY")
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        '<SPAN USERMARK="B"><ESG 평가 서비스></SPAN>',
+        "<DAISHIN SINGAPORE PTE. LTD.(싱가포르 현지법인)>",
+        "설명<CDP 활용 가능 분야 예시>",
+        "<NICE신용평가 신용등급체계>- 개별 신용등급별 정의",
+    ],
+)
+def test_unescaped_paragraph_labels_are_accounted_for_without_losing_table_evidence(
+    source: list[str], capsys: pytest.CaptureFixture[str], label: str
+) -> None:
+    _save_xml(
+        source,
+        f"""<DOCUMENT><BODY>
+<P>{label}</P>
+<TABLE><TR><TD>TRY</TD><TD>100</TD></TR></TABLE>
+</BODY></DOCUMENT>""",
+    )
+    query = [*source, "--term", "TRY"]
+    found = _run(capsys, "find", *query)
+    (row,) = found["matches"]
+    assert row["line"] == 3 and row["text"] == "TRY | 100"
+    assert found["unsearched"] == {"count": 1, "first_lines": [2]}
+    checked = _run(capsys, "verify", *query, "--locator", row["locator"])
+    assert checked["match"] == row and checked["unsearched"] == found["unsearched"]
+    absent = _run(capsys, "find", *source, "--term", "EUR")
+    assert not absent["matches"] and absent["unsearched"] == found["unsearched"]
+
+
+@pytest.mark.parametrize(
+    "markup", ["<TABLE 오류>", "<SCRIPT 숨김>", "<TR 머리글>", "<SPAN>", "<X A='1'>"]
+)
+def test_an_unclosed_element_still_rejects_the_document(
+    source: list[str], capsys: pytest.CaptureFixture[str], markup: str
+) -> None:
+    _save_xml(source, f"<DOCUMENT><BODY><P>TRY{markup}</P></BODY></DOCUMENT>")
     _reject(capsys, "find", *source, "--term", "TRY")
