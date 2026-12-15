@@ -2,11 +2,12 @@
 
 import hashlib
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 from dartness.cash.extraction.source_cells import source_nodes
-from dartness.cash.verification.cell_review import CellTask
-from dartness.interpretation import AgentRole
+from dartness.cash.verification.cell_review import CellExecutor, CellTask
+from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
 from dartness.subagent_handoff import load_task, source_chunks
 
 
@@ -68,6 +69,20 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
+def _verify_chunks(directory: Path, task: CellTask) -> None:
+    for name, payload in (("source", task.task.source_text), ("nodes", _catalogue(task))):
+        if (directory / name).is_symlink() or not (directory / name).is_dir():
+            raise ValueError("cell_packet_chunk_directory_symlink")
+        expected = source_chunks(payload)
+        if sorted(p.name for p in (directory / name).iterdir()) != [
+            f"{i:04}.txt" for i in range(len(expected))
+        ]:
+            raise ValueError("cell_packet_chunk_set_mismatch")
+        actual = [_read(directory / name / f"{i:04}.txt", 16384) for i in range(len(expected))]
+        if actual != expected:
+            raise ValueError("cell_packet_chunks_mismatch")
+
+
 def verify_cell_handoff(directory: Path, expected_task_sha256: str) -> CellTask:
     if directory.is_symlink():
         raise ValueError("cell_packet_directory_symlink")
@@ -83,18 +98,39 @@ def verify_cell_handoff(directory: Path, expected_task_sha256: str) -> CellTask:
     task = CellTask(raw_task, source_nodes(raw_task.source_text))
     if task.fingerprint != expected_task_sha256 or data != task.to_dict():
         raise ValueError("cell_packet_parent_binding_mismatch")
-    for name, payload in (("source", task.task.source_text), ("nodes", _catalogue(task))):
-        if (directory / name).is_symlink() or not (directory / name).is_dir():
-            raise ValueError("cell_packet_chunk_directory_symlink")
-        expected = source_chunks(payload)
-        if sorted(p.name for p in (directory / name).iterdir()) != [
-            f"{i:04}.txt" for i in range(len(expected))
-        ]:
-            raise ValueError("cell_packet_chunk_set_mismatch")
-        actual = [_read(directory / name / f"{i:04}.txt", 16384) for i in range(len(expected))]
-        if actual != expected:
-            raise ValueError("cell_packet_chunks_mismatch")
+    _verify_chunks(directory, task)
     for role in ("proposer", "reviewer"):
         if _read(directory / f"{role}-index.json", 128 * 1024) != _index(task, role):
             raise ValueError("cell_packet_role_index_mismatch")
     return task
+
+
+type RoleReader = Callable[[Path, AgentRole, str], AgentRun]
+
+
+def batch_cell_reader(directory: Path, read_role: RoleReader) -> CellExecutor:
+    """Let the parent start one role at a time. Files cannot authenticate the host."""
+
+    def verify(packet: Path, pin: str) -> None:
+        expected = {"task.json", "source", "nodes", "proposer-index.json", "reviewer-index.json"}
+        if packet.is_symlink() or {p.name for p in packet.iterdir()} != expected:
+            raise AgentExecutionError("output_invalid")
+        verify_cell_handoff(packet, pin)
+
+    def collect(task: CellTask, role: AgentRole) -> AgentRun:
+        pin = task.fingerprint
+        packet = directory / pin
+        try:
+            if role == "proposer":
+                prepare_cell_handoff(task, packet)
+            else:
+                verify(packet, pin)
+            response = read_role(packet / f"{role}-index.json", role, pin)
+            verify(packet, pin)
+            return response
+        except TimeoutError:
+            raise AgentExecutionError("timeout") from None
+        except (ValueError, OSError, RecursionError):
+            raise AgentExecutionError("output_invalid") from None
+
+    return collect

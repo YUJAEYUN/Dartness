@@ -11,13 +11,15 @@ from datetime import datetime, time, timedelta
 from pathlib import Path
 
 from dartness.cash.checkpoint import code_fingerprint, load_pinned_cash_roster, plan_fingerprint
+from dartness.cash.verification.cell_review import CellExecutor, CellTask
 from dartness.cash.workbook import write_cash_survey_workbook
 from dartness.cash.workflows.intake import IntakeExecution, _unique
-from dartness.cash.workflows.survey import CashSurveyEntry
-from dartness.cash.workflows.universe import collect_universe_cash
+from dartness.cash.workflows.survey import CashSurveyEntry, review_survey_cells
+from dartness.cash.workflows.universe import UniverseCashResult, collect_universe_cash
 from dartness.companies.universe import Clock
 from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.types import FetchSource, GuardedFetch, fetch_with_reservation
+from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
 from dartness.query_contract import SEOUL
 
 
@@ -61,17 +63,34 @@ def parse_cash_slice_config(raw: str) -> tuple[str, CashSliceOptions | None]:
     return json.dumps(envelope, ensure_ascii=False), CashSliceOptions(**options)
 
 
-def run_cash_slice(
-    bound: IntakeExecution,
-    options: CashSliceOptions,
-    root_checkpoint: Path,
-    *,
-    fetch: FetchSource,
-    web: Callable[[str], bytes],
-    clock: Clock,
+def _save_reviews(
+    result: UniverseCashResult,
+    index: int,
+    review: CellExecutor,
+    expired: Callable[[], bool],
     save: Callable[[str, bytes], None],
-) -> str | None:
-    """Save every finished prefix without extending a request or advancing over a gap."""
+) -> None:
+    def bounded(task: CellTask, role: AgentRole) -> AgentRun:
+        if expired():
+            raise AgentExecutionError("timeout")
+        response = review(task, role)
+        if expired():
+            raise AgentExecutionError("timeout")
+        return response
+
+    checks = review_survey_cells(result.survey, dict(result.collected_sources), bounded)
+    if checks:
+        data = {
+            "schema": "cash-cell-reviews-v1",
+            "tool_permission_isolation": "not_attested",
+            "companies": [entry.to_dict() for entry in checks],
+        }
+        save(
+            f"batches/{index:06d}/cell-reviews.json", json.dumps(data, ensure_ascii=False).encode()
+        )
+
+
+def _validate_slice_request(bound: IntakeExecution) -> None:
     plan = bound.plan
     if (
         not bound.checkpoint_enabled
@@ -84,6 +103,39 @@ def run_cash_slice(
         or plan.max_web_requests is not None
     ):
         raise ValueError("cash_slice_requires_fresh_latest_standalone_provider_budget")
+
+
+@dataclass(frozen=True)
+class _SliceWindow:
+    started: datetime
+    midnight: datetime
+
+    def stop(self, now: datetime, *, between_batches: bool) -> str | None:
+        if now < self.started:
+            raise ValueError("cash_slice_clock_reversed")
+        day_buffer = timedelta(minutes=7) if between_batches else timedelta(seconds=60)
+        if now >= self.midnight - day_buffer:
+            return "cash_slice_execution_day_boundary"
+        minutes = 43 if between_batches else 49
+        if now >= self.started + timedelta(minutes=minutes):
+            return "cash_slice_time_budget"
+        return None
+
+
+def run_cash_slice(
+    bound: IntakeExecution,
+    options: CashSliceOptions,
+    root_checkpoint: Path,
+    *,
+    fetch: FetchSource,
+    web: Callable[[str], bytes],
+    clock: Clock,
+    save: Callable[[str, bytes], None],
+    cell_review: CellExecutor | None = None,
+) -> str | None:
+    """Save every finished prefix without extending a request or advancing over a gap."""
+    _validate_slice_request(bound)
+    plan = bound.plan
     started = clock()
     bound.check_time(started)
     roster = load_pinned_cash_roster(root_checkpoint, options.roster_sha256, plan, started)
@@ -93,8 +145,7 @@ def run_cash_slice(
         raise ValueError("cash_slice_start_outside_roster")
     end = min(start + options.max_batches * plan.max_companies, len(codes))
     midnight = datetime.combine(roster.execution_date + timedelta(days=1), time.min, SEOUL)
-    batch_end = started + timedelta(minutes=43)
-    request_end = started + timedelta(minutes=49)
+    window = _SliceWindow(started, midnight)
     counts = Counter({"document_match": 0, "document_non_match": 0, "needs_review": 0})
     market_counts = Counter({"Y": 0, "K": 0, "N": 0})
     processed: list[dict[str, object]] = []
@@ -103,20 +154,10 @@ def run_cash_slice(
     plan_sha256 = plan_fingerprint(plan)
     api_requests = web_requests = 0
 
-    def time_stop(now: datetime, *, between_batches: bool) -> str | None:
-        if now < started:
-            raise ValueError("cash_slice_clock_reversed")
-        day_buffer = timedelta(minutes=7) if between_batches else timedelta(seconds=60)
-        if now >= midnight - day_buffer:
-            return "cash_slice_execution_day_boundary"
-        if now >= (batch_end if between_batches else request_end):
-            return "cash_slice_time_budget"
-        return None
-
     def checked_fetch(endpoint: str, params: dict[str, str], reserve: Callable[[], None]) -> bytes:
         def checked_reserve() -> None:
             nonlocal api_requests
-            if reason := time_stop(clock(), between_batches=False):
+            if reason := window.stop(clock(), between_batches=False):
                 raise CollectionError(reason)
             reserve()
             api_requests += 1
@@ -125,7 +166,7 @@ def run_cash_slice(
 
     def checked_web(url: str) -> bytes:
         nonlocal web_requests
-        if reason := time_stop(clock(), between_batches=False):
+        if reason := window.stop(clock(), between_batches=False):
             raise CollectionError(reason)
         web_requests += 1
         return web(url)
@@ -166,7 +207,7 @@ def run_cash_slice(
 
     persist(started, "collecting_slice")
     for index in range(start, end, plan.max_companies):
-        if stop := time_stop(clock(), between_batches=True):
+        if stop := window.stop(clock(), between_batches=True):
             persist(clock(), "stopped_slice", stop)
             return stop
         selected = codes[index : min(index + plan.max_companies, end)]
@@ -215,6 +256,17 @@ def run_cash_slice(
             persist(clock(), "stopped_slice", result.stop_reason)
             return result.stop_reason
         persist(clock(), "collecting_slice")
+        if cell_review is not None:
+            _save_reviews(
+                result,
+                index,
+                cell_review,
+                lambda: window.stop(clock(), between_batches=False) is not None,
+                save,
+            )
+            if review_stop := window.stop(clock(), between_batches=False):
+                persist(clock(), "stopped_slice", review_stop)
+                return review_stop
     persist(clock(), "complete_slice")
     return None
 

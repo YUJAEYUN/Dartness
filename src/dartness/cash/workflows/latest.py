@@ -25,7 +25,7 @@ from dartness.cash.extraction.candidates import (
     read_cash_candidates,
 )
 from dartness.cash.result import CashReportResult, FinancialCashResult
-from dartness.cash.verification.cell_review import CellTask
+from dartness.cash.verification.cell_review import CellExecutor, CellTask
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.report import (
     inspect_cash_report,
@@ -41,6 +41,7 @@ from dartness.disclosures.market_history import MarketCompanyHistory
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer import MAX_VIEWER_PAGE_BYTES, viewer_section_url
+from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
 from dartness.query_contract import QueryRun, SelectedDate, select_date
 from dartness.subagent_handoff import RecordedSubagents
 
@@ -515,7 +516,7 @@ class _SourceSelection:
         source: StoredCashReport,
         meta: NativeReportMetadata,
         actual_date: date,
-        recorded: RecordedSubagents | None = None,
+        reviewer: CellExecutor | None = None,
     ) -> CashReportResult:
         scope: CashScope = "consolidated" if self.basis == "consolidated" else "standalone"
         return inspect_cash_report(
@@ -526,14 +527,14 @@ class _SourceSelection:
             source.archive,
             self.request.run.executed_at,
             report_code=meta.report_code,
-            cell_reviewer=replay_cell_review(recorded) if recorded is not None else None,
+            cell_reviewer=reviewer,
         )
 
     def read(
         self,
         source: StoredCashReport,
         meta: NativeReportMetadata,
-        recorded: RecordedSubagents | None,
+        reviewer: CellExecutor | None,
     ) -> None:
         run, key = self.request.run, self.request.key
         candidates = read_cash_candidates(
@@ -541,12 +542,12 @@ class _SourceSelection:
         )
         if (
             candidates.failure
-            and recorded is not None
+            and reviewer is not None
             and meta.correction is None
             and run.earliest_date <= meta.period_end <= run.anchor_date
         ):
             # Only the attested cover period, not an inferred comparative date.
-            self.reviewed = self.inspect(source, meta, meta.period_end, recorded)
+            self.reviewed = self.inspect(source, meta, meta.period_end, reviewer)
             if isinstance(self.reviewed.value, CashValue) and self.reviewed.cell_review_audit:
                 recovered = candidate_from_cash_value(source, key, self.reviewed.value)
                 candidates = ReportCashCandidates(source, (recovered,))
@@ -628,7 +629,30 @@ def query_latest_cash(
     request = _latest_request(
         run, corp_code, basis, minimum_krw, latest_period_only, recorded_cell_review, financial_api
     )
-    selection = _SourceSelection(request, basis, minimum_krw)
+    reviewer = replay_cell_review(recorded_cell_review) if recorded_cell_review else None
+    return _select_cash(
+        _SourceSelection(request, basis, minimum_krw),
+        history,
+        reports,
+        bodies,
+        pairs,
+        financial_api,
+        latest_period_only,
+        reviewer,
+    )
+
+
+def _select_cash(
+    selection: _SourceSelection,
+    history: CashFilingHistory,
+    reports: tuple[StoredCashReport, ...],
+    bodies: tuple[BodyObservation, ...],
+    pairs: tuple[CorrectionPair, ...],
+    financial_api: FinancialApiConfig | None,
+    latest_period_only: bool,
+    reviewer: CellExecutor | None,
+) -> LatestCashResult:
+    request = selection.request
     report = None
     validity = None
     correction_lookup = None
@@ -637,9 +661,9 @@ def query_latest_cash(
     try:
         archives = _listed_archives(request, history, reports, latest_period_only)
         metadata = {receipt: _metadata(source) for receipt, source in archives.items()}
-        recorded = recorded_cell_review if len(archives) == 1 else None
+        eligible = reviewer if len(archives) == 1 else None
         for receipt, source in archives.items():
-            selection.read(source, metadata[receipt], recorded)
+            selection.read(source, metadata[receipt], eligible)
         chosen = selection.choose(metadata, latest_period_only)
         receipt = chosen.source.document_id.removesuffix(".xml")
         checked = _validity(request, receipt, chosen.actual_date, archives, metadata, bodies, pairs)
@@ -651,7 +675,7 @@ def query_latest_cash(
         result = selection.reviewed or selection.inspect(selected, meta, chosen.actual_date)
         if not isinstance(result.value, CashValue) or result.failure:
             raise ValueError("selected_source_unavailable")
-        report = replace(result, request_run=run)
+        report = replace(result, request_run=request.run)
     except (ValueError, CollectionError) as error:
         reason = str(error)
         chosen = None
@@ -667,7 +691,7 @@ def query_latest_cash(
         request,
         history,
         reports,
-        minimum_krw,
+        selection.minimum_krw,
         tuple(selection.sources),
         report,
         reason,
@@ -717,3 +741,32 @@ def latest_cell_task(
     except (ValueError, CollectionError):
         # The survey retains the original hold even when a review cannot be prepared.
         return None
+
+
+def review_latest_cells(
+    previous: LatestCashResult,
+    basis: CashBasis,
+    bodies: tuple[BodyObservation, ...],
+    reviewer: CellExecutor,
+) -> LatestCashResult | None:
+    """The same eligibility check applies to a single firm and to survey batches."""
+    task = latest_cell_task(previous, basis, bodies)
+    if task is None:
+        return None
+    pin = task.fingerprint
+
+    def checked(current: CellTask, role: AgentRole) -> AgentRun:
+        if current.fingerprint != pin:
+            raise AgentExecutionError("output_invalid")
+        return reviewer(current, role)
+
+    return _select_cash(
+        _SourceSelection(previous.request, basis, previous.minimum_krw),
+        previous.history,
+        previous.inputs,
+        bodies,
+        (),
+        financial_api=None,
+        latest_period_only=True,
+        reviewer=checked,
+    )
