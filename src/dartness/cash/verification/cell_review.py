@@ -286,6 +286,17 @@ def _selection_evidence(
     )
 
 
+def _covers_period(node: SourceNode, table: int, row: int, columns: set[int]) -> bool:
+    """A merged cell may start in an earlier row or outside the period columns."""
+    return (
+        node.table == table
+        and node.row is not None
+        and node.row <= row < node.row + node.rowspan
+        and node.column is not None
+        and not columns.isdisjoint(range(node.column, node.column + node.colspan))
+    )
+
+
 def validate_cells(
     task: CellTask,
     selection: CellSelection,
@@ -338,10 +349,7 @@ def validate_cells(
     candidates = [
         n
         for n in nodes
-        if n.table == value.table
-        and n.row == value.row
-        and n.column is not None
-        and n.column in columns
+        if _covers_period(n, value.table, value.row, columns)
         and isinstance(normalize_krw_amount(AmountInput(n.text, applied_unit)), NormalizedAmount)
     ]
     if candidates != [value]:
