@@ -4,7 +4,7 @@ import json
 from decimal import Decimal
 
 import pytest
-from test_cash_cell_review import HTML, archive_for
+from test_cash_cell_review import HTML, archive_for, choose
 from test_cash_report import NOW, QUERY, D
 
 from dartness.cash.result import CashReportResult
@@ -64,3 +64,45 @@ def test_unique_date_still_matches_with_a_neutral_or_consistent_header(parent: s
     report = _review(parent, "2025.12.31", "2024.12.31", 1)
     assert report.status == "document_match"
     assert report.cell_review_audit and report.cell_review_audit.selection is not None
+
+
+def test_a_merged_amount_starting_under_notes_still_covers_another_current_column() -> None:
+    # The last cell spans both the notes column and another column labelled 제1기.
+
+    html = (
+        HTML.replace('colspan="2">기간', 'colspan="3">기간')
+        .replace("<TH>제0기</TH>", "<TH>주석</TH><TH>제1기</TH>")
+        .replace("<TD>1</TD>", '<TD colspan="2">1</TD>')
+    )
+    report = inspect_cash_report(
+        D,
+        QUERY,
+        "individual",
+        Decimal("50000000000"),
+        archive_for(html),
+        NOW,
+        cell_reviewer=choose,
+    )
+    assert report.status == "needs_review" and report.to_dict()["amount_krw"] is None
+    assert report.cell_review_audit
+    assert report.cell_review_audit.reason == "ambiguous_cell_amount_columns"
+
+
+def test_an_amount_from_above_can_span_another_cash_column() -> None:
+    html = HTML.replace("<TH>제0기</TH>", "<TH>제1기</TH>").replace(
+        "<TR><TD>현금및현금성자산</TD><TD>50,000,000</TD><TD>1</TD></TR>",
+        '<TR><TD>기타</TD><TD></TD><TD rowspan="2">1</TD></TR>'
+        "<TR><TD>현금및현금성자산</TD><TD>50,000,000</TD></TR>",
+    )
+    report = inspect_cash_report(
+        D,
+        QUERY,
+        "individual",
+        Decimal("50000000000"),
+        archive_for(html),
+        NOW,
+        cell_reviewer=choose,
+    )
+    assert report.status == "needs_review" and report.to_dict()["amount_krw"] is None
+    assert report.cell_review_audit
+    assert report.cell_review_audit.reason == "ambiguous_cell_amount_columns"
