@@ -511,3 +511,14 @@ def test_other_colon_titles_allow_padding_and_still_reject_invalid_suffixes(
     assert result["unsearched"] == {"count": 1, "first_lines": [1]}
     _save_xml(source, paragraph.replace("사업 개요", " " * 12_000 + "단어!"))
     _reject(capsys, "find", *source, "--term", "본문")
+
+
+@pytest.mark.parametrize(
+    "paragraph",
+    ["<P>R<PUBG: 배틀그라운드/>SU</P>", "<P><SCRIPT: 숨김>RSU</SCRIPT:></P>"],
+)
+def test_unrecognized_trailing_colon_cannot_expose_or_join_text(
+    source: list[str], capsys: pytest.CaptureFixture[str], paragraph: str
+) -> None:
+    _save_xml(source, f"<DOCUMENT><BODY>{paragraph}</BODY></DOCUMENT>")
+    _reject(capsys, "find", *source, "--term", "RSU")
