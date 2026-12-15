@@ -25,6 +25,7 @@ from dartness.cash.workflows.latest import (
     CorrectionPair,
     _periodic_rows,
     latest_period_rows,
+    periodic_candidates,
     query_latest_cash,
 )
 from dartness.cash.workflows.survey import (
@@ -249,14 +250,8 @@ def _collect_sources(
             clock=clock,
         )
         history, rows = load_captured_history(manifest, files, clock())
-    periodic = tuple(
-        r
-        for r in rows
-        if any(kind in r.report_name for kind in ("사업보고서", "반기보고서", "분기보고서"))
-    )
     latest_period_only = plan.request.mode == "latest"
-    if latest_period_only:
-        periodic = latest_period_rows(rows)
+    periodic = latest_period_rows(rows) if latest_period_only else periodic_candidates(rows)
     if not periodic:
         raise ValueError("no_periodic_sources_in_captured_history")
     if len(periodic) > plan.max_reports_per_company:

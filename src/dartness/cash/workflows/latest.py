@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -52,6 +53,10 @@ _REGULAR_TITLE = re.compile(r"(?:\[기재정정\])?" + _PERIODIC_TITLE)
 _LATEST_TITLE = re.compile(
     r"(?:\[기재정정\]|(?P<attachment>\[(?:첨부정정|첨부추가)\]))?" + _PERIODIC_TITLE
 )
+_FILING_EXTENSION = re.compile(
+    r"(?:\[기재정정\])?사업보고서제출기한연장신고서\s*\((?!0000)[0-9]{4}\.(?:0[1-9]|1[0-2])\)"
+)
+_MEETING_WITHDRAWAL = re.compile(r"\[기재정정\]주주총회소집결의\s*\(임시주주총회-철회\)")
 _INSIDER_PLAN_WITHDRAWAL_TITLE = "임원ㆍ주요주주특정증권등거래계획철회보고서"
 
 
@@ -257,15 +262,35 @@ def _metadata(report: StoredCashReport) -> NativeReportMetadata:
     return meta
 
 
-def _periodic_title_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
-    periodic = tuple(
-        row for row in items if any(kind in row.report_name for kind in PERIODIC_KINDS.values())
-    )
-    if any(
-        row.report_name != _INSIDER_PLAN_WITHDRAWAL_TITLE
-        and any(word in row.report_name for word in ("철회", "정정명령", "제출요구"))
+def _mentions(title: str, words: Iterable[str]) -> bool:
+    # Broaden detection of possible reports and warnings, never the exemptions.
+    compact = "".join(title.split())
+    return any(word in compact for word in words)
+
+
+def periodic_candidates(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
+    """Select cash report archives without dropping unsupported titles from validation."""
+    return tuple(
+        row
         for row in items
-    ) or any("철" in row.remarks for row in periodic):
+        if _mentions(row.report_name, PERIODIC_KINDS.values())
+        and not _FILING_EXTENSION.fullmatch(row.report_name.strip())
+    )
+
+
+def _requires_withdrawal_review(title: str) -> bool:
+    if not _mentions(title, ("철회", "정정명령", "제출요구")):
+        return False
+    return title != _INSIDER_PLAN_WITHDRAWAL_TITLE and not _MEETING_WITHDRAWAL.fullmatch(
+        title.strip()
+    )
+
+
+def _periodic_title_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
+    periodic = periodic_candidates(items)
+    if any(_requires_withdrawal_review(row.report_name) for row in items) or any(
+        "철" in row.remarks for row in periodic
+    ):
         raise ValueError("withdrawal_or_order_requires_review")
     return periodic
 

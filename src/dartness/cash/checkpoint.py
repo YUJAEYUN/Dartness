@@ -24,6 +24,7 @@ from dartness.cash.workflows.latest import (
     CorrectionLookup,
     CorrectionPair,
     latest_period_rows,
+    periodic_candidates,
     same_day_correction_lookup,
 )
 from dartness.cash.workflows.survey import (
@@ -619,14 +620,11 @@ class CashCheckpoint:
             latest_period_only and self.plan.request.mode != "latest"
         ):
             raise CheckpointError("checkpoint_latest_period_scope_invalid")
+        listed = tuple(rows.values())
         scoped_rows = (
-            latest_period_rows(tuple(rows.values())) if latest_period_only else tuple(rows.values())
+            latest_period_rows(listed) if latest_period_only else periodic_candidates(listed)
         )
-        expected = {
-            r.receipt
-            for r in scoped_rows
-            if any(kind in r.report_name for kind in ("사업보고서", "반기보고서", "분기보고서"))
-        }
+        expected = {row.receipt for row in scoped_rows}
         if (
             not expected
             or len(expected) > self.plan.max_reports_per_company
