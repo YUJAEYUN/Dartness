@@ -245,15 +245,18 @@ def _column_period(
     return label, actual
 
 
+def check_cell_scope(nodes: tuple[SourceNode, ...], basis: CashBasis) -> None:
+    """A merged grid can hide an opposing title even after the selected amount."""
+    for node in nodes:
+        check_statement_title(node.text, basis, "재무상태표")
+
+
 def _check_group_context(
     context_nodes: tuple[SourceNode, ...],
-    basis: CashBasis,
     label: str,
     actual: date,
     applied_unit: str,
 ) -> None:
-    for node in context_nodes:
-        check_statement_title(node.text, basis, "재무상태표")
     periods = [p for node in context_nodes if (p := _period(node.text)) is not None]
     check_period_order(periods)
     mapped_dates = {day for term, day in periods if term == label}
@@ -328,7 +331,8 @@ def validate_cells(
     if applied_unit is None:
         raise ValueError("explicit_cell_unit_required")
     # Start at the code-verified group boundary, never at an agent-selected node.
-    _check_group_context(nodes[: value.id], basis, label, actual, applied_unit)
+    check_cell_scope(nodes, basis)
+    _check_group_context(nodes[: value.id], label, actual, applied_unit)
     candidates = [
         n
         for n in nodes

@@ -17,7 +17,13 @@ from dartness.cash.contract import (
 )
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import CashReportResult
-from dartness.cash.verification.cell_review import CellExecutor, CellTask, cell_task, review_cells
+from dartness.cash.verification.cell_review import (
+    CellExecutor,
+    CellTask,
+    cell_task,
+    check_cell_scope,
+    review_cells,
+)
 from dartness.cash.verification.interpretation import interpret_cash_section
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure, ReportSection
@@ -47,7 +53,13 @@ def pending_cell_task(
         or section.kind != "tagged_balance"
     ):
         return None
-    return cell_task(value.query, basis, value.evidence, section)
+    try:
+        task = cell_task(value.query, basis, value.evidence, section)
+        check_cell_scope(task.nodes, basis)
+    except ValueError:
+        # An invalid grid or contradictory title cannot be repaired by selecting cells.
+        return None
+    return task
 
 
 def inspect_cash_report(
