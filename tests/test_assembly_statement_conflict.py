@@ -162,3 +162,25 @@ def test_saving_a_match_with_conflicting_statement_evidence_is_rejected(
     with pytest.raises(ValueError, match="cash_review_amount_mismatch"):
         export_cash_run_review(data.root, output)
     assert not output.exists()
+
+
+@pytest.mark.parametrize("digest", [None, "not-a-digest"])
+def test_matching_cells_without_a_valid_document_fingerprint_cannot_be_exported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, digest: str | None
+) -> None:
+    _with_closing_cash(monkeypatch, 700)
+    data = _run_inputs(tmp_path, monkeypatch, include_review=False)
+    folder = tmp_path / "assembled"
+    assemble_cash_evaluation(data.root, data.pin, data.history_start, (data.first,), folder)
+    path = folder / "report.json"
+    payload = json.loads(path.read_text())
+    report = payload["survey"]["companies"][1]["query_result"]["selected_report"]
+    pair = report["statement_comparison"]
+    assert pair["status"] == "matched"
+    for row in (report, pair["balance_sheet"], pair["cash_flow"]):
+        row["document_sha256"] = digest
+    path.write_text(json.dumps(payload))
+    output = tmp_path / "rejected.json"
+    with pytest.raises(ValueError, match="cash_review_amount_mismatch"):
+        export_cash_run_review(folder, output)
+    assert not output.exists()
