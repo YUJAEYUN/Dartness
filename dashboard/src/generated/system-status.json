@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "ebff631b7a68267a1f40100569f410f73bfdf16fa63ed2d06f405aef313839d7",
+  "sourceSha256": "e05179a4457738ed6031cfdb3e23222fead6135885242bd290a53c1058082929",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
   "architecture": {
     "points": [
@@ -174,8 +174,8 @@
         "status": "일부",
         "column": 2,
         "row": 0,
-        "scope": "최신 원문과 정정 관계를 확인합니다. 검토를 켜면 해석이 어려운 표에서 두 세션이 고른 금액 칸을 대조해 최초 결과와 따로 기록합니다.",
-        "evidence": "[최신 자료 선택 계약](specs/latest-cash-source.md), [작업 상태](work-state.md)"
+        "scope": "제출기한 연장 신고와 임시주총 철회를 구분하고 최신 원문과 정정 관계를 확인합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조해 최초 결과와 따로 기록합니다.",
+        "evidence": "[최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [작업 상태](work-state.md)"
       },
       {
         "id": "gates",

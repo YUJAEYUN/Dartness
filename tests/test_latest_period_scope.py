@@ -382,3 +382,34 @@ def test_comparison_only_fallback_keeps_older_attachment_on_hold() -> None:
     assert [p["rcept_no"] for e, p in source.calls if e == "document.xml"] == [
         source.current_receipt
     ]
+
+
+@pytest.mark.parametrize(
+    ("title", "reason"),
+    [
+        ("철 회신고서", "withdrawal_or_order_requires_review"),
+        ("정정 명령", "withdrawal_or_order_requires_review"),
+        ("제출 요구", "withdrawal_or_order_requires_review"),
+        ("[기재정정]주주총회소집결의 (임시주주총회-철 회)", "withdrawal_or_order_requires_review"),
+        ("[기재정정]분기 보고서 (2026.09)", "unsupported_periodic_filing"),
+        ("사업 보고서제출기한연장신고서 (2025.12)", "unsupported_periodic_filing"),
+    ],
+)
+def test_spaced_warning_cannot_be_ignored_or_normalized_into_a_known_notice(
+    title: str, reason: str
+) -> None:
+    current = synthetic(True)
+    notice = replace(current.disclosure, receipt="20261120000001", report_name=title)
+    for latest_period_only in (False, True):
+        result = query_latest_cash(
+            request(None),
+            CORP,
+            "separate",
+            Decimal(650),
+            history_for((current.disclosure, notice)),
+            (current,),
+            (body(current),),
+            latest_period_only=latest_period_only,
+        )
+        assert result.status == "needs_review" and result.reason == reason
+        assert result.report is None

@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0253-cash-filing-notices.md",
+      "sha256": "6ffcdf0ddac2fce0a61daba156eee71efbcc36d65d801d3e69a72a6ed986e351",
+      "pr": 253,
+      "issue": 252,
+      "date": "2026-12-15",
+      "stages": [
+        "B",
+        "C"
+      ],
+      "title": "제출기한 연장과 임시주총 철회가 있어도 재무제표 찾기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "사업보고서 제출기한 연장 신고와 임시주총 소집 철회가 있어도 실제 재무제표를 찾아 확인합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "광명전기는 사업보고서 제출기한을 연장했고, 현대사료는 임시주총 소집을 철회했습니다. 두 공시가 목록에 있어도 9월 분기보고서를 찾았습니다. 전체 이력은 남기고 별도 신고를 재무제표 원문 수와 다운로드 한도에서 뺍니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 재무제표와 무관한 신고를 구분하기로 했습니다. 에이전트는 실제 목록에서 확인한 두 제목을 기준으로 구현했습니다. 실제 보고서가 철회되거나 철회 대상이 모호하면 계속 보류합니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "새로 고른 원문 후보 수와 현금 조건을 충족한 법인 수를 구분해서 봅니다. 최초 엑셀은 그대로입니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "저장 목록 2,768곳에서 36곳의 후보가 추가됐습니다. 두 법인의 이력을 새로 받아 원문과 화면을 대조했고 둘 다 500억 원 미만이었습니다. 모든 철회·정정 유형이나 새 전수조사의 정확도를 확인한 것은 아닙니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[조회 기준과 실제 공시 금액](../specs/latest-cash-source.md#notice-check)",
+              "[이슈와 검사 기록](https://github.com/YUJAEYUN/Dartness/issues/252)",
+              "[테스트와 변경 내역](https://github.com/YUJAEYUN/Dartness/pull/253)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0251-cash-batch-review.md",
       "sha256": "a516b164d3b187b7c0ce25d1d173223881ca26dc764ce40f290f7d5a2fd9525b",
       "pr": 251,

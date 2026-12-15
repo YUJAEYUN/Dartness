@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from dartness.cash.extraction.candidates import StoredCashReport
-from dartness.cash.workflows.latest import BodyObservation, CorrectionPair
+from dartness.cash.workflows.latest import BodyObservation, CorrectionPair, periodic_candidates
 from dartness.correction_binding import CorrectionWebInputs
 from dartness.disclosures.bundle import (
     collection_array,
@@ -25,11 +25,7 @@ from dartness.disclosures.types import Disclosure
 def load_reports(
     roots: tuple[Path, ...], rows: tuple[Disclosure, ...]
 ) -> tuple[StoredCashReport, ...]:
-    expected = {
-        r.receipt: r
-        for r in rows
-        if any(k in r.report_name for k in ("사업보고서", "반기보고서", "분기보고서"))
-    }
+    expected = {row.receipt: row for row in periodic_candidates(rows)}
     loaded: dict[str, StoredCashReport] = {}
     for root in roots:
         manifest = read_collection_json(root / "manifest.json")

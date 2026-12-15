@@ -18,7 +18,12 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.result import CashReportResult
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import write_cash_matches_workbook
-from dartness.cash.workflows.latest import BodyObservation, LatestCashResult, query_latest_cash
+from dartness.cash.workflows.latest import (
+    BodyObservation,
+    LatestCashResult,
+    periodic_candidates,
+    query_latest_cash,
+)
 from dartness.dart_collect import corp_codes
 from dartness.disclosures.bundle import load_history
 from dartness.disclosures.client import fetch_bytes
@@ -157,11 +162,7 @@ def _capture_history(
 def _periodic_sources(
     cap: Capture, stock: str, listed: tuple[Disclosure, ...]
 ) -> tuple[tuple[StoredCashReport, ...], tuple[BodyObservation, ...]]:
-    periodic = tuple(
-        r
-        for r in listed
-        if any(word in r.report_name for word in ("사업보고서", "반기보고서", "분기보고서"))
-    )
+    periodic = periodic_candidates(listed)
     if not 1 <= len(periodic) <= 2:
         raise CollectionError("sample_periodic_count_outside_one_or_two")
     receipts = [r.receipt for r in periodic]
