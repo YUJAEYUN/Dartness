@@ -102,6 +102,8 @@ class _Search(HTMLParser):
             if term is not None
             else None
         )
+        compact = "".join(term.split()) if term else ""
+        self.hangul_label = compact if re.fullmatch("[가-힣]+", compact) else None
         self.page, self.locator = page, locator
         self.count = 0
         self.unsearched_count = 0
@@ -122,14 +124,18 @@ class _Search(HTMLParser):
         # words is not an XML attribute list. Never infer displayed text from it.
         if not self.block or self.block.tag != "p" or self.tags[-1] not in ("p", "span"):
             return False
-        if not self._visible() or not attrs or tag in _STRUCTURE or tag.startswith("section-"):
+        # HTMLParser treats the colon after a title prefix as part of the tag name.
+        name = tag.removesuffix(":")
+        if not self._visible() or not attrs or name in _STRUCTURE or name.startswith("section-"):
             return False
         raw = self.get_starttag_text() or ""
         return all(value is None for _, value in attrs) and bool(
-            re.fullmatch(r"<[\w.() -]+>", raw) and re.search("[가-힣]", raw)
+            re.fullmatch(r"<(?:[A-Za-z][\w.-]*: +)?[\w.() -]+>", raw) and re.search("[가-힣]", raw)
         )
 
     def _check_structure(self, tag: str) -> None:
+        if "<" in (self.get_starttag_text() or "")[1:]:
+            raise ValueError("nested_tag_in_attribute")
         if not self.tags and (self.seen_body or tag != "document"):
             raise ValueError("invalid_root")
         if (self.tags and tag == "document") or len(self.tags) >= 64:
@@ -214,21 +220,34 @@ class _Search(HTMLParser):
                 self.recent.clear()
         self.tags.pop()
 
-    def _finish(self, block: _Block) -> None:
-        values = [" ".join("".join(cell.parts).split()) for cell in block.cells]
-        text = " | ".join(values)
-        # Search individual physical cells. No match can cross a boundary or hit a separator.
+    def _search_block(self, block: _Block, values: list[str], text: str) -> None:
+        # Keep existing cell locations when a row also contains a spaced label.
+        fallback: tuple[int, int] | None = None
         start = 0
         for index, value in enumerate(values):
             if self.pattern is not None:
-                found = self.pattern.search(value)
-                if found:
+                if found := self.pattern.search(value):
                     self._record(block, index, text, start + found.start())
-                    break
+                    return
+                if (
+                    fallback is None
+                    and block.tag == "tr"
+                    and self.hangul_label is not None
+                    and value.replace(" ", "") == self.hangul_label
+                ):
+                    fallback = index, start
             elif block.cells[index].code == self.code:
                 self._record(block, index, text, start)
-                break
+                return
             start += len(value) + 3
+        if fallback is not None:
+            index, start = fallback
+            self._record(block, index, text, start, spacing_ignored=True)
+
+    def _finish(self, block: _Block) -> None:
+        values = [" ".join("".join(cell.parts).split()) for cell in block.cells]
+        text = " | ".join(values)
+        self._search_block(block, values, text)
         snippet = block.snippet(text)
         if block.tag in _TITLES and self.tags[-2] != "body":
             self.titles[len(self.tags) - 1] = snippet
@@ -241,7 +260,9 @@ class _Search(HTMLParser):
         if len(self.tables) <= 1 and any(values):
             self.recent.append(snippet)
 
-    def _record(self, block: _Block, index: int, text: str, focus: int) -> None:
+    def _record(
+        self, block: _Block, index: int, text: str, focus: int, *, spacing_ignored: bool = False
+    ) -> None:
         self.count += 1
         if self.locator is None and self.count - 1 not in self.page:
             return
@@ -250,6 +271,8 @@ class _Search(HTMLParser):
         if self.locator is not None and key != self.locator:
             return
         result = block.snippet(text, focus)
+        if spacing_ignored:
+            result["spacing_ignored"] = True
         result.update(
             locator=key,
             kind=block.tag,
