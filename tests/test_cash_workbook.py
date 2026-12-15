@@ -105,8 +105,9 @@ def test_precision_loss_is_rejected_instead_of_silently_changing_amount(
         amount_krw=Decimal("1234567890123456"),
     )
     path = tmp_path / "result.xlsx"
+    # This synthetic value has no second statement. Test Excel precision in isolation.
     with pytest.raises(ValueError, match="excel_numeric_precision"):
-        write_cash_report_workbook(replace(result, value=changed), path)
+        write_cash_report_workbook(replace(result, value=changed, statement_comparison=None), path)
     assert not path.exists()
 
 

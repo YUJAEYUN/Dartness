@@ -46,3 +46,15 @@ def test_other_document_cannot_supply_cash_flow_with_original_fingerprint() -> N
         document = archive.read(other.disclosure.receipt + ".xml")
     with pytest.raises(ValueError, match="cash_statement_document_mismatch"):
         compare_statements(document, result.value, NOW, report_code="11013")
+
+
+def test_verified_amount_cannot_change_while_keeping_other_statement() -> None:
+    result = inspect(paired_report(FLOW.replace("292,306,395", "232,751,377")))
+    assert isinstance(result.value, CashValue)
+    changed = replace(
+        result.value,
+        raw_amount=replace(result.value.raw_amount, raw_value="232,751,378"),
+        amount_krw=result.value.amount_krw + 1,
+    )
+    with pytest.raises(ValueError, match="statement_comparison_balance_mismatch"):
+        replace(result, value=changed)
