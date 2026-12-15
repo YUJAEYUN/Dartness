@@ -2,6 +2,66 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0243-runtime-manual.md",
+      "sha256": "adf85ef72c23202a2969d190ad8b7d1853bb9ee2b9cbbde2915b179387d5a6d0",
+      "pr": 243,
+      "issue": 242,
+      "date": "2026-12-15",
+      "stages": [
+        "A",
+        "C",
+        "D",
+        "F",
+        "I"
+      ],
+      "title": "한 문장의 요청이 공시 근거와 엑셀이 되기까지",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "한 문장으로 요청한 조회가 질문, 공시 선택, 금액 대조를 거쳐 엑셀에 도착하는 과정을 실제 사례로 설명합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "실행 매뉴얼에 동진쎄미켐과 대신증권의 서로 다른 표와 단위를 비교했습니다. 시스템 지도에 남아 있던 전수 미실행 문구를 고치고, 첫 전수 결과와 보완 엑셀을 구분했습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 실행 구조를 쉽게 파악할 수 있는 매뉴얼을 요청했습니다. 에이전트는 실제 실행 기록으로 문서와 화면의 상태 설명을 대조했습니다. 조회 기준이나 실행 권한은 바뀌지 않았습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "문서 변경에 필요한 추가 결정은 없습니다. 사용자 평가와 어려운 공시 검토는 각각 기존 이슈에서 확인합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "12월 9일 보관 기록으로 명부 2,768곳과 판정한 2,376곳의 환산액을 다시 계산하고, 나머지 392곳의 사유를 묶었습니다. 새 전수 조회, 모든 원문 재판독, 모든 에이전트의 권한 제한은 이번 기록으로 확인할 수 없습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[실행 매뉴얼](../design/architecture.md)",
+              "[시스템 지도](../system-status.md)",
+              "[전수 실행 기록](https://github.com/YUJAEYUN/Dartness/issues/121)",
+              "[원래 집계와 보완 결과 대조](https://github.com/YUJAEYUN/Dartness/pull/229#issuecomment-7645037636)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0241-cash-consistency.md",
       "sha256": "3cd360e8673281a39cc4a4438fbae9b23502f972f380ed74b32951d9e0cba1eb",
       "pr": 241,
