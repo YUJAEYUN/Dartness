@@ -10,6 +10,36 @@ from html.parser import HTMLParser
 _CELLS = {"td", "te", "th", "tu"}
 _TITLES = {"title", "cover-title"}
 _HIDDEN = {"script", "style", "template", "noscript", "img"}
+_STRUCTURE = (
+    _CELLS
+    | _TITLES
+    | _HIDDEN
+    | {
+        "body",
+        "document",
+        "p",
+        "span",
+        "br",
+        "image",
+        "img-caption",
+        "table",
+        "table-group",
+        "thead",
+        "tbody",
+        "tfoot",
+        "tr",
+        "col",
+        "colgroup",
+        "library",
+        "section",
+        "article",
+        "header",
+        "footer",
+        "div",
+        "caption",
+        "main",
+    }
+)
 _PREVIEW = 640
 _LEADING_CONTEXT = 160
 
@@ -70,6 +100,8 @@ class _Search(HTMLParser):
         )
         self.page, self.locator = page, locator
         self.count = 0
+        self.unsearched_count = 0
+        self.unsearched_lines: list[int] = []
         self.matches: list[dict[str, object]] = []
         self.tags: list[str] = []
         self.seen_body = False
@@ -81,7 +113,19 @@ class _Search(HTMLParser):
     def _visible(self) -> bool:
         return "body" in self.tags and _HIDDEN.isdisjoint(self.tags)
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def _unescaped_label(self, tag: str, attrs: list[tuple[str, str | None]]) -> bool:
+        # Some DART prose uses angle brackets around a heading. A series of bare
+        # words is not an XML attribute list. Never infer displayed text from it.
+        if not self.block or self.block.tag != "p" or self.tags[-1] not in ("p", "span"):
+            return False
+        if not self._visible() or not attrs or tag in _STRUCTURE or tag.startswith("section-"):
+            return False
+        raw = self.get_starttag_text() or ""
+        return all(value is None for _, value in attrs) and bool(
+            re.fullmatch(r"<[\w.() -]+>", raw) and re.search("[가-힣]", raw)
+        )
+
+    def _check_structure(self, tag: str) -> None:
         if not self.tags and (self.seen_body or tag != "document"):
             raise ValueError("invalid_root")
         if (self.tags and tag == "document") or len(self.tags) >= 64:
@@ -90,6 +134,15 @@ class _Search(HTMLParser):
             if self.tags != ["document"] or self.seen_body:
                 raise ValueError("invalid_body")
             self.seen_body = True
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._check_structure(tag)
+        if self._unescaped_label(tag, attrs):
+            self._omit_content()
+            self.unsearched_count += 1
+            if len(self.unsearched_lines) < 20:
+                self.unsearched_lines.append(self.getpos()[0])
+            return
         if tag in _HIDDEN and self._visible():
             self._omit_content()
         self.tags.append(tag)
@@ -258,13 +311,15 @@ def search_document(
         raise SearchError("invalid_search_document") from None
     if parser.tags or not parser.seen_body:
         raise SearchError("invalid_search_document")
+    unsearched = {"count": parser.unsearched_count, "first_lines": parser.unsearched_lines}
     if locator is not None:
         if len(parser.matches) != 1:
             raise SearchError("locator_mismatch")
-        return {"match": parser.matches[0]}
+        return {"match": parser.matches[0], "unsearched": unsearched}
     more = parser.count > offset + limit
     return {
         "matches": parser.matches,
+        "unsearched": unsearched,
         "truncated": more,
         "next_offset": offset + limit if more else None,
     }

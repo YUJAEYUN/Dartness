@@ -348,10 +348,36 @@ def test_unescaped_paragraph_labels_are_accounted_for_without_losing_table_evide
 
 
 @pytest.mark.parametrize(
-    "markup", ["<TABLE 오류>", "<SCRIPT 숨김>", "<TR 머리글>", "<SPAN>", "<X A='1'>"]
+    "markup",
+    [
+        "<TABLE 오류>",
+        "<SCRIPT 숨김>",
+        "<TR 머리글>",
+        "<ARTICLE 본문>",
+        "<SECTION 본문>",
+        "<TEMPLATE><SPAN><X 시범></SPAN></TEMPLATE>",
+        "<SPAN>",
+        "<X A='1'>",
+    ],
 )
 def test_an_unclosed_element_still_rejects_the_document(
     source: list[str], capsys: pytest.CaptureFixture[str], markup: str
 ) -> None:
     _save_xml(source, f"<DOCUMENT><BODY><P>TRY{markup}</P></BODY></DOCUMENT>")
     _reject(capsys, "find", *source, "--term", "TRY")
+
+
+def test_two_periods_in_a_single_row_keep_both_values_and_first_matching_cell(
+    source: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _save_xml(
+        source,
+        f"""<DOCUMENT><BODY><TABLE><TR>
+<TD>현금및현금성자산</TD>
+<TE ACODE="{CODE}">700</TE>
+<TE ACODE="{CODE}">600</TE>
+</TR></TABLE></BODY></DOCUMENT>""",
+    )
+    (row,) = _run(capsys, "find", *source, "--account-code", CODE)["matches"]
+    assert (row["line"], row["cell"], row["cell_line"]) == (1, 2, 3)
+    assert row["text"] == "현금및현금성자산 | 700 | 600"

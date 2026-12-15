@@ -59,8 +59,9 @@ python -m dartness.filing_tools find "${source_args[@]}" --account-code ifrs-ful
 ```
 
 1. `find`는 한 번에 20건을 보여줍니다. `truncated`가 참이면 `next_offset`을 `--offset`에 넣어 이어서 봅니다. `--limit`은 1~50입니다. `text_truncated`와 `headers_truncated`는 해당 항목의 일부만 보여줬다는 뜻입니다.
-2. `verify`가 다시 읽은 내용과 처음 고른 행을 대조합니다. 머리글에만 TRY가 있으면 같은 표의 자산 항목을 추가 검색하고 `table_line`과 원문 열을 확인합니다. 예를 들어 하스의 표는 TRY 열의 숫자를 천원으로 표시합니다. [공시 7건의 대조 기록](../evaluations/filing-search-try.md)
-3. 법인·보고 시점·별도와 연결·부채와 자산·원화 환산 근거를 따로 확인합니다. 조건이 모호하면 필요한 부분을 사용자에게 묻습니다. 검색 결과를 그대로 합산하거나 현금 조회 엑셀에 전달하지 않습니다. [검색 범위와 한계](../specs/filing-tools.md#search)
+2. `unsearched.count`가 1 이상이면 꺾쇠 안의 일부 문구를 건너뛴 결과입니다. `unsearched.first_lines`에서 해당 위치를 확인합니다. 검색 결과가 없어도 공시에 관련 내용이 전혀 없다고 단정하지 않습니다.
+3. `verify`가 다시 읽은 내용과 처음 고른 행을 대조합니다. 머리글에만 TRY가 있으면 같은 표의 자산 항목을 추가 검색하고 `table_line`과 원문 열을 확인합니다. 예를 들어 하스의 표는 TRY 열의 숫자를 천원으로 표시합니다. [공시 7건의 대조 기록](../evaluations/filing-search-try.md)
+4. 법인·보고 시점·별도와 연결·부채와 자산·원화 환산 근거를 따로 확인합니다. 조건이 모호하면 필요한 부분을 사용자에게 묻습니다. 검색 결과를 그대로 합산하거나 현금 조회 엑셀에 전달하지 않습니다. [검색 범위와 한계](../specs/filing-tools.md#search)
 
 ## 전체 등록법인에서 후보 찾기 {#discover}
 
