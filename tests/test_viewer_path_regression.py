@@ -1,4 +1,4 @@
-"""Preserve existing entrypoint behavior using stored development sources and modified viewers."""
+"""Check the approved hold policy across entrypoints using stored development sources and modified viewers."""
 
 import json
 import sys
@@ -90,20 +90,21 @@ def test_viewer_paths_preserve_amount_conflict_and_link_behavior(
         if mode == "api" and viewer in ("lower", "higher"):
             assert result.reason == "api_viewer_amount_mismatch"
 
-    conflict = mode == "api" and viewer in ("lower", "higher")
+    conflict = viewer in ("lower", "higher")
+    reason = "api_viewer_amount_mismatch" if mode == "api" else "document_viewer_amount_mismatch"
     matched = minimum == "40000000000"
     assert exit_code == (2 if conflict else 0)
     assert record["status"] == (
         "needs_review" if conflict else "document_match" if matched else "document_non_match"
     )
     assert record["amount_krw"] == (None if conflict else "43972786132")
-    assert record["failure"] == ("api_viewer_amount_mismatch" if conflict else None)
-    checked = route == "survey" or mode == "api" or matched
+    assert record["failure"] == (reason if conflict else None)
     assert record["table_link"]["status"] == (
-        "verified_table_section" if checked and viewer == "valid" else "unverified"
+        "verified_table_section" if viewer == "valid" else "unverified"
     )
     if conflict:
-        assert record["table_link"]["failure"] == "api_viewer_amount_mismatch"
+        assert record["table_link"]["failure"] == reason
+    if conflict and mode == "api":
         assert record["financial_api"]["review_reason"] == "api_viewer_amount_mismatch"
         assert record["financial_api"]["conflicting_amounts_krw"] == {
             "api": "43972786132",
@@ -112,7 +113,16 @@ def test_viewer_paths_preserve_amount_conflict_and_link_behavior(
         assert record["financial_api"]["difference_krw"] == (
             "43972786131" if viewer == "lower" else "-56027213867"
         )
-    elif checked and viewer != "valid":
+    elif conflict:
+        assert record["viewer_conflict"] == {
+            "document_krw": "43972786132",
+            "viewer_krw": "1" if viewer == "lower" else "99999999999",
+            "difference_krw": "43972786131" if viewer == "lower" else "-56027213867",
+        }
+        if mode == "fallback":
+            assert record["financial_api"]["review_reason"] == reason
+            assert record["financial_api"]["conflicting_amounts_krw"] is None
+    elif viewer != "valid":
         assert record["table_link"]["failure"]
     sheet = load_workbook(output.with_suffix(".xlsx")).worksheets[0]
     if matched and not conflict:

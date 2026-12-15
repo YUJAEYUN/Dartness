@@ -160,3 +160,26 @@ def test_assembly_checks_the_original_workbook_threshold(
         assemble_cash_evaluation(
             root, report["checkpoint"]["sha256"], history_start, (), tmp_path / "invalid"
         )
+
+
+@pytest.mark.parametrize("field", ["financial_api", "table_link", "viewer_conflict"])
+def test_saved_conflict_cannot_be_projected_as_a_match(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, field: str
+) -> None:
+    root = tmp_path / "root"
+    _save_run(root, monkeypatch)
+    path = root / "report.json"
+    report = json.loads(path.read_text())
+    result = report["survey"]["companies"][0]["query_result"]
+    selected = result["selected_report"]
+    if field == "financial_api":
+        result[field] = {"review_reason": "api_viewer_amount_mismatch"}
+    elif field == "table_link":
+        selected[field]["failure"] = "document_viewer_amount_mismatch"
+    else:
+        selected[field] = {"document_krw": "700", "viewer_krw": "500", "difference_krw": "200"}
+    path.write_text(json.dumps(report))
+    output = tmp_path / "conflicting.json"
+    with pytest.raises(ValueError, match="mismatch"):
+        export_cash_run_review(root, output)
+    assert not output.exists()
