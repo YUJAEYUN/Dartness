@@ -6,10 +6,12 @@ import json
 import os
 from datetime import date
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from openpyxl import load_workbook
 from test_assemble_cash_evaluation import WithNoFiling
+from test_assembly_statement_conflict import _archive
 from test_checkpoint_runner import configure
 from test_intake_cash_execution import intake
 from test_issuer_krw_cash import CHECKED_AT, FIXTURE, REPORT, packed, synthetic_history
@@ -17,6 +19,7 @@ from test_listed_universe import archive, profile
 
 from dartness import universe_cash_runner as runner
 from dartness.cash.contract import FINANCIAL_API_ENDPOINT
+from dartness.disclosures.section import find_balance_section
 from scripts.assemble_cash_evaluation import assemble_cash_evaluation
 
 
@@ -273,6 +276,45 @@ def test_root_response_must_match_checkpoint_even_if_replayed_conflict_agrees(
     (root / "progress.json").write_text(json.dumps(progress))
     (root / "report.json").write_text(json.dumps(report))
     with pytest.raises(ValueError, match="cash_assembly_financial_evidence_mismatch"):
+        assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "rejected")
+    assert not (tmp_path / "rejected").exists()
+
+
+def test_root_native_archive_must_match_checkpoint_even_if_replayed_conflict_agrees(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, pin, start, part = _capture(tmp_path, monkeypatch, "root_amount")
+    progress = json.loads((root / "progress.json").read_bytes())
+    call = next(r for r in progress["requests"] if r.get("endpoint") == "document.xml")
+    report = json.loads((root / "report.json").read_bytes())
+    result = report["survey"]["companies"][0]["query_result"]
+    api = result["financial_api"]
+    receipt = result["selected_receipt"]
+    checkpoint = json.loads((root / "checkpoint/checkpoint.json").read_bytes())
+    assert checkpoint["sources"]["00000001"]["reports"][0]["blob"] == call["sha256"]
+    assert api["conflicting_amounts_krw"] == {"api": "701", "document": "700"}
+
+    # Leave the API and original checkpoint intact. Rehash the altered native evidence.
+    path = root / call["file"]
+    with ZipFile(path) as document:
+        xml = document.read(receipt + ".xml")
+    assert xml.count(b">700<") == 1
+    xml = xml.replace(b">700<", b">699<")
+    payload = _archive(receipt, xml)
+    path.write_bytes(payload)
+    digest = hashlib.sha256(payload).hexdigest()
+    call.update(sha256=digest, bytes=len(payload))
+    for key in ("input_archives", "sources"):
+        result[key][0]["archive_sha256"] = digest
+    section = find_balance_section(xml, "00000001", "standalone", report_code="11011")
+    result["selected_report"].update(
+        document_sha256=hashlib.sha256(xml).hexdigest(), section_sha256=section.sha256
+    )
+    api["conflicting_amounts_krw"]["document"] = "699"
+    api["difference_krw"] = "2"
+    (root / "progress.json").write_text(json.dumps(progress))
+    (root / "report.json").write_text(json.dumps(report))
+    with pytest.raises(ValueError):
         assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "rejected")
     assert not (tmp_path / "rejected").exists()
 
