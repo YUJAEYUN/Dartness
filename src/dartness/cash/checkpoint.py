@@ -117,6 +117,21 @@ def plan_fingerprint(plan: UniverseCashPlan) -> str:
     return hashlib.sha256(_encode(fields)).hexdigest()
 
 
+def financial_request_key(endpoint: str, params: dict[str, str]) -> str:
+    return hashlib.sha256(_encode({"endpoint": endpoint, "params": params})).hexdigest()
+
+
+def _require_checkpoint_plan(data: dict[str, object], plan: UniverseCashPlan) -> None:
+    filings = {key: data[key] for key in ("financial_api_filings",) if key in data}
+    if (
+        data.get("version") != "cash-checkpoint-v1"
+        or data.get("plan_sha256") != plan_fingerprint(plan)
+        or filings != filing_settings(plan.financial_api_filings)
+        or data.get("code_sha256") != code_fingerprint()
+    ):
+        raise CheckpointError("checkpoint_condition_or_code_changed")
+
+
 def _snapshot(value: object) -> UniverseSnapshot:
     data = _obj(value)
     companies = []
@@ -167,14 +182,7 @@ def load_pinned_cash_roster(
         raise CheckpointError("checkpoint_external_hash_mismatch")
     try:
         data = _decode(payload)
-        if (
-            data.get("version") != "cash-checkpoint-v1"
-            or data.get("plan_sha256") != plan_fingerprint(original_plan)
-            or data.get("financial_api_filings")
-            != filing_settings(original_plan.financial_api_filings).get("financial_api_filings")
-            or data.get("code_sha256") != code_fingerprint()
-        ):
-            raise CheckpointError("checkpoint_condition_or_code_changed")
+        _require_checkpoint_plan(data, original_plan)
         run = QueryRun(original_plan.request, now)
         if _text(data["execution_date"]) != run.execution_date.isoformat():
             raise CheckpointError("checkpoint_same_execution_day_required")
@@ -693,14 +701,7 @@ class CashCheckpoint:
         if hashlib.sha256(payload).hexdigest() != expected:
             raise CheckpointError("checkpoint_external_hash_mismatch")
         data = _decode(payload)
-        if (
-            data.get("version") != "cash-checkpoint-v1"
-            or data.get("plan_sha256") != plan_fingerprint(self.plan)
-            or data.get("financial_api_filings")
-            != filing_settings(self.plan.financial_api_filings).get("financial_api_filings")
-            or data.get("code_sha256") != code_fingerprint()
-        ):
-            raise CheckpointError("checkpoint_condition_or_code_changed")
+        _require_checkpoint_plan(data, self.plan)
         expected_fields = {
             "version",
             "plan_sha256",
@@ -780,7 +781,7 @@ class CashCheckpoint:
     def cached_financial(self, endpoint: str, params: dict[str, str]) -> bytes | None:
         if endpoint != "fnlttSinglAcntAll.json":
             return None
-        key = hashlib.sha256(_encode({"endpoint": endpoint, "params": params})).hexdigest()
+        key = financial_request_key(endpoint, params)
         record = self._financial.get(key)
         return self._get_blob(_obj(record)["blob"]) if record is not None else None
 
@@ -793,7 +794,7 @@ class CashCheckpoint:
             return
         if response.get("status") not in ("000", "013"):
             return
-        key = hashlib.sha256(_encode({"endpoint": endpoint, "params": params})).hexdigest()
+        key = financial_request_key(endpoint, params)
         self._financial[key] = {
             "blob": self._blob(payload),
             "observed_at": self.clock().isoformat(),

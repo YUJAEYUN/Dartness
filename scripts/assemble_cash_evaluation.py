@@ -16,8 +16,7 @@ from urllib.parse import urlsplit
 from openpyxl.comments import Comment
 from openpyxl.worksheet.hyperlink import Hyperlink
 
-from dartness.cash.checkpoint import _encode as _checkpoint_bytes
-from dartness.cash.checkpoint import _snapshot
+from dartness.cash.checkpoint import _snapshot, financial_request_key
 from dartness.cash.contract import (
     FINANCIAL_API_ENDPOINT,
     CashEvidence,
@@ -863,10 +862,9 @@ class _Root:
 
 def _check_root_financial(checkpoint: dict[str, object], audit: _Audit) -> None:
     """Bind the root's raw responses to requests in the externally pinned checkpoint."""
-    pinned = collection_object(checkpoint.get("financial", {}))
+    pinned = collection_object(checkpoint.get("financial", {})).copy()
     for record in audit.financial.values():
-        request = {"endpoint": FINANCIAL_API_ENDPOINT, "params": dict(record.parameters)}
-        key = _sha(_checkpoint_bytes(request))
+        key = financial_request_key(FINANCIAL_API_ENDPOINT, dict(record.parameters))
         if key not in pinned:
             # CashCheckpoint.save_financial omits malformed and non-cacheable responses.
             try:
