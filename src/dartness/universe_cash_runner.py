@@ -5,20 +5,24 @@ import json
 import os
 import re
 import sys
+import tempfile
 import threading
 import urllib.request
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import cast
+from typing import Protocol, cast
 
 from dartness.cash.checkpoint import CashCheckpoint, CheckpointError
 from dartness.cash.contract import CashBasis, CashScope, bases_for_scope
+from dartness.cash.verification.cell_review import CellTask
+from dartness.cash.verification.statement_review import StatementReviewTask
 from dartness.cash.workbook import write_cash_survey_workbook
 from dartness.cash.workflows.full_evaluation import (
     CashSliceOptions,
     parse_cash_slice_config,
     run_cash_slice,
+    save_cash_reviews,
 )
 from dartness.cash.workflows.intake import (
     IntakeExecution,
@@ -37,7 +41,15 @@ from dartness.disclosures.receipts import ensure_no_credential
 from dartness.disclosures.responses import CollectionError, check_provider_error
 from dartness.disclosures.types import GuardedFetch
 from dartness.disclosures.viewer_client import fetch_dart_viewer
-from dartness.query_contract import SnapshotMode, SnapshotRequest
+from dartness.interpretation import AgentRole, AgentRun
+from dartness.native_cash_review import NativeCashReview
+from dartness.query_contract import SEOUL, SnapshotMode, SnapshotRequest
+
+
+class CashReaders(Protocol):
+    def cell_reader(self, task: CellTask, role: AgentRole) -> AgentRun: ...
+
+    def statement_reader(self, task: StatementReviewTask) -> AgentRun: ...
 
 
 def _now() -> datetime:
@@ -301,7 +313,11 @@ def _prepare(
 
 
 def _run_slice(
-    bound: IntakeExecution, options: CashSliceOptions, reuse: str, recorder: _RunRecorder
+    bound: IntakeExecution,
+    options: CashSliceOptions,
+    reuse: str,
+    recorder: _RunRecorder,
+    review: CashReaders | None,
 ) -> int:
     if not reuse:
         raise ValueError("cash_slice_pinned_roster_required")
@@ -313,6 +329,8 @@ def _run_slice(
         web=recorder.web,
         clock=_now,
         save=recorder.save,
+        cell_review=review.cell_reader if review else None,
+        statement_review=review.statement_reader if review else None,
     )
     recorder.progress("stopped:" + stop if stop else "completed_cash_slice")
     if stop:
@@ -369,7 +387,34 @@ def _write_results(
         bound.check_time(_now())
 
 
-def main() -> int:
+def _review_latest(
+    result: UniverseCashResult,
+    plan: UniverseCashPlan,
+    recorder: _RunRecorder,
+    review: CashReaders | None,
+) -> None:
+    if (
+        review is None
+        or result.stop_reason is not None
+        or plan.request.mode != "latest"
+        or plan.scope != "standalone"
+        or plan.financial_api_business_year is not None
+    ):
+        return
+    save_cash_reviews(
+        result,
+        None,
+        review.cell_reader,
+        review.statement_reader,
+        lambda: _now().astimezone(SEOUL).date() != result.survey.run.execution_date,
+        recorder.save,
+    )
+
+
+def main(*, review: CashReaders | None = None) -> int:
+    if review is not None and os.environ.get("GITHUB_ACTIONS") == "true":
+        print("Universe cash failed: native_review_requires_local_parent")
+        return 1
     try:
         pool = DartKeyPool.from_environment(os.environ)
     except CollectionError:
@@ -389,9 +434,10 @@ def main() -> int:
         else:
             reuse = os.environ.get("REUSE_DIR", "")
             if options is not None:
-                return _run_slice(bound, options, reuse, recorder)
+                return _run_slice(bound, options, reuse, recorder, review)
             result = _collect_confirmed(bound, reuse, recorder)
         _write_results(result, bound, recorder)
+        _review_latest(result, plan, recorder, review)
     except (KeyboardInterrupt, ValueError, CollectionError, OSError) as error:
         if recorder is not None:
             recorder.record_stop(error)
@@ -406,5 +452,16 @@ def main() -> int:
     return 0
 
 
+def run_command(args: list[str]) -> int:
+    if not args:
+        return main()
+    if args != ["--native-review"]:
+        print("Usage: python -m dartness.universe_cash_runner [--native-review]")
+        return 1
+    with tempfile.TemporaryDirectory(prefix="dartness-cash-review-") as tmp:
+        review = NativeCashReview(Path(tmp), input_fd=sys.stdin.fileno(), output=sys.stdout)
+        return main(review=review)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run_command(sys.argv[1:]))

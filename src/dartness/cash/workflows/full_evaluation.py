@@ -93,9 +93,9 @@ def _review_statements(
     return audits
 
 
-def _save_reviews(
+def save_cash_reviews(
     result: UniverseCashResult,
-    index: int,
+    index: int | None,
     review: CellExecutor | None,
     statement_review: StatementReader | None,
     expired: Callable[[], bool],
@@ -116,8 +116,9 @@ def _save_reviews(
                 "tool_permission_isolation": "not_attested",
                 "companies": companies,
             }
+            prefix = f"batches/{index:06d}/" if index is not None else ""
             save(
-                f"batches/{index:06d}/{kind}-reviews.json",
+                f"{prefix}{kind}-reviews.json",
                 json.dumps(data, ensure_ascii=False).encode(),
             )
 
@@ -304,7 +305,7 @@ def run_cash_slice(
             return result.stop_reason
         persist(clock(), "collecting_slice")
         if cell_review is not None or statement_review is not None:
-            _save_reviews(
+            save_cash_reviews(
                 result,
                 index,
                 cell_review,
