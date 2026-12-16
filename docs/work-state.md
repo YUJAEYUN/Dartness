@@ -4,6 +4,8 @@
 
 ## 현재 상태
 
+- [공시별 재무 API 선택](specs/cash-financial-api.md#automatic-routing)은 사업연도가 확인된 공시만 대조합니다. 같은 묶음에서도 어려운 표는 부모가 독립 검토에 연결할 수 있습니다. [저장 자료 재실행과 권한 한계](evaluations/cash-cell-review-2026.md#per-filing-257)를 구분합니다.
+
 - [한 공시의 두 잔액이 다르면](specs/cash-query-contract.md#statement-comparison) 판정을 보류합니다. [독립 검토](specs/cash-cell-review.md#statement-review)로 두 칸을 다시 찾을 수 있습니다. [원문 36건 대조와 두 세션의 9건 평가](evaluations/cash-cell-review-2026.md#statement-comparison)를 구분합니다.
 
 - [현금 조회의 공시 구분](specs/latest-cash-source.md#filing-withdrawals)은 제출기한 연장 신고와 임시주총 소집 철회를 이력에 보존합니다. [원문 후보와 실제 금액 검증](specs/latest-cash-source.md#notice-check)을 구분합니다. 대상이 불명확한 철회는 보류합니다.
@@ -43,7 +45,7 @@
 - 전체 등록법인의 공시 후보 탐색과 현금 전수 조회에서 DART가 호출 한도 초과를 반환하면 다음 키로 이어갑니다. 예산과 체크포인트에는 전환에 사용한 모든 요청을 포함합니다. [키 전환 계약](specs/filing-tools.md#api-key-failover) · [작업 이슈 #203](https://github.com/YUJAEYUN/Dartness/issues/203)
 - 실제 업무에서 도구를 조합해 필요한 공시 근거에 도달하는지 확인합니다. [실제 표 구조 평가](evaluations/cash-cell-review-2026.md#public-table-structure)에서 병합 머리글과 단위 표의 위치를 확인했습니다. 중첩·긴 병합의 거절과 추가 검증 범위는 [도구 개선 이슈 #172](https://github.com/YUJAEYUN/Dartness/issues/172)에서 이어갑니다.
 - 기존 도구로 수행 가능한 부분부터 확인하고 범용 엔진·등록형 모듈·고정 기능 목록을 먼저 구현하지 않습니다. 반복 가치나 정확성 필요가 확인된 처리만 검증 후 코드로 남깁니다.
-- 현금 M1에서 어려운 공시의 자동 검토와 에이전트 권한 확인은 #126에서 이어갑니다. [M1](https://github.com/YUJAEYUN/Dartness/milestone/1) · [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)
+- 현금 M1에서 검토 세션 전체의 도구·파일·통신 권한을 강제로 제한하고 그 상태로 두 세션을 시험하는 일은 #126에 남아 있습니다. [M1](https://github.com/YUJAEYUN/Dartness/milestone/1) · [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)
 - 최신 현금 조회에 전체 공시 목록을 법인별로 나눠 쓰는 시범 경로를 연결합니다. 다음 확인은 더 긴 실제 기간에서 개별 조회와의 일치, 공유 목록과 원문의 저장·재개입니다. [공유 목록 계약](specs/universe-cash-run.md#shared-market-listing)
 
 ## 다음에 정할 것

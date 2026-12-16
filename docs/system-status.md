@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|---|
 | runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [실행 매뉴얼](design/architecture.md), [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
 | collection | 공시 목록과 원문 | 구현 | 1 | 0 | 공시를 찾고 선택한 접수번호의 원문을 받습니다. 저장된 원문에서 검색어·계정 코드의 위치를 찾아 다시 확인합니다. 보유 금액 판정은 따로 합니다. | [공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/test_filing_tools.py, tests/test_cash_architecture.py |
-| cash | 현금 확인 | 일부 | 2 | 0 | 최신 공시와 정정 관계를 확인합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조합니다. 두 표의 잔액이 다르면 보류합니다. 검토 기록은 원래 명단과 분리합니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison), [역할별 검토](specs/cash-cell-review.md#native-parent) |
+| cash | 현금 확인 | 일부 | 2 | 0 | 최신 공시와 정정 관계를 확인하고, 사업연도가 확인된 공시는 재무 API로 대조합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조합니다. 두 표의 잔액이 다르면 보류합니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison), [역할별 검토](specs/cash-cell-review.md#native-parent), [공시별 대조](specs/cash-financial-api.md#automatic-routing) |
 | gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
 | trace | 실행 근거 | 일부 | 1 | 1 | 기록한 요청과 원문을 봅니다. 보관한 전수 결과에서 보류 이유와 공시 후보를 보고, 같은 엑셀인지 파일 해시로 확인할 수 있습니다. | [실행 기록](design/execution-observation.md), [전수 결과 확인 방법](design/execution-observation.md#cash-run-review) |
 | result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 조회 전체·다른 업무의 출력 검증은 남아 있습니다. | [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
@@ -101,7 +101,7 @@ flowchart LR
 | 지금 | 공통 수집·현금 추출/대조·조건 비교·엑셀 도구 | 12월 9일 상장법인 2,768곳 처리와 중단 뒤 재개 확인. 모든 금액을 판정한 것은 아닙니다. |
 | 지금 | [공시 목록과 원문 가져오기](guides/filing-tools.md) | 법인 코드·기간으로 목록을 조회하고, 선택한 접수번호의 ZIP·XML을 저장하는 도구 |
 | 다음 | 실제 조사 요청에 공시 도구 사용 | 도구로 확인한 근거와 읽지 못한 사례 기록 |
-| 다음 | 어려운 공시 재검토 | #121 전수 실행과 #212 실사용 평가를 마쳤습니다. #126에서 검토 세션의 권한 제한과 부모 연결 없이 처리할 수 있는 범위를 확인합니다. |
+| 다음 | 어려운 공시 재검토 | #121 전수 실행과 #212 실사용 평가를 마쳤습니다. #126에서 검토 세션 전체의 파일 접근과 외부 통신을 제한할 수 있는지 확인합니다. |
 | 나중 | 전체 해석 에이전트 도구 권한 제한 | 이슈 #126의 미완료. 확인된 읽기 도구 격리와 구분 |
 | 나중 | 재무상태표와 현금흐름표 모두에서 금액을 확인하지 못한 경우, 검증 가능한 원화 참고표가 없는 외화, 미지원 관계 | 확인 필요로 기록. 새 사례에서 기준이 필요할 때 논의 |
 

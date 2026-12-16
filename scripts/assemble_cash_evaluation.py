@@ -7,7 +7,7 @@ import re
 import tempfile
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -16,14 +16,25 @@ from urllib.parse import urlsplit
 from openpyxl.comments import Comment
 from openpyxl.worksheet.hyperlink import Hyperlink
 
-from dartness.cash.checkpoint import _snapshot
-from dartness.cash.contract import CashEvidence, CashQuery, CashValue, bases_for_scope
+from dartness.cash.checkpoint import _snapshot, financial_request_key
+from dartness.cash.contract import (
+    FINANCIAL_API_ENDPOINT,
+    CashEvidence,
+    CashQuery,
+    CashValue,
+    bases_for_scope,
+)
 from dartness.cash.evidence import STATEMENT_CONFLICT
+from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT, CashReportResult
-from dartness.cash.stored_json import decode_cash_object
+from dartness.cash.stored_json import CheckpointError, decode_cash_object
 from dartness.cash.verification.statements import compare_statements
-from dartness.cash.verification.viewer import ViewerAmountConflict, verify_cash_viewer
+from dartness.cash.verification.viewer import (
+    ViewerAmountConflict,
+    cash_statement_viewer_url,
+    verify_cash_viewer,
+)
 from dartness.cash.verification.viewer_result import attach_verified_viewer
 from dartness.cash.workbook import (
     CASH_NUMBER_FORMAT,
@@ -36,14 +47,30 @@ from dartness.cash.workbook import (
     cash_survey_summary,
     format_cash_minimum,
 )
+from dartness.cash.workflows.financial_routing import (
+    FinancialFiling,
+    FinancialRouting,
+    parse_filings,
+)
+from dartness.cash.workflows.latest import BodyObservation, CorrectionPair, query_latest_cash
 from dartness.cash.workflows.report import inspect_cash_report
-from dartness.cash.workflows.survey import validate_survey_universe
+from dartness.cash.workflows.survey import (
+    CashSurveyEntry,
+    attach_cash_table,
+    validate_survey_universe,
+)
 from dartness.companies.universe import ListedCompany
+from dartness.correction_binding import CorrectionWebInputs
 from dartness.disclosures.bundle import collection_array, collection_integer, collection_object
 from dartness.disclosures.document import read_native_metadata
-from dartness.disclosures.history import HistoryResponse, _replay_pages
+from dartness.disclosures.history import (
+    FilingHistory,
+    HistoryResponse,
+    _replay_pages,
+    validate_history_budget,
+)
 from dartness.disclosures.listing import ListRequest, month_windows
-from dartness.disclosures.responses import read_archive
+from dartness.disclosures.responses import CollectionError, check_provider_error, read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer import viewer_parameters
 from dartness.query_contract import SEOUL, QueryRun
@@ -74,6 +101,7 @@ _DIGEST = re.compile(r"[0-9a-f]{64}")
 _checked_workbook = check_cash_workbook
 _REPLAY_HOLDS = {DOCUMENT_VIEWER_CONFLICT, STATEMENT_CONFLICT}
 _STATEMENT_MISMATCH = "cash_assembly_statement_evidence_mismatch"
+_FINANCIAL_MISMATCH = "cash_assembly_financial_evidence_mismatch"
 
 
 def _sha(payload: bytes) -> str:
@@ -131,14 +159,68 @@ class _Audit:
     raw: dict[tuple[str, str], str]
     profiles: dict[str, str]
     listings: dict[str, list[_PageRecord]]
+    financial: dict[str, _PageRecord] = field(default_factory=dict)
+    pinned_sources: dict[str, object] | None = None
 
 
-def _audit_raw(folder: Path) -> _Audit:
+def _api_artifact(
+    endpoint: object, params: dict[str, object], filings: tuple[FinancialFiling, ...]
+) -> tuple[str, str]:
+    if endpoint not in ("corpCode.xml", "list.json", "document.xml", FINANCIAL_API_ENDPOINT):
+        raise ValueError("cash_assembly_unknown_api_endpoint")
+    pattern = rf"raw/api-[0-9]{{5,}}-{re.escape(required_text(endpoint))}"
+    if endpoint == FINANCIAL_API_ENDPOINT and not any(
+        params
+        == {
+            "corp_code": f.corp_code,
+            "bsns_year": f.bsns_year,
+            "reprt_code": f.reprt_code,
+            "fs_div": "OFS",
+        }
+        for f in filings
+    ):
+        raise ValueError(_FINANCIAL_MISMATCH)
+    if endpoint in ("list.json", FINANCIAL_API_ENDPOINT):
+        return required_text(params.get("corp_code")), pattern
+    identity = "registry" if endpoint == "corpCode.xml" else required_text(params.get("rcept_no"))
+    return identity, pattern + r"\.zip"
+
+
+def _checked_artifact(
+    folder: Path, request: dict[str, object], pattern: str, files: set[str]
+) -> tuple[str, str] | None:
+    file = request.get("file")
+    if file is None:
+        if "failure" not in request:
+            raise ValueError("cash_assembly_raw_response_missing")
+        return None
+    name = required_text(file)
+    if re.fullmatch(pattern, name) is None or name in files:
+        raise ValueError("cash_assembly_raw_path_or_duplicate")
+    payload = read_cash_artifact(folder, name)
+    digest = _digest(request.get("sha256"))
+    if digest != _sha(payload) or collection_integer(request["bytes"]) != len(payload):
+        raise ValueError("cash_assembly_raw_hash_or_size_mismatch")
+    files.add(name)
+    return name, digest
+
+
+def _record_profile(
+    request: dict[str, object], params: dict[str, object], profiles: dict[str, str]
+) -> None:
+    if "file" in request:
+        raise ValueError("cash_assembly_company_profile_should_not_be_retained")
+    if "sha256" in request:
+        profiles[required_text(params.get("corp_code"))] = _digest(request["sha256"])
+
+
+def _audit_raw(folder: Path, filings: tuple[FinancialFiling, ...]) -> _Audit:
     progress = _object_file(folder, "progress.json")
     raw: dict[tuple[str, str], str] = {}
-    files = set()
+    files: set[str] = set()
     profiles: dict[str, str] = {}
     listings: dict[str, list[_PageRecord]] = {}
+    financial: dict[str, _PageRecord] = {}
     api_calls = web_calls = 0
     for item in collection_array(progress["requests"]):
         request = collection_object(item)
@@ -151,45 +233,27 @@ def _audit_raw(folder: Path) -> _Audit:
             api_calls += 1
             params = collection_object(request["parameters"])
             if endpoint == "company.json":
-                if "file" in request:
-                    raise ValueError("cash_assembly_company_profile_should_not_be_retained")
-                if "sha256" in request:
-                    profiles[required_text(params.get("corp_code"))] = _digest(request["sha256"])
+                _record_profile(request, params, profiles)
                 continue
-            if endpoint not in ("corpCode.xml", "list.json", "document.xml"):
-                raise ValueError("cash_assembly_unknown_api_endpoint")
-            path_endpoint = required_text(endpoint)
-            pattern = rf"raw/api-[0-9]{{5,}}-{re.escape(path_endpoint)}"
-            if endpoint == "list.json":
-                identity = required_text(params.get("corp_code"))
-            else:
-                identity = (
-                    "registry"
-                    if endpoint == "corpCode.xml"
-                    else required_text(params.get("rcept_no"))
-                )
-                pattern += r"\.zip"
-        file = request.get("file")
-        if file is None:
-            if "failure" not in request:
-                raise ValueError("cash_assembly_raw_response_missing")
+            identity, pattern = _api_artifact(endpoint, params, filings)
+        artifact = _checked_artifact(folder, request, pattern, files)
+        if artifact is None:
             continue
-        name = required_text(file)
-        if re.fullmatch(pattern, name) is None or name in files:
-            raise ValueError("cash_assembly_raw_path_or_duplicate")
-        payload = read_cash_artifact(folder, name)
-        digest = _digest(request.get("sha256"))
-        if digest != _sha(payload) or collection_integer(request["bytes"]) != len(payload):
-            raise ValueError("cash_assembly_raw_hash_or_size_mismatch")
-        files.add(name)
-        raw[identity, digest] = name
-        if endpoint == "list.json":
+        name, digest = artifact
+        if endpoint in ("list.json", FINANCIAL_API_ENDPOINT):
             parameters = tuple((key, required_text(value)) for key, value in params.items())
-            listings.setdefault(identity, []).append(_PageRecord(parameters, digest, name))
+            record = _PageRecord(parameters, digest, name)
+            if endpoint == FINANCIAL_API_ENDPOINT:
+                if identity in financial or "failure" in request:
+                    raise ValueError(_FINANCIAL_MISMATCH)
+                financial[identity] = record
+                continue
+            listings.setdefault(identity, []).append(record)
+        raw[identity, digest] = name
     actual_files = {path.relative_to(folder).as_posix() for path in (folder / "raw").glob("*")}
     if files != actual_files:
         raise ValueError("cash_assembly_unrecorded_raw_file")
-    return _Audit(folder, api_calls, web_calls, raw, profiles, listings)
+    return _Audit(folder, api_calls, web_calls, raw, profiles, listings, financial)
 
 
 @dataclass(frozen=True)
@@ -199,6 +263,7 @@ class _Run:
     query: QueryRun
     history_start: date
     full_period: bool = False
+    filings: tuple[FinancialFiling, ...] = ()
 
 
 def _listing_scope(
@@ -581,6 +646,185 @@ def _check_review(
     _check_held_amounts(reason, replace(original, request_run=run.query), report, audit, main_hash)
 
 
+def _financial_sources(
+    result: dict[str, object], history: FilingHistory, run: _Run, audit: _Audit
+) -> tuple[StoredCashReport, ...]:
+    listed = {item.receipt: item for item in history.replay(run.query.executed_at).items}
+    reports = []
+    for item in collection_array(result.get("input_archives")):
+        source = collection_object(item)
+        receipt = required_text(source.get("receipt"))
+        path = audit.raw.get((receipt, _digest(source.get("archive_sha256"))))
+        if path is None or receipt not in listed:
+            raise ValueError("cash_assembly_archive_evidence_missing")
+        reports.append(StoredCashReport(listed[receipt], read_cash_artifact(audit.folder, path)))
+    return tuple(reports)
+
+
+def _financial_bodies(
+    result: dict[str, object], reports: tuple[StoredCashReport, ...], run: _Run, audit: _Audit
+) -> tuple[tuple[BodyObservation, ...], tuple[CorrectionPair, ...]]:
+    validity = collection_object(result.get("validity"))
+    day = run.query.execution_date
+    urls = {r.disclosure.receipt: r.disclosure.source_url for r in reports}
+
+    def body(value: object, observed: object) -> BodyObservation:
+        receipt = required_text(value)
+        if receipt not in urls:
+            raise ValueError(_FINANCIAL_MISMATCH)
+        return BodyObservation(
+            receipt, _saved_section(audit, urls[receipt]), _observed(observed, day)
+        )
+
+    selected = body(result.get("selected_receipt"), validity.get("body_observed_at"))
+    if "correction_binding" not in validity:
+        return (selected,), ()
+    # The correction observation pins both bodies as well as the errata page.
+    binding = collection_object(validity["correction_binding"])
+    web = collection_object(binding.get("web_observation"))
+    original = body(web.get("original_receipt"), web.get("observed_at"))
+    url = required_text(web.get("errata_url"))
+    evidence = CorrectionWebInputs(
+        original.payload, selected.payload, _saved_section(audit, url), url, original.observed_at
+    )
+    return (selected, original), (CorrectionPair(original.receipt, selected.receipt, evidence),)
+
+
+def _pinned_digest(audit: _Audit, value: object) -> str:
+    digest = _digest(value)
+    if _sha(read_cash_artifact(audit.folder, f"checkpoint/blobs/{digest}")) != digest:
+        raise ValueError(_FINANCIAL_MISMATCH)
+    return digest
+
+
+def _check_paired_sources(
+    audit: _Audit,
+    code: str,
+    history: FilingHistory,
+    reports: tuple[StoredCashReport, ...],
+    table: bytes | None,
+) -> None:
+    """Check both sides of a comparison against the initial, externally pinned batch."""
+    if audit.pinned_sources is None:
+        return
+    source = collection_object(audit.pinned_sources.get(code))
+    pages = [
+        {"parameters": dict(page.parameters), "blob": page.sha256, "sha256": page.sha256}
+        for page in history.responses
+    ]
+    archives = [{"receipt": r.disclosure.receipt, "blob": _sha(r.archive)} for r in reports]
+    if source.get("responses") != pages or source.get("reports") != archives:
+        raise ValueError(_FINANCIAL_MISMATCH)
+    for item in pages + archives:
+        _pinned_digest(audit, item["blob"])
+    urls = {r.disclosure.receipt: r.disclosure.source_url for r in reports}
+    for raw in collection_array(source.get("bodies")):
+        body = collection_object(raw)
+        url = urls[required_text(body.get("receipt"))]
+        if _sha(_saved_section(audit, url)) != _pinned_digest(audit, body.get("blob")):
+            raise ValueError(_FINANCIAL_MISMATCH)
+    if source.get("same_day_correction") is not None:
+        correction = collection_object(source["same_day_correction"])
+        errata = _saved_section(audit, required_text(correction["errata_url"]))
+        if _sha(errata) != _pinned_digest(audit, correction.get("errata_blob")):
+            raise ValueError(_FINANCIAL_MISMATCH)
+    if source.get("table") != (_sha(table) if table is not None else None):
+        raise ValueError(_FINANCIAL_MISMATCH)
+    if table is not None:
+        _pinned_digest(audit, source["table"])
+
+
+def _saved_financial_table(report: CashReportResult, main: bytes, audit: _Audit) -> bytes | None:
+    try:
+        url = cash_statement_viewer_url(
+            main,
+            report.disclosure.receipt,
+            report.disclosure.corp_code,
+            report.basis,
+            source_statement=report.value.source_statement
+            if isinstance(report.value, CashValue)
+            else "balance_sheet",
+        )
+    except ValueError:
+        # A missing table link does not confirm or contradict a reported amount.
+        return None
+    return _saved_section(audit, url) if any(key == url for key, _ in audit.raw) else None
+
+
+def _replay_financial_entry(
+    entry: dict[str, object],
+    company: ListedCompany,
+    run: _Run,
+    audit: _Audit,
+    request: ListRequest,
+    pages: list[_PageRecord],
+) -> CashReportResult | None:
+    """Replay the pinned route even if a saved entry omits the API check."""
+    record = audit.financial.get(company.corp_code)
+    result = collection_object(entry["query_result"]) if entry.get("query_result") else {}
+    if result.get("selected_report") is None or not any(
+        filing.corp_code == company.corp_code for filing in run.filings
+    ):
+        if record is not None or "financial_api" in result:
+            raise ValueError(_FINANCIAL_MISMATCH)
+        return None
+
+    def fetch(endpoint: str, params: dict[str, str]) -> bytes:
+        if (
+            endpoint != FINANCIAL_API_ENDPOINT
+            or record is None
+            or params != dict(record.parameters)
+        ):
+            # ValueError is a recoverable API parsing error. Missing evidence must stop replay.
+            raise CollectionError(_FINANCIAL_MISMATCH)
+        payload = read_cash_artifact(audit.folder, record.file)
+        check_provider_error(endpoint, payload)
+        return payload
+
+    listing = collection_object(result.get("history"))
+    day = run.query.execution_date
+    history = FilingHistory(
+        request,
+        tuple(
+            HistoryResponse(p.parameters, read_cash_artifact(audit.folder, p.file), p.sha256)
+            for p in pages
+        ),
+        _observed(listing.get("started_at"), day),
+        _observed(listing.get("collected_at"), day),
+        validate_history_budget(listing.get("max_requests", 10)),
+    )
+    basis = next((b for b in bases_for_scope("standalone") if b == result.get("basis")), None)
+    if basis is None:
+        raise ValueError(_FINANCIAL_MISMATCH)
+    try:
+        reports = _financial_sources(result, history, run, audit)
+        bodies, pairs = _financial_bodies(result, reports, run, audit)
+        replay = query_latest_cash(
+            run.query,
+            company.corp_code,
+            basis,
+            run.minimum,
+            history,
+            reports,
+            bodies,
+            pairs,
+            financial_api=FinancialRouting(run.filings, fetch),
+            latest_period_only=result.get("run_scope") == "captured_history_latest_period_family",
+        )
+    except CollectionError as error:
+        raise ValueError(_FINANCIAL_MISMATCH) from error
+    digest = replay.financial_api.response_sha256 if replay.financial_api else None
+    if replay.report is None or digest != (record.sha256 if record else None):
+        raise ValueError(_FINANCIAL_MISMATCH)
+    table = _saved_financial_table(replay.report, bodies[0].payload, audit)
+    _check_paired_sources(audit, company.corp_code, history, reports, table)
+    checked = attach_cash_table(replay, bodies, table)
+    expected = CashSurveyEntry(company, result=checked).to_dict()
+    if json.dumps(expected, sort_keys=True) != json.dumps(entry, sort_keys=True):
+        raise ValueError(_FINANCIAL_MISMATCH)
+    return checked.report
+
+
 def _checked_row(
     entry: dict[str, object], company: ListedCompany, run: _Run, audit: _Audit
 ) -> CashWorkbookRow | None:
@@ -590,31 +834,40 @@ def _checked_row(
     if status not in TERMINAL_CASH_STATUSES:
         raise ValueError("cash_assembly_processed_outcome_required")
     request, pages = _listing_scope(run, company, audit)
+    replayed = _replay_financial_entry(entry, company, run, audit, request, pages)
     if status == "needs_review":
-        _check_review(entry, company, run, audit, request, pages)
+        if replayed is None:
+            _check_review(entry, company, run, audit, request, pages)
         return None
 
     result = collection_object(entry.get("query_result"))
     report = collection_object(result.get("selected_report"))
     claim = _checked_claim(result, report, entry, run)
-    listed = _checked_listing(result, report, claim.receipt, request, pages, audit)
-    filing = listed[claim.receipt]
-    _, document, document_hash, main_hash = _selected_document(
-        result, report, claim.receipt, company, listed, audit
-    )
-    table = collection_object(report.get("table_link"))
-    value = _replay_cash_value(
-        claim, result, report, filing, document, document_hash, run.query.executed_at
-    )
-    url, worker_url = _checked_table_link(audit, table, value, main_hash, run.query.executed_at)
-    if url is not None and report.get("issuer_krw_translation") is not None:
-        raise ValueError(VIEWER_EVIDENCE_MISMATCH)
-    report["context"] = value.evidence.context
-    report["table_link"] = table
-    result["selected_report"] = report
-    entry["query_result"] = result
+    if replayed is not None:
+        if not isinstance(replayed.value, CashValue):
+            raise ValueError(_FINANCIAL_MISMATCH)
+        filing, value = replayed.disclosure, replayed.value
+        url = worker_url = replayed.viewer_link.highlight_url if replayed.viewer_link else None
+    else:
+        listed = _checked_listing(result, report, claim.receipt, request, pages, audit)
+        filing = listed[claim.receipt]
+        _, document, document_hash, main_hash = _selected_document(
+            result, report, claim.receipt, company, listed, audit
+        )
+        table = collection_object(report.get("table_link"))
+        value = _replay_cash_value(
+            claim, result, report, filing, document, document_hash, run.query.executed_at
+        )
+        url, worker_url = _checked_table_link(audit, table, value, main_hash, run.query.executed_at)
+        if url is not None and report.get("issuer_krw_translation") is not None:
+            raise ValueError(VIEWER_EVIDENCE_MISMATCH)
+        report["context"] = value.evidence.context
+        report["table_link"] = table
+        result["selected_report"] = report
+        entry["query_result"] = result
     if status == "document_non_match":
         return None
+    translation = replayed.issuer_krw_translation if replayed else value.issuer_krw_translation
     cash_flow = value.source_statement == "cash_flow"
     return CashWorkbookRow(
         company.name,
@@ -623,7 +876,7 @@ def _checked_row(
             claim.as_of,
             run.query.anchor_date,
             OWN_CASH_BASIS_LABELS[claim.basis],
-            translated=value.issuer_krw_translation is not None,
+            translated=translation is not None,
             cash_flow=cash_flow,
         ),
         url,
@@ -636,7 +889,8 @@ def _checked_row(
             url,
             cash_flow=cash_flow,
             locator=value.evidence.locator,
-            translation=value.issuer_krw_translation,
+            document=claim.document,
+            translation=translation,
         ),
         cash_flow,
     )
@@ -651,6 +905,27 @@ class _Root:
     processed: list[dict[str, object]]
     workbook_rows: list[tuple[CashWorkbookRow, Comment]]
     audit: _Audit
+
+
+def _check_root_financial(checkpoint: dict[str, object], audit: _Audit) -> None:
+    """Bind the root's raw responses to requests in the externally pinned checkpoint."""
+    pinned = collection_object(checkpoint.get("financial", {})).copy()
+    for record in audit.financial.values():
+        key = financial_request_key(FINANCIAL_API_ENDPOINT, dict(record.parameters))
+        if key not in pinned:
+            # CashCheckpoint.save_financial omits malformed and non-cacheable responses.
+            try:
+                response = _object_file(audit.folder, record.file)
+            except CheckpointError:
+                response = {}
+            if response.get("status") not in ("000", "013"):
+                continue
+            raise ValueError(_FINANCIAL_MISMATCH)
+        blob = collection_object(pinned.pop(key)).get("blob")
+        if _pinned_digest(audit, blob) != record.sha256:
+            raise ValueError(_FINANCIAL_MISMATCH)
+    if pinned:
+        raise ValueError(_FINANCIAL_MISMATCH)
 
 
 def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
@@ -685,7 +960,16 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
         "universe_count": len(roster),
     }
     survey_universe = collection_object(survey.get("universe"))
-    audit = _audit_raw(folder)
+    filings = checkpoint.get("financial_api_filings", [])
+    settings = collection_object(intake.get("execution_limits", {}))
+    if settings.get("financial_api_filings", []) != filings:
+        raise ValueError(_FINANCIAL_MISMATCH)
+    run = _Run(conditions, minimum, query, history_start, filings=parse_filings(filings))
+    audit = replace(
+        _audit_raw(folder, run.filings),
+        pinned_sources=collection_object(checkpoint.get("sources", {})),
+    )
+    _check_root_financial(checkpoint, audit)
     if (
         checkpoint.get("execution_date") != day.isoformat()
         or history_start > day
@@ -733,7 +1017,6 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
         or any(row["status"] != "not_processed" for row in entries[root_count:])
     ):
         raise ValueError("cash_assembly_root_coverage_mismatch")
-    run = _Run(conditions, minimum, query, history_start)
     processed = entries[:root_count]
     wanted = [
         checked
@@ -831,7 +1114,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
     ):
         raise ValueError("cash_assembly_slice_scope_or_prefix_mismatch")
 
-    audit = _audit_raw(folder)
+    audit = _audit_raw(folder, root.run.filings)
     cursor = start
     observed = started_at
     verified = []
@@ -867,6 +1150,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
             QueryRun(root.run.query.request, observed),
             root.run.history_start,
             full_period=True,
+            filings=root.run.filings,
         )
         batch_companies = companies[cursor - start : after - start]
         rows = [

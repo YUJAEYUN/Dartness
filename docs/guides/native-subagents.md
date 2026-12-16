@@ -2,6 +2,12 @@
 
 상태: 2026-12-01 사용자 승인. 별도 모델 API를 연결하지 않습니다. 부모 에이전트가 Codex·Claude Code의 기존 위임 도구를 사용하며, Python은 고정 입력 전달과 응답 검사만 수행합니다. Codex 개발용 한 쌍과 [새 원문 확대 평가](../evaluations/native-source-evaluation-2026.md)를 확인했고 Claude Code의 실제 실행은 아직 확인하지 않았습니다.
 
+## 최신 현금 조회에서 검토를 요청할 때
+
+부모는 저장소의 `.agents/skills/dartness-cash/SKILL.md`에서 [공시 선택](../specs/cash-financial-api.md#automatic-routing)과 [조회 중 검토 요청](../specs/cash-cell-review.md#native-parent) 순서를 찾을 수 있습니다. `--native-review`는 해당 역할의 임시 폴더에 그 역할의 인덱스와 원문 조각·칸 목록 또는 두 표를 비교할 질문 하나만 만듭니다. 답을 받기 전후에 파일을 대조합니다. 처음부터 두 역할의 파일을 함께 준비하는 아래 수동 절차와 구분하세요.
+
+공유 작업 폴더를 읽을 수 있는 세션이라면 임시 폴더를 나눠도 다른 경로에 접근할 수 있습니다. [실제 권한](#reader-permissions)을 확인하기 전에는 공개 저장 자료로만 시험합니다.
+
 ## 처리 순서
 
 1. 기존 수집·식별자 검사로 원문을 고정하고 InterpretationTask를 만듭니다. 현금은 cash_interpretation_task를 재사용합니다. 정답·파서의 결과를 작업 입력에 넣지 않습니다.

@@ -6,15 +6,20 @@ import os
 import re
 import secrets
 import select
+import shutil
+import stat
 import time
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import TextIO
 
 from dartness.cash.stored_json import CheckpointError, decode_cash_object
 from dartness.cash.verification.cell_review import CellTask
 from dartness.cash.verification.statement_review import StatementReviewTask
-from dartness.cash_cell_handoff import batch_cell_reader
+from dartness.cash_cell_handoff import _catalogue, _index
 from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
+from dartness.subagent_handoff import source_chunks
 
 _MAX_LINE = 16 * 1024
 
@@ -63,6 +68,61 @@ def _answer(raw: bytes, expected: dict[str, str]) -> AgentRun:
     return AgentRun(session, response, provider)
 
 
+type _Inputs = dict[str, bytes | _Inputs]
+
+
+@contextmanager
+def _role_folder(directory: Path) -> Iterator[tuple[int, str]]:
+    # Keep cleanup anchored to the supplied directory even if a parent path changes.
+    with ExitStack() as stack:
+        flags = os.O_DIRECTORY | os.O_NOFOLLOW
+        root = os.open(directory.anchor, flags)
+        stack.callback(os.close, root)
+        for component in directory.parts[1:]:
+            root = os.open(component, flags, dir_fd=root)
+            stack.callback(os.close, root)
+        name = secrets.token_hex(16)
+        os.mkdir(name, mode=0o700, dir_fd=root)
+        try:
+            yield root, name
+        finally:
+            if stat.S_ISDIR(os.lstat(name, dir_fd=root).st_mode):
+                shutil.rmtree(name, dir_fd=root)
+            else:
+                os.unlink(name, dir_fd=root)
+
+
+def _verify_file(directory: int, name: str, expected: bytes) -> None:
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(name, flags, dir_fd=directory), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise AgentExecutionError("output_invalid")
+        if stream.read(len(expected) + 1) != expected:
+            raise AgentExecutionError("output_invalid")
+
+
+def _packet(parent: int, path: str, inputs: _Inputs, *, write: bool) -> None:
+    """Create or check the exact tree, opening one component at a time without following links."""
+    directory = os.open(path, os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+    try:
+        if not write and set(os.listdir(directory)) != inputs.keys():
+            raise AgentExecutionError("output_invalid")
+        for name, payload in inputs.items():
+            if isinstance(payload, dict):
+                if write:
+                    os.mkdir(name, mode=0o700, dir_fd=directory)
+                _packet(directory, name, payload, write=write)
+            elif write:
+                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                with os.fdopen(os.open(name, flags, 0o600, dir_fd=directory), "wb") as stream:
+                    stream.write(payload)
+            else:
+                _verify_file(directory, name, payload)
+    finally:
+        os.close(directory)
+
+
 class NativeCashReview:
     """Keep answers out of input files. Session IDs are supplied, not authenticated."""
 
@@ -77,25 +137,31 @@ class NativeCashReview:
         self.timeout = timeout
         self._sessions: set[str] = set()
         self._available = True
-        self._cells = batch_cell_reader(self._directory, self._exchange)
 
     def cell_reader(self, task: CellTask, role: AgentRole) -> AgentRun:
-        return self._cells(task, role)
+        if role not in ("proposer", "reviewer"):
+            raise AgentExecutionError("output_invalid")
+        index = f"{role}-index.json"
+        inputs: _Inputs = {index: _index(task, role).encode()}
+        for name, payload in (("source", task.task.source_text), ("nodes", _catalogue(task))):
+            inputs[name] = {
+                f"{i:04}.txt": chunk.encode() for i, chunk in enumerate(source_chunks(payload))
+            }
+        return self._request(inputs, index, role, task.fingerprint)
 
     def statement_reader(self, task: StatementReviewTask) -> AgentRun:
-        prompt = task.prompt().encode()
         pin = task.fingerprint
-        path = self._directory / f"{pin}-statement.json"
+        name = f"{pin}-statement.json"
+        return self._request({name: task.prompt().encode()}, name, "statement", pin)
+
+    def _request(self, inputs: _Inputs, name: str, role: str, pin: str) -> AgentRun:
         try:
-            with path.open("xb") as stream:
-                stream.write(prompt)
-            result = self._exchange(path, "statement", pin)
-            if path.is_symlink() or not path.is_file():
-                raise AgentExecutionError("output_invalid")
-            with path.open("rb") as stream:
-                if stream.read(len(prompt) + 1) != prompt:
-                    raise AgentExecutionError("output_invalid")
-            return result
+            with _role_folder(self._directory) as (root, packet):
+                _packet(root, packet, inputs, write=True)
+                _packet(root, packet, inputs, write=False)
+                result = self._exchange(self._directory / packet / name, role, pin)
+                _packet(root, packet, inputs, write=False)
+                return result
         except OSError:
             raise AgentExecutionError("output_invalid") from None
 

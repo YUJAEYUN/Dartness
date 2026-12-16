@@ -273,8 +273,11 @@ def run_cash_slice(
                 prepared_universe=roster,
                 full_company_history=True,
             )
-        except ValueError as error:
-            if str(error) != "universe_cash_execution_day_changed":
+        except (ValueError, CollectionError) as error:
+            if str(error) not in (
+                "universe_cash_execution_day_changed",
+                "financial_api_execution_day_changed",
+            ):
                 raise
             reason = "cash_slice_execution_day_boundary"
             persist(clock(), "stopped_slice", reason)

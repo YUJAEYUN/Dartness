@@ -1,6 +1,7 @@
 """Read bounded API bytes and select an explicit cash row without making requests."""
 
 import json
+from collections.abc import Mapping, Sequence
 
 from dartness.account_label import core_account_name
 from dartness.disclosures.responses import _api_status
@@ -18,6 +19,20 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
+def require_financial_identity(
+    rows: Sequence[object], expected: Mapping[str, object], fs_div: str
+) -> None:
+    """Validate the whole filing before interpreting any individual cash row."""
+    wrong_scope = False
+    for row in rows:
+        if not isinstance(row, dict) or any(row.get(k) != v for k, v in expected.items()):
+            raise ValueError("api_report_identity_mismatch")
+        if row.get("fs_div", fs_div) != fs_div:
+            wrong_scope = True
+    if wrong_scope:
+        raise ValueError("api_scope_mismatch")
+
+
 def read_cash_row(
     payload: bytes, disclosure: Disclosure, business_year: str, report_code: str, fs_div: str
 ) -> tuple[int, str]:
@@ -33,18 +48,15 @@ def read_cash_row(
     rows = data.get("list")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 10000:
         raise ValueError("api_bounded_nonempty_list_required")
-    selected: list[tuple[int, str]] = []
     expected = {
         "corp_code": disclosure.corp_code,
         "rcept_no": disclosure.receipt,
         "bsns_year": business_year,
         "reprt_code": report_code,
     }
+    require_financial_identity(rows, expected, fs_div)
+    selected: list[tuple[int, str]] = []
     for index, row in enumerate(rows):
-        if not isinstance(row, dict) or any(row.get(k) != v for k, v in expected.items()):
-            raise ValueError("api_report_identity_mismatch")
-        if "fs_div" in row and row["fs_div"] != fs_div:
-            raise ValueError("api_scope_mismatch")
         if row.get("sj_div") != "BS":
             continue
         name = row.get("account_nm")

@@ -14,6 +14,7 @@ Dartness finds corporations matching user conditions from official DART disclosu
 | Task | Read before changing |
 |---|---|
 | Requirements and query contracts | docs/specs/agent-work-contract.md and docs/specs/requirements.md, then the applicable tool contract via docs/wiki/index.md |
+| Run a user-requested cash screen | .agents/skills/dartness-cash/SKILL.md |
 | DART collection or integration | docs/guides/dart-live-check.md |
 | Extraction, fixtures, or expected answers | docs/guides/testing.md and the relevant source-evidence case |
 | Dashboard and import boundaries | docs/design/dashboard-structure.md, docs/design/management-screen.md |

@@ -19,6 +19,12 @@ from dartness.cash.contract import (
 )
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer import cash_statement_viewer_url
+from dartness.cash.workflows.financial_routing import (
+    FinancialFiling,
+    FinancialRoute,
+    FinancialRouting,
+    validate_filings,
+)
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
@@ -68,14 +74,14 @@ class UniverseCashPlan:
     profile_workers: int = 1
     financial_api_business_year: str | None = None
     shared_listing: bool = False
+    financial_api_filings: tuple[FinancialFiling, ...] = ()
 
     def __post_init__(self) -> None:
         if type(self.shared_listing) is not bool or (
             self.shared_listing and self.request.mode != "latest"
         ):
             raise ValueError("shared_listing_requires_latest")
-        if self.financial_api_business_year is not None:
-            validate_business_year(self.financial_api_business_year)
+        self._validate_financial_route()
         if type(self.profile_workers) is not int or self.profile_workers not in (1, 2, 4):
             raise ValueError("invalid_profile_workers")
         if self.request.query_type != "cash" or self.scope not in ("standalone", "consolidated"):
@@ -106,6 +112,17 @@ class UniverseCashPlan:
             for code, basis in self.basis_by_corp
         ):
             raise ValueError("invalid_confirmed_bases")
+
+    def _validate_financial_route(self) -> None:
+        if self.financial_api_business_year is not None:
+            validate_business_year(self.financial_api_business_year)
+        validate_filings(self.financial_api_filings)
+        if self.financial_api_filings and (
+            self.financial_api_business_year is not None
+            or self.scope != "standalone"
+            or self.request.mode != "latest"
+        ):
+            raise ValueError("filings_require_latest_standalone_without_shared_year")
 
 
 @dataclass
@@ -493,6 +510,14 @@ class _CashCollection:
         self._check_financial_day()
         return payload
 
+    def _financial_route(self) -> FinancialRoute:
+        year = self.plan.financial_api_business_year
+        if year is not None:
+            return FinancialApiConfig(year, self._financial_fetch)
+        if self.plan.financial_api_filings:
+            return FinancialRouting(self.plan.financial_api_filings, self._financial_fetch)
+        return None
+
     def finalize_survey(
         self,
         universe: UniverseSnapshot,
@@ -502,7 +527,7 @@ class _CashCollection:
         run = QueryRun(self.plan.request, self.clock())
         if run.execution_date != self.initial.execution_date:
             raise ValueError("universe_cash_execution_day_changed")
-        year = self.plan.financial_api_business_year
+        route = self._financial_route()
         survey = query_cash_survey(
             run,
             universe,
@@ -510,9 +535,7 @@ class _CashCollection:
             self.plan.minimum_krw,
             sources,
             max_companies=len(selected),
-            financial_api=FinancialApiConfig(year, self._financial_fetch)
-            if year is not None
-            else None,
+            financial_api=route,
         )
         if self.budget.stop_reason is not None:
             survey = replace(
@@ -522,7 +545,7 @@ class _CashCollection:
                     for e in survey.entries
                 ),
             )
-        if year is not None or self.budget.checkpoint is not None:
+        if route is not None or self.budget.checkpoint is not None:
             self._check_financial_day()
         # Companies outside this batch keep the limit reason even after a provider stop.
         return replace(
