@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from dartness.cash.contract import FINANCIAL_API_ENDPOINT
+from dartness.cash.extraction.financial_payload import require_financial_identity
 from dartness.cash.stored_json import decode_cash_object
 from dartness.cash.workflows.financial_routing import filing_settings, parse_filings
 from dartness.disclosures.bundle import (
@@ -19,7 +20,7 @@ from dartness.disclosures.bundle import (
 
 
 def _filing(root: Path, record: dict[str, object]) -> dict[str, object] | None:
-    params = collection_object(record["parameters"])
+    params = collection_object(record["parameters"]).copy()
     if set(params) != {"corp_code", "bsns_year", "reprt_code", "fs_div"}:
         raise ValueError("invalid_financial_request")
     if params.pop("fs_div") != "OFS":
@@ -39,10 +40,7 @@ def _filing(root: Path, record: dict[str, object]) -> dict[str, object] | None:
     if data.get("status") != "000" or not 1 <= len(rows) <= 10000:
         raise ValueError("no_financial_identity")
     params["rcept_no"] = collection_object(rows[0]).get("rcept_no")
-    for raw in rows:
-        row = collection_object(raw)
-        if row.get("fs_div", "OFS") != "OFS" or any(row.get(k) != v for k, v in params.items()):
-            raise ValueError("financial_response_identity_mismatch")
+    require_financial_identity(rows, params, "OFS")
     return params
 
 

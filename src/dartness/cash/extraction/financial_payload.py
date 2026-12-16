@@ -1,6 +1,7 @@
 """Read bounded API bytes and select an explicit cash row without making requests."""
 
 import json
+from collections.abc import Mapping, Sequence
 
 from dartness.account_label import core_account_name
 from dartness.disclosures.responses import _api_status
@@ -16,6 +17,20 @@ def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
             raise ValueError("api_duplicate_json_field")
         result[key] = value
     return result
+
+
+def require_financial_identity(
+    rows: Sequence[object], expected: Mapping[str, object], fs_div: str
+) -> None:
+    """Validate the whole filing before interpreting any individual cash row."""
+    wrong_scope = False
+    for row in rows:
+        if not isinstance(row, dict) or any(row.get(k) != v for k, v in expected.items()):
+            raise ValueError("api_report_identity_mismatch")
+        if row.get("fs_div", fs_div) != fs_div:
+            wrong_scope = True
+    if wrong_scope:
+        raise ValueError("api_scope_mismatch")
 
 
 def read_cash_row(
@@ -39,12 +54,7 @@ def read_cash_row(
         "bsns_year": business_year,
         "reprt_code": report_code,
     }
-    # A fallback on any single row must not hide a different filing later in the response.
-    for row in rows:
-        if not isinstance(row, dict) or any(row.get(k) != v for k, v in expected.items()):
-            raise ValueError("api_report_identity_mismatch")
-    if any(row.get("fs_div", fs_div) != fs_div for row in rows):
-        raise ValueError("api_scope_mismatch")
+    require_financial_identity(rows, expected, fs_div)
     selected: list[tuple[int, str]] = []
     for index, row in enumerate(rows):
         if row.get("sj_div") != "BS":
