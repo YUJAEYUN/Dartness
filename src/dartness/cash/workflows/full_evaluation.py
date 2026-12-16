@@ -98,14 +98,15 @@ def save_cash_reviews(
     index: int | None,
     review: CellExecutor | None,
     statement_review: StatementReader | None,
-    expired: Callable[[], bool],
+    expired: Callable[[timedelta], bool],
     save: Callable[[str, bytes], None],
+    review_reserve: timedelta,
 ) -> None:
     def bounded(read: Callable[[], AgentRun]) -> AgentRun:
-        if expired():
+        if expired(review_reserve):
             raise AgentExecutionError("timeout")
         response = read()
-        if expired():
+        if expired(timedelta()):
             raise AgentExecutionError("timeout")
         return response
 
@@ -180,9 +181,12 @@ def run_cash_slice(
     save: Callable[[str, bytes], None],
     cell_review: CellExecutor | None = None,
     statement_review: StatementReader | None = None,
+    review_reserve: timedelta = timedelta(),
 ) -> str | None:
     """Save every finished prefix without extending a request or advancing over a gap."""
     _validate_slice_request(bound)
+    if review_reserve < timedelta():
+        raise ValueError("cash_slice_negative_review_reserve")
     plan = bound.plan
     started = clock()
     bound.check_time(started)
@@ -310,8 +314,9 @@ def run_cash_slice(
                 index,
                 cell_review,
                 statement_review,
-                lambda: window.stop(clock(), between_batches=False) is not None,
+                lambda reserve: window.stop(clock() + reserve, between_batches=False) is not None,
                 save,
+                review_reserve,
             )
             if review_stop := window.stop(clock(), between_batches=False):
                 persist(clock(), "stopped_slice", review_stop)

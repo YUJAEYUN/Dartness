@@ -8,7 +8,7 @@ import sys
 import tempfile
 import threading
 import urllib.request
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Protocol, cast
@@ -312,6 +312,13 @@ def _prepare(
     return bound.plan, bound, options
 
 
+def _review_reserve(review: CashReaders | None) -> timedelta:
+    # External readers enforce their own deadlines. The built-in parent waits on stdin.
+    return (
+        timedelta(seconds=review.timeout) if isinstance(review, NativeCashReview) else timedelta()
+    )
+
+
 def _run_slice(
     bound: IntakeExecution,
     options: CashSliceOptions,
@@ -331,6 +338,7 @@ def _run_slice(
         save=recorder.save,
         cell_review=review.cell_reader if review else None,
         statement_review=review.statement_reader if review else None,
+        review_reserve=_review_reserve(review),
     )
     recorder.progress("stopped:" + stop if stop else "completed_cash_slice")
     if stop:
@@ -367,7 +375,11 @@ def _collect_confirmed(
 
 
 def _write_results(
-    result: UniverseCashResult, bound: IntakeExecution | None, recorder: _RunRecorder
+    result: UniverseCashResult,
+    bound: IntakeExecution | None,
+    recorder: _RunRecorder,
+    plan: UniverseCashPlan,
+    review: CashReaders | None,
 ) -> None:
     report = result.to_dict()
     if bound is not None:
@@ -380,6 +392,7 @@ def _write_results(
     write_cash_survey_workbook(result.survey, recorder.target / "matches.xlsx")
     if bound is not None:
         bound.check_time(_now())
+    _review_latest(result, plan, recorder, review)
     recorder.progress(
         "stopped:" + result.stop_reason if result.stop_reason else "completed_bounded_run"
     )
@@ -406,9 +419,13 @@ def _review_latest(
         None,
         review.cell_reader,
         review.statement_reader,
-        lambda: _now().astimezone(SEOUL).date() != result.survey.run.execution_date,
+        lambda reserve: (_now() + reserve).astimezone(SEOUL).date()
+        != result.survey.run.execution_date,
         recorder.save,
+        _review_reserve(review),
     )
+    if _now().astimezone(SEOUL).date() != result.survey.run.execution_date:
+        raise ValueError("universe_cash_execution_day_changed")
 
 
 def main(*, review: CashReaders | None = None) -> int:
@@ -436,8 +453,7 @@ def main(*, review: CashReaders | None = None) -> int:
             if options is not None:
                 return _run_slice(bound, options, reuse, recorder, review)
             result = _collect_confirmed(bound, reuse, recorder)
-        _write_results(result, bound, recorder)
-        _review_latest(result, plan, recorder, review)
+        _write_results(result, bound, recorder, plan, review)
     except (KeyboardInterrupt, ValueError, CollectionError, OSError) as error:
         if recorder is not None:
             recorder.record_stop(error)

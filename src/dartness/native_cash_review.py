@@ -38,6 +38,9 @@ def _line(fd: int, deadline: float) -> bytes:
 
 
 def _answer(raw: bytes, expected: dict[str, str]) -> AgentRun:
+    # json.loads(bytes) otherwise autodetects UTF-16/32 with interleaved NULs.
+    if b"\x00" in raw:
+        raise AgentExecutionError("output_invalid")
     try:
         raw.decode("utf-8")
         data = decode_cash_object(raw)
@@ -71,7 +74,7 @@ class NativeCashReview:
         self._directory = directory.absolute()
         self._input_fd = input_fd
         self._output = output
-        self._timeout = timeout
+        self.timeout = timeout
         self._sessions: set[str] = set()
         self._available = True
         self._cells = batch_cell_reader(self._directory, self._exchange)
@@ -103,7 +106,7 @@ class NativeCashReview:
         self._available = False
         binding = {"role": role, "task_sha256": pin, "request_id": secrets.token_hex(16)}
         event = {"event": "cash_review", **binding, "input": str(path)}
-        deadline = time.monotonic() + self._timeout
+        deadline = time.monotonic() + self.timeout
         try:
             print(json.dumps(event), file=self._output, flush=True)
             run = _answer(_line(self._input_fd, deadline), binding)

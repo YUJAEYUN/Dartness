@@ -1,7 +1,7 @@
 """Exercise the command boundary and keep even short review waits inside the run."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from io import StringIO
 from pathlib import Path
 from socket import socketpair
@@ -18,12 +18,17 @@ from dartness import universe_cash_runner as runner
 from dartness.cash.verification.cell_review import CellTask
 from dartness.cash.workflows.full_evaluation import CashSliceOptions, run_cash_slice
 from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
+from dartness.query_contract import SEOUL
 
 
 def test_native_option_delivers_only_the_first_role_on_disconnect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    configure(monkeypatch, ReviewSources(), tmp_path / "results")
+    source = ReviewSources()
+    configure(monkeypatch, source, tmp_path / "results")
+    # A real run in the last two minutes of the Korean day must not wait for a reply.
+    noon = datetime.combine(source.today, time(12), SEOUL)
+    monkeypatch.setattr(runner, "_now", lambda: noon)
     output = StringIO()
     reader, parent = socketpair()
     with reader, parent, reader.makefile() as stream:
@@ -96,3 +101,19 @@ def test_other_encodings_cannot_pass_as_utf8(tmp_path: Path) -> None:
         pytest.raises(AgentExecutionError),
     ):
         review.cell_reader(task, "proposer")
+
+
+def test_no_event_for_the_next_task_after_a_broken_exchange(tmp_path: Path) -> None:
+    attempts: list[str] = []
+
+    def invalid(event: dict[str, str]) -> bytes:
+        attempts.append(event["role"])
+        return reply(event, request_id="from_an_earlier_request")
+
+    task, _, _ = prepared()
+    with connected(tmp_path, invalid) as review:
+        with pytest.raises(AgentExecutionError, match="output_invalid"):
+            review.cell_reader(task, "proposer")
+        with pytest.raises(AgentExecutionError, match="unavailable"):
+            review.cell_reader(task, "reviewer")
+    assert attempts == ["proposer"]
