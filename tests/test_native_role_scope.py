@@ -116,3 +116,17 @@ def test_clean_up_before_returning_timeout(tmp_path: Path) -> None:
         with pytest.raises(AgentExecutionError, match="timeout"):
             review.cell_reader(task, "proposer")
         assert not list(tmp_path.iterdir())
+
+
+def test_do_not_create_inputs_under_symlink(tmp_path: Path) -> None:
+    task, _, _ = prepared()
+    target = tmp_path / "private"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(tmp_path)
+    with (
+        connected(link / target.name, lambda event: pytest.fail("unexpected event")) as review,
+        pytest.raises(AgentExecutionError, match="output_invalid"),
+    ):
+        review.cell_reader(task, "proposer")
+    assert not list(target.iterdir())
