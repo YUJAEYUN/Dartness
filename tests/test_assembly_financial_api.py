@@ -1,0 +1,185 @@
+"""Offline checks for synthetic 700 KRW current balances, 600 KRW prior balances."""
+
+import hashlib
+import json
+import os
+from datetime import date
+from pathlib import Path
+
+import pytest
+from openpyxl import load_workbook
+from test_assemble_cash_evaluation import WithNoFiling
+from test_checkpoint_runner import configure
+from test_intake_cash_execution import intake
+
+from dartness import universe_cash_runner as runner
+from dartness.cash.contract import FINANCIAL_API_ENDPOINT
+from scripts.assemble_cash_evaluation import assemble_cash_evaluation
+
+
+class _Sources(WithNoFiling):
+    def __init__(self, case: str) -> None:
+        super().__init__()
+        self.case = case
+
+    def fetch(self, endpoint: str, params: dict[str, str]) -> bytes:
+        payload = super().fetch(endpoint, params)
+        if endpoint != FINANCIAL_API_ENDPOINT or params["corp_code"] != "00000002":
+            return payload
+        if self.case == "absent":
+            return b'{"status":"013"}'
+        result = json.loads(payload)
+        if self.case == "amount":
+            result["list"][0]["thstrm_amount"] = "701"
+        if self.case == "receipt":
+            result["list"][0]["rcept_no"] = self.receipt(1)
+        return json.dumps(result).encode()
+
+    def web(self, url: str) -> bytes:
+        payload = super().web(url)
+        return payload.replace(b">700<", b">699<") if self.case == "viewer" else payload
+
+
+def _capture(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, case: str, *, minimum: str = "600"
+) -> tuple[Path, str, date, Path]:
+    source = _Sources(case)
+    root, part = folder / "root", folder / "part"
+    start = configure(monkeypatch, source, root)
+    config = json.loads(os.environ["UNIVERSE_CASH_CONFIG"])
+    config["intake"] = json.loads(intake(minimum=minimum, include_review=True))
+    config["execution"].update(
+        max_api_requests=None,
+        max_web_requests=None,
+        financial_api_filings=[
+            {
+                "corp_code": f"{i:08}",
+                "rcept_no": source.receipt(i),
+                "bsns_year": str(source.today.year - 1),
+                "reprt_code": "11011",
+            }
+            for i in (1, 2)
+        ],
+    )
+    monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
+    assert runner.main() == 0
+    pin = json.loads((root / "report.json").read_bytes())["checkpoint"]["sha256"]
+    config["slice"] = {"roster_sha256": pin, "start_index": 1, "max_batches": 1}
+    monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
+    monkeypatch.setenv("OUTPUT_DIR", str(part))
+    monkeypatch.setenv("REUSE_DIR", str(root))
+    assert runner.main() == 0
+    assert [p["corp_code"] for e, p in source.calls if e == FINANCIAL_API_ENDPOINT] == [
+        "00000001",
+        "00000002",
+    ]
+    return root, pin, start, part
+
+
+@pytest.mark.parametrize(
+    "case,reason",
+    [
+        ("matched", None),
+        ("absent", None),
+        ("amount", "api_document_amount_mismatch"),
+        ("receipt", "financial_api_selected_source_mismatch"),
+        ("viewer", "api_viewer_amount_mismatch"),
+    ],
+)
+def test_assembly_replays_api_and_saved_filing_before_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str, reason: str | None
+) -> None:
+    root, pin, start, part = _capture(tmp_path, monkeypatch, case)
+    output = tmp_path / "assembled"
+    assemble_cash_evaluation(root, pin, start, (part,), output)
+    survey = json.loads((output / "report.json").read_bytes())["survey"]
+    first, second, third = survey["companies"]
+    assert first["query_result"]["financial_api"]["path"] == "financial_api"
+    assert second["reason"] == reason and third["status"] == "not_processed"
+    result = second["query_result"]
+    api = result["financial_api"]
+    assert result["selected_report"]["amount_krw"] == ("700" if reason is None else None)
+    if reason:
+        assert api["path"] == "needs_review" and second["status"] == "needs_review"
+    elif case == "absent":
+        assert api["fallback_reason"] == "api_no_data" and api["path"] == "document_fallback"
+    else:
+        assert api["path"] == "financial_api" and api["document_amount_check"] == "matched"
+    book = load_workbook(output / "matches.xlsx")
+    try:
+        sheet = book.worksheets[0]
+        assert sheet.max_row == (3 if reason else 4)
+        assert "API 응답 숫자: 700" in sheet["B3"].comment.text
+        if not reason:
+            note = sheet["B4"].comment.text
+            assert "원문 숫자: 700" in note
+            assert ("API 응답 숫자: 700" in note) == (case == "matched")
+    finally:
+        book.close()
+
+
+@pytest.mark.parametrize("change", ["response", "params", "native", "intake", "audit", "note"])
+def test_assembly_rejects_changed_evidence_even_after_local_rehash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    root, pin, start, part = _capture(tmp_path, monkeypatch, "matched")
+    progress = json.loads((part / "progress.json").read_bytes())
+    call = next(r for r in progress["requests"] if r.get("endpoint") == FINANCIAL_API_ENDPOINT)
+    manifest = json.loads((part / "slice.json").read_bytes())
+    result = manifest["companies"][0]["query_result"]
+    if change == "response":
+        path = part / call["file"]
+        payload = path.read_bytes().replace(b'"700"', b'"701"')
+        assert payload != path.read_bytes()
+        path.write_bytes(payload)
+        call["sha256"] = result["financial_api"]["response_sha256"] = hashlib.sha256(
+            payload
+        ).hexdigest()
+    elif change == "params":
+        call["parameters"]["fs_div"] = "CFS"
+    elif change == "native":
+        result["selected_report"]["document_amount"]["locator"] = "wrong cell"
+    elif change == "intake":
+        path = root / "report.json"
+        report = json.loads(path.read_bytes())
+        report["intake"]["execution_limits"]["financial_api_filings"].pop()
+        path.write_text(json.dumps(report))
+    elif change == "audit":
+        result["financial_api"]["document_amount_check"] = "unavailable"
+    else:
+        batch = manifest["batches"][0]
+        path = part / batch["workbook_file"]
+        book = load_workbook(path)
+        try:
+            note = book.worksheets[0]["B3"].comment
+            note.text = note.text.replace("API 응답 숫자: 700", "API 응답 숫자: 701")
+            book.save(path)
+        finally:
+            book.close()
+        batch["workbook_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    (part / "progress.json").write_text(json.dumps(progress))
+    (part / "slice.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError):
+        assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "rejected")
+    assert not (tmp_path / "rejected").exists()
+
+
+def test_nonmatch_cannot_hide_required_check_by_deleting_response_and_audit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, pin, start, part = _capture(tmp_path, monkeypatch, "absent", minimum="701")
+    manifest = json.loads((part / "slice.json").read_bytes())
+    row = manifest["companies"][0]
+    assert row["status"] == "document_non_match"
+    del row["query_result"]["financial_api"]
+    manifest["api_requests"] -= 1
+    manifest["batches"][0]["api_requests"] -= 1
+    progress = json.loads((part / "progress.json").read_bytes())
+    call = progress["requests"].pop()
+    assert call["endpoint"] == FINANCIAL_API_ENDPOINT
+    (part / call["file"]).unlink()
+    (part / "progress.json").write_text(json.dumps(progress))
+    (part / "slice.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError):
+        assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "rejected")
+    assert not (tmp_path / "rejected").exists()
