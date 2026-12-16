@@ -160,6 +160,7 @@ class _Audit:
     profiles: dict[str, str]
     listings: dict[str, list[_PageRecord]]
     financial: dict[str, _PageRecord] = field(default_factory=dict)
+    pinned_sources: dict[str, object] | None = None
 
 
 def _api_artifact(
@@ -689,16 +690,60 @@ def _financial_bodies(
     return (selected, original), (CorrectionPair(original.receipt, selected.receipt, evidence),)
 
 
+def _pinned_digest(audit: _Audit, value: object) -> str:
+    digest = _digest(value)
+    if _sha(read_cash_artifact(audit.folder, f"checkpoint/blobs/{digest}")) != digest:
+        raise ValueError(_FINANCIAL_MISMATCH)
+    return digest
+
+
+def _check_paired_sources(
+    audit: _Audit,
+    code: str,
+    history: FilingHistory,
+    reports: tuple[StoredCashReport, ...],
+    table: bytes | None,
+) -> None:
+    """Check both sides of a comparison against the initial, externally pinned batch."""
+    if audit.pinned_sources is None:
+        return
+    source = collection_object(audit.pinned_sources.get(code))
+    pages = [
+        {"parameters": dict(page.parameters), "blob": page.sha256, "sha256": page.sha256}
+        for page in history.responses
+    ]
+    archives = [{"receipt": r.disclosure.receipt, "blob": _sha(r.archive)} for r in reports]
+    if source.get("responses") != pages or source.get("reports") != archives:
+        raise ValueError(_FINANCIAL_MISMATCH)
+    for item in pages + archives:
+        _pinned_digest(audit, item["blob"])
+    urls = {r.disclosure.receipt: r.disclosure.source_url for r in reports}
+    for raw in collection_array(source.get("bodies")):
+        body = collection_object(raw)
+        url = urls[required_text(body.get("receipt"))]
+        if _sha(_saved_section(audit, url)) != _pinned_digest(audit, body.get("blob")):
+            raise ValueError(_FINANCIAL_MISMATCH)
+    if source.get("same_day_correction") is not None:
+        correction = collection_object(source["same_day_correction"])
+        errata = _saved_section(audit, required_text(correction["errata_url"]))
+        if _sha(errata) != _pinned_digest(audit, correction.get("errata_blob")):
+            raise ValueError(_FINANCIAL_MISMATCH)
+    if source.get("table") != (_sha(table) if table is not None else None):
+        raise ValueError(_FINANCIAL_MISMATCH)
+    if table is not None:
+        _pinned_digest(audit, source["table"])
+
+
 def _saved_financial_table(report: CashReportResult, main: bytes, audit: _Audit) -> bytes | None:
-    if not isinstance(report.value, CashValue):
-        return None
     try:
         url = cash_statement_viewer_url(
             main,
             report.disclosure.receipt,
             report.disclosure.corp_code,
             report.basis,
-            source_statement=report.value.source_statement,
+            source_statement=report.value.source_statement
+            if isinstance(report.value, CashValue)
+            else "balance_sheet",
         )
     except ValueError:
         # A missing table link does not confirm or contradict a reported amount.
@@ -772,6 +817,7 @@ def _replay_financial_entry(
     if replay.report is None or digest != (record.sha256 if record else None):
         raise ValueError(_FINANCIAL_MISMATCH)
     table = _saved_financial_table(replay.report, bodies[0].payload, audit)
+    _check_paired_sources(audit, company.corp_code, history, reports, table)
     checked = attach_cash_table(replay, bodies, table)
     expected = CashSurveyEntry(company, result=checked).to_dict()
     if json.dumps(expected, sort_keys=True) != json.dumps(entry, sort_keys=True):
@@ -876,11 +922,7 @@ def _check_root_financial(checkpoint: dict[str, object], audit: _Audit) -> None:
                 continue
             raise ValueError(_FINANCIAL_MISMATCH)
         blob = collection_object(pinned.pop(key)).get("blob")
-        if (
-            blob != record.sha256
-            or _sha(read_cash_artifact(audit.folder, f"checkpoint/blobs/{record.sha256}"))
-            != record.sha256
-        ):
+        if _pinned_digest(audit, blob) != record.sha256:
             raise ValueError(_FINANCIAL_MISMATCH)
     if pinned:
         raise ValueError(_FINANCIAL_MISMATCH)
@@ -923,7 +965,10 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
     if settings.get("financial_api_filings", []) != filings:
         raise ValueError(_FINANCIAL_MISMATCH)
     run = _Run(conditions, minimum, query, history_start, filings=parse_filings(filings))
-    audit = _audit_raw(folder, run.filings)
+    audit = replace(
+        _audit_raw(folder, run.filings),
+        pinned_sources=collection_object(checkpoint.get("sources", {})),
+    )
     _check_root_financial(checkpoint, audit)
     if (
         checkpoint.get("execution_date") != day.isoformat()
