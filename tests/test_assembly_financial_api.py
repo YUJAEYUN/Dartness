@@ -1,5 +1,6 @@
-"""Offline checks for synthetic 700 KRW current balances, 600 KRW prior balances."""
+"""Offline checks with synthetic annual balances and a modified JTC disclosure excerpt."""
 
+import gzip
 import hashlib
 import json
 import os
@@ -11,6 +12,8 @@ from openpyxl import load_workbook
 from test_assemble_cash_evaluation import WithNoFiling
 from test_checkpoint_runner import configure
 from test_intake_cash_execution import intake
+from test_issuer_krw_cash import CHECKED_AT, FIXTURE, REPORT, packed, synthetic_history
+from test_listed_universe import archive, profile
 
 from dartness import universe_cash_runner as runner
 from dartness.cash.contract import FINANCIAL_API_ENDPOINT
@@ -120,6 +123,84 @@ def test_assembly_replays_api_and_saved_filing_before_export(
             note = sheet["B4"].comment.text
             assert "원문 숫자: 700" in note
             assert ("API 응답 숫자: 700" in note) == (case == "matched")
+    finally:
+        book.close()
+
+
+def test_assembly_keeps_issuer_reference_when_api_matches_krw(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The JTC excerpt's original, rate and KRW reference are pinned in its origin.json.
+    # The listing, body, API reply and lower threshold are synthetic.
+    root = tmp_path / "root"
+    source = _Sources("matched")
+    source.today = CHECKED_AT.date()
+    start = configure(monkeypatch, source, root)
+    monkeypatch.setattr(runner, "_now", lambda: CHECKED_AT)
+    filing = {
+        "corp_code": REPORT.corp_code,
+        "rcept_no": REPORT.receipt,
+        "bsns_year": "2026",
+        "reprt_code": "11012",
+    }
+    config = json.loads(os.environ["UNIVERSE_CASH_CONFIG"])
+    config["intake"] = json.loads(intake(minimum="44000000000"))
+    config["execution"].update(
+        max_api_requests=None,
+        max_web_requests=None,
+        basis_by_corp={REPORT.corp_code: "separate"},
+        financial_api_filings=[filing],
+    )
+    monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
+    body = f"""<span onclick="openCorpInfoNew('{REPORT.corp_code}', 'x')"></span>
+<select id="family"><option value="rcpNo={REPORT.receipt}" title="반기보고서" selected>
+{REPORT.filed_on:%Y.%m.%d} 반기보고서</option></select>""".encode()
+    row = {
+        **filing,
+        "sj_div": "BS",
+        "account_id": "ifrs-full_CashAndCashEquivalents",
+        "account_nm": "현금및현금성자산",
+        "currency": "KRW",
+        "thstrm_amount": "44169231806",
+    }
+    excerpt = gzip.decompress((FIXTURE / "jtc-cash-excerpt.xml.gz").read_bytes()).decode()
+    filed = REPORT.filed_on.strftime("%Y%m%d")
+    companies = {
+        REPORT.corp_code: (REPORT.corp_cls, REPORT.stock_code),
+        "90000001": ("Y", "100001"),
+        "90000002": ("N", "200002"),
+    }
+    responses = {
+        "corpCode.xml": archive([(c, stock, filed) for c, (_, stock) in companies.items()]),
+        "list.json": synthetic_history().responses[0].payload,
+        "document.xml": packed(excerpt),
+        FINANCIAL_API_ENDPOINT: json.dumps({"status": "000", "list": [row]}).encode(),
+    }
+
+    def fetch(endpoint: str, params: dict[str, str], key: str) -> bytes:
+        if endpoint == "company.json":
+            return profile(*companies[params["corp_code"]])
+        if endpoint == "list.json" and not params["bgn_de"] <= filed <= params["end_de"]:
+            return b'{"status":"013"}'
+        return responses[endpoint]
+
+    monkeypatch.setattr(runner, "fetch_bytes", fetch)
+    monkeypatch.setattr(runner, "fetch_dart_viewer", lambda url: body)
+    assert runner.main() == 0
+    report = json.loads((root / "report.json").read_bytes())
+    result = report["survey"]["companies"][0]["query_result"]
+    assert result["financial_api"]["path"] == "financial_api"
+    assert result["selected_report"]["amount_krw"] == "44169231806"
+    output = tmp_path / "assembled"
+    assemble_cash_evaluation(root, report["checkpoint"]["sha256"], start, (), output)
+    book = load_workbook(output / "matches.xlsx")
+    try:
+        sheet = book.worksheets[0]
+        assert "공시 원화 참고표" in sheet["C3"].value
+        note = sheet["B3"].comment.text
+        assert "공시 원화 참고표: 44,169,231,806원" in note
+        assert "5,140,320,482엔" in note and "1엔당 8.5927원" in note
+        assert "API 응답 숫자: 44169231806" in note
     finally:
         book.close()
 
