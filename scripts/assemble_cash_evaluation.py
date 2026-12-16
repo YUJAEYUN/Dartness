@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from openpyxl.comments import Comment
 from openpyxl.worksheet.hyperlink import Hyperlink
 
+from dartness.cash.checkpoint import _encode as _checkpoint_bytes
 from dartness.cash.checkpoint import _snapshot
 from dartness.cash.contract import (
     FINANCIAL_API_ENDPOINT,
@@ -28,7 +29,7 @@ from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT, CashReportResult
-from dartness.cash.stored_json import decode_cash_object
+from dartness.cash.stored_json import CheckpointError, decode_cash_object
 from dartness.cash.verification.statements import compare_statements
 from dartness.cash.verification.viewer import (
     ViewerAmountConflict,
@@ -860,6 +861,32 @@ class _Root:
     audit: _Audit
 
 
+def _check_root_financial(checkpoint: dict[str, object], audit: _Audit) -> None:
+    """Bind the root's raw responses to requests in the externally pinned checkpoint."""
+    pinned = collection_object(checkpoint.get("financial", {}))
+    for record in audit.financial.values():
+        request = {"endpoint": FINANCIAL_API_ENDPOINT, "params": dict(record.parameters)}
+        key = _sha(_checkpoint_bytes(request))
+        if key not in pinned:
+            # CashCheckpoint.save_financial omits malformed and non-cacheable responses.
+            try:
+                response = _object_file(audit.folder, record.file)
+            except CheckpointError:
+                response = {}
+            if response.get("status") not in ("000", "013"):
+                continue
+            raise ValueError(_FINANCIAL_MISMATCH)
+        blob = collection_object(pinned.pop(key)).get("blob")
+        if (
+            blob != record.sha256
+            or _sha(read_cash_artifact(audit.folder, f"checkpoint/blobs/{record.sha256}"))
+            != record.sha256
+        ):
+            raise ValueError(_FINANCIAL_MISMATCH)
+    if pinned:
+        raise ValueError(_FINANCIAL_MISMATCH)
+
+
 def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
     checkpoint_bytes = read_cash_artifact(folder, "checkpoint/checkpoint.json")
     if _sha(checkpoint_bytes) != _digest(pin):
@@ -898,6 +925,7 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
         raise ValueError(_FINANCIAL_MISMATCH)
     run = _Run(conditions, minimum, query, history_start, filings=parse_filings(filings))
     audit = _audit_raw(folder, run.filings)
+    _check_root_financial(checkpoint, audit)
     if (
         checkpoint.get("execution_date") != day.isoformat()
         or history_start > day
