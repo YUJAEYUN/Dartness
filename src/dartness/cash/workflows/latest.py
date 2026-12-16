@@ -28,6 +28,11 @@ from dartness.cash.extraction.candidates import (
 from dartness.cash.result import CashReportResult, FinancialCashResult
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
 from dartness.cash.workflows.financial_api import query_cash_financial_api
+from dartness.cash.workflows.financial_routing import (
+    FinancialRoute,
+    FinancialRouting,
+    api_report_code,
+)
 from dartness.cash.workflows.report import (
     inspect_cash_report,
     pending_cell_task,
@@ -480,7 +485,7 @@ def _latest_request(
     minimum_krw: Decimal,
     latest_period_only: bool,
     recorded_cell_review: RecordedSubagents | None,
-    financial_api: FinancialApiConfig | None,
+    financial_api: FinancialRoute,
 ) -> CandidateRequest:
     if run.request.query_type != "cash" or basis not in (
         "separate",
@@ -607,13 +612,7 @@ def _selected_financial_api(
     validity: dict[str, object],
     config: FinancialApiConfig,
 ) -> tuple[FinancialCashResult, dict[str, object]]:
-    months = (
-        (meta.period_end.year - meta.period_start.year) * 12
-        + meta.period_end.month
-        - meta.period_start.month
-        + 1
-    )
-    api_code = "11014" if meta.report_code == "11013" and months == 9 else meta.report_code
+    api_code = api_report_code(meta)
     result = query_cash_financial_api(
         selected.disclosure,
         report.query,
@@ -648,7 +647,7 @@ def query_latest_cash(
     bodies: tuple[BodyObservation, ...],
     pairs: tuple[CorrectionPair, ...] = (),
     *,
-    financial_api: FinancialApiConfig | None = None,
+    financial_api: FinancialRoute = None,
     latest_period_only: bool = False,
     recorded_cell_review: RecordedSubagents | None = None,
 ) -> LatestCashResult:
@@ -674,7 +673,7 @@ def _select_cash(
     reports: tuple[StoredCashReport, ...],
     bodies: tuple[BodyObservation, ...],
     pairs: tuple[CorrectionPair, ...],
-    financial_api: FinancialApiConfig | None,
+    financial_api: FinancialRoute,
     latest_period_only: bool,
     reviewer: CellExecutor | None,
 ) -> LatestCashResult:
@@ -683,6 +682,7 @@ def _select_cash(
     validity = None
     correction_lookup = None
     api_result = None
+    config = financial_api if isinstance(financial_api, FinancialApiConfig) else None
     reason = None
     try:
         archives = _listed_archives(request, history, reports, latest_period_only)
@@ -709,10 +709,10 @@ def _select_cash(
         chosen = None
     else:
         # Operational API errors must stop the run.
-        if financial_api is not None and reason is None:
-            api_result, validity = _selected_financial_api(
-                selected, meta, report, validity, financial_api
-            )
+        if isinstance(financial_api, FinancialRouting):
+            config = financial_api.select(report, meta)
+        if config is not None and reason is None:
+            api_result, validity = _selected_financial_api(selected, meta, report, validity, config)
             report = api_result.report
             reason = report.failure if report.status == "needs_review" else None
     return LatestCashResult(
@@ -725,7 +725,7 @@ def _select_cash(
         reason,
         validity,
         financial_api=api_result,
-        financial_api_requested=financial_api is not None,
+        financial_api_requested=config is not None,
         latest_period_only=latest_period_only,
         correction_lookup=correction_lookup,
         failed_cell_review=(

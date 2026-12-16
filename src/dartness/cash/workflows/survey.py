@@ -13,7 +13,6 @@ from dartness.cash.contract import (
     CashBasis,
     CashScope,
     CashValue,
-    FinancialApiConfig,
     bases_for_scope,
     validate_cash_minimum,
 )
@@ -21,6 +20,7 @@ from dartness.cash.evidence import STATEMENT_CONFLICT, CellAudit
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
 from dartness.cash.verification.viewer_result import attach_verified_viewer
+from dartness.cash.workflows.financial_routing import FinancialRoute
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
@@ -312,7 +312,7 @@ def _query_company(
     run: QueryRun,
     allowed: tuple[CashBasis, ...],
     minimum_krw: Decimal,
-    financial_api: FinancialApiConfig | None,
+    financial_api: FinancialRoute,
     reviews: Mapping[str, RecordedSubagents],
 ) -> CashSurveyEntry:
     if isinstance(source, CashSourceFailure):
@@ -353,7 +353,7 @@ def query_cash_survey(
     sources: Mapping[str, CashSurveySources | CashSourceFailure],
     *,
     max_companies: int,
-    financial_api: FinancialApiConfig | None = None,
+    financial_api: FinancialRoute = None,
     recorded_cell_reviews: Mapping[str, RecordedSubagents] | None = None,
 ) -> CashSurveyResult:
     _validate_survey_request(run, scope, minimum_krw, max_companies)
@@ -367,9 +367,12 @@ def query_cash_survey(
         raise ValueError("recorded_cell_review_offline_only")
     allowed = bases_for_scope(scope)
     entries, attempted = [], 0
+    stopped = False
     for company in sorted(universe.companies, key=lambda c: c.corp_code):
         source = sources.get(company.corp_code)
-        if source is None:
+        if stopped:
+            entry = CashSurveyEntry(company, skipped="provider_stopped")
+        elif source is None:
             entry = CashSurveyEntry(company, skipped="source_bundle_missing")
         elif attempted >= max_companies:
             entry = CashSurveyEntry(company, skipped="company_limit_reached")
@@ -378,6 +381,7 @@ def query_cash_survey(
             entry = _query_company(
                 company, source, run, allowed, minimum_krw, financial_api, reviews
             )
+            stopped = entry.skipped == "provider_stopped"
         entries.append(entry)
     return CashSurveyResult(run, universe, scope, minimum_krw, max_companies, tuple(entries))
 

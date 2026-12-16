@@ -19,6 +19,7 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.stored_json import CheckpointError as CheckpointError
 from dartness.cash.stored_json import cash_object as _obj
 from dartness.cash.stored_json import decode_cash_object as _decode
+from dartness.cash.workflows.financial_routing import filing_settings
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CorrectionLookup,
@@ -106,6 +107,8 @@ def code_fingerprint() -> str:
 
 def plan_fingerprint(plan: UniverseCashPlan) -> str:
     fields = asdict(plan)
+    if not plan.financial_api_filings:
+        del fields["financial_api_filings"]
     for field in ("max_api_requests", "max_web_requests", "max_companies", "profile_workers"):
         del fields[field]
     # Ordering of per-company declarations does not change their meaning.
@@ -167,6 +170,8 @@ def load_pinned_cash_roster(
         if (
             data.get("version") != "cash-checkpoint-v1"
             or data.get("plan_sha256") != plan_fingerprint(original_plan)
+            or data.get("financial_api_filings")
+            != filing_settings(original_plan.financial_api_filings).get("financial_api_filings")
             or data.get("code_sha256") != code_fingerprint()
         ):
             raise CheckpointError("checkpoint_condition_or_code_changed")
@@ -273,6 +278,7 @@ class CashCheckpoint:
                 self._state = {
                     "version": "cash-checkpoint-v1",
                     "plan_sha256": plan_fingerprint(self.plan),
+                    **filing_settings(self.plan.financial_api_filings),
                     "code_sha256": code_fingerprint(),
                     "execution_date": now.astimezone(SEOUL).date().isoformat(),
                     "created_at": now.isoformat(),
@@ -690,6 +696,8 @@ class CashCheckpoint:
         if (
             data.get("version") != "cash-checkpoint-v1"
             or data.get("plan_sha256") != plan_fingerprint(self.plan)
+            or data.get("financial_api_filings")
+            != filing_settings(self.plan.financial_api_filings).get("financial_api_filings")
             or data.get("code_sha256") != code_fingerprint()
         ):
             raise CheckpointError("checkpoint_condition_or_code_changed")
@@ -708,6 +716,7 @@ class CashCheckpoint:
             "attempts",
             "financial",
             "last_provider_stop",
+            *filing_settings(self.plan.financial_api_filings),
         }
         if set(data) != expected_fields:
             raise CheckpointError("checkpoint_version_fields_required")

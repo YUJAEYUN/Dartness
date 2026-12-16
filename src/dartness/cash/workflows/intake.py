@@ -10,6 +10,7 @@ from typing import cast
 
 from dartness.cash.checkpoint import CashCheckpoint
 from dartness.cash.contract import CashBasis, bases_for_scope
+from dartness.cash.workflows.financial_routing import filing_settings, parse_filings
 from dartness.cash.workflows.universe import (
     UniverseCashPlan,
     UniverseCashResult,
@@ -94,6 +95,7 @@ class IntakeExecution:
                 "max_companies": self.plan.max_companies,
                 "max_reports_per_company": self.plan.max_reports_per_company,
                 "profile_workers": self.plan.profile_workers,
+                **filing_settings(self.plan.financial_api_filings),
                 "financial_api_business_year": self.plan.financial_api_business_year,
                 "shared_listing": self.plan.shared_listing,
                 "checkpoint_enabled": self.checkpoint_enabled,
@@ -152,7 +154,13 @@ def prepare_intake_execution(
         "max_reports_per_company",
         "basis_by_corp",
     }
-    optional = {"profile_workers", "financial_api_business_year", "checkpoint", "shared_listing"}
+    optional = {
+        "profile_workers",
+        "financial_api_business_year",
+        "financial_api_filings",
+        "checkpoint",
+        "shared_listing",
+    }
     if not isinstance(data, dict) or not required <= set(data) or set(data) - required - optional:
         raise ValueError("only_explicit_operational_settings_allowed")
     for key in required - {"basis_by_corp"}:
@@ -189,6 +197,7 @@ def prepare_intake_execution(
         data["max_reports_per_company"],
         tuple((code, cast(CashBasis, basis)) for code, basis in bases.items()),
         profile_workers=data.get("profile_workers", 1),
+        financial_api_filings=parse_filings(data.get("financial_api_filings", [])),
         financial_api_business_year=data.get("financial_api_business_year"),
         shared_listing=data.get("shared_listing", False),
     )
