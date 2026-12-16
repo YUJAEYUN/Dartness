@@ -28,10 +28,9 @@ def _filing(root: Path, record: dict[str, object]) -> dict[str, object] | None:
     if not re.fullmatch(r"raw/api-[0-9]+-fnlttSinglAcntAll\.json", name):
         raise ValueError("invalid_financial_filename")
     payload = read_collection_file(root, name, 4 * 1024 * 1024)
-    if (
-        len(payload) != collection_integer(record.get("bytes"))
-        or hashlib.sha256(payload).hexdigest() != record.get("sha256")
-    ):
+    if len(payload) != collection_integer(record.get("bytes")) or hashlib.sha256(
+        payload
+    ).hexdigest() != record.get("sha256"):
         raise ValueError("financial_response_changed")
     data = decode_cash_object(payload)
     if data.get("status") == "013":
