@@ -33,18 +33,20 @@ def read_cash_row(
     rows = data.get("list")
     if not isinstance(rows, list) or not 1 <= len(rows) <= 10000:
         raise ValueError("api_bounded_nonempty_list_required")
-    selected: list[tuple[int, str]] = []
     expected = {
         "corp_code": disclosure.corp_code,
         "rcept_no": disclosure.receipt,
         "bsns_year": business_year,
         "reprt_code": report_code,
     }
-    for index, row in enumerate(rows):
+    # A fallback on any single row must not hide a different filing later in the response.
+    for row in rows:
         if not isinstance(row, dict) or any(row.get(k) != v for k, v in expected.items()):
             raise ValueError("api_report_identity_mismatch")
-        if "fs_div" in row and row["fs_div"] != fs_div:
-            raise ValueError("api_scope_mismatch")
+    if any(row.get("fs_div", fs_div) != fs_div for row in rows):
+        raise ValueError("api_scope_mismatch")
+    selected: list[tuple[int, str]] = []
+    for index, row in enumerate(rows):
         if row.get("sj_div") != "BS":
             continue
         name = row.get("account_nm")
