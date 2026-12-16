@@ -16,7 +16,7 @@
 | 현금 결과와 공시가 어긋날 때 | [원문·화면 금액 차이](../specs/cash-report-slice.md#table-link), [표의 기간·단위](../specs/cash-table-extraction.md), [결과 파일 보호](../specs/cash-report-slice.md), [저장 결과 표시](../design/execution-observation.md#cash-report-review). tests/test_latest_cash_conflicts.py·test_cash_result_integrity.py·test_assemble_cash_evaluation.py |
 | 전체 상장법인 현금 검증 | [당일 명부와 배치 실행](../specs/universe-cash-run.md#full-market-cash-slices). cash/workflows/full_evaluation.py와 scripts/assemble_cash_evaluation.py. 같은 조건·코드·날짜와 명부 해시를 대조 |
 | 확정 조건에서 현금 실행 | [연결 계약](../specs/intake-cash-execution.md), [실행 전 확인](../guides/intake-cash-execution.md). cash/workflows/intake.py·query_intake_cli.py와 tests/test_confirmed_cash_search.py. 확정 재무 기간과 실제 공시 검색 범위를 대조한 뒤 기존 실행기에 전달 |
-| 공식 재무 API 현금 조회 | [공식 규격·동일 원문·당기·범위·fallback](../specs/cash-financial-api.md). src/dartness/cash/workflows/financial_api.py, tests/test_cash_financial_api.py. 지정 공시·명시적 모드이며 API/원문 금액 충돌은 보류. 최신/전수 자동분기는 미완료 |
+| 공식 재무 API 현금 조회 | [지정 공시·원문 대조](../specs/cash-financial-api.md), [최신·분할 공시별 선택](../specs/cash-financial-api.md#automatic-routing). scripts/prepare_cash_filings.py, src/dartness/cash/workflows/financial_routing.py, tests/test_cash_automatic_routing.py. 충돌·중단과 [실행 범위](../evaluations/cash-cell-review-2026.md#per-filing-257) |
 | 공통 통신과 현금 처리 | [처리/실행 분리와 호환 경로](../design/python-layout.md). src/dartness/disclosures/client.py, src/dartness/cash/workflows/report.py, tests/test_package_boundaries.py |
 | Python 파일 위치 | [현재 구조·기존 실행 명령·후속](../design/python-layout.md). src/dartness/cash/, src/dartness/disclosures/, src/dartness/companies/. 기존CLI 유지·실행명령 역참조 검사, 모든 동적 의존성/권한 강제는 아님 |
 | 법인 자체 일반 기준 | [승인한 범위와 대체 금지](../specs/cash-query-contract.md#own-basis). src/dartness/cash/workflows/universe.py, src/dartness/disclosures/section.py, tests/test_corporate_own_basis.py. 수집 요청과 원문 확인을 구분하며 전수 한도는 유지 |
@@ -121,7 +121,7 @@ AMOUNT-001의 기준은 [요구사항의 정확성과 근거](../specs/requireme
 
 - 명부 수집 속도 조사: [공식 제약과 소수 비교](../design/universe-speed-options.md). PR #123은 공개 20개 법인·80회 확대 비교입니다. 운영 수집 기준 변경과 구분합니다.
 
-최신·일괄 API 연결은 [공식 재무 API 계약](../specs/cash-financial-api.md)의 FinancialApiConfig와 명시적 사업연도 옵션에서 찾습니다. 기본 원문 실행과 실제 전수 검증을 구분합니다.
+최신·일괄 조회의 공시 선택과 검토 연결은 `.agents/skills/dartness-cash/SKILL.md`와 [실행 설정](../specs/intake-cash-execution.md)에서 찾습니다. 기존 단일 연도 지정과 공시별 선택을 구분합니다.
 
 소수 공개 법인의 실제 API 연결 범위·사전 대조값·호출 한도는 [표본 API 평가](../evaluations/sample-financial-api-2026.md)를 봅니다. 전체 명부 수집 없이 기존 small_cash_e2e 경로를 재사용합니다.
 

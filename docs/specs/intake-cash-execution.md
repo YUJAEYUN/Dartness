@@ -2,6 +2,8 @@
 
 상태: 2026-12-04 사용자 요청에 따라 기존 입력 계층과 현금 실행기를 연결합니다. [조건 확인](query-intake.md), [기존 수집 실행](universe-cash-run.md), [통합 출력](cash-survey.md)의 기준과 한도를 유지합니다.
 
+법인 자체의 최신 조회에서 [공시별 사업연도 확인](cash-financial-api.md#automatic-routing)을 마친 항목은 `execution.financial_api_filings`로 전달합니다. 확인한 항목이 없으면 생략합니다. 단일 연도 설정과 함께 쓰지 않습니다. 운영 설정은 16 KiB까지 받습니다. 초과하면 임의로 줄이지 않고 수집 전에 멈춥니다. 최초 실행, 재개, 분할 조회에서 같은 목록을 사용합니다.
+
 ## 실행 흐름
 
 ```mermaid
