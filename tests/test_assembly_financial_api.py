@@ -24,6 +24,12 @@ class _Sources(WithNoFiling):
 
     def fetch(self, endpoint: str, params: dict[str, str]) -> bytes:
         payload = super().fetch(endpoint, params)
+        if (
+            self.case == "root_amount"
+            and endpoint == FINANCIAL_API_ENDPOINT
+            and params["corp_code"] == "00000001"
+        ):
+            return payload.replace(b'"700"', b'"701"')
         if endpoint != FINANCIAL_API_ENDPOINT or params["corp_code"] != "00000002":
             return payload
         if self.case == "absent":
@@ -160,6 +166,32 @@ def test_assembly_rejects_changed_evidence_even_after_local_rehash(
     (part / "progress.json").write_text(json.dumps(progress))
     (part / "slice.json").write_text(json.dumps(manifest))
     with pytest.raises(ValueError):
+        assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "rejected")
+    assert not (tmp_path / "rejected").exists()
+
+
+def test_root_response_must_match_checkpoint_even_if_replayed_conflict_agrees(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, pin, start, part = _capture(tmp_path, monkeypatch, "root_amount")
+    progress = json.loads((root / "progress.json").read_bytes())
+    call = next(r for r in progress["requests"] if r.get("endpoint") == FINANCIAL_API_ENDPOINT)
+    report = json.loads((root / "report.json").read_bytes())
+    api = report["survey"]["companies"][0]["query_result"]["financial_api"]
+    checkpoint = json.loads((root / "checkpoint/checkpoint.json").read_bytes())
+    assert [item["blob"] for item in checkpoint["financial"].values()] == [call["sha256"]]
+    assert api["conflicting_amounts_krw"] == {"api": "701", "document": "700"}
+
+    # Both versions stay on hold, so the workbook remains valid for either conflict.
+    path = root / call["file"]
+    payload = path.read_bytes().replace(b'"701"', b'"702"')
+    path.write_bytes(payload)
+    call["sha256"] = api["response_sha256"] = hashlib.sha256(payload).hexdigest()
+    api["conflicting_amounts_krw"]["api"] = "702"
+    api["difference_krw"] = "2"
+    (root / "progress.json").write_text(json.dumps(progress))
+    (root / "report.json").write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="cash_assembly_financial_evidence_mismatch"):
         assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "rejected")
     assert not (tmp_path / "rejected").exists()
 
