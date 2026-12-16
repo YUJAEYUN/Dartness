@@ -13,6 +13,7 @@
 | 공식 API 응답 해석 | src/dartness/cash/extraction/financial_payload.py | [재무 API](../specs/cash-financial-api.md) | tests/test_cash_financial_api.py |
 | 지정 공시 처리·API/원문 분기 | src/dartness/cash/workflows/report.py, src/dartness/cash/workflows/financial_api.py | [지정 공시](../specs/cash-report-slice.md), [재무 API](../specs/cash-financial-api.md) | tests/test_cash_report.py, tests/test_cash_financial_api.py |
 | 원문·API·뷰어 금액 대조 | src/dartness/cash/verification/viewer.py, src/dartness/cash/verification/viewer_result.py | [금액 충돌](../specs/cash-financial-api.md) | tests/test_viewer_path_regression.py, tests/test_viewer_result.py |
+| 조회 중 부모에게 원문 검토 요청 | src/dartness/native_cash_review.py, src/dartness/universe_cash_runner.py | [역할별 입력과 응답](../specs/cash-cell-review.md#native-parent) | tests/test_native_cash_review.py, tests/test_native_cash_runner.py, tests/test_cash_review_command.py |
 | 에이전트 근거 선택 검사 | src/dartness/cash/verification/cell_review.py, src/dartness/cash/verification/interpretation.py | [셀 검토](../specs/cash-cell-review.md) | tests/test_cash_cell_review.py |
 | 최신 자료·일괄 조회 | src/dartness/cash/workflows/latest.py, src/dartness/cash/workflows/survey.py | [최신 공시](../specs/latest-cash-source.md), [일괄 조회](../specs/cash-survey.md) | tests/test_latest_cash.py, tests/test_cash_survey.py |
 | 확정 조건·전수 수집 연결 | src/dartness/cash/workflows/intake.py, src/dartness/cash/workflows/universe.py | [실행 연결](../specs/intake-cash-execution.md), [전수 실행](../specs/universe-cash-run.md) | tests/test_intake_cash_execution.py, tests/test_universe_cash.py |

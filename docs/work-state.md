@@ -8,7 +8,7 @@
 
 - [현금 조회의 공시 구분](specs/latest-cash-source.md#filing-withdrawals)은 제출기한 연장 신고와 임시주총 소집 철회를 이력에 보존합니다. [원문 후보와 실제 금액 검증](specs/latest-cash-source.md#notice-check)을 구분합니다. 대상이 불명확한 철회는 보류합니다.
 
-- [분할 조회의 독립 검토](specs/cash-cell-review.md#batch-review)는 부모가 역할별 실행 방법을 제공할 때만 동작합니다. [저장 공시 대조](evaluations/cash-cell-review-2026.md#batch-126)를 확인했습니다. 운영 자동 실행과 두 세션의 권한 제한은 [#126](https://github.com/YUJAEYUN/Dartness/issues/126)에서 이어갑니다.
+- [최신·분할 조회에서 검토를 켜면](specs/cash-cell-review.md#native-parent) 부모가 한 번에 한 역할씩 세션을 연결할 수 있습니다. [저장 자료로 원래 명단과 검토 기록을 대조](evaluations/cash-cell-review-2026.md#native-parent)했습니다. 기본 실행과 GitHub Actions에서는 세션을 부르지 않습니다.
 
 - [Dartness 사용 설명서와 시스템 구성도](design/architecture.md)에서 조건 질문, 원문 검증, 별도 검토와 파일 확인을 따라갑니다. 12월 9일 최초 결과와 보완 엑셀을 구분하고 당시 보류된 392곳의 사유를 정리했습니다.
 

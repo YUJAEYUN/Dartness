@@ -93,19 +93,20 @@ def _review_statements(
     return audits
 
 
-def _save_reviews(
+def save_cash_reviews(
     result: UniverseCashResult,
-    index: int,
+    index: int | None,
     review: CellExecutor | None,
     statement_review: StatementReader | None,
-    expired: Callable[[], bool],
+    expired: Callable[[timedelta], bool],
     save: Callable[[str, bytes], None],
+    review_reserve: timedelta,
 ) -> None:
     def bounded(read: Callable[[], AgentRun]) -> AgentRun:
-        if expired():
+        if expired(review_reserve):
             raise AgentExecutionError("timeout")
         response = read()
-        if expired():
+        if expired(timedelta()):
             raise AgentExecutionError("timeout")
         return response
 
@@ -116,8 +117,9 @@ def _save_reviews(
                 "tool_permission_isolation": "not_attested",
                 "companies": companies,
             }
+            prefix = f"batches/{index:06d}/" if index is not None else ""
             save(
-                f"batches/{index:06d}/{kind}-reviews.json",
+                f"{prefix}{kind}-reviews.json",
                 json.dumps(data, ensure_ascii=False).encode(),
             )
 
@@ -136,7 +138,9 @@ def _save_reviews(
         write("statement", audits)
 
 
-def _validate_slice_request(bound: IntakeExecution) -> None:
+def _validate_slice_request(bound: IntakeExecution, review_reserve: timedelta) -> None:
+    if review_reserve < timedelta():
+        raise ValueError("cash_slice_negative_review_reserve")
     plan = bound.plan
     if (
         not bound.checkpoint_enabled
@@ -179,9 +183,10 @@ def run_cash_slice(
     save: Callable[[str, bytes], None],
     cell_review: CellExecutor | None = None,
     statement_review: StatementReader | None = None,
+    review_reserve: timedelta = timedelta(),
 ) -> str | None:
     """Save every finished prefix without extending a request or advancing over a gap."""
-    _validate_slice_request(bound)
+    _validate_slice_request(bound, review_reserve)
     plan = bound.plan
     started = clock()
     bound.check_time(started)
@@ -304,13 +309,14 @@ def run_cash_slice(
             return result.stop_reason
         persist(clock(), "collecting_slice")
         if cell_review is not None or statement_review is not None:
-            _save_reviews(
+            save_cash_reviews(
                 result,
                 index,
                 cell_review,
                 statement_review,
-                lambda: window.stop(clock(), between_batches=False) is not None,
+                lambda reserve: window.stop(clock() + reserve, between_batches=False) is not None,
                 save,
+                review_reserve,
             )
             if review_stop := window.stop(clock(), between_batches=False):
                 persist(clock(), "stopped_slice", review_stop)
