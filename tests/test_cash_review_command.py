@@ -1,6 +1,7 @@
 """Exercise the command boundary and keep even short review waits inside the run."""
 
 import json
+import sys
 from datetime import datetime, time, timedelta
 from io import StringIO
 from pathlib import Path
@@ -33,8 +34,8 @@ def test_native_option_delivers_only_the_first_role_on_disconnect(
     reader, parent = socketpair()
     with reader, parent, reader.makefile() as stream:
         parent.close()
-        monkeypatch.setattr(runner.sys, "stdin", stream)
-        monkeypatch.setattr(runner.sys, "stdout", output)
+        monkeypatch.setattr(sys, "stdin", stream)
+        monkeypatch.setattr(sys, "stdout", output)
         assert runner.run_command(["--native-reviews"]) == 1
         assert runner.run_command(["--native-review"]) == 0
     events = [json.loads(line) for line in output.getvalue().splitlines() if line.startswith("{")]

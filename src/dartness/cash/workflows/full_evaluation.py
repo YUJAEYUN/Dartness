@@ -138,7 +138,9 @@ def save_cash_reviews(
         write("statement", audits)
 
 
-def _validate_slice_request(bound: IntakeExecution) -> None:
+def _validate_slice_request(bound: IntakeExecution, review_reserve: timedelta) -> None:
+    if review_reserve < timedelta():
+        raise ValueError("cash_slice_negative_review_reserve")
     plan = bound.plan
     if (
         not bound.checkpoint_enabled
@@ -184,9 +186,7 @@ def run_cash_slice(
     review_reserve: timedelta = timedelta(),
 ) -> str | None:
     """Save every finished prefix without extending a request or advancing over a gap."""
-    _validate_slice_request(bound)
-    if review_reserve < timedelta():
-        raise ValueError("cash_slice_negative_review_reserve")
+    _validate_slice_request(bound, review_reserve)
     plan = bound.plan
     started = clock()
     bound.check_time(started)
