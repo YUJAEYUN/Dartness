@@ -821,6 +821,7 @@ def _checked_row(
         entry["query_result"] = result
     if status == "document_non_match":
         return None
+    translation = replayed.issuer_krw_translation if replayed else value.issuer_krw_translation
     cash_flow = value.source_statement == "cash_flow"
     return CashWorkbookRow(
         company.name,
@@ -829,7 +830,7 @@ def _checked_row(
             claim.as_of,
             run.query.anchor_date,
             OWN_CASH_BASIS_LABELS[claim.basis],
-            translated=value.issuer_krw_translation is not None,
+            translated=translation is not None,
             cash_flow=cash_flow,
         ),
         url,
@@ -843,7 +844,7 @@ def _checked_row(
             cash_flow=cash_flow,
             locator=value.evidence.locator,
             document=claim.document,
-            translation=value.issuer_krw_translation,
+            translation=translation,
         ),
         cash_flow,
     )
