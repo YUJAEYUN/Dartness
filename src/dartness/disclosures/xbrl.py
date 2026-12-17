@@ -200,7 +200,7 @@ def read_fact_groups(
         if _matches_basis(node, corp_code, basis_member)
     ]
     currencies = _currencies(root)
-    facts = []
+    facts: list[XbrlFact] = []
     for start, concepts in concepts_by_start.items():
         ids = {node.attrib["id"] for node in contexts if _matches_period(node, start, period_end)}
         tags = _concept_tags(concepts)

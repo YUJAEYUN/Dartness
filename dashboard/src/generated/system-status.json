@@ -146,8 +146,8 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "6b2a94dbd57406451ae55a1a6a3c9b0872a767e134fe235d14a52326d59d140d",
-  "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,H,I partial\n    class G todo",
+  "sourceSha256": "c56d60ab1f72375a8959b31b0b05b90f6f6238a86b66587430d0d4a19c4ce642",
+  "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,G,H,I partial",
   "architecture": {
     "points": [
       {
@@ -174,8 +174,8 @@
         "status": "일부",
         "column": 2,
         "row": 0,
-        "scope": "최신 공시와 정정 관계를 확인하고, 사업연도가 확인된 공시는 재무 API로 대조합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조합니다. 두 표의 잔액이 다르면 보류합니다.",
-        "evidence": "[최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison), [역할별 검토](specs/cash-cell-review.md#native-parent), [공시별 대조](specs/cash-financial-api.md#automatic-routing)"
+        "scope": "최신 공시와 정정 관계를 확인하고, 사업연도가 확인된 공시는 재무 API로 대조합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조합니다. 두 표의 잔액이 다르면 보류하고, 요청에 따라 XBRL과 이전 분기 수치를 확인합니다.",
+        "evidence": "[최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison), [역할별 검토](specs/cash-cell-review.md#native-parent), [공시별 대조](specs/cash-financial-api.md#automatic-routing), [보류한 공시 조사](specs/cash-cell-review.md#held-investigation)"
       },
       {
         "id": "gates",
@@ -274,9 +274,9 @@
     {
       "id": "G",
       "name": "합계·차이 판정",
-      "status": "미구현",
-      "evidence": "[정확성과 근거](specs/requirements.md#accuracy)",
-      "missing": "자동 차이 판정. 표시 기준만 합의됨"
+      "status": "일부",
+      "evidence": "[정확성과 근거](specs/requirements.md#accuracy), [두 표 대조](specs/cash-query-contract.md#statement-comparison), [기말 산식과 이전 분기](specs/cash-cell-review.md#held-investigation), src/dartness/cash/verification/flow_history.py, tests/test_cash_flow_history.py",
+      "missing": "현금흐름표의 표준 항목을 대조합니다. 모든 공시의 주석 합계·회사별 조정 항목은 자동 검증하지 않습니다."
     },
     {
       "id": "H",

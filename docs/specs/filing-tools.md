@@ -4,7 +4,7 @@
 
 ## 진입점
 
-`python -m dartness.filing_tools catalog`는 도구별 목적·입력·출력·접속 여부·한계를 JSON으로 반환합니다. OpenDART에서 수집할 때는 `list`, `discover`, `document`를 사용합니다. 이미 받은 원문에는 `find`와 `verify`를 사용합니다. 각 명령의 `--help`는 키와 네트워크 요청 없이 사용법을 보여줍니다. 공통 수집 패키지가 이 명령 진입점을 가져다 쓰지 않습니다.
+`python -m dartness.filing_tools catalog`는 도구별 목적·입력·출력·접속 여부·한계를 JSON으로 반환합니다. OpenDART에서 수집할 때는 `list`, `discover`, `document`를 사용합니다. 저장한 공시 XML은 `find`와 `verify`로 검색하고 재무제표 원본 ZIP은 [`xbrl`](#xbrl)로 읽습니다. 각 명령의 `--help`는 키와 네트워크 요청 없이 사용법을 보여줍니다. 공통 수집 패키지가 이 명령 진입점을 가져다 쓰지 않습니다.
 
 list는 --corp-code, --start, --end, --max-requests, --output을 받습니다. 예산은 양수 또는 provider이며, provider는 별도 횟수 제한 없이 아래 중단 규칙을 따릅니다. 월 분할·페이지·응답 크기·오류 검사는 계속 적용합니다.
 
@@ -31,7 +31,20 @@ document는 --receipt와 --output을 받습니다. 한 번에 접수번호 하�
 | [공시검색](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019001)과 [원문 파일](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS001&apiId=2019003) | 접수번호와 목록을 확인하고 XML이 든 ZIP을 받습니다. 원문 검색은 이 저장본을 재사용합니다. |
 | [단일회사 전체 재무제표](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS003&apiId=2019020) | 현금 계정 대조에 사용합니다. 표시 통화 `currency`만으로 회사가 보유한 외화 종류를 알 수 없습니다. |
 | [XBRL 주석 일괄 자료](https://opendart.fss.or.kr/disclosureinfo/fnltt/xbrlnote/main.do) | XBRL 작성기로 제출한 주석에서 검색 후보를 줄일 수 있습니다. 실제 TRY 항목 수록 범위와 정정 반영 여부는 검증 전입니다. |
-| [재무제표 원본 XBRL](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS003&apiId=2019019) | 접수번호와 보고서 코드로 받는 별도 ZIP입니다. 현재 도구는 이 API를 호출하지 않습니다. 공시 XML의 `ACODE` 검색으로 XBRL의 모든 항목과 단위를 검증할 수 없습니다. |
+| [재무제표 원본 XBRL](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS003&apiId=2019019) | 접수번호와 보고서 코드로 받는 별도 ZIP입니다. `filing_tools xbrl`은 이미 받은 ZIP을 읽습니다. 공시 XML의 `ACODE` 검색만으로는 XBRL의 항목과 단위를 모두 검증할 수 없습니다. |
+
+## 저장한 XBRL에서 금액 확인하기 {#xbrl}
+
+[`xbrl` 명령](../guides/filing-tools.md#xbrl)은 API 키 없이 실행하며 네트워크 요청과 파일 쓰기가 없습니다. `attempts`는 0입니다.
+
+- **파일**은 `--archive`에 지정하고 수집 당시 ZIP 전체의 SHA-256을 `--archive-sha256`으로 대조합니다. ZIP과 그 안의 `entity{법인코드}_{종료일}.xbrl`은 각각 최대 32 MiB입니다. 심볼릭 링크인 ZIP, 여러 XBRL 파일, 문서 형식 선언(DTD)이 있는 XML은 거절합니다.
+- **법인과 범위**는 `--corp-code`의 8자리 법인코드와 XBRL의 법인 식별자를 대조하고, `--basis`에 따라 법인 자체(`standalone`, `SeparateMember`)와 연결(`consolidated`, `ConsolidatedMember`)을 구분합니다. 사업부 등 추가 구분이 붙은 금액은 제외합니다.
+- **시점과 기간**은 `--period-end`만 주면 그날의 잔액처럼 한 시점의 값만, `--period-start`도 주면 시작일과 종료일이 모두 일치하는 기간의 값만 찾습니다. 날짜 형식은 `YYYY-MM-DD`입니다.
+- **항목**은 `--concept`으로 `ifrs-full_` 또는 `dart_`로 시작하는 표준 코드를 지정합니다. 지원하는 XML 네임스페이스와 항목명이 모두 맞아야 합니다. 회사가 정의한 항목은 지원하지 않습니다. `xsi:nil`로 값이 없다고 표시했거나 단일 통화 단위를 확인할 수 없는 항목은 제외합니다.
+
+`facts`에는 일치한 항목마다 `concept`, 금액 문자열(`amount`), 통화(`currency`), 공시 정밀도(`decimals`), 파일명(`member`), 해당 파일의 해시(`instance_sha256`), 법인·기간·범위를 가리키는 `context_id`를 남깁니다. `decimals`를 단위 환산에 쓰지 않습니다. 같은 항목이 여러 번 나오거나 금액이 달라도 모두 보존합니다.
+
+요청 항목과 반환 건수는 각각 최대 50개입니다. 한도를 넘거나 해시가 다르거나 일치한 금액을 해석할 수 없으면 부분 결과 없이 종료 코드 1과 오류 사유를 반환합니다. 성공한 경우에도 빈 목록은 요청 조건에서 찾은 값이 없다는 뜻입니다. 접수번호와 ZIP의 관계, 최신 정정 여부, 계정의 의미와 조건 충족 여부는 따로 확인합니다. [네 회사의 공시 대조](../evaluations/cash-xbrl-2026.md)
 
 ## 호출 한도에 따른 키 전환 {#api-key-failover}
 

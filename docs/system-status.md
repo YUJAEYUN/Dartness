@@ -1,6 +1,6 @@
 # 시스템 상태
 
-상태: 2026-12-15 상장법인 현금 조회의 실제 검증 범위를 반영했습니다. 아래 단계 지도는 기존 현금 도구의 구현 범위이며 제품 전체나 모든 요청의 자동 수행 상태가 아닙니다.
+상태: 2026-12-17 보류한 현금 공시의 추가 조사 범위를 반영했습니다. 아래 단계 지도는 기존 현금 도구의 구현 범위이며 제품 전체나 모든 요청의 자동 수행 상태가 아닙니다.
 
 이 문서는 Dartness가 처리 흐름의 어디까지 만들어졌는지, 다음에 무엇을 하는지 멀리서 보기 위한 곳입니다. 세션을 이어갈 때 읽는 [작업 상태](work-state.md)와 목적이 다릅니다. 기준 원본은 각 단계에 연결한 docs이며, 이 문서는 그 상태를 모아 보여줍니다. 개념적인 역할 구분은 [실행 매뉴얼과 시스템 구성도](design/architecture.md)를 봅니다.
 
@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|---|
 | runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [실행 매뉴얼](design/architecture.md), [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
 | collection | 공시 목록과 원문 | 구현 | 1 | 0 | 공시를 찾고 선택한 접수번호의 원문을 받습니다. 저장된 원문에서 검색어·계정 코드의 위치를 찾아 다시 확인합니다. 보유 금액 판정은 따로 합니다. | [공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/test_filing_tools.py, tests/test_cash_architecture.py |
-| cash | 현금 확인 | 일부 | 2 | 0 | 최신 공시와 정정 관계를 확인하고, 사업연도가 확인된 공시는 재무 API로 대조합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조합니다. 두 표의 잔액이 다르면 보류합니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison), [역할별 검토](specs/cash-cell-review.md#native-parent), [공시별 대조](specs/cash-financial-api.md#automatic-routing) |
+| cash | 현금 확인 | 일부 | 2 | 0 | 최신 공시와 정정 관계를 확인하고, 사업연도가 확인된 공시는 재무 API로 대조합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조합니다. 두 표의 잔액이 다르면 보류하고, 요청에 따라 XBRL과 이전 분기 수치를 확인합니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison), [역할별 검토](specs/cash-cell-review.md#native-parent), [공시별 대조](specs/cash-financial-api.md#automatic-routing), [보류한 공시 조사](specs/cash-cell-review.md#held-investigation) |
 | gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
 | trace | 실행 근거 | 일부 | 1 | 1 | 기록한 요청과 원문을 봅니다. 보관한 전수 결과에서 보류 이유와 공시 후보를 보고, 같은 엑셀인지 파일 해시로 확인할 수 있습니다. | [실행 기록](design/execution-observation.md), [전수 결과 확인 방법](design/execution-observation.md#cash-run-review) |
 | result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 조회 전체·다른 업무의 출력 검증은 남아 있습니다. | [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
@@ -70,8 +70,7 @@ flowchart LR
     classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f
     classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4
     class E,F done
-    class A,B,C,D,H,I partial
-    class G todo
+    class A,B,C,D,G,H,I partial
 ```
 
 ## 단계별 상태와 근거
@@ -87,7 +86,7 @@ flowchart LR
 | D | 현금 행·열 추출 | 일부 | [공식 API 현금](specs/cash-financial-api.md), src/dartness/cash/workflows/financial_api.py, tests/test_cash_financial_api.py, src/dartness/cash/extraction/table.py, src/dartness/account_label.py, tests/test_cash_table.py, [선택형 해석 경계](specs/interpretation-boundary.md), src/dartness/cash/verification/interpretation.py, tests/test_cash_interpretation.py, [저장 응답 재생](specs/cash-report-slice.md), tests/test_recorded_cash_replay.py, [지원 범위](specs/cash-table-extraction.md), [첫 평가](evaluations/cash-table-dart-2025.md), [두 번째 평가](evaluations/cash-table-dart-2025-second.md), [세 번째 평가](evaluations/cash-table-dart-2025-third.md) | 선정된 재무상태표 구간(KIND HTML과 DART 원문 XML)과 [법인 자체 사업보고서 서식](specs/cash-table-extraction.md#standalone-annual-format)을 지원합니다. 개발용 사례는 헬릭스미스와 DART 2025 6개 법인. 검증용 5개 법인 9건에서 틀린 금액 0, 8건 정답. 그 뒤 계정명 앞 목차 기호를 떼고 비교해 대한약품 1건은 개발용. 12월이 아닌 결산 3곳 5건은 정답대로 모두 확인 필요(현금및예치금·엔화). [저장 원문의 기간 후보](specs/cash-report-slice.md#report-candidates)와 요청 날짜 연결 구현. [공시 원화 참고표와 기말환율 대조](specs/cash-query-contract.md#issuer-krw-reference)는 JTC에서 확인. 재무상태표에서 현금 계정 부재를 확인한 경우 [현금흐름표 기말 금액](specs/cash-table-extraction.md#closing-cash-flow)을 검증합니다. 모든 표와 주석의 자동 해석, 전체 세션 권한 제한은 미완료입니다. |
 | E | 단위 정규화 | 구현 | src/dartness/amounts.py, tests/test_amounts.py, [금액 단위 처리](specs/amounts.md) | 대시·괄호 음수 등 지원하지 않는 표기 |
 | F | 계약 검증 | 구현 | src/dartness/cash/contract.py, tests/test_cash_contract.py, [현금 계약](specs/cash-query-contract.md) | 외부 JSON 입력, 근거의 사실 확인 |
-| G | 합계·차이 판정 | 미구현 | [정확성과 근거](specs/requirements.md#accuracy) | 자동 차이 판정. 표시 기준만 합의됨 |
+| G | 합계·차이 판정 | 일부 | [정확성과 근거](specs/requirements.md#accuracy), [두 표 대조](specs/cash-query-contract.md#statement-comparison), [기말 산식과 이전 분기](specs/cash-cell-review.md#held-investigation), src/dartness/cash/verification/flow_history.py, tests/test_cash_flow_history.py | 현금흐름표의 표준 항목을 대조합니다. 모든 공시의 주석 합계·회사별 조정 항목은 자동 검증하지 않습니다. |
 | H | 조건 비교 | 일부 | [지정 공시 실행](specs/cash-report-slice.md), src/dartness/cash_report.py, tests/test_cash_report.py | 지정 공시와 [지정 이력의 최신 유효 자료](specs/latest-cash-source.md)의 정확한 원화 하한을 비교합니다. [저장 파일 실행](specs/cash-bundle-runner.md)과 상장법인 전수 결과에서 금액을 비교했습니다. 모든 정정 유형을 처리하지는 못합니다. |
 | I | 엑셀 결과 | 일부 | [결과물 예시](specs/output-example.md), [지정 공시 실행](specs/cash-report-slice.md), src/dartness/cash/workbook.py, tests/test_cash_workbook.py | 지정 공시/제공 원문 내 선택의 세 열 엑셀·표 구간 링크·원문 메모·요청/실제 날짜·이전 자료 표시 지원. [저장 파일 실행](specs/cash-bundle-runner.md)에서 검증된 지정 이력의 선택 결과까지 JSON/엑셀로 연결. 12월 9일 전수 엑셀 415행과 보완본 418행은 [검증 기록](design/architecture.md)에서 구분합니다. 모든 정정 유형을 처리하지는 못합니다. |
 

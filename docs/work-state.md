@@ -4,6 +4,8 @@
 
 ## 현재 상태
 
+- [보류한 공시 추가 조사](briefings/0259-filing-evidence.md)는 최신 공시를 먼저 고르고, 필요하면 XBRL과 이전 분기를 대조합니다. [네 회사의 원문과 보류 392곳 재검증](evaluations/cash-xbrl-2026.md)에서 확인한 범위와 남은 차이를 확인합니다.
+
 - [공시별 재무 API 선택](specs/cash-financial-api.md#automatic-routing)은 사업연도가 확인된 공시만 대조합니다. 같은 묶음에서도 어려운 표는 부모가 독립 검토에 연결할 수 있습니다. [저장 자료 재실행과 권한 한계](evaluations/cash-cell-review-2026.md#per-filing-257)를 구분합니다.
 
 - [한 공시의 두 잔액이 다르면](specs/cash-query-contract.md#statement-comparison) 판정을 보류합니다. [독립 검토](specs/cash-cell-review.md#statement-review)로 두 칸을 다시 찾을 수 있습니다. [원문 36건 대조와 두 세션의 9건 평가](evaluations/cash-cell-review-2026.md#statement-comparison)를 구분합니다.

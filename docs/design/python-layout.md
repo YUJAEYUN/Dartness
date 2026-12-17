@@ -10,6 +10,9 @@
 |---|---|---|---|
 | 현금 값·범위·결과 구조 | src/dartness/cash/contract.py, src/dartness/cash/result.py, src/dartness/cash/evidence.py | [현금 계약](../specs/cash-query-contract.md) | tests/test_cash_contract.py |
 | 현금 표·셀에서 값 읽기 | src/dartness/cash/extraction/table.py, src/dartness/cash/extraction/source_cells.py | [표 추출](../specs/cash-table-extraction.md) | tests/test_cash_table.py, tests/test_cash_cell_review.py |
+| 최신 공시와 정정 선택 | src/dartness/cash/workflows/filing_selection.py, src/dartness/cash/workflows/latest.py | [공시 선택](../specs/latest-cash-source.md#filing-selection) | tests/test_cash_filing_selection.py |
+| 저장한 XBRL 읽기 | src/dartness/disclosures/xbrl.py, src/dartness/disclosures/local_tools.py | [공통 금액 조회](../specs/filing-tools.md#xbrl) | tests/test_xbrl_facts.py, tests/test_filing_xbrl.py |
+| 보류한 현금 잔액 조사 | src/dartness/cash/workflows/investigation.py, src/dartness/cash/extraction/xbrl.py, src/dartness/cash/verification/flow_history.py | [잔액과 이전 분기 대조](../specs/cash-cell-review.md#held-investigation) | tests/test_cash_investigation.py, tests/test_cash_investigation_guards.py, tests/test_cash_flow_history.py, tests/test_cash_filing_regressions.py |
 | 공식 API 응답 해석 | src/dartness/cash/extraction/financial_payload.py | [재무 API](../specs/cash-financial-api.md) | tests/test_cash_financial_api.py |
 | 지정 공시 처리·API/원문 분기 | src/dartness/cash/workflows/report.py, src/dartness/cash/workflows/financial_api.py | [지정 공시](../specs/cash-report-slice.md), [재무 API](../specs/cash-financial-api.md) | tests/test_cash_report.py, tests/test_cash_financial_api.py |
 | 원문·API·뷰어 금액 대조 | src/dartness/cash/verification/viewer.py, src/dartness/cash/verification/viewer_result.py | [금액 충돌](../specs/cash-financial-api.md) | tests/test_viewer_path_regression.py, tests/test_viewer_result.py |
