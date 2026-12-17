@@ -65,6 +65,10 @@ class _Metadata(HTMLParser):
             data
         ) != len(attrs):
             raise ValueError("duplicate_native_metadata_attributes")
+        self._read_identity(tag, data)
+        self._read_section(tag, data)
+
+    def _read_identity(self, tag: str, data: dict[str, str | None]) -> None:
         if tag == "document":
             if self.document_open or self.document_count:
                 raise ValueError("native_document_boundary")
@@ -81,6 +85,8 @@ class _Metadata(HTMLParser):
                 raise ValueError("native_document_name_boundary")
             self.kinds.append(data.get("acode"))
             self.name_parts = []
+
+    def _read_section(self, tag: str, data: dict[str, str | None]) -> None:
         if tag in self.sections:
             if not self.body_open:
                 raise ValueError("native_metadata_outside_body")
