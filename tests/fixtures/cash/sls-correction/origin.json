@@ -1,0 +1,53 @@
+{
+  "source": "modified",
+  "review": "2026-12-17 Codex가 금융감독원 DART의 두 본문과 정정표, 12월 9일 보관한 OpenDART 공시 목록과 XML을 대조한 개발용 사례입니다. 사용자 검토는 거치지 않았습니다.",
+  "reconstruction": "목록은 두 행만 남기고 조회 기간과 실행 시각을 가정했습니다. 본문은 법인·관계 목록과 정정표 목차를, 웹 정정표는 제목과 정정 내역까지 발췌해 서식과 공백을 줄였습니다. 원문 해시와 발췌본 해시를 구분합니다.",
+  "native": "filing-regressions/origin.json에 기록한 두 XML 재구성본을 씁니다. 정정본에는 원문 91~125줄의 변경 내역 표를 발췌해 추가했습니다. 본문의 두 현금 칸은 원본 2189·2995줄, 정정본 2401·3207줄에 있습니다.",
+  "listing": {
+    "url": "https://opendart.fss.or.kr/api/list.json",
+    "sha256": "3d2095a5b8b9bef7b9ba0769a4069adea6f62498f29b937635497d56cfbc5c86",
+    "rows": [
+      {
+        "corp_code": "01112700",
+        "corp_name": "에스엘에스바이오",
+        "stock_code": "246250",
+        "corp_cls": "K",
+        "report_nm": "분기보고서 (2026.09)",
+        "rcept_no": "20261116001190",
+        "flr_nm": "에스엘에스바이오",
+        "rcept_dt": "20261116",
+        "rm": "정"
+      },
+      {
+        "corp_code": "01112700",
+        "corp_name": "에스엘에스바이오",
+        "stock_code": "246250",
+        "corp_cls": "K",
+        "report_nm": "[기재정정]분기보고서 (2026.09)",
+        "rcept_no": "20261116002244",
+        "flr_nm": "에스엘에스바이오",
+        "rcept_dt": "20261116",
+        "rm": ""
+      }
+    ]
+  },
+  "changes_fixture_sha256": "dca93febccad77ab7fffd706b9871120f7ef5ff72bc8bde3ad9fb263d94d4e0c",
+  "20261116001190": {
+    "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001190",
+    "observed_at": "2026-12-17T01:49:50.705160+00:00",
+    "sha256": "a9c4dd9b62cd1ab4443c670dfdeaa922c157a327a2b9743e68424c23050c67a4",
+    "fixture_sha256": "0bec21ffe16932a50fb69523ee5df1bf84a00f650588959d7ec3b3f89d1b41fc"
+  },
+  "20261116002244": {
+    "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002244",
+    "observed_at": "2026-12-17T01:49:51.288713+00:00",
+    "sha256": "4a930bcf194f2e7aaeb1f34968a4ebc89418ff61ad606113a9be8cb82b9fbac2",
+    "fixture_sha256": "06a9fd479bf7c2ed9fe29353f0423fd5b7e2201c37660a3ef734e3d2fd74fef9"
+  },
+  "errata": {
+    "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116002244&dcmNo=11662813&eleId=1&offset=956&length=6004&dtd=dart4.xsd",
+    "observed_at": "2026-12-17T01:49:51.691151+00:00",
+    "sha256": "a73173a65d58dbea201ae603bf3e67d83f6416aa76b9f5010d124851da2779f1",
+    "fixture_sha256": "877aee081d0cd9be54cd0159829ee31b09a92197982a0c9dbfac885ef4761d1b"
+  }
+}

@@ -19,7 +19,7 @@ from dartness.correction_evidence import (
     ReportVersion,
     assess_correction,
 )
-from dartness.correction_html import read_errata
+from dartness.correction_html import ErrataObservation, read_errata
 from dartness.correction_observation import CorrectionWebObservation, observe_correction_web
 from dartness.disclosure_candidate import (
     CandidateKey,
@@ -134,6 +134,36 @@ def _compact_change_locations(
     return tuple(("".join(row[0].split()), *row[1:]) for row in changes)
 
 
+def _check_errata_agreement(
+    native_errata: ErrataObservation,
+    observed: ErrataObservation,
+    metadata: tuple[NativeReportMetadata, ...],
+    same_day_quarter: bool,
+) -> None:
+    # Even matching errata can both refer to the wrong reporting period.
+    for target in (native_errata, observed):
+        if target.report_month is not None and any(
+            target.report_month != f"{meta.period_end:%Y.%m}" for meta in metadata
+        ):
+            raise ValueError("report_period_mismatch")
+    native_changes, observed_changes = native_errata.changes, observed.changes
+    if same_day_quarter:
+        native_changes = _compact_change_locations(native_changes)
+        observed_changes = _compact_change_locations(observed_changes)
+    if (
+        native_errata.corrected_on,
+        native_errata.first_submitted_on,
+        native_errata.report_kind,
+        native_changes,
+    ) != (
+        observed.corrected_on,
+        observed.first_submitted_on,
+        observed.report_kind,
+        observed_changes,
+    ):
+        raise ValueError("native_web_errata_mismatch")
+
+
 def bind_native_correction(
     request: CandidateRequest,
     actual_date: date,
@@ -210,22 +240,10 @@ def bind_native_correction(
             raise ValueError("comparative_period_not_supported_by_version_v1")
         native_errata = read_errata(mb.correction.text.encode(), native=True)
         observed = observation.errata
-        native_changes, observed_changes = native_errata.changes, observed.changes
-        if same_day_quarter:
-            native_changes = _compact_change_locations(native_changes)
-            observed_changes = _compact_change_locations(observed_changes)
-        if (
-            native_errata.corrected_on,
-            native_errata.first_submitted_on,
-            native_errata.report_kind,
-            native_changes,
-        ) != (
-            observed.corrected_on,
-            observed.first_submitted_on,
-            observed.report_kind,
-            observed_changes,
-        ):
-            raise ValueError("native_web_errata_mismatch")
+        native_errata.check_listing(
+            original.disclosure.report_name, correction.disclosure.report_name
+        )
+        _check_errata_agreement(native_errata, observed, metadata, same_day_quarter)
         basis = cast(CashBasis, request.key.basis)
         scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
         query = CashQuery(request.key.corp_code, actual_date, scope)
