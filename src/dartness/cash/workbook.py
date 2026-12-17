@@ -16,7 +16,6 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.worksheet import Worksheet
 
-from dartness.amounts import AmountInput
 from dartness.cash.contract import (
     FINANCIAL_API_ENDPOINT,
     CashValue,
@@ -24,7 +23,8 @@ from dartness.cash.contract import (
     validate_cash_minimum,
 )
 from dartness.cash.result import CashReportResult
-from dartness.query_contract import QueryRun
+from dartness.finance.amounts import AmountInput
+from dartness.query.contract import QueryRun
 
 if TYPE_CHECKING:
     from dartness.cash.workflows.survey import CashSurveyResult

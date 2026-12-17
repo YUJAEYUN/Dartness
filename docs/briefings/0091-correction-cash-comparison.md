@@ -57,4 +57,4 @@ B의 정정 근거 대조를 현금 셀 비교에 연결했습니다. 자동 원
 
 - PR: [#91](https://github.com/YUJAEYUN/Dartness/pull/91) · 이슈: [#90](https://github.com/YUJAEYUN/Dartness/issues/90)
 - [비교 계약](../specs/correction-cash-comparison.md), [관계 계약](../specs/correction-evidence.md), [원문 정답](../cases/hd-construction-correction.md)
-- 구현: src/dartness/correction_cash.py · 검사: tests/test_correction_cash.py
+- 구현: src/dartness/cash/corrections/comparison.py · 검사: tests/cash/corrections/test_correction_cash.py

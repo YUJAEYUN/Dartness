@@ -58,4 +58,4 @@ stages: []
 - PR: [#75](https://github.com/YUJAEYUN/Dartness/pull/75) · 이슈: [#74](https://github.com/YUJAEYUN/Dartness/issues/74)
 - 기준: [문서 배치](../design/documentation.md), [위임 범위](../guides/delegation.md)
 - 탐색: [위키](../wiki/index.md), [상태](../system-status.md)
-- 경로 검사: scripts/check_briefing_required.py, tests/test_briefing_required.py
+- 경로 검사: scripts/check_briefing_required.py, tests/tooling/test_briefing_required.py

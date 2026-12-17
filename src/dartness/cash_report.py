@@ -16,12 +16,12 @@ from dartness.cash.workbook import write_cash_report_workbook
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.report import inspect_cash_report as inspect_cash_report
 from dartness.cash.workflows.report import pending_cell_task, replay_cell_review
-from dartness.cash_cell_handoff import prepare_cell_handoff
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.selected_filing import read_selected_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer_client import fetch_dart_viewer
+from dartness.review.cash_cell_handoff import prepare_cell_handoff
 from dartness.subagent_handoff import RecordedSubagents, read_recorded_subagents
 
 

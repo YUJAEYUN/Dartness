@@ -7,8 +7,8 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from dartness.interpretation import InterpretationTask
-from dartness.reader_sandbox import (
+from dartness.review.interpretation import InterpretationTask
+from dartness.review.reader_sandbox import (
     ReaderIsolationError,
     docker_environment,
     read_isolated,

@@ -49,7 +49,7 @@ from dartness.disclosures.market_history import MarketFilingHistory, collect_mar
 from dartness.disclosures.receipts import collect_receipts
 from dartness.disclosures.responses import CollectionError, ProviderStopped, check_provider_error
 from dartness.disclosures.types import Disclosure, FetchSource, fetch_with_reservation
-from dartness.query_contract import QueryRun, SnapshotRequest
+from dartness.query.contract import QueryRun, SnapshotRequest
 
 # 013/014 are completed observations for this run. Transport and budget errors are retryable.
 _ABSENT_SOURCE = frozenset({"no_data", "missing_file"})

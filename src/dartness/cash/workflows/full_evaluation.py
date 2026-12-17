@@ -24,8 +24,8 @@ from dartness.cash.workflows.universe import UniverseCashResult, collect_univers
 from dartness.companies.universe import Clock
 from dartness.disclosures.responses import CollectionError
 from dartness.disclosures.types import FetchSource, GuardedFetch, fetch_with_reservation
-from dartness.interpretation import AgentExecutionError, AgentRun
-from dartness.query_contract import SEOUL
+from dartness.query.contract import SEOUL
+from dartness.review.interpretation import AgentExecutionError, AgentRun
 
 
 @dataclass(frozen=True)

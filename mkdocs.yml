@@ -69,6 +69,7 @@ nav:
       - 에이전트 개발 원칙: design/engineering-principles.md
       - 구조와 판단 경계: design/architecture.md
       - Python 코드 구조: design/python-layout.md
+      - 업무별 파일 목록: design/python-files.md
       - 공시 읽기 도구 격리: guides/reader-isolation.md
       - 네이티브 서브에이전트 사용: guides/native-subagents.md
       - 새 공시·분할 전달 평가: evaluations/native-source-evaluation-2026.md
@@ -218,6 +219,7 @@ nav:
   - 같은 날 제출된 분기보고서의 정정본 확인: briefings/0209-same-day-quarterly-correction.md
   - 같은 공시의 현금흐름표 기말 현금 확인: briefings/0210-closing-cash-flow.md
   - 채무증권 발행 건과 주관 이력 구분하기: briefings/0263-debt-issuance.md
+  - 업무별 코드와 테스트 찾기: briefings/0265-python-layout.md
   - 정정표의 제출일과 보고 기간 구분하기: briefings/0261-errata-formats.md
   - 현금 잔액이 다르면 정정과 이전 분기까지 확인하기: briefings/0259-filing-evidence.md
   - 공시별로 재무 API 대조와 원문 검토 나누기: briefings/0257-cash-routing.md

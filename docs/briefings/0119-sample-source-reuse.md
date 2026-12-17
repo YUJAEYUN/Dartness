@@ -41,4 +41,4 @@ flowchart LR
 
 - [PR #119](https://github.com/YUJAEYUN/Dartness/pull/119), [이슈 #118](https://github.com/YUJAEYUN/Dartness/issues/118)
 - [원천 재사용과 시간 비교](../evaluations/sample-source-reuse-2026.md)
-- src/dartness/sample_reuse.py, src/dartness/small_cash_e2e.py, tests/test_sample_reuse.py
+- src/dartness/evaluation/sample_reuse.py, src/dartness/small_cash_e2e.py, tests/evaluation/test_sample_reuse.py

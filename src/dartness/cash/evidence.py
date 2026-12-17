@@ -6,10 +6,10 @@ from decimal import Decimal, localcontext
 from typing import Literal
 from urllib.parse import quote, urlsplit
 
-from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 from dartness.cash.contract import CashValue
 from dartness.disclosures.viewer import viewer_parameters
-from dartness.interpretation_records import AgentReceipt
+from dartness.finance.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
+from dartness.review.interpretation_records import AgentReceipt
 
 
 @dataclass(frozen=True)

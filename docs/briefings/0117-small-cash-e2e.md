@@ -42,4 +42,4 @@ flowchart LR
 
 - [PR #117](https://github.com/YUJAEYUN/Dartness/pull/117), [이슈 #116](https://github.com/YUJAEYUN/Dartness/issues/116)
 - [실행 범위와 평가 계획](../evaluations/small-cash-e2e-2026.md)
-- src/dartness/small_cash_e2e.py, tests/test_small_cash_e2e.py
+- src/dartness/small_cash_e2e.py, tests/cash/workflows/test_small_cash_e2e.py

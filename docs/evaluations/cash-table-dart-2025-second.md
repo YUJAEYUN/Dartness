@@ -40,7 +40,7 @@
 
 - 수집: [Collect DART filings 실행 45114584895](https://github.com/YUJAEYUN/Dartness/actions/runs/45114584895). 원문은 `data/dart-filings-45114584895` 브랜치에 있습니다. 요청 21회, 실패 0건입니다.
 - 평가 자료: tests/fixtures/cash/dart-2025-eval-2 (구간 원문, 해시, 정답, API 대조값, 금융업 참고값)
-- 테스트: tests/test_cash_eval_2025_second.py. 출처 해시, 정답과 원문·API의 일치, **틀린 금액을 내지 않는지**, 금융업에서 현금및예치금을 현금으로 쓰지 않는지를 고정합니다. 첫 평가 당시에는 성공 건수를 고정하지 않았습니다.
+- 테스트: tests/evaluation/test_cash_eval_2025_second.py. 출처 해시, 정답과 원문·API의 일치, **틀린 금액을 내지 않는지**, 금융업에서 현금및예치금을 현금으로 쓰지 않는지를 고정합니다. 첫 평가 당시에는 성공 건수를 고정하지 않았습니다.
 - 비용: OpenDART 무료 API만 썼습니다. 모델 호출은 없습니다.
 
 ## 해석과 한계

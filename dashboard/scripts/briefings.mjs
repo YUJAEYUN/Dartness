@@ -8,7 +8,7 @@ export const briefingDir = "docs/briefings";
 export const briefingOutput = "dashboard/src/generated/briefings.json";
 const repositoryUrl = "https://github.com/YUJAEYUN/Dartness/";
 
-// Same order as docs/briefings/index.md and tests/test_docs_consistency.py.
+// Same order as docs/briefings/index.md and tests/tooling/test_docs_consistency.py.
 export const sections = [
   ["summary", "한 줄 요약"],
   ["location", "지도에서의 위치"],

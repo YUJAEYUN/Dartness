@@ -238,7 +238,7 @@ flowchart TD
 
 | 무엇을 확인하나 | 시작할 파일 | 확인할 질문 |
 |---|---|---|
-| 조건 | `query_intake.py`, `cash/workflows/intake.py` | 사용자가 고른 값과 기본값을 구분했나? |
+| 조건 | `query/intake.py`, `cash/workflows/intake.py` | 사용자가 고른 값과 기본값을 구분했나? |
 | 수집 | `filing_tools.py`, `cash/workflows/universe.py` | 어느 법인의 어떤 접수번호를 받았나? |
 | 원문 선택 | `cash/workflows/latest.py`, `cash/workflows/report.py` | 최신 재무 기간과 유효한 정정 관계를 확인했나? |
 | 표 읽기 | `cash/extraction/table.py`, `cash/extraction/cash_flow.py` | 계정과 날짜가 만나는 셀을 읽었나? |

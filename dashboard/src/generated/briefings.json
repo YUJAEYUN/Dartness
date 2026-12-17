@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0265-python-layout.md",
+      "sha256": "a4ce184c2ee27ffa6f18bcfbe5c39d6ee0023ef3ca4689c932685b7bf5bb8122",
+      "pr": 265,
+      "issue": 264,
+      "date": "2026-12-17",
+      "stages": [],
+      "title": "업무별 코드와 테스트 찾기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "[업무별 파일 목록](../design/python-files.md)에서 같은 기능의 구현과 테스트를 함께 찾을 수 있습니다."
+          }
+        ],
+        "location": [
+          {
+            "type": "paragraph",
+            "text": "공시 수집, 현금 조회, 채무증권 발행 이력을 개발할 때 쓰는 안내입니다. 조회 단계와 금융 판정은 유지합니다."
+          }
+        ],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "예를 들어 정정 보고서끼리의 관계는 `corrections/`에서, 정정으로 현금 잔액이 바뀌는지는 `cash/corrections/`에서 확인합니다. 두 업무에서 공통으로 쓰는 금액 변환은 `finance/`에 있습니다. 사용하던 실행 명령은 그대로입니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 폴더 정리와 의존성 검사, 파일 목록 갱신을 요청했습니다. 에이전트는 테스트가 어떤 결과를 확인하는지 기준으로 분류하고 기존 Git 훅과 CI를 재사용했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "저장소 밖에서 내부 모듈을 직접 불러오는 스크립트가 있다면 새 경로가 필요합니다. 예를 들어 금액 변환은 `dartness.finance.amounts`에서 찾습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "이동 전 테스트 2,122개의 이름과 매개변수를 대조하고 정답 자료를 확인했습니다. 기존 검사가 허용했던 현금과 채무증권 사이의 연결을 양방향으로 차단했습니다. 코드 실행 중 이름을 조합해서 불러오는 경우는 정적 검사로 확인할 수 없습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[코드와 테스트를 찾는 법](../design/python-layout.md) · [의존성 검사](../consistency.md#arch-002)",
+              "[완료 조건](https://github.com/YUJAEYUN/Dartness/issues/264) · [변경 내역](https://github.com/YUJAEYUN/Dartness/pull/265)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0263-debt-issuance.md",
       "sha256": "07fbe90d6a911328e4df79bfb4ef3fff2a37025137dc82201bf7dd290b1fe3fb",
       "pr": 263,
@@ -4063,7 +4120,7 @@
     },
     {
       "file": "docs/briefings/0124-universe-profile-pool.md",
-      "sha256": "9a1463acac88d34d632facead5fc11049b0252ab4e2f57576e3221675cbaffa2",
+      "sha256": "5b3a9585db39074b515396509842207eb4b06129e8b2530643968811363c3c16",
       "pr": 124,
       "issue": 121,
       "date": "2026-11-30",
@@ -4110,7 +4167,7 @@
             "items": [
               "[속도 실험](../design/universe-speed-options.md), [공통 명부 계약](../specs/listed-universe.md), [현금 실행 연결](../specs/universe-cash-run.md)",
               "[PR #124](https://github.com/YUJAEYUN/Dartness/pull/124), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)",
-              "src/dartness/companies/profile_pool.py, src/dartness/companies/universe.py, tests/test_profile_pool.py, tests/test_universe_parallel_runner.py"
+              "src/dartness/companies/profile_pool.py, src/dartness/companies/universe.py, tests/companies/test_profile_pool.py, tests/cash/workflows/test_universe_parallel_runner.py"
             ]
           }
         ]
@@ -4118,7 +4175,7 @@
     },
     {
       "file": "docs/briefings/0123-profile-speed-sample.md",
-      "sha256": "074b5f2e81ddde92a2cef2415c9d77900b1e14710c753a22922cc9801be65167",
+      "sha256": "fc6407f18175cc7769ccf09f924fb52f6a33f0caa903f65c10cbc51ff1af2a66",
       "pr": 123,
       "issue": 121,
       "date": "2026-11-27",
@@ -4165,7 +4222,7 @@
             "items": [
               "[표본 출처·실험 범위·결과](../design/universe-speed-options.md)",
               "[PR #123](https://github.com/YUJAEYUN/Dartness/pull/123), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)",
-              "src/dartness/profile_speed_probe.py, tests/test_profile_speed_probe.py"
+              "src/dartness/profile_speed_probe.py, tests/companies/test_profile_speed_probe.py"
             ]
           }
         ]
@@ -4173,7 +4230,7 @@
     },
     {
       "file": "docs/briefings/0122-profile-speed-probe.md",
-      "sha256": "f046e89055e2fee6dac2a8e57dc369c235089e41d2bcc5422ac3346d22805c31",
+      "sha256": "41793891ab5d1c0a907c692f342a975e72e6b4f758956be3ff4bd202a3470be6",
       "pr": 122,
       "issue": 121,
       "date": "2026-11-27",
@@ -4225,7 +4282,7 @@
             "items": [
               "[공식 안내와 실험 범위](../design/universe-speed-options.md)",
               "[PR #122](https://github.com/YUJAEYUN/Dartness/pull/122), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)",
-              "src/dartness/profile_speed_probe.py, tests/test_profile_speed_probe.py"
+              "src/dartness/profile_speed_probe.py, tests/companies/test_profile_speed_probe.py"
             ]
           }
         ]
@@ -4233,7 +4290,7 @@
     },
     {
       "file": "docs/briefings/0120-universe-cash-run.md",
-      "sha256": "b6509e9e6036d088234bf417c392e8958bd24d9818b569c84a8db07da028617d",
+      "sha256": "80cdf0f709c7a0bfbabb088262b03939913d00820cfdba38a593a4bac3fd28d8",
       "pr": 120,
       "issue": 121,
       "date": "2026-11-27",
@@ -4283,7 +4340,7 @@
             "items": [
               "[PR #120](https://github.com/YUJAEYUN/Dartness/pull/120), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121), [M1](https://github.com/YUJAEYUN/Dartness/milestone/1)",
               "[입력·순서·한도·미구현](../specs/universe-cash-run.md), [기존 실제 명부 비용](../guides/listed-live-check.md)",
-              "[당시 universe.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/universe.py), tests/test_universe_cash.py"
+              "[당시 universe.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/universe.py), tests/cash/workflows/test_universe_cash.py"
             ]
           }
         ]
@@ -4291,7 +4348,7 @@
     },
     {
       "file": "docs/briefings/0119-sample-source-reuse.md",
-      "sha256": "793952b7a23982aa83f2cf2bb7711af2ca599e80d7c213919e8c28fe525a5bb3",
+      "sha256": "9d441cc10cf23c9a154ea2b6d96df7e99c891779e364789329899a79d257ba2e",
       "pr": 119,
       "issue": 118,
       "date": "2026-11-27",
@@ -4339,7 +4396,7 @@
             "items": [
               "[PR #119](https://github.com/YUJAEYUN/Dartness/pull/119), [이슈 #118](https://github.com/YUJAEYUN/Dartness/issues/118)",
               "[원천 재사용과 시간 비교](../evaluations/sample-source-reuse-2026.md)",
-              "src/dartness/sample_reuse.py, src/dartness/small_cash_e2e.py, tests/test_sample_reuse.py"
+              "src/dartness/evaluation/sample_reuse.py, src/dartness/small_cash_e2e.py, tests/evaluation/test_sample_reuse.py"
             ]
           }
         ]
@@ -4347,7 +4404,7 @@
     },
     {
       "file": "docs/briefings/0117-small-cash-e2e.md",
-      "sha256": "792819cc3a3e97940371f46ac4fae263d32712116a9ee9ad9bf7e323805733c2",
+      "sha256": "fe2acee204d20dcd61698462f4004f6ac5158c9a50cc935a57b24fa406ed8644",
       "pr": 117,
       "issue": 116,
       "date": "2026-11-26",
@@ -4397,7 +4454,7 @@
             "items": [
               "[PR #117](https://github.com/YUJAEYUN/Dartness/pull/117), [이슈 #116](https://github.com/YUJAEYUN/Dartness/issues/116)",
               "[실행 범위와 평가 계획](../evaluations/small-cash-e2e-2026.md)",
-              "src/dartness/small_cash_e2e.py, tests/test_small_cash_e2e.py"
+              "src/dartness/small_cash_e2e.py, tests/cash/workflows/test_small_cash_e2e.py"
             ]
           }
         ]
@@ -4405,7 +4462,7 @@
     },
     {
       "file": "docs/briefings/0115-latest-cash-guards.md",
-      "sha256": "4407f1100a8f105725e4b93179bbf7fab00f9b89f0ede939a37a0e63f90eb845",
+      "sha256": "4c0d8776748e014a0ab383e2f0125720e1c43fc09319ba0a37b853a27aed5f14",
       "pr": 115,
       "issue": 114,
       "date": "2026-11-26",
@@ -4452,7 +4509,7 @@
             "items": [
               "[PR #115](https://github.com/YUJAEYUN/Dartness/pull/115), [이슈 #114](https://github.com/YUJAEYUN/Dartness/issues/114)",
               "[최신 공시 선택 계약](../specs/latest-cash-source.md), [테스트 가이드](../guides/testing.md#latest-source-guards)",
-              "tests/test_latest_cash_guards.py, [당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py)"
+              "tests/cash/workflows/test_latest_cash_guards.py, [당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py)"
             ]
           }
         ]
@@ -4515,7 +4572,7 @@
     },
     {
       "file": "docs/briefings/0111-cash-survey.md",
-      "sha256": "5e6e5ab17eef104844251bf2074afb454d773af15f86fa1b85c5001fc300c3d8",
+      "sha256": "7d3ebd90eb3d2ac85ccb8c52aaf942328b0bcdabafc867478c4804b208d54343",
       "pr": 111,
       "issue": 110,
       "date": "2026-11-26",
@@ -4565,7 +4622,7 @@
             "items": [
               "[PR #111](https://github.com/YUJAEYUN/Dartness/pull/111), [이슈 #110](https://github.com/YUJAEYUN/Dartness/issues/110)",
               "[입력·상태·통합 출력·재현 범위](../specs/cash-survey.md), [기존 최신 선택](../specs/latest-cash-source.md)",
-              "[당시 survey.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/survey.py), src/dartness/cash/workbook.py, tests/test_cash_survey.py"
+              "[당시 survey.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/survey.py), src/dartness/cash/workbook.py, tests/cash/workflows/test_cash_survey.py"
             ]
           }
         ]
@@ -4573,7 +4630,7 @@
     },
     {
       "file": "docs/briefings/0109-cash-bundle-runner.md",
-      "sha256": "333cb784a61937909afe447a90c768a1996971f3409cfdd1266d7ea72bb7824a",
+      "sha256": "60e4d13f05b530870c27580d09082bfea1c0f15eaa02183d92edf81bada27272",
       "pr": 109,
       "issue": 108,
       "date": "2026-11-26",
@@ -4622,7 +4679,7 @@
             "items": [
               "[PR #109](https://github.com/YUJAEYUN/Dartness/pull/109), [이슈 #108](https://github.com/YUJAEYUN/Dartness/issues/108)",
               "[명령·입출력·실패·한계](../specs/cash-bundle-runner.md), [추가 법인 평가](../evaluations/latest-cash-dongjin-2026.md)",
-              "src/dartness/disclosures/bundle.py, src/dartness/cash_bundle_runner.py, tests/test_collection_bundle.py"
+              "src/dartness/disclosures/bundle.py, src/dartness/cash_bundle_runner.py, tests/cash/workflows/test_collection_bundle.py"
             ]
           }
         ]
@@ -4689,7 +4746,7 @@
     },
     {
       "file": "docs/briefings/0106-latest-valid-cash.md",
-      "sha256": "81b3dc331e67c898f46b2ace69350652135e386b3d3165d55cee988231bde67b",
+      "sha256": "a24fedf537c0a568495fe1db8a4675f99a36e44afc1067f21e7eae3ac86453b7",
       "pr": 106,
       "issue": 101,
       "date": "2026-11-26",
@@ -4739,7 +4796,7 @@
             "items": [
               "[PR #106](https://github.com/YUJAEYUN/Dartness/pull/106), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)",
               "[최신 선택 계약과 실제 원문 값](../specs/latest-cash-source.md), [공통 정책](../specs/common-query-contract.md)",
-              "[당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py), src/dartness/disclosures/history.py, tests/test_latest_cash.py"
+              "[당시 latest.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/latest.py), src/dartness/disclosures/history.py, tests/cash/workflows/test_latest_cash.py"
             ]
           }
         ]
@@ -4747,7 +4804,7 @@
     },
     {
       "file": "docs/briefings/0105-filing-history-collection.md",
-      "sha256": "4e2b483c9af575102dec231e8ac4cd0728bef48d363e808f60bdd2d45ff7eccb",
+      "sha256": "30935ff13221ba27a372a08d38009d64f8847900c20db6d4e9fe7160b2f5ae60",
       "pr": 105,
       "issue": 101,
       "date": "2026-11-26",
@@ -4800,7 +4857,7 @@
             "items": [
               "[PR #105](https://github.com/YUJAEYUN/Dartness/pull/105), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)",
               "[수집 계약](../guides/dart-live-check.md#filing-history), [기존 목록 완전성](../specs/disclosure-list.md)",
-              "src/dartness/disclosures/collection.py · tests/test_dart_history.py"
+              "src/dartness/disclosures/collection.py · tests/disclosures/test_dart_history.py"
             ]
           },
           {
@@ -4816,7 +4873,7 @@
     },
     {
       "file": "docs/briefings/0104-native-correction-binding.md",
-      "sha256": "38dabf9199933e17885dc79ec65c012d802d1bc5d554ce55194467168e1a75e5",
+      "sha256": "5e205f2a5a4c65dd0d9e1713718fe1ffaa3929f85d0a0d356aa097f6d07bca48",
       "pr": 104,
       "issue": 101,
       "date": "2026-11-26",
@@ -4871,7 +4928,7 @@
             "items": [
               "[PR #104](https://github.com/YUJAEYUN/Dartness/pull/104), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)",
               "[전체 원문 연결 기준](../specs/correction-evidence.md#native-binding), [기존 정답](../cases/hd-construction-correction.md)",
-              "src/dartness/disclosures/document.py · src/dartness/correction_binding.py · tests/test_native_correction.py"
+              "src/dartness/disclosures/document.py · src/dartness/cash/corrections/binding.py · tests/cash/corrections/test_native_correction.py"
             ]
           }
         ]
@@ -4879,7 +4936,7 @@
     },
     {
       "file": "docs/briefings/0103-exact-receipt-collection.md",
-      "sha256": "3a559ff2a1c013e7e57242139739692879f0e3b370da0eb546d3277561966512",
+      "sha256": "5a84f12304e26a3b49d8d38dbbf51fa6b41a3fdc8bd09adf9cfccca3ae3c2881",
       "pr": 103,
       "issue": 101,
       "date": "2026-11-26",
@@ -4931,7 +4988,7 @@
             "items": [
               "[PR #103](https://github.com/YUJAEYUN/Dartness/pull/103), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)",
               "[수집 범위와 실행](../guides/dart-live-check.md#exact-receipts)",
-              "src/dartness/disclosures/receipts.py · src/dartness/dart_collect.py · tests/test_dart_receipts.py"
+              "src/dartness/disclosures/receipts.py · src/dartness/dart_collect.py · tests/disclosures/test_dart_receipts.py"
             ]
           }
         ]
@@ -4939,7 +4996,7 @@
     },
     {
       "file": "docs/briefings/0102-correction-web-observation.md",
-      "sha256": "06399abd00ed55b4e7458f995d58bf103db36aab0d4911079a2cebccf1cdf435",
+      "sha256": "38d03835613656b20f92980dffc4c003e0182a8031beb6647d936fa918995e39",
       "pr": 102,
       "issue": 101,
       "date": "2026-11-26",
@@ -4992,7 +5049,7 @@
             "items": [
               "[PR #102](https://github.com/YUJAEYUN/Dartness/pull/102), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)",
               "[관측 기준](../specs/correction-evidence.md#viewer-observation), [기존 실제 사례](../cases/hd-construction-correction.md)",
-              "src/dartness/correction_observation.py · src/dartness/correction_html.py · tests/test_correction_observation.py"
+              "src/dartness/corrections/observation.py · src/dartness/corrections/html.py · tests/corrections/test_correction_observation.py"
             ]
           }
         ]
@@ -5000,7 +5057,7 @@
     },
     {
       "file": "docs/briefings/0100-cash-report-candidates.md",
-      "sha256": "02c0d1ba74db4e726b57801b328f478cbbbc0a8d9379ddccecc215e37076bcae",
+      "sha256": "09b61ac5b8894f391d9b02a40569b4e98b12125e107701615d634d78889eabba",
       "pr": 100,
       "issue": 94,
       "date": "2026-11-25",
@@ -5055,7 +5112,7 @@
             "items": [
               "[PR #100](https://github.com/YUJAEYUN/Dartness/pull/100), [이슈 #94](https://github.com/YUJAEYUN/Dartness/issues/94)",
               "[후보 연결](../specs/cash-report-slice.md#report-candidates), [공통 계약](../specs/common-query-contract.md)",
-              "[당시 candidates.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/candidates.py) · [당시 snapshot.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/snapshot.py) · tests/test_cash_snapshot.py"
+              "[당시 candidates.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/candidates.py) · [당시 snapshot.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/snapshot.py) · tests/cash/workflows/test_cash_snapshot.py"
             ]
           }
         ]
@@ -5063,7 +5120,7 @@
     },
     {
       "file": "docs/briefings/0099-cash-table-link.md",
-      "sha256": "8895b9cb3bd6c140436f8ebf838abe79a915417759c24bdcc853092624683520",
+      "sha256": "456ecf4102894457a8280b398f4fb2f01af5220628675cdbafc435d9e43c9f22",
       "pr": 99,
       "issue": 98,
       "date": "2026-11-25",
@@ -5115,7 +5172,7 @@
             "items": [
               "[PR #99](https://github.com/YUJAEYUN/Dartness/pull/99), [이슈 #98](https://github.com/YUJAEYUN/Dartness/issues/98)",
               "[구간 연결 기준](../specs/cash-report-slice.md#table-link), [출력](../specs/output-example.md)",
-              "[당시 viewer.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/viewer.py) · tests/test_cash_viewer.py · tests/fixtures/cash/report-viewer/origin.json"
+              "[당시 viewer.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/viewer.py) · tests/cash/verification/test_cash_viewer.py · tests/fixtures/cash/report-viewer/origin.json"
             ]
           }
         ]
@@ -5123,7 +5180,7 @@
     },
     {
       "file": "docs/briefings/0097-workbook-reference-layout.md",
-      "sha256": "c65ec681678318928297e39e4d12e94fab3aca67d7a81f25209675b7086ff31f",
+      "sha256": "3aac190a17b102ba4a4e06a05cf280a30c312e5bb7c42cf0ff4ec29501241baa",
       "pr": 97,
       "issue": 95,
       "date": "2026-11-25",
@@ -5175,7 +5232,7 @@
             "items": [
               "[PR #97](https://github.com/YUJAEYUN/Dartness/pull/97), [이슈 #95](https://github.com/YUJAEYUN/Dartness/issues/95)",
               "[출력 양식](../specs/output-example.md), [지정 공시 실행](../specs/cash-report-slice.md)",
-              "구현: src/dartness/cash/workbook.py · 기존 검사: tests/test_cash_workbook.py"
+              "구현: src/dartness/cash/workbook.py · 기존 검사: tests/cash/test_cash_workbook.py"
             ]
           }
         ]
@@ -5243,7 +5300,7 @@
     },
     {
       "file": "docs/briefings/0093-cash-report-slice.md",
-      "sha256": "4ae94d6b93fe07bc060123fb2d7811fd5a168e5c80b75abe5f1b3168e2c5fb9b",
+      "sha256": "f731d908967311efb91c1859d117fda9207060f60de3c979760387f082202dac",
       "pr": 93,
       "issue": 92,
       "date": "2026-11-25",
@@ -5340,7 +5397,7 @@
             "items": [
               "[M1](https://github.com/YUJAEYUN/Dartness/milestone/1), [이슈 #92](https://github.com/YUJAEYUN/Dartness/issues/92), [PR #93](https://github.com/YUJAEYUN/Dartness/pull/93)",
               "[실행 계약](../specs/cash-report-slice.md), [기존 현금 추출](../specs/cash-table-extraction.md)",
-              "구현: src/dartness/disclosures/section.py, src/dartness/cash_report.py · 검사: tests/test_cash_report.py"
+              "구현: src/dartness/disclosures/section.py, src/dartness/cash_report.py · 검사: tests/cash/workflows/test_cash_report.py"
             ]
           }
         ]
@@ -5348,7 +5405,7 @@
     },
     {
       "file": "docs/briefings/0091-correction-cash-comparison.md",
-      "sha256": "9c76f0e9523912a9e37cc23c64b4ba35e8c14fad15bc35b813561e16b7417fc5",
+      "sha256": "0a07a711c7559da2a4ca20fb2a2270b4a5dce42f542e65cee184a51863ac9ee1",
       "pr": 91,
       "issue": 90,
       "date": "2026-11-25",
@@ -5441,7 +5498,7 @@
             "items": [
               "PR: [#91](https://github.com/YUJAEYUN/Dartness/pull/91) · 이슈: [#90](https://github.com/YUJAEYUN/Dartness/issues/90)",
               "[비교 계약](../specs/correction-cash-comparison.md), [관계 계약](../specs/correction-evidence.md), [원문 정답](../cases/hd-construction-correction.md)",
-              "구현: src/dartness/correction_cash.py · 검사: tests/test_correction_cash.py"
+              "구현: src/dartness/cash/corrections/comparison.py · 검사: tests/cash/corrections/test_correction_cash.py"
             ]
           }
         ]
@@ -5449,7 +5506,7 @@
     },
     {
       "file": "docs/briefings/0089-correction-evidence.md",
-      "sha256": "230bc98fe3be2a82abf3c0edae2bdadabf4a3e263244bf38cae215b94c3241d0",
+      "sha256": "808a255c3b5747da9028d37a3520a791b1981ccd742171bcd546785a5ad45c1f",
       "pr": 89,
       "issue": 88,
       "date": "2026-11-25",
@@ -5542,7 +5599,7 @@
             "items": [
               "PR: [#89](https://github.com/YUJAEYUN/Dartness/pull/89) · 이슈: [#88](https://github.com/YUJAEYUN/Dartness/issues/88)",
               "[계약](../specs/correction-evidence.md), [기존 조사](../design/correction-linking.md), [개발용 정답 사례](../cases/hd-construction-correction.md)",
-              "구현: src/dartness/correction_evidence.py · 검사: tests/test_correction_evidence.py"
+              "구현: src/dartness/corrections/evidence.py · 검사: tests/corrections/test_correction_evidence.py"
             ]
           }
         ]
@@ -5550,7 +5607,7 @@
     },
     {
       "file": "docs/briefings/0087-listed-live-check.md",
-      "sha256": "7b694bffbce772ec9bf685e29b41caef066acbfb9b60a4e874803b2dc89f5c0e",
+      "sha256": "77f9bec13d9481a012777d5aa2d4093c50fddcfc1ef2ac277c810f547fe2fe7f",
       "pr": 87,
       "issue": 86,
       "date": "2026-11-25",
@@ -5640,7 +5697,7 @@
               "PR: [#87](https://github.com/YUJAEYUN/Dartness/pull/87) · 이슈: [#86](https://github.com/YUJAEYUN/Dartness/issues/86)",
               "실제 전체 실행: [45529060769](https://github.com/YUJAEYUN/Dartness/actions/runs/45529060769)",
               "기준·한계: [수동 검증](../guides/listed-live-check.md), [상장법인 연결](../specs/listed-universe.md)",
-              "구현: src/dartness/listed_live_check.py · 검사: tests/test_listed_live_check.py"
+              "구현: src/dartness/listed_live_check.py · 검사: tests/companies/test_listed_live_check.py"
             ]
           }
         ]
@@ -5648,7 +5705,7 @@
     },
     {
       "file": "docs/briefings/0085-listed-universe.md",
-      "sha256": "63becfed184d6d66896c600a4f69d76f4e6da35b0923b898708b94561a72988d",
+      "sha256": "496ff05733b2bcf9e76279a3a1c6dab1a26d6c35c0ee05f614ca2cc9fafac4f5",
       "pr": 85,
       "issue": 84,
       "date": "2026-11-25",
@@ -5742,7 +5799,7 @@
             "items": [
               "PR: [#85](https://github.com/YUJAEYUN/Dartness/pull/85) · 이슈: [#84](https://github.com/YUJAEYUN/Dartness/issues/84)",
               "기준: [실행일 상장법인 연결](../specs/listed-universe.md), [공통 목록 수집](../specs/disclosure-list.md)",
-              "구현: src/dartness/companies/universe.py · 검사: tests/test_listed_universe.py"
+              "구현: src/dartness/companies/universe.py · 검사: tests/companies/test_listed_universe.py"
             ]
           }
         ]
@@ -5750,7 +5807,7 @@
     },
     {
       "file": "docs/briefings/0083-disclosure-list.md",
-      "sha256": "7a3834595e4eb6c2e0990852ee7f1bf1e2ccc616998f25a48c7175aee0d658e7",
+      "sha256": "10ac444dca7a07d122ccef651742f28680b565f598b539b9867e69f6bcec6ed7",
       "pr": 83,
       "issue": 82,
       "date": "2026-11-24",
@@ -5844,7 +5901,7 @@
             "items": [
               "PR: [#83](https://github.com/YUJAEYUN/Dartness/pull/83) · 이슈: [#82](https://github.com/YUJAEYUN/Dartness/issues/82)",
               "기준: [공통 공시 목록](../specs/disclosure-list.md), [공통 시점 계약](../specs/common-query-contract.md)",
-              "구현: src/dartness/disclosures/listing.py · 검사: tests/test_disclosure_list.py"
+              "구현: src/dartness/disclosures/listing.py · 검사: tests/disclosures/test_disclosure_list.py"
             ]
           }
         ]
@@ -5852,7 +5909,7 @@
     },
     {
       "file": "docs/briefings/0081-quality-guards.md",
-      "sha256": "e67bf751ebfaad8419cc1ff5027753d5aa59109ab7e57ef12553c4c6054be3ac",
+      "sha256": "c12a238de67086dcaa8ed6ba4f0fdbcf3ae20ab2606eab07fd9e74203492c592",
       "pr": 81,
       "issue": 80,
       "date": "2026-11-24",
@@ -5945,7 +6002,7 @@
               "PR: [#81](https://github.com/YUJAEYUN/Dartness/pull/81) · 이슈: [#80](https://github.com/YUJAEYUN/Dartness/issues/80)",
               "기준: [예외 처리와 검사 우회](../guides/quality-guards.md), [위임](../guides/delegation.md)",
               "구현: scripts/check_quality_changes.py, dashboard/scripts/quality-markers.mjs",
-              "검사: tests/test_quality_changes.py, tests/test_exception_lint.py, dashboard/scripts/quality-markers.test.mjs"
+              "검사: tests/tooling/test_quality_changes.py, tests/tooling/test_exception_lint.py, dashboard/scripts/quality-markers.test.mjs"
             ]
           }
         ]
@@ -6155,7 +6212,7 @@
     },
     {
       "file": "docs/briefings/0075-docs-layout.md",
-      "sha256": "7773754d360337fe0252551db34a35684e57962c34f8c198ab1e597f18c86a84",
+      "sha256": "04f99861d5d8ce00496fbb27d62979567d63b3126bb594721b832c4a283a961b",
       "pr": 75,
       "issue": 74,
       "date": "2026-11-24",
@@ -6273,7 +6330,7 @@
               "PR: [#75](https://github.com/YUJAEYUN/Dartness/pull/75) · 이슈: [#74](https://github.com/YUJAEYUN/Dartness/issues/74)",
               "기준: [문서 배치](../design/documentation.md), [위임 범위](../guides/delegation.md)",
               "탐색: [위키](../wiki/index.md), [상태](../system-status.md)",
-              "경로 검사: scripts/check_briefing_required.py, tests/test_briefing_required.py"
+              "경로 검사: scripts/check_briefing_required.py, tests/tooling/test_briefing_required.py"
             ]
           }
         ]
@@ -6688,7 +6745,7 @@
     },
     {
       "file": "docs/briefings/0066-non-december-evaluation.md",
-      "sha256": "f0eb724621f53716d808258d85dad4d87cf718162dff8708310e3cc6b11be86c",
+      "sha256": "50bf693cbb9a270c41623c5df12b679a34593d01ac9682b08978e8b69050b041",
       "pr": 66,
       "issue": 58,
       "date": "2026-11-23",
@@ -6814,7 +6871,7 @@
             "items": [
               "PR: [#66](https://github.com/YUJAEYUN/Dartness/pull/66) · 이슈: [#58](https://github.com/YUJAEYUN/Dartness/issues/58)",
               "평가 기록: [세 번째 평가](../evaluations/cash-table-dart-2025-third.md)",
-              "평가 자료: `tests/fixtures/cash/dart-2025-eval-3/cases.json` · 테스트: `tests/test_cash_eval_2025_third.py`",
+              "평가 자료: `tests/fixtures/cash/dart-2025-eval-3/cases.json` · 테스트: `tests/evaluation/test_cash_eval_2025_third.py`",
               "수집 실행: [Actions 45122569805](https://github.com/YUJAEYUN/Dartness/actions/runs/45122569805)"
             ]
           }
@@ -6823,7 +6880,7 @@
     },
     {
       "file": "docs/briefings/0065-correction-case.md",
-      "sha256": "2b84af4f176d8715ed6b1f4d83aea58523347f54dec3bb75b0a291924ef19fe0",
+      "sha256": "f988ee4ed88f13629434280ade23173c4dce365148de0d25531349e6dcc4c405",
       "pr": 65,
       "issue": 64,
       "date": "2026-11-23",
@@ -6939,7 +6996,7 @@
               "PR: [#65](https://github.com/YUJAEYUN/Dartness/pull/65) · 이슈: [#64](https://github.com/YUJAEYUN/Dartness/issues/64)",
               "원문·정답·범위: [HD건설기계 개발용 사례](../cases/hd-construction-correction.md)",
               "전체 데이터: [고정 커밋](https://github.com/YUJAEYUN/Dartness/tree/943b6c96df7e786d505eedeec5488ed58109f166)",
-              "검사: tests/test_correction_case.py · 최소 증거: tests/fixtures/corrections/hd-construction-2025",
+              "검사: tests/disclosures/test_correction_case.py · 최소 증거: tests/fixtures/corrections/hd-construction-2025",
               "경계: [공통 계약](../specs/common-query-contract.md), [정합성 기록](../consistency.md)"
             ]
           }
@@ -6948,7 +7005,7 @@
     },
     {
       "file": "docs/briefings/0063-fiscal-month-collection.md",
-      "sha256": "b4937e7335e5001955fdcfe0ba2c23229cd16d1e770ddba75fffb0730bbf9a24",
+      "sha256": "00c19e93302ca6f543c7e1ea074003b6f4fdfd4bdf8757ee10d00f106ebec590",
       "pr": 63,
       "issue": 58,
       "date": "2026-11-23",
@@ -7070,7 +7127,7 @@
             "items": [
               "PR: [#63](https://github.com/YUJAEYUN/Dartness/pull/63) · 이슈: [#58](https://github.com/YUJAEYUN/Dartness/issues/58)",
               "문서: [평가용 수집](../guides/dart-live-check.md#evaluation-collection)",
-              "코드: `src/dartness/dart_collect.py` · 테스트: `tests/test_dart_collect.py`"
+              "코드: `src/dartness/dart_collect.py` · 테스트: `tests/disclosures/test_dart_collect.py`"
             ]
           }
         ]
@@ -7200,7 +7257,7 @@
     },
     {
       "file": "docs/briefings/0060-leading-item-numbers.md",
-      "sha256": "768ef9736a8cd3979c89497299dbb33dc4611a5cfdd8e802d1483e10338e2251",
+      "sha256": "bf998b24c53fc7059550c43f76448a793f9b51a7e8da3f609a5a209ede3a4724",
       "pr": 60,
       "issue": 56,
       "date": "2026-11-23",
@@ -7256,7 +7313,7 @@
             "type": "list",
             "ordered": false,
             "items": [
-              "계정명 정리는 새 함수 `core_account_name`(src/dartness/account_label.py)이 맡습니다. 현금 추출기는 정리된 이름이 `현금및현금성자산`과 같은지만 봅니다. 다른 조회 유형도 같은 함수에 자기 계정명을 비교하면 됩니다.",
+              "계정명 정리는 새 함수 `core_account_name`(src/dartness/finance/account_label.py)이 맡습니다. 현금 추출기는 정리된 이름이 `현금및현금성자산`과 같은지만 봅니다. 다른 조회 유형도 같은 함수에 자기 계정명을 비교하면 됩니다.",
               "대한약품 2025 사업보고서는 이제 원문에서 43,972,786,132원을 읽습니다. 두 번째 평가의 나머지 8건 결과는 그대로입니다."
             ]
           }
@@ -7326,7 +7383,7 @@
             "items": [
               "PR: [#60](https://github.com/YUJAEYUN/Dartness/pull/60) · 이슈: [#56](https://github.com/YUJAEYUN/Dartness/issues/56)",
               "지원 범위: [현금 표 추출](../specs/cash-table-extraction.md) · 평가 기록: [두 번째 평가](../evaluations/cash-table-dart-2025-second.md)",
-              "코드: `src/dartness/account_label.py` · 테스트: `tests/test_account_label.py`, `tests/test_cash_table.py`, `tests/test_cash_eval_2025_second.py`"
+              "코드: `src/dartness/finance/account_label.py` · 테스트: `tests/finance/test_account_label.py`, `tests/cash/extraction/test_cash_table.py`, `tests/evaluation/test_cash_eval_2025_second.py`"
             ]
           }
         ]
@@ -7334,7 +7391,7 @@
     },
     {
       "file": "docs/briefings/0054-disclosure-candidates.md",
-      "sha256": "cc890763a1e9e6c8e5bc501845d0aa23227c7f4b05ca3208b3e2dc592089ca7b",
+      "sha256": "7e14869da1591485d306f52151a20f6f0c8c68ebf27980bbccadafa10d4d3366",
       "pr": 54,
       "issue": 52,
       "date": "2026-11-23",
@@ -7451,8 +7508,8 @@
             "items": [
               "PR: [#54](https://github.com/YUJAEYUN/Dartness/pull/54) · 이슈: [#52](https://github.com/YUJAEYUN/Dartness/issues/52)",
               "기준: [공시 후보 계약](../specs/common-query-contract.md), [정합성 검토](../consistency.md), [공동 작업](../guides/development-workflow.md)",
-              "코드: src/dartness/disclosure_candidate.py · 검사: tests/test_disclosure_candidate.py",
-              "기존 날짜 선택: src/dartness/query_contract.py · 상태: [시스템 상태](../system-status.md)"
+              "코드: src/dartness/disclosures/candidate.py · 검사: tests/disclosures/test_disclosure_candidate.py",
+              "기존 날짜 선택: src/dartness/query/contract.py · 상태: [시스템 상태](../system-status.md)"
             ]
           }
         ]
@@ -7460,7 +7517,7 @@
     },
     {
       "file": "docs/briefings/0053-cash-table-second-evaluation.md",
-      "sha256": "32985b15c6453a51742c1e678aa3cd55b92da60687ab86340639878daa08918f",
+      "sha256": "4e3f31f43840ad9b45531e50615b60d4e3293945f9b3023a011a6e7094fd5b2c",
       "pr": 53,
       "issue": 31,
       "date": "2026-11-23",
@@ -7590,7 +7647,7 @@
             "items": [
               "PR: [#53](https://github.com/YUJAEYUN/Dartness/pull/53) · 이슈: [#31](https://github.com/YUJAEYUN/Dartness/issues/31)",
               "평가 기록: [두 번째 평가](../evaluations/cash-table-dart-2025-second.md)",
-              "평가 자료: `tests/fixtures/cash/dart-2025-eval-2/cases.json` · 테스트: `tests/test_cash_eval_2025_second.py`",
+              "평가 자료: `tests/fixtures/cash/dart-2025-eval-2/cases.json` · 테스트: `tests/evaluation/test_cash_eval_2025_second.py`",
               "수집 실행: [Actions 45114584895](https://github.com/YUJAEYUN/Dartness/actions/runs/45114584895)"
             ]
           }
@@ -7599,7 +7656,7 @@
     },
     {
       "file": "docs/briefings/0051-query-contract.md",
-      "sha256": "d62fc6de1d6268aea642affac4bb20cadd2b5ef467980e54d9e00d1def3ddbc2",
+      "sha256": "9111591c2b495b70bc3cf5f742a99b97271a0dfb736b100f72eaaaeaad42c701",
       "pr": 51,
       "issue": 50,
       "date": "2026-11-23",
@@ -7715,7 +7772,7 @@
             "items": [
               "PR: [#51](https://github.com/YUJAEYUN/Dartness/pull/51) · 이슈: [#50](https://github.com/YUJAEYUN/Dartness/issues/50)",
               "기준: [공통 계약과 실행 예시](../specs/common-query-contract.md), [요구사항](../specs/requirements.md), [정합성 기록](../consistency.md)",
-              "코드: src/dartness/query_contract.py · 검사: tests/test_query_contract.py",
+              "코드: src/dartness/query/contract.py · 검사: tests/query/test_query_contract.py",
               "기존 경계: [현금 계약](../specs/cash-query-contract.md), [시스템 상태](../system-status.md)"
             ]
           }
@@ -7724,7 +7781,7 @@
     },
     {
       "file": "docs/briefings/0049-dart-cells-and-note-labels.md",
-      "sha256": "471992728940effa0fa578f70261c8ba0f395c1dd62b30ce0505d39e46998a8d",
+      "sha256": "965fe16be32f323e725435936c20929ee9ecdc99fd76ced2b1ae020b41d4915c",
       "pr": 49,
       "issue": 31,
       "date": "2026-11-23",
@@ -7836,7 +7893,7 @@
             "ordered": false,
             "items": [
               "PR: [#49](https://github.com/YUJAEYUN/Dartness/pull/49) · 이슈: [#31](https://github.com/YUJAEYUN/Dartness/issues/31)",
-              "코드: [당시 table.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/table.py) · 테스트: `tests/test_cash_table.py`, `tests/test_cash_eval_2025.py`",
+              "코드: [당시 table.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/table.py) · 테스트: `tests/cash/extraction/test_cash_table.py`, `tests/evaluation/test_cash_eval_2025.py`",
               "설명: [지원 범위](../specs/cash-table-extraction.md), [평가 기록](../evaluations/cash-table-dart-2025.md)"
             ]
           }
@@ -8088,7 +8145,7 @@
     },
     {
       "file": "docs/briefings/0045-cash-table-evaluation.md",
-      "sha256": "6b439382ebbcb6445c40b1883a187f8f93ae303747602e501f46fc4144b29253",
+      "sha256": "e3a3944df59672f63eb5bfefc663f2ea9c11df3439ef95ec5b1ac9dbdaa0cf48",
       "pr": 45,
       "issue": 31,
       "date": "2026-11-23",
@@ -8210,7 +8267,7 @@
             "items": [
               "PR: [#45](https://github.com/YUJAEYUN/Dartness/pull/45) · 이슈: [#31](https://github.com/YUJAEYUN/Dartness/issues/31)",
               "평가 기록: [현금 표 추출 첫 평가](../evaluations/cash-table-dart-2025.md)",
-              "평가 자료: `tests/fixtures/cash/dart-2025-eval/cases.json` · 테스트: `tests/test_cash_eval_2025.py`",
+              "평가 자료: `tests/fixtures/cash/dart-2025-eval/cases.json` · 테스트: `tests/evaluation/test_cash_eval_2025.py`",
               "수집 실행: [Actions 45094721526](https://github.com/YUJAEYUN/Dartness/actions/runs/45094721526)"
             ]
           }
@@ -8219,7 +8276,7 @@
     },
     {
       "file": "docs/briefings/0043-evaluation-collection.md",
-      "sha256": "9834cb459c19ad9337fbdd5bc373676a8f41caa53995e9849f93a1f50845701f",
+      "sha256": "5041e6afabfc86726b2ac63847ffe372f0174936e5f3657255fd91286f864bed",
       "pr": 43,
       "issue": 31,
       "date": "2026-11-23",
@@ -8332,7 +8389,7 @@
             "ordered": false,
             "items": [
               "PR: [#43](https://github.com/YUJAEYUN/Dartness/pull/43) · 이슈: [#31](https://github.com/YUJAEYUN/Dartness/issues/31)",
-              "코드: `src/dartness/dart_collect.py` · 테스트: `tests/test_dart_collect.py`",
+              "코드: `src/dartness/dart_collect.py` · 테스트: `tests/disclosures/test_dart_collect.py`",
               "설명: [평가용 여러 법인 수집](../guides/dart-live-check.md#evaluation-collection)"
             ]
           }
@@ -8341,7 +8398,7 @@
     },
     {
       "file": "docs/briefings/0034-issue-autoclose.md",
-      "sha256": "9981cb34594ed6b4c74e172cf923163dc8b4c5154acd4b3cae5e97f515935c43",
+      "sha256": "40c8ffe93b92783db8f85f2260586d951afa5e37a877006935ab86094199f3b8",
       "pr": 34,
       "issue": 32,
       "date": "2026-11-23",
@@ -8444,7 +8501,7 @@
             "ordered": false,
             "items": [
               "PR: [#34](https://github.com/YUJAEYUN/Dartness/pull/34) · 이슈: [#32](https://github.com/YUJAEYUN/Dartness/issues/32)",
-              "검사: `scripts/check_pr_policy.py` · 테스트: `tests/test_pr_policy.py`",
+              "검사: `scripts/check_pr_policy.py` · 테스트: `tests/tooling/test_pr_policy.py`",
               "설명: [CI와 브랜치 설정](../guides/ci.md)"
             ]
           }
@@ -8713,7 +8770,7 @@
     },
     {
       "file": "docs/briefings/0028-cash-table.md",
-      "sha256": "a7f2800a92cf6856a4b242b693097d17e3e937b29d347bcc000734a8216c452a",
+      "sha256": "892d89ca5cb73af8c5809cae2d0ec3ff531bb513adaa59cae588070d29470423",
       "pr": 28,
       "issue": 19,
       "date": "2026-11-23",
@@ -8838,7 +8895,7 @@
             "ordered": false,
             "items": [
               "PR: [#28](https://github.com/YUJAEYUN/Dartness/pull/28) · 이슈: [#19](https://github.com/YUJAEYUN/Dartness/issues/19)",
-              "코드: [당시 table.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/table.py) · 테스트: `tests/test_cash_table.py`",
+              "코드: [당시 table.py](https://github.com/YUJAEYUN/Dartness/blob/67e72e4ec296b3c267753ff6c77b29ab723ad7fb/src/dartness/cash/table.py) · 테스트: `tests/cash/extraction/test_cash_table.py`",
               "지원 범위: [재무상태표에서 현금 읽기](../specs/cash-table-extraction.md)",
               "원문 발췌: `tests/fixtures/cash/helixmith-2025/balance-sections.json`"
             ]

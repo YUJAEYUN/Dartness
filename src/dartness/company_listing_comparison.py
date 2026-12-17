@@ -17,7 +17,7 @@ from dartness.disclosures.listing import ListRequest
 from dartness.disclosures.receipts import ensure_no_credential
 from dartness.disclosures.responses import CollectionError, ProviderStopped
 from dartness.disclosures.types import Fetch
-from dartness.query_contract import SEOUL
+from dartness.query.contract import SEOUL
 
 _MAX_API_REQUESTS = 100
 _PROVIDER_STOPS = {

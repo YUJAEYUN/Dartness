@@ -57,4 +57,4 @@ B 단계의 연결 근거 검사이며 일부 상태를 유지합니다.
 
 - PR: [#89](https://github.com/YUJAEYUN/Dartness/pull/89) · 이슈: [#88](https://github.com/YUJAEYUN/Dartness/issues/88)
 - [계약](../specs/correction-evidence.md), [기존 조사](../design/correction-linking.md), [개발용 정답 사례](../cases/hd-construction-correction.md)
-- 구현: src/dartness/correction_evidence.py · 검사: tests/test_correction_evidence.py
+- 구현: src/dartness/corrections/evidence.py · 검사: tests/corrections/test_correction_evidence.py

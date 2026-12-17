@@ -23,8 +23,8 @@ from dartness.cash.evidence import (
     statement_amount,
 )
 from dartness.disclosures.types import Disclosure, ReportSection
-from dartness.interpretation_records import InterpretationAudit
-from dartness.query_contract import QueryRun
+from dartness.query.contract import QueryRun
+from dartness.review.interpretation_records import InterpretationAudit
 
 DOCUMENT_VIEWER_CONFLICT = "document_viewer_amount_mismatch"
 

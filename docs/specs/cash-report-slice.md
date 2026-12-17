@@ -46,7 +46,7 @@ PYTHONPATH=src python -m dartness.cash_report --archive tests/fixtures/cash/repo
 
 지정 공시의 JSON과 엑셀은 새 경로에 씁니다. 어느 한쪽에 기존 파일이나 심볼릭 링크가 있으면 쓰기 전에 멈춥니다. 최신 공시 결과에 표 링크 등을 붙일 때도 처음 고른 법인·기준일·접수번호·제출일·원문 해시와 요청 금액 조건을 보존합니다.
 
-실행 책임은 src/dartness/cash_report.py, 결과 기록은 src/dartness/cash/result.py, 파일 작성은 src/dartness/cash/workbook.py로 나눠 순환 참조를 만들지 않습니다. 출력 테스트는 tests/test_cash_workbook.py입니다. 설치는 python -m pip install -r requirements-dev.txt로 기존 검사까지, 실행만 필요하면 requirements.txt를 사용합니다.
+실행 책임은 src/dartness/cash_report.py, 결과 기록은 src/dartness/cash/result.py, 파일 작성은 src/dartness/cash/workbook.py로 나눠 순환 참조를 만들지 않습니다. 출력 테스트는 tests/cash/test_cash_workbook.py입니다. 설치는 python -m pip install -r requirements-dev.txt로 기존 검사까지, 실행만 필요하면 requirements.txt를 사용합니다.
 
 2026-11-25 사용자 서식 요청: 제목·머리글·본문·링크를 모두 왼쪽 정렬·10포인트로 통일하고 Excel 눈금선을 표시합니다. 셀 내용·금액·근거 링크·메모를 삭제하지 않습니다.
 
@@ -69,7 +69,7 @@ PYTHONPATH=src python -m dartness.cash_report --archive tests/fixtures/cash/repo
 
 저장 응답으로 재현하려면 `--viewer-main 목차.html --viewer-section 재무상태표.html`을 함께 지정합니다. 일반 실행은 두 인자를 생략하고 공식 뷰어를 조회합니다. 일반 PR 테스트는 저장한 공개 응답을 사용하며 실제 DART 네트워크 호출을 추가하지 않습니다.
 
-구현은 src/dartness/cash/verification/viewer.py에 있습니다. tests/test_cash_viewer.py는 대한약품 개발용 웹 응답과 변형 실패 사례를 검사합니다. tests/fixtures/cash/report-viewer/origin.json에 관측 주소와 응답 해시를 보존합니다. 엑셀을 저장해 다시 열어 링크를 검사하는 작업과, 브라우저에서 링크를 눌러 실제 금액의 이동·강조를 확인하는 작업은 각각 수행합니다.
+구현은 src/dartness/cash/verification/viewer.py에 있습니다. tests/cash/verification/test_cash_viewer.py는 대한약품 개발용 웹 응답과 변형 실패 사례를 검사합니다. tests/fixtures/cash/report-viewer/origin.json에 관측 주소와 응답 해시를 보존합니다. 엑셀을 저장해 다시 열어 링크를 검사하는 작업과, 브라우저에서 링크를 눌러 실제 금액의 이동·강조를 확인하는 작업은 각각 수행합니다.
 
 12월 9일에는 보완 엑셀의 공식 표 응답 418개를 다시 대조했습니다. Chromium에서는 모나용평·GS·파두·동진쎄미켐 네 사례를 눌러 각 금액으로 이동해 강조되는 것을 확인했습니다. 표본 확인에는 실제 주소와 저장 응답을 사용했습니다. [검증 기록 #206](https://github.com/YUJAEYUN/Dartness/issues/206)
 
@@ -102,7 +102,7 @@ if snapshot.report is not None:
 
 근거 바로가기는 앞 절의 `verify_cash_viewer`에서 기록한 금액 위치를 사용합니다. 요청 기준일이 있으면 상단에 함께 적고, 내용을 볼 수 있도록 상단을 두 줄 높이로 줄바꿈합니다. 출력은 세 열·10포인트·왼쪽 정렬입니다.
 
-검사는 tests/test_cash_snapshot.py입니다. 대한약품 2025/2024/2023년 말의 원문 현금 열은 tests/fixtures/cash/report-slice/periods.json에 대조 근거를 추가했으며 기존 당기 정답은 바꾸지 않았습니다. 이크레더블 원문은 기존 공개 수집 커밋에서 그대로 가져와 연결 로직 수정 없이 세 기간을 추가 점검했습니다(tests/fixtures/cash/report-candidate-check/origin.json). 이크레더블은 기존 추출 평가 자료이므로 완전히 새 미사용 E2E 검증이라고 부르지 않습니다. 개발용/추가 점검과 변형 실패 사례를 구분합니다.
+검사는 tests/cash/workflows/test_cash_snapshot.py입니다. 대한약품 2025/2024/2023년 말의 원문 현금 열은 tests/fixtures/cash/report-slice/periods.json에 대조 근거를 추가했으며 기존 당기 정답은 바꾸지 않았습니다. 이크레더블 원문은 기존 공개 수집 커밋에서 그대로 가져와 연결 로직 수정 없이 세 기간을 추가 점검했습니다(tests/fixtures/cash/report-candidate-check/origin.json). 이크레더블은 기존 추출 평가 자료이므로 완전히 새 미사용 E2E 검증이라고 부르지 않습니다. 개발용/추가 점검과 변형 실패 사례를 구분합니다.
 
 ## 저장된 해석 응답의 명시적 재생
 

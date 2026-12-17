@@ -41,7 +41,7 @@ from dartness.disclosures.history import (
     validate_history_budget,
 )
 from dartness.disclosures.listing import ListRequest
-from dartness.query_contract import SEOUL, QueryRun
+from dartness.query.contract import SEOUL, QueryRun
 
 if TYPE_CHECKING:
     from dartness.cash.workflows.universe import UniverseCashPlan

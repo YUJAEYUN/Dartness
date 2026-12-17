@@ -84,7 +84,7 @@ API·LLM 응답을 고정한 테스트는 후속 코드가 그 응답을 처리�
 
 ### 테스트는 어떻게 만드나요?
 
-tests/doc_examples.py의 load_examples("이름")로 블록을 읽고 check_example로 비교합니다. 모듈마다 input을 실제 함수 호출로 바꾸는 부분만 작성합니다. check_example은 expect에 적힌 모든 필드를 비교합니다. 상태만 비교하지 않도록, 그 규칙에서 중요한 필드(금액, 기준일, 범위, 이유)를 expect에 적습니다.
+tests/tooling/doc_examples.py의 load_examples("이름")로 블록을 읽고 check_example로 비교합니다. 모듈마다 input을 실제 함수 호출로 바꾸는 부분만 작성합니다. check_example은 expect에 적힌 모든 필드를 비교합니다. 상태만 비교하지 않도록, 그 규칙에서 중요한 필드(금액, 기준일, 범위, 이유)를 expect에 적습니다.
 
 ### 바꿀 때의 규칙
 
@@ -94,7 +94,7 @@ tests/doc_examples.py의 load_examples("이름")로 블록을 읽고 check_examp
 
 ### CI가 확인하는 것과 못 하는 것
 
-tests/test_docs_consistency.py와 각 예시 테스트가 다음을 실패로 처리합니다.
+tests/tooling/test_docs_consistency.py와 각 예시 테스트가 다음을 실패로 처리합니다.
 
 - 예시의 기대 결과와 실제 코드 결과가 다를 때
 - 어떤 테스트도 읽지 않는 예시 블록이 있을 때
@@ -172,11 +172,11 @@ python -m mutmut results
 
 ## 현재와 다음 단계
 
-금액 단위 변환과 문서 예시는 tests/test_amounts.py가 검사합니다. 이슈 #7의 주석 자료는 합계 검증용 초안입니다. 별도·연결 재무상태표 구간은 이슈 #19의 제한된 추출 테스트에 연결했습니다. 합의한 표시 기준을 바탕으로 필요한 입력·출력 계약과 실패 사례를 함께 정하고 다음 구현 이슈로 이어갑니다. 자동 차이 판정과 전체 보고서의 절 선정·범용 추출은 아직 구현하지 않았습니다.
+금액 단위 변환과 문서 예시는 tests/finance/test_amounts.py가 검사합니다. 이슈 #7의 주석 자료는 합계 검증용 초안입니다. 별도·연결 재무상태표 구간은 이슈 #19의 제한된 추출 테스트에 연결했습니다. 합의한 표시 기준을 바탕으로 필요한 입력·출력 계약과 실패 사례를 함께 정하고 다음 구현 이슈로 이어갑니다. 자동 차이 판정과 전체 보고서의 절 선정·범용 추출은 아직 구현하지 않았습니다.
 
 ## 현금 계약 v1 검사
 
-이슈 #17의 tests/test_cash_contract.py는 실제 공시에서 먼저 확인한 별도·연결 값 두 개와 합성한 실패 입력을 검사합니다. 추출 테스트는 아닙니다. [계약과 검증 범위](../specs/cash-query-contract.md)에서 타입·시점·범위·단위·근거 검사의 한계를 확인합니다.
+이슈 #17의 tests/cash/test_cash_contract.py는 실제 공시에서 먼저 확인한 별도·연결 값 두 개와 합성한 실패 입력을 검사합니다. 추출 테스트는 아닙니다. [계약과 검증 범위](../specs/cash-query-contract.md)에서 타입·시점·범위·단위·근거 검사의 한계를 확인합니다.
 
 ## 예외 처리·검사 우회 검사
 
@@ -199,7 +199,7 @@ Actions의 code-quality 로그에서 누락 줄을, python-coverage 아티팩트
 
 ## 최신 공시 입력 거절 회귀 검사 {#latest-source-guards}
 
-첫 커버리지 측정에서 확인한 빈틈 중 [기존 최신 선택 계약](../specs/latest-cash-source.md)의 실패 처리를 tests/test_latest_cash_guards.py로 검사합니다. 기존 합성 정기보고서를 재사용해 한 번에 결함 하나를 넣습니다. 정확한 보류 사유와 report/selected_report/selected_receipt 없음, latest_correction_verified=false를 함께 확인합니다. 잘못된 금액 조건은 조회 시작 전에 거절해야 합니다.
+첫 커버리지 측정에서 확인한 빈틈 중 [기존 최신 선택 계약](../specs/latest-cash-source.md)의 실패 처리를 tests/cash/workflows/test_latest_cash_guards.py로 검사합니다. 기존 합성 정기보고서를 재사용해 한 번에 결함 하나를 넣습니다. 정확한 보류 사유와 report/selected_report/selected_receipt 없음, latest_correction_verified=false를 함께 확인합니다. 잘못된 금액 조건은 조회 시작 전에 거절해야 합니다.
 
 대상은 본문 누락, 표지 기간보다 이른 제출일, 공시 제목의 기간 충돌, 목록/원문 메타데이터 충돌, 요청 날짜 없음, 본문 관측 중복·시각 정보 누락·실행일 불일치, 본문의 정정 표시 충돌, 보고 기간 뒤의 표 날짜입니다. 제품 코드·기존 원문 정답을 바꾸지 않으며 실제 공시 평가 성공률로 세지 않습니다. 측정 전후 분기와 전체 회귀·CI 근거는 [이슈 #114](https://github.com/YUJAEYUN/Dartness/issues/114)에 기록합니다. 미실행 방어 분기를 모두 없애기 위한 내부 모킹이나 검사 제외는 추가하지 않습니다.
 

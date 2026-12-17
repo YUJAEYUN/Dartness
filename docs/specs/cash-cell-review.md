@@ -76,7 +76,7 @@ cell_review_audit에는 작업/응답 해시·역할/세션·선택 번호·고�
 <a id="batch-review"></a>
 ## 분할 조회에서 검토 요청과 응답을 연결하는 방법
 
-부모 런타임이 기존 세션 호출 도구와 시간·비용 한도를 관리합니다. Python에서는 `dartness.cash_cell_handoff.batch_cell_reader`에 신뢰하는 부모의 함수와 이번 실행 전용 폴더를 넘깁니다. 폴더는 미리 만들고 답변은 원문 폴더 밖에 보관합니다.
+부모 런타임이 기존 세션 호출 도구와 시간·비용 한도를 관리합니다. Python에서는 `dartness.review.cash_cell_handoff.batch_cell_reader`에 신뢰하는 부모의 함수와 이번 실행 전용 폴더를 넘깁니다. 폴더는 미리 만들고 답변은 원문 폴더 밖에 보관합니다.
 
 ```python
 # read_role(index_path, role, task_sha256) -> AgentRun

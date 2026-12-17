@@ -70,7 +70,7 @@
 
 이번에는 공시별로 XML 6건의 ZIP·원문 해시와 당기 칸을 대조했습니다. [공통 도구](../guides/filing-tools.md#xbrl)로 이전 분기를 포함한 XBRL ZIP 10건에서 시점 잔액과 누계를 따로 읽었습니다. 저장본 대조에는 API를 호출하지 않았습니다. 보류 건에 추가 조사를 적용하려면 먼저 [공시 관계를 검증](../specs/latest-cash-source.md#filing-selection)해야 합니다. [이슈 #258](https://github.com/YUJAEYUN/Dartness/issues/258)
 
-회귀 테스트에는 공개 원문에서 필요한 부분을 골라 재구성한 개발용 XML을 씁니다. 원본과 재구성본의 해시는 `tests/fixtures/cash/filing-regressions/origin.json`에 구분해 기록했습니다. `tests/test_cash_filing_regressions.py`는 연결 사례를 포함한 두 표의 잔액을, `tests/test_cash_flow_history.py`는 원문에서 옮긴 숫자로 산식과 이전 기간 반복 여부를 검사합니다. 이 사례로 새 공시의 정확도를 추정하지 않습니다.
+회귀 테스트에는 공개 원문에서 필요한 부분을 골라 재구성한 개발용 XML을 씁니다. 원본과 재구성본의 해시는 `tests/fixtures/cash/filing-regressions/origin.json`에 구분해 기록했습니다. `tests/cash/extraction/test_cash_filing_regressions.py`는 연결 사례를 포함한 두 표의 잔액을, `tests/cash/verification/test_cash_flow_history.py`는 원문에서 옮긴 숫자로 산식과 이전 기간 반복 여부를 검사합니다. 이 사례로 새 공시의 정확도를 추정하지 않습니다.
 
 ## 공시 선택 순서를 바꾸면 기존 결과가 달라지나요? {#replay}
 
