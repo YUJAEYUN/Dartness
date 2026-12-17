@@ -4,6 +4,8 @@
 
 ## 현재 상태
 
+- [채무증권 발행과 주관 이력](specs/debt-issuance.md)은 원문을 검토한 발행 건을 저장합니다. 23개사 표본을 재검증했습니다. 새 공시의 자동 연결과 외부 저장소는 아직 적용하지 않았습니다.
+
 - [정정표 날짜와 보고서명](briefings/0261-errata-formats.md)을 대조해 같은 날 제출한 20곳 중 4곳을 추가로 판정했습니다. [후속 평가](evaluations/cash-xbrl-2026.md#sls-correction)와 최초 전수 조회를 구분합니다.
 
 - [보류한 공시 추가 조사](briefings/0259-filing-evidence.md)는 최신 공시를 먼저 고르고, 필요하면 XBRL과 이전 분기를 대조합니다. [네 회사의 원문과 보류 392곳 재검증](evaluations/cash-xbrl-2026.md)에서 확인한 범위와 남은 차이를 확인합니다.

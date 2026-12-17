@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 263 | 262 | 2026-12-17 | 완료 조건 | 저장된 23개사 113행을 대조하고 중복 재실행을 검사 | 확인됨 | [표본 검증](https://github.com/YUJAEYUN/Dartness/pull/263) |
+| 263 | 262 | 2026-12-17 | 사람의 개입 | 초기 범위 결정 후 추가 판정 변경 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/262) |
+| 263 | 262 | 2026-12-17 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/263) |
 | 199 | 121 | 2026-12-08 | 완료 조건 | 실제 다섯 법인의 12개월 목록에서 월별 요청과 전체 기간 요청의 결과 일치 확인 | 확인됨 | [실제 목록 대조](https://github.com/YUJAEYUN/Dartness/actions/runs/48067382370) |
 | 199 | 121 | 2026-12-08 | 사람의 개입 | 기존 현금 조회 기준으로 전수 검증을 수행 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/121) |
 | 199 | 121 | 2026-12-08 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/199) |
