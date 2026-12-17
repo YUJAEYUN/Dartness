@@ -171,7 +171,7 @@ def test_provider_stop_propagates_and_conflicting_source_is_never_certified() ->
     held = latest(src, body(src))
 
     def stop(*_: object) -> bytes:
-        raise DartQuotaExceeded("rate_limit")
+        raise DartQuotaExceeded()
 
     with pytest.raises(DartQuotaExceeded):
         investigate_held_cash(held, stop)
