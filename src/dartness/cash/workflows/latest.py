@@ -27,6 +27,7 @@ from dartness.cash.extraction.candidates import (
 )
 from dartness.cash.result import CashReportResult, FinancialCashResult
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
+from dartness.cash.workflows.filing_selection import FilingTarget, choose_filing
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.financial_routing import (
     FinancialRoute,
@@ -48,7 +49,7 @@ from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer import MAX_VIEWER_PAGE_BYTES, viewer_section_url
 from dartness.interpretation import AgentExecutionError, AgentRole, AgentRun
-from dartness.query_contract import QueryRun, SelectedDate, select_date
+from dartness.query_contract import QueryRun
 from dartness.subagent_handoff import RecordedSubagents
 
 type CashFilingHistory = FilingHistory | MarketCompanyHistory
@@ -251,7 +252,14 @@ def _metadata(report: StoredCashReport) -> NativeReportMetadata:
     name = report.disclosure.receipt + ".xml"
     if name not in files:
         raise ValueError("main_document_missing")
-    meta = read_native_metadata(files[name], periodic=True)
+    try:
+        meta = read_native_metadata(
+            files[name], periodic=True, expected_company=report.disclosure.corp_code
+        )
+    except ValueError as error:
+        if str(error) == "document_company_mismatch":
+            raise ValueError("source_incomplete:document_company_mismatch") from error
+        raise
     if meta.period_end > report.disclosure.filed_on:
         raise ValueError("report_period_after_publication")
     kind = PERIODIC_KINDS[meta.report_code]
@@ -332,25 +340,6 @@ def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
     if any(period >= latest for period in attachments):
         raise ValueError("unsupported_periodic_filing")
     return tuple(row for row, period in regular if period == latest)
-
-
-def _same_day_correction_candidate(
-    latest: tuple[DisclosureCandidate, ...], metadata: dict[str, NativeReportMetadata]
-) -> DisclosureCandidate:
-    if len(latest) != 2:
-        raise ValueError("same_day_publication_ambiguous")
-    left, right = (metadata[c.source.document_id.removesuffix(".xml")] for c in latest)
-    if (
-        left.report_code != "11013"
-        or right.report_code != left.report_code
-        or left.period_start != right.period_start
-        or left.period_end != right.period_end
-        or left.period_end != latest[0].actual_date
-        or (left.correction is None) == (right.correction is None)
-    ):
-        raise ValueError("same_day_publication_ambiguous")
-    # Direction must still be confirmed by _validity against the official relationship.
-    return latest[0] if left.correction is not None else latest[1]
 
 
 def _body_observation(
@@ -449,6 +438,9 @@ def _validity(
         raise ValueError("selected_version_not_latest_in_family")
     audit: dict[str, object] = {
         "scope": "selected_periodic_family_in_captured_history",
+        "receipt": receipt,
+        "period_end": meta.period_end.isoformat(),
+        "archive_sha256": hashlib.sha256(stored.archive).hexdigest(),
         "body_response_sha256": hashlib.sha256(proof.payload).hexdigest(),
         "body_observed_at": proof.observed_at.isoformat(),
         "family_receipts": [e.receipt for e in entries],
@@ -588,21 +580,47 @@ class _SourceSelection:
         if any(c.actual_date > meta.period_end for c in candidates.candidates):
             raise ValueError("financial_column_after_report_period")
 
-    def choose(
-        self, metadata: dict[str, NativeReportMetadata], latest_period_only: bool
-    ) -> DisclosureCandidate:
-        candidates = tuple(c for source in self.sources for c in source.candidates)
-        selected_date = select_date(self.request.run, (c.actual_date for c in candidates))
-        if not isinstance(selected_date, SelectedDate):
-            raise ValueError("period_unavailable")
-        if latest_period_only and selected_date.actual_date != max(
-            meta.period_end for meta in metadata.values()
-        ):
+    def candidate_for(self, target: FilingTarget) -> DisclosureCandidate:
+        matches = tuple(
+            c
+            for source in self.sources
+            for c in source.candidates
+            if c.actual_date == target.actual_date
+            and c.source.document_id == target.receipt + ".xml"
+        )
+        if not matches:
             raise ValueError("latest_period_current_column_required")
-        eligible = tuple(c for c in candidates if c.actual_date == selected_date.actual_date)
-        latest_day = max(c.source.published_on for c in eligible)
-        latest = tuple(dict.fromkeys(c for c in eligible if c.source.published_on == latest_day))
-        return latest[0] if len(latest) == 1 else _same_day_correction_candidate(latest, metadata)
+        if len(set(matches)) != 1:
+            raise ValueError("same_day_publication_ambiguous")
+        return matches[0]
+
+    def collect(
+        self,
+        archives: dict[str, StoredCashReport],
+        metadata: dict[str, NativeReportMetadata],
+        reviewer: CellExecutor | None = None,
+    ) -> None:
+        for receipt, source in archives.items():
+            self.read(source, metadata[receipt], reviewer if len(archives) == 1 else None)
+
+
+def _filing_target(
+    selection: _SourceSelection,
+    archives: dict[str, StoredCashReport],
+    metadata: dict[str, NativeReportMetadata],
+    latest_period_only: bool,
+) -> FilingTarget:
+    if latest_period_only:
+        dates = ((key, meta.period_end) for key, meta in metadata.items())
+    else:
+        # A historical date may be a comparative column of a later filing.
+        selection.collect(archives, metadata)
+        dates = (
+            (source.report.disclosure.receipt, candidate.actual_date)
+            for source in selection.sources
+            for candidate in source.candidates
+        )
+    return choose_filing(selection.request.run, archives, metadata, dates)
 
 
 def _selected_financial_api(
@@ -687,16 +705,16 @@ def _select_cash(
     try:
         archives = _listed_archives(request, history, reports, latest_period_only)
         metadata = {receipt: _metadata(source) for receipt, source in archives.items()}
-        eligible = reviewer if len(archives) == 1 else None
-        for receipt, source in archives.items():
-            selection.read(source, metadata[receipt], eligible)
-        chosen = selection.choose(metadata, latest_period_only)
-        receipt = chosen.source.document_id.removesuffix(".xml")
-        checked = _validity(request, receipt, chosen.actual_date, archives, metadata, bodies, pairs)
+        target = _filing_target(selection, archives, metadata, latest_period_only)
+        receipt = target.receipt
+        checked = _validity(request, receipt, target.actual_date, archives, metadata, bodies, pairs)
         if isinstance(checked, CorrectionLookup):
             correction_lookup = checked
             raise ValueError("correction_pair_evidence_required")
         validity = checked
+        if latest_period_only:
+            selection.collect(archives, metadata, reviewer)
+        chosen = selection.candidate_for(target)
         selected, meta = archives[receipt], metadata[receipt]
         result = selection.reviewed or selection.inspect(selected, meta, chosen.actual_date)
         if result.failure == STATEMENT_CONFLICT:
