@@ -190,3 +190,42 @@ def test_storage_constraints_and_caller_transaction(db: sqlite3.Connection) -> N
         save_issues(db, [C])
     assert db.in_transaction
     db.rollback()
+
+
+def test_verified_alias_and_other_krw_unit(db: sqlite3.Connection) -> None:
+    # Synthetic verified alias, synthetic source unit, same economic amount.
+    variant = replace(
+        A,
+        cells=("과거상호", *A.cells[1:4], "900", *A.cells[5:]),
+        unit="억원",
+        as_of=date(2026, 9, 30),
+    )
+    with pytest.raises(ValueError, match="issuer_label"):
+        save_issues(db, [variant])
+    save_issues(db, [replace(variant, issuer_aliases=("과거상호",))])
+    assert db.execute("SELECT amount_krw FROM debt_issue").fetchone() == (90_000_000_000,)
+    assert db.execute("SELECT as_of, unit FROM debt_evidence").fetchone() == ("2026-09-30", "억원")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        replace(A, issue_id=" "),
+        replace(A, filing=replace(FILING, xml_sha256="invalid")),
+        replace(A, cells=A.cells[:-1]),
+        replace(A, cells=(*A.cells[:4], "0.1", *A.cells[5:]), unit="원"),
+        replace(A, cells=(*A.cells[:3], "2026.02.30", *A.cells[4:])),
+        replace(A, as_of=date(2026, 4, 23)),
+        replace(A, as_of=date(2026, 11, 17)),
+        replace(A, url=A.url.split("#")[0]),
+        replace(A, url=A.url.replace("dart.fss.or.kr", "example.org")),
+        replace(
+            A, managers=("하나증권", "하나증권㈜"), cells=(*A.cells[:-1], "하나증권,하나증권㈜")
+        ),
+    ],
+)
+def test_invalid_batch_leaves_connection_reusable(db: sqlite3.Connection, bad: IssueRow) -> None:
+    with pytest.raises(ValueError):
+        save_issues(db, [bad])
+    save_issues(db, [B])
+    assert db.execute("SELECT issue_id FROM debt_issue").fetchall() == [(B.issue_id,)]
