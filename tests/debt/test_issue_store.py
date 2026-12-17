@@ -149,3 +149,44 @@ def test_synthetic_conflicts_rollback_the_whole_batch(
     assert db.execute("SELECT issue_id FROM debt_issue").fetchall() == [(C.issue_id,)]
     assert db.execute("SELECT line FROM debt_evidence").fetchall() == [(C.line,)]
     assert db.execute("SELECT count(*) FROM debt_manager").fetchone() == (2,)
+
+
+def test_manager_lookup_uses_consistent_names(db: sqlite3.Connection) -> None:
+    # Synthetic spelling variations. Keep the raw cell separately from search labels.
+    variant = replace(
+        A,
+        managers=("KB증권", "미래에셋증권", "하나증권(주)"),
+        cells=(*A.cells[:-1], "케이비증권,미래에셋증권,하나증권(주)"),
+    )
+    save_issues(db, [variant])
+    assert db.execute("SELECT issue_id FROM debt_manager WHERE manager='하나증권'").fetchall() == [
+        (A.issue_id,)
+    ]
+    assert db.execute("SELECT json_extract(cells_json, '$[9]') FROM debt_evidence").fetchone() == (
+        variant.cells[-1],
+    )
+
+
+def test_changed_row_count_setting_does_not_change_inserts(db: sqlite3.Connection) -> None:
+    db.execute("PRAGMA count_changes=ON")
+    save_issues(db, [A, A])
+    assert db.execute("SELECT count(*) FROM debt_issue").fetchone() == (1,)
+
+
+def test_changing_managers_cannot_extend_existing_issue(db: sqlite3.Connection) -> None:
+    save_issues(db, [C])
+    changed = replace(C, managers=("하나증권",), cells=(*C.cells[:-1], "하나증권"))
+    with pytest.raises(ValueError, match="manager_conflict"):
+        save_issues(db, [changed])
+
+
+def test_storage_constraints_and_caller_transaction(db: sqlite3.Connection) -> None:
+    save_issues(db, [A])
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute("INSERT INTO debt_manager VALUES ('unknown','가상기관')")
+    db.rollback()
+    db.execute("BEGIN")
+    with pytest.raises(ValueError, match="idle_connection"):
+        save_issues(db, [C])
+    assert db.in_transaction
+    db.rollback()
