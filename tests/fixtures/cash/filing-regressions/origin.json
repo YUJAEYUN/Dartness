@@ -1,0 +1,107 @@
+{
+  "provider": "금융감독원 OpenDART document.xml",
+  "source": "modified",
+  "review": "2026-12-17 Codex가 보관된 ZIP과 XML 해시를 대조하고 표지와 두 표의 당기 열을 확인한 개발용 사례입니다. 사용자 검토나 최신 유효본 확인은 거치지 않았습니다.",
+  "reconstruction": "원문에서 표지 기간, 정정 신고의 앞부분, 표 제목·기간·단위와 현금 행을 골라 XML을 재구성했습니다. 금액과 계정 속성은 보존하고 서식과 다른 행은 생략했습니다. 한성크린텍은 범위 구분을 위해 연결 표도 포함했습니다.",
+  "locations": "current_cell_lines는 원문 XML에서 각 금액 표의 당기 열(2열)이 있는 줄 번호입니다. fixture_sha256은 재구성한 XML의 해시입니다.",
+  "filings": {
+    "20261116001190": {
+      "company": "주식회사 에스엘에스바이오",
+      "corp_code": "01112700",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-11-16",
+      "remarks": "정",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001190",
+      "collected_on_kst": "2026-12-09",
+      "archive_sha256": "54f441851457ed88ab860629cbe7f9c2a210ee1d866bfb3a683057cb1ffa6347",
+      "xml_sha256": "b2cae5ca30e6c81cc51710190bc22c06df24c66bd2fc8b58d3b7313fc73cf675",
+      "current_cell_lines": {
+        "BS_S": 2189,
+        "CF_S": 2995
+      },
+      "fixture_sha256": "c35a5e240fdb4e69df4707534c144dfc0f8dcbb7c40f3a656341f99c87c52de6"
+    },
+    "20261116002244": {
+      "company": "주식회사 에스엘에스바이오",
+      "corp_code": "01112700",
+      "report_name": "[기재정정]분기보고서 (2026.09)",
+      "filed_on": "2026-11-16",
+      "remarks": "",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002244",
+      "collected_on_kst": "2026-12-09",
+      "archive_sha256": "c2c20b4475753e25e3bd34f1927d157fd6182a20316c2daf29b2967b890706f6",
+      "xml_sha256": "dc5e77baee7c17700f0d97e739cd02a204578623e9fb0a60f07ef7ccb6718187",
+      "current_cell_lines": {
+        "BS_S": 2401,
+        "CF_S": 3207
+      },
+      "fixture_sha256": "75bbff15879eb9e9040b439899f316daad6b219e86cf56b72c74b057192e5e2b"
+    },
+    "20261116001473": {
+      "company": "한성크린텍(주)",
+      "corp_code": "00389998",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-11-16",
+      "remarks": "",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001473",
+      "collected_on_kst": "2026-12-09",
+      "archive_sha256": "319258d7787e1c771e71e83b6ee56b5fc27c581ae21f708afa39dfcc91abe0d2",
+      "xml_sha256": "3389e1d363ec761c5e635056c396fd1c56f036298483229876e09fbdbc7f84b3",
+      "current_cell_lines": {
+        "BS_C": 8359,
+        "CF_C": 9385,
+        "BS_S": 15165,
+        "CF_S": 16043
+      },
+      "fixture_sha256": "7c66396d1890e10ed9a17743ae9515fcb4de58b3a552d02d9480f0e0c8fec4c8"
+    },
+    "20261116000746": {
+      "company": "(주)셀레스트라",
+      "corp_code": "01201970",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-11-16",
+      "remarks": "",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000746",
+      "collected_on_kst": "2026-12-15",
+      "archive_sha256": "bc23819cceaa2ed8cd9ac03a0e150499888042410fe2c74686ee623b7dc2b610",
+      "xml_sha256": "63255ed0ee6cae4273bd0892e8c25ac01a2f3cb60c5f03175363c089d33eabc8",
+      "current_cell_lines": {
+        "BS_S": 20686,
+        "CF_S": 21536
+      },
+      "fixture_sha256": "6570fac6e0d241030d8b5da80ba2ecd8b3ae06412400420baa15d6eac47926f4"
+    },
+    "20261029000004": {
+      "company": "(주)피델릭스",
+      "corp_code": "00189538",
+      "report_name": "분기보고서 (2026.09)",
+      "filed_on": "2026-10-29",
+      "remarks": "정",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261029000004",
+      "collected_on_kst": "2026-12-09",
+      "archive_sha256": "15b781818a02199b1a9a12b80c63f115610e93c9d07ae2563d7c6ec34218070b",
+      "xml_sha256": "e25eafcf61457f13ae8adde59c0e138c5acdc72c4b199b8b86b62c5f36624af4",
+      "current_cell_lines": {
+        "BS_S": 3971,
+        "CF_S": 4883
+      },
+      "fixture_sha256": "bd9678695ba03d21ffda324ef89591ea197fb540e2f5bf16e0eb464dd482c17a"
+    },
+    "20261112000218": {
+      "company": "(주)피델릭스",
+      "corp_code": "00189538",
+      "report_name": "[기재정정]분기보고서 (2026.09)",
+      "filed_on": "2026-11-12",
+      "remarks": "",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261112000218",
+      "collected_on_kst": "2026-12-09",
+      "archive_sha256": "68449471018cfb7f4cb9983f7e4af7cca1629eddcbad4c9ed04ecd57f72ae238",
+      "xml_sha256": "0ab9ac974ab1329f797b4e172fdd3ec467655ac742986b7ef8886839cb16474d",
+      "current_cell_lines": {
+        "BS_S": 4300,
+        "CF_S": 5212
+      },
+      "fixture_sha256": "fd25a7ee2f503b8f40e88f0c312c4d258d1852c9caf2b5715e6a47635179083f"
+    }
+  }
+}
