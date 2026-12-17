@@ -8,13 +8,13 @@ from enum import StrEnum
 from typing import Literal
 from urllib.parse import urlsplit
 
-from dartness.amounts import (
+from dartness.disclosures.types import Fetch, FinancialBasis
+from dartness.finance.amounts import (
     AmountInput,
     NormalizedAmount,
     normalize_krw_amount,
     parse_amount_number,
 )
-from dartness.disclosures.types import Fetch, FinancialBasis
 
 type CashBasis = FinancialBasis
 

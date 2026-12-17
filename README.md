@@ -64,7 +64,7 @@ Python 3.12가 설치된 환경에서 저장소 루트를 기준으로 실행합
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
-python -m pytest -q tests/test_sls_cash_correction.py
+python -m pytest -q tests/cash/corrections/test_sls_cash_correction.py
 ```
 
 저장한 공시 발췌본으로 두 가지를 확인합니다. 정정본의 현금이 두 표에서 일치하면 해당 금액으로 판정합니다. 두 정정표 모두 다른 분기를 가리키면 선택을 보류합니다. 이 테스트는 DART에 접속하지 않습니다.
@@ -76,6 +76,6 @@ python -m pytest -q tests/test_sls_cash_correction.py
 | 찾는 내용 | 시작할 곳 |
 |---|---|
 | 에이전트가 맡을 일과 사람이 결정할 일 | [업무 수행 기준](docs/specs/agent-work-contract.md) · [위임 기준](docs/guides/delegation.md) |
-| 코드 위치와 실행 흐름 | [Python 코드 지도](docs/design/python-layout.md) · [시스템 구성](docs/design/architecture.md) |
+| 코드 위치와 실행 흐름 | [업무별 파일 목록](docs/design/python-files.md) · [기능별 시작점](docs/design/python-layout.md) · [시스템 구성](docs/design/architecture.md) |
 | 변경 전후 확인할 사항 | [AGENTS.md](AGENTS.md) · [테스트 작성](docs/guides/testing.md) · [자동 검사](docs/guides/ci.md) |
 | 진행 중인 일과 결정 기록 | [작업 상태](docs/work-state.md) · [작업별 요약](docs/briefings/index.md) |

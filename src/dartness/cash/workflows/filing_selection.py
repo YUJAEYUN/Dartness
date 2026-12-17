@@ -6,7 +6,7 @@ from datetime import date
 
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.disclosures.document import NativeReportMetadata
-from dartness.query_contract import QueryRun, SelectedDate, select_date
+from dartness.query.contract import QueryRun, SelectedDate, select_date
 
 
 @dataclass(frozen=True)

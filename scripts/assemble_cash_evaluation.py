@@ -24,6 +24,7 @@ from dartness.cash.contract import (
     CashValue,
     bases_for_scope,
 )
+from dartness.cash.corrections.binding import CorrectionWebInputs
 from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
@@ -60,7 +61,6 @@ from dartness.cash.workflows.survey import (
     validate_survey_universe,
 )
 from dartness.companies.universe import ListedCompany
-from dartness.correction_binding import CorrectionWebInputs
 from dartness.disclosures.bundle import collection_array, collection_integer, collection_object
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.history import (
@@ -73,7 +73,7 @@ from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.responses import CollectionError, check_provider_error, read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer import viewer_parameters
-from dartness.query_contract import SEOUL, QueryRun
+from dartness.query.contract import SEOUL, QueryRun
 from scripts.cash_review_output import CashReviewTooLarge, render_cash_review
 from scripts.cash_saved_result import (
     SavedCashClaim,

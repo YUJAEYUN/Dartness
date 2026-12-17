@@ -33,8 +33,8 @@ from dartness.disclosures.receipts import collect_receipts, ensure_no_credential
 from dartness.disclosures.responses import CollectionError, _api_status
 from dartness.disclosures.types import Disclosure, Fetch
 from dartness.disclosures.viewer_client import fetch_dart_viewer
-from dartness.query_contract import SEOUL, QueryRun, SnapshotRequest
-from dartness.sample_reuse import reusable_source
+from dartness.evaluation.sample_reuse import reusable_source
+from dartness.query.contract import SEOUL, QueryRun, SnapshotRequest
 
 
 @dataclass

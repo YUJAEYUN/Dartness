@@ -48,7 +48,7 @@
     }
   ],
   "policySource": "docs/specs/common-query-contract.md",
-  "policySha256": "63c44f770817c373614664512672e6525fb3af27272826a505ab2cc26b9bb438",
+  "policySha256": "75083dc503f69fb87711311bd94e3bda33a7e73abcf43445ed29bc1091f19f68",
   "queryPolicy": [
     {
       "id": "query-kind",
@@ -146,7 +146,7 @@
     }
   ],
   "source": "docs/system-status.md",
-  "sourceSha256": "c7fd1eb3afc70c4a638608ad59b23b2630daf91109abb74fd3e5bd92fec3116f",
+  "sourceSha256": "40124f16e995b773664e1d636bb4782272a810cd6ce726152247f79e0ad7fb9e",
   "diagram": "flowchart LR\n    A[조회 조건 입력] --> B[법인·공시 찾기]\n    B --> C[원문 수집]\n    C --> D[현금 행·열 추출]\n    D --> E[단위 정규화]\n    E --> F[계약 검증]\n    F --> G[합계·차이 판정]\n    G --> H[조건 비교]\n    H --> I[엑셀 결과]\n\n    classDef done fill:#d1fae5,stroke:#059669,color:#064e3b\n    classDef partial fill:#fef3c7,stroke:#d97706,color:#78350f\n    classDef todo fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-dasharray:4\n    class E,F done\n    class A,B,C,D,G,H,I partial",
   "architecture": {
     "points": [
@@ -166,7 +166,7 @@
         "column": 1,
         "row": 0,
         "scope": "공시를 찾고 선택한 접수번호의 원문을 받습니다. 저장된 원문에서 검색어·계정 코드의 위치를 찾아 다시 확인합니다. 보유 금액 판정은 따로 합니다.",
-        "evidence": "[공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/test_filing_tools.py, tests/test_cash_architecture.py"
+        "evidence": "[공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/disclosures/test_filing_tools.py, tests/architecture/test_cash_architecture.py"
       },
       {
         "id": "cash",
@@ -233,63 +233,63 @@
       "id": "A",
       "name": "조회 조건 입력",
       "status": "일부",
-      "evidence": "[확정 조건 실행 연결](specs/intake-cash-execution.md), src/dartness/cash/workflows/intake.py, tests/test_intake_cash_execution.py,  [자연어 조건 확인](specs/query-intake.md), src/dartness/query_intake.py, tests/test_query_intake.py,  [공통 계약 v1](specs/common-query-contract.md), src/dartness/query_contract.py, tests/test_query_contract.py, src/dartness/disclosure_candidate.py, tests/test_disclosure_candidate.py",
-      "missing": "[저장 현금 원문 요청 연결](specs/cash-report-slice.md#report-candidates), src/dartness/cash/workflows/snapshot.py, tests/test_cash_snapshot.py. 실제 기간 후보와 요청 날짜 선택·현금 조건/출력 연결 지원. 현금 전수 실행을 확인했습니다. 사건 기간과 다른 조회 유형의 자동 연결은 미완료입니다."
+      "evidence": "[확정 조건 실행 연결](specs/intake-cash-execution.md), src/dartness/cash/workflows/intake.py, tests/cash/workflows/test_intake_cash_execution.py,  [자연어 조건 확인](specs/query-intake.md), src/dartness/query/intake.py, tests/query/test_query_intake.py,  [공통 계약 v1](specs/common-query-contract.md), src/dartness/query/contract.py, tests/query/test_query_contract.py, src/dartness/disclosures/candidate.py, tests/disclosures/test_disclosure_candidate.py",
+      "missing": "[저장 현금 원문 요청 연결](specs/cash-report-slice.md#report-candidates), src/dartness/cash/workflows/snapshot.py, tests/cash/workflows/test_cash_snapshot.py. 실제 기간 후보와 요청 날짜 선택·현금 조건/출력 연결 지원. 현금 전수 실행을 확인했습니다. 사건 기간과 다른 조회 유형의 자동 연결은 미완료입니다."
     },
     {
       "id": "B",
       "name": "법인·공시 찾기",
       "status": "일부",
-      "evidence": "src/dartness/disclosures/listing.py, tests/test_disclosure_list.py, [목록 수집 계약](specs/disclosure-list.md), src/dartness/companies/universe.py, tests/test_listed_universe.py, [상장법인 연결](specs/listed-universe.md), [정정 근거 계약](specs/correction-evidence.md), src/dartness/correction_evidence.py, tests/test_correction_evidence.py, [현금 셀 비교](specs/correction-cash-comparison.md), src/dartness/correction_cash.py, tests/test_correction_cash.py",
-      "missing": "OpenDART 현재 등록/기업개황 모집단과 공시 연결 구현. [실제 전체 연결](guides/listed-live-check.md) 4,029회 호출·2,770개 법인·365건 공시 확인. 원천 갱신 지연은 검증하지 않습니다. 준비된 원본·정정 근거 메타데이터 대조 구현. 준비된 현금 두 셀의 범위/출처/원화 비교 구현. [저장 원문 기간 후보](specs/cash-report-slice.md#report-candidates), src/dartness/cash/extraction/candidates.py에서 지원 현금 셀·기간·단위 근거 연결. [실제 웹 근거 관측](specs/correction-evidence.md#viewer-observation), src/dartness/correction_observation.py에서 본문 관계/정정표 읽기 연결. [전체 XML/셀 바인딩](specs/correction-evidence.md#native-binding), src/dartness/correction_binding.py에서 지원 원문을 기존 관계/비교에 연결. [지정 이력의 최신 유효 현금 자료 선택](specs/latest-cash-source.md)은 지원 정기보고서 범위에서 연결. 전수 조회에서 지원 정기보고서 이력을 처리했습니다. 모든 첨부·철회와 복수 정정의 의미를 판정할 수는 없습니다."
+      "evidence": "src/dartness/disclosures/listing.py, tests/disclosures/test_disclosure_list.py, [목록 수집 계약](specs/disclosure-list.md), src/dartness/companies/universe.py, tests/companies/test_listed_universe.py, [상장법인 연결](specs/listed-universe.md), [정정 근거 계약](specs/correction-evidence.md), src/dartness/corrections/evidence.py, tests/corrections/test_correction_evidence.py, [현금 셀 비교](specs/correction-cash-comparison.md), src/dartness/cash/corrections/comparison.py, tests/cash/corrections/test_correction_cash.py",
+      "missing": "OpenDART 현재 등록/기업개황 모집단과 공시 연결 구현. [실제 전체 연결](guides/listed-live-check.md) 4,029회 호출·2,770개 법인·365건 공시 확인. 원천 갱신 지연은 검증하지 않습니다. 준비된 원본·정정 근거 메타데이터 대조 구현. 준비된 현금 두 셀의 범위/출처/원화 비교 구현. [저장 원문 기간 후보](specs/cash-report-slice.md#report-candidates), src/dartness/cash/extraction/candidates.py에서 지원 현금 셀·기간·단위 근거 연결. [실제 웹 근거 관측](specs/correction-evidence.md#viewer-observation), src/dartness/corrections/observation.py에서 본문 관계/정정표 읽기 연결. [전체 XML/셀 바인딩](specs/correction-evidence.md#native-binding), src/dartness/cash/corrections/binding.py에서 지원 원문을 기존 관계/비교에 연결. [지정 이력의 최신 유효 현금 자료 선택](specs/latest-cash-source.md)은 지원 정기보고서 범위에서 연결. 전수 조회에서 지원 정기보고서 이력을 처리했습니다. 모든 첨부·철회와 복수 정정의 의미를 판정할 수는 없습니다."
     },
     {
       "id": "C",
       "name": "원문 수집",
       "status": "일부",
-      "evidence": "[같은 실행 저장·재개](specs/cash-checkpoint.md), src/dartness/cash/checkpoint.py, tests/test_cash_checkpoint.py,  [지정 공시 실행](specs/cash-report-slice.md), src/dartness/disclosures/section.py, src/dartness/cash_report.py, tests/test_cash_report.py, src/dartness/dart_smoke.py, tests/test_dart_smoke.py, [수집 검사](guides/dart-live-check.md)",
+      "evidence": "[같은 실행 저장·재개](specs/cash-checkpoint.md), src/dartness/cash/checkpoint.py, tests/cash/test_cash_checkpoint.py,  [지정 공시 실행](specs/cash-report-slice.md), src/dartness/disclosures/section.py, src/dartness/cash_report.py, tests/cash/workflows/test_cash_report.py, src/dartness/dart_smoke.py, tests/disclosures/test_dart_smoke.py, [수집 검사](guides/dart-live-check.md)",
       "missing": "수동 1건/평가용 여러 법인 수집 경로가 있음. [지정 공시 실행](specs/cash-report-slice.md)에서 명시적 구역 선정 연결 중. 상장법인 전수 조회에서 관련 원문 수집과 중단 후 재개를 확인했습니다. 다른 날짜에 같은 명부를 이어 쓰지 않습니다."
     },
     {
       "id": "D",
       "name": "현금 행·열 추출",
       "status": "일부",
-      "evidence": "[공식 API 현금](specs/cash-financial-api.md), src/dartness/cash/workflows/financial_api.py, tests/test_cash_financial_api.py, src/dartness/cash/extraction/table.py, src/dartness/account_label.py, tests/test_cash_table.py, [선택형 해석 경계](specs/interpretation-boundary.md), src/dartness/cash/verification/interpretation.py, tests/test_cash_interpretation.py, [저장 응답 재생](specs/cash-report-slice.md), tests/test_recorded_cash_replay.py, [지원 범위](specs/cash-table-extraction.md), [첫 평가](evaluations/cash-table-dart-2025.md), [두 번째 평가](evaluations/cash-table-dart-2025-second.md), [세 번째 평가](evaluations/cash-table-dart-2025-third.md)",
+      "evidence": "[공식 API 현금](specs/cash-financial-api.md), src/dartness/cash/workflows/financial_api.py, tests/cash/workflows/test_cash_financial_api.py, src/dartness/cash/extraction/table.py, src/dartness/finance/account_label.py, tests/cash/extraction/test_cash_table.py, [선택형 해석 경계](specs/interpretation-boundary.md), src/dartness/cash/verification/interpretation.py, tests/cash/verification/test_cash_interpretation.py, [저장 응답 재생](specs/cash-report-slice.md), tests/evaluation/test_recorded_cash_replay.py, [지원 범위](specs/cash-table-extraction.md), [첫 평가](evaluations/cash-table-dart-2025.md), [두 번째 평가](evaluations/cash-table-dart-2025-second.md), [세 번째 평가](evaluations/cash-table-dart-2025-third.md)",
       "missing": "선정된 재무상태표 구간(KIND HTML과 DART 원문 XML)과 [법인 자체 사업보고서 서식](specs/cash-table-extraction.md#standalone-annual-format)을 지원합니다. 개발용 사례는 헬릭스미스와 DART 2025 6개 법인. 검증용 5개 법인 9건에서 틀린 금액 0, 8건 정답. 그 뒤 계정명 앞 목차 기호를 떼고 비교해 대한약품 1건은 개발용. 12월이 아닌 결산 3곳 5건은 정답대로 모두 확인 필요(현금및예치금·엔화). [저장 원문의 기간 후보](specs/cash-report-slice.md#report-candidates)와 요청 날짜 연결 구현. [공시 원화 참고표와 기말환율 대조](specs/cash-query-contract.md#issuer-krw-reference)는 JTC에서 확인. 재무상태표에서 현금 계정 부재를 확인한 경우 [현금흐름표 기말 금액](specs/cash-table-extraction.md#closing-cash-flow)을 검증합니다. 모든 표와 주석의 자동 해석, 전체 세션 권한 제한은 미완료입니다."
     },
     {
       "id": "E",
       "name": "단위 정규화",
       "status": "구현",
-      "evidence": "src/dartness/amounts.py, tests/test_amounts.py, [금액 단위 처리](specs/amounts.md)",
+      "evidence": "src/dartness/finance/amounts.py, tests/finance/test_amounts.py, [금액 단위 처리](specs/amounts.md)",
       "missing": "대시·괄호 음수 등 지원하지 않는 표기"
     },
     {
       "id": "F",
       "name": "계약 검증",
       "status": "구현",
-      "evidence": "src/dartness/cash/contract.py, tests/test_cash_contract.py, [현금 계약](specs/cash-query-contract.md)",
+      "evidence": "src/dartness/cash/contract.py, tests/cash/test_cash_contract.py, [현금 계약](specs/cash-query-contract.md)",
       "missing": "외부 JSON 입력, 근거의 사실 확인"
     },
     {
       "id": "G",
       "name": "합계·차이 판정",
       "status": "일부",
-      "evidence": "[정확성과 근거](specs/requirements.md#accuracy), [두 표 대조](specs/cash-query-contract.md#statement-comparison), [기말 산식과 이전 분기](specs/cash-cell-review.md#held-investigation), src/dartness/cash/verification/flow_history.py, tests/test_cash_flow_history.py",
+      "evidence": "[정확성과 근거](specs/requirements.md#accuracy), [두 표 대조](specs/cash-query-contract.md#statement-comparison), [기말 산식과 이전 분기](specs/cash-cell-review.md#held-investigation), src/dartness/cash/verification/flow_history.py, tests/cash/verification/test_cash_flow_history.py",
       "missing": "현금흐름표의 표준 항목을 대조합니다. 모든 공시의 주석 합계·회사별 조정 항목은 자동 검증하지 않습니다."
     },
     {
       "id": "H",
       "name": "조건 비교",
       "status": "일부",
-      "evidence": "[지정 공시 실행](specs/cash-report-slice.md), src/dartness/cash_report.py, tests/test_cash_report.py",
+      "evidence": "[지정 공시 실행](specs/cash-report-slice.md), src/dartness/cash_report.py, tests/cash/workflows/test_cash_report.py",
       "missing": "지정 공시와 [지정 이력의 최신 유효 자료](specs/latest-cash-source.md)의 정확한 원화 하한을 비교합니다. [저장 파일 실행](specs/cash-bundle-runner.md)과 상장법인 전수 결과에서 금액을 비교했습니다. 모든 정정 유형을 처리하지는 못합니다."
     },
     {
       "id": "I",
       "name": "엑셀 결과",
       "status": "일부",
-      "evidence": "[결과물 예시](specs/output-example.md), [지정 공시 실행](specs/cash-report-slice.md), src/dartness/cash/workbook.py, tests/test_cash_workbook.py",
+      "evidence": "[결과물 예시](specs/output-example.md), [지정 공시 실행](specs/cash-report-slice.md), src/dartness/cash/workbook.py, tests/cash/test_cash_workbook.py",
       "missing": "지정 공시/제공 원문 내 선택의 세 열 엑셀·표 구간 링크·원문 메모·요청/실제 날짜·이전 자료 표시 지원. [저장 파일 실행](specs/cash-bundle-runner.md)에서 검증된 지정 이력의 선택 결과까지 JSON/엑셀로 연결. 12월 9일 전수 엑셀 415행과 보완본 418행은 [검증 기록](design/architecture.md)에서 구분합니다. 모든 정정 유형을 처리하지는 못합니다."
     }
   ],
@@ -351,42 +351,42 @@
     {
       "id": "AMOUNT-001",
       "description": "단위를 확인할 수 없는 금액은 확인 필요",
-      "evidence": "[금액 예시](specs/amounts.md), tests/test_amounts.py"
+      "evidence": "[금액 예시](specs/amounts.md), tests/finance/test_amounts.py"
     },
     {
       "id": "CASH-001",
       "description": "별도·개별 미확인 시 연결 금액으로 대체 금지",
-      "evidence": "[현금 예시](specs/cash-query-contract.md#examples), tests/test_cash_contract.py"
+      "evidence": "[현금 예시](specs/cash-query-contract.md#examples), tests/cash/test_cash_contract.py"
     },
     {
       "id": "CASH-002",
       "description": "확인 불가 금액을 0원으로 대체 금지",
-      "evidence": "[현금 예시](specs/cash-query-contract.md#examples), tests/test_cash_contract.py"
+      "evidence": "[현금 예시](specs/cash-query-contract.md#examples), tests/cash/test_cash_contract.py"
     },
     {
       "id": "CASH-003",
       "description": "실제 자료 날짜 혼동 금지·허용된 이전 자료는 요청/실제 날짜 표시",
-      "evidence": "[현금 예시](specs/cash-query-contract.md#examples), tests/test_cash_contract.py, [날짜 예시](specs/common-query-contract.md), tests/test_query_contract.py"
+      "evidence": "[현금 예시](specs/cash-query-contract.md#examples), tests/cash/test_cash_contract.py, [날짜 예시](specs/common-query-contract.md), tests/query/test_query_contract.py"
     },
     {
       "id": "ARCH-001",
       "description": "계약·결과·근거 타입에서 실행 구현 참조 금지",
-      "evidence": "[규칙](consistency.md#arch-001), tests/test_cash_architecture.py"
+      "evidence": "[규칙](consistency.md#arch-001), tests/architecture/test_cash_architecture.py"
     },
     {
       "id": "ARCH-002",
       "description": "공시·법인 수집 코드와 두 수집 명령을 현금 판정에서 분리",
-      "evidence": "[규칙](consistency.md#arch-002), tests/test_cash_architecture.py"
+      "evidence": "[규칙](consistency.md#arch-002), tests/architecture/test_cash_architecture.py"
     },
     {
       "id": "ARCH-003",
       "description": "추출·검증에서 조회 흐름·구체 IO 참조 금지",
-      "evidence": "[규칙](consistency.md#arch-003), tests/test_cash_architecture.py"
+      "evidence": "[규칙](consistency.md#arch-003), tests/architecture/test_cash_architecture.py"
     },
     {
       "id": "ARCH-004",
       "description": "엑셀 도구 없이 조회 조건 확인과 법인별 현금 판정",
-      "evidence": "[규칙](consistency.md#arch-004), tests/test_cash_without_excel.py"
+      "evidence": "[규칙](consistency.md#arch-004), tests/architecture/test_cash_without_excel.py"
     }
   ]
 }

@@ -43,4 +43,4 @@ HD건설기계의 2026-11-23 공식 저장 응답을 기존 해시·수동 대�
 
 - [PR #102](https://github.com/YUJAEYUN/Dartness/pull/102), [이슈 #101](https://github.com/YUJAEYUN/Dartness/issues/101)
 - [관측 기준](../specs/correction-evidence.md#viewer-observation), [기존 실제 사례](../cases/hd-construction-correction.md)
-- src/dartness/correction_observation.py · src/dartness/correction_html.py · tests/test_correction_observation.py
+- src/dartness/corrections/observation.py · src/dartness/corrections/html.py · tests/corrections/test_correction_observation.py

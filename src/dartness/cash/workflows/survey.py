@@ -32,7 +32,7 @@ from dartness.cash.workflows.latest import (
 )
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.responses import ProviderStopped
-from dartness.query_contract import SEOUL, QueryRun
+from dartness.query.contract import SEOUL, QueryRun
 from dartness.subagent_handoff import RecordedSubagents
 
 

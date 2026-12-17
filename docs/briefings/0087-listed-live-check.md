@@ -56,4 +56,4 @@ B 단계의 실제 연결을 확인하는 작업입니다. 이번 기간의 실�
 - PR: [#87](https://github.com/YUJAEYUN/Dartness/pull/87) · 이슈: [#86](https://github.com/YUJAEYUN/Dartness/issues/86)
 - 실제 전체 실행: [45529060769](https://github.com/YUJAEYUN/Dartness/actions/runs/45529060769)
 - 기준·한계: [수동 검증](../guides/listed-live-check.md), [상장법인 연결](../specs/listed-universe.md)
-- 구현: src/dartness/listed_live_check.py · 검사: tests/test_listed_live_check.py
+- 구현: src/dartness/listed_live_check.py · 검사: tests/companies/test_listed_live_check.py

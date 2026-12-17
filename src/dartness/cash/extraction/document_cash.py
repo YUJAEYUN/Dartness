@@ -4,7 +4,6 @@ import re
 from dataclasses import replace
 from datetime import datetime
 
-from dartness.amounts import AmountInput
 from dartness.cash.contract import (
     CashBasis,
     CashEvidence,
@@ -27,6 +26,7 @@ from dartness.cash.extraction.table import (
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.section import find_balance_section, find_cash_flow_section
 from dartness.disclosures.types import ReportSection
+from dartness.finance.amounts import AmountInput
 
 _EXPLICIT_JPY_UNIT = re.compile(r"\(\s*(?:단위|Unit)\s*:\s*JPY\s*\)", re.IGNORECASE)
 

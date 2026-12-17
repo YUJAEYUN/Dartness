@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from dartness.interpretation import (
+from dartness.review.interpretation import (
     AgentExecutionError,
     AgentRole,
     AgentRun,

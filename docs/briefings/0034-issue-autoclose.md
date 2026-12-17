@@ -50,5 +50,5 @@ PR 본문만 고쳐도 검사가 다시 돕니다. PR 템플릿, [위임 정책]
 ## 근거
 
 - PR: [#34](https://github.com/YUJAEYUN/Dartness/pull/34) · 이슈: [#32](https://github.com/YUJAEYUN/Dartness/issues/32)
-- 검사: `scripts/check_pr_policy.py` · 테스트: `tests/test_pr_policy.py`
+- 검사: `scripts/check_pr_policy.py` · 테스트: `tests/tooling/test_pr_policy.py`
 - 설명: [CI와 브랜치 설정](../guides/ci.md)

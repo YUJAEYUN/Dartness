@@ -43,7 +43,7 @@ main에는 tests/fixtures/corrections/hd-construction-2025의 최소 증거와 e
 
 ## 검사 범위와 다음 구현
 
-테스트 작성 전에 PDF 행과 XBRL 원문에서 위 정답을 고정했습니다. tests/test_correction_case.py는 다음을 검사합니다.
+테스트 작성 전에 PDF 행과 XBRL 원문에서 위 정답을 고정했습니다. tests/disclosures/test_correction_case.py는 다음을 검사합니다.
 
 - 발췌 압축·본문 해시, context·unit·단위·기간과 고정 원화 정답의 일치
 - PDF 파생 발췌의 기간·천원 단위·행과 XBRL 현재기 값 대조

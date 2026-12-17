@@ -3,9 +3,9 @@
 import json
 from collections.abc import Mapping, Sequence
 
-from dartness.account_label import core_account_name
 from dartness.disclosures.responses import _api_status
 from dartness.disclosures.types import Disclosure
+from dartness.finance.account_label import core_account_name
 
 _ACCOUNT = "ifrs-full_CashAndCashEquivalents"
 

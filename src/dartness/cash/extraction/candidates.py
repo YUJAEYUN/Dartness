@@ -17,7 +17,7 @@ from dartness.cash.extraction.cash_flow import cash_flow_period
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.extraction.own_statement import AmbiguousPeriodColumns, own_statement_dates
 from dartness.cash.extraction.table import BalanceConflict, BalanceTable, cash_table_dates
-from dartness.disclosure_candidate import CandidateKey, CandidateSource, DisclosureCandidate
+from dartness.disclosures.candidate import CandidateKey, CandidateSource, DisclosureCandidate
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure
 

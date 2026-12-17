@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "1050b4e11070c15f69d0abc59a3e6b1d39c78f6f7a376bfe79c7375a62564aa9",
+  "sha256": "6299f9a2a55cb6c0ff0a0cbaafc38ca52857e786d07b9d9c6f45034d645927cc",
   "groups": [
+    {
+      "pr": 265,
+      "issue": 264,
+      "title": "업무별 코드와 테스트 찾기",
+      "records": [
+        {
+          "pr": 265,
+          "issue": 264,
+          "date": "2026-12-17",
+          "kind": "완료 조건",
+          "content": "이동 전 테스트 2,122개와 정답 자료 유지, 잘못된 의존성 및 파일 목록 누락 검사",
+          "result": "확인됨",
+          "evidence": {
+            "label": "구조 검사와 이동 내역",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/265"
+          }
+        },
+        {
+          "pr": 265,
+          "issue": 264,
+          "date": "2026-12-17",
+          "kind": "사람의 개입",
+          "content": "작업 범위 결정 후 추가 판정 변경 없음",
+          "result": "없음",
+          "evidence": {
+            "label": "작업 범위",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/264"
+          }
+        },
+        {
+          "pr": 265,
+          "issue": 264,
+          "date": "2026-12-17",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/265"
+          }
+        }
+      ]
+    },
     {
       "pr": 263,
       "issue": 262,

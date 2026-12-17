@@ -51,4 +51,4 @@ Ruff가 포괄 예외 잡기·예외 후 pass/continue·포괄 또는 불필요�
 - PR: [#81](https://github.com/YUJAEYUN/Dartness/pull/81) · 이슈: [#80](https://github.com/YUJAEYUN/Dartness/issues/80)
 - 기준: [예외 처리와 검사 우회](../guides/quality-guards.md), [위임](../guides/delegation.md)
 - 구현: scripts/check_quality_changes.py, dashboard/scripts/quality-markers.mjs
-- 검사: tests/test_quality_changes.py, tests/test_exception_lint.py, dashboard/scripts/quality-markers.test.mjs
+- 검사: tests/tooling/test_quality_changes.py, tests/tooling/test_exception_lint.py, dashboard/scripts/quality-markers.test.mjs

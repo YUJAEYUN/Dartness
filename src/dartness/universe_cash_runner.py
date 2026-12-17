@@ -41,9 +41,9 @@ from dartness.disclosures.receipts import ensure_no_credential
 from dartness.disclosures.responses import CollectionError, check_provider_error
 from dartness.disclosures.types import GuardedFetch
 from dartness.disclosures.viewer_client import fetch_dart_viewer
-from dartness.interpretation import AgentRole, AgentRun
-from dartness.native_cash_review import NativeCashReview
-from dartness.query_contract import SEOUL, SnapshotMode, SnapshotRequest
+from dartness.query.contract import SEOUL, SnapshotMode, SnapshotRequest
+from dartness.review.interpretation import AgentRole, AgentRun
+from dartness.review.native_cash_review import NativeCashReview
 
 
 class CashReaders(Protocol):

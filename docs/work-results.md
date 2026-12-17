@@ -24,6 +24,9 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 265 | 264 | 2026-12-17 | 완료 조건 | 이동 전 테스트 2,122개와 정답 자료 유지, 잘못된 의존성 및 파일 목록 누락 검사 | 확인됨 | [구조 검사와 이동 내역](https://github.com/YUJAEYUN/Dartness/pull/265) |
+| 265 | 264 | 2026-12-17 | 사람의 개입 | 작업 범위 결정 후 추가 판정 변경 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/264) |
+| 265 | 264 | 2026-12-17 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/265) |
 | 263 | 262 | 2026-12-17 | 완료 조건 | 저장된 23개사 113행을 대조하고 중복 재실행을 검사 | 확인됨 | [표본 검증](https://github.com/YUJAEYUN/Dartness/pull/263) |
 | 263 | 262 | 2026-12-17 | 사람의 개입 | 초기 범위 결정 후 추가 판정 변경 없음 | 없음 | [작업 범위](https://github.com/YUJAEYUN/Dartness/issues/262) |
 | 263 | 262 | 2026-12-17 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/263) |

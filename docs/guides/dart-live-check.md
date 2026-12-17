@@ -38,7 +38,7 @@ manifest의 collected는 수집 성공입니다. LLM 해석, 재무금액 정답
 
 ## 오프라인 테스트
 
-tests/test_dart_smoke.py에서 가짜 응답으로 회사·보고서 일치, 페이지 누락 방지, 오류 상태, XML/ZIP 실패, 비밀값을 노출하지 않는 오류 처리를 확인합니다. 이 테스트가 실제 DART 서비스의 정상 동작을 보증하지는 않습니다.
+tests/disclosures/test_dart_smoke.py에서 가짜 응답으로 회사·보고서 일치, 페이지 누락 방지, 오류 상태, XML/ZIP 실패, 비밀값을 노출하지 않는 오류 처리를 확인합니다. 이 테스트가 실제 DART 서비스의 정상 동작을 보증하지는 않습니다.
 
 ## 공식 가이드
 
@@ -83,7 +83,7 @@ Actions 아티팩트를 내려받아 ZIP의 SHA-256이 기록과 같은지 확�
 
 2026-11-23 사용자가 다른 법인 평가(이슈 #31)의 원문을 GitHub Actions로 받기로 했습니다. 이 세션 환경에서는 DART 웹·KIND가 자동 요청을 거절하고, Actions 결과 파일(artifact)의 내려받기 주소도 네트워크 정책에 막혀 있습니다. 그래서 수집 결과를 별도 데이터 브랜치에 저장하는 방식을 택했습니다.
 
-- **실행:** Actions의 **Collect DART filings**를 수동 실행합니다. 입력은 종목코드(최대 8개)와 사업연도입니다. 코드는 src/dartness/dart_collect.py, 테스트는 tests/test_dart_collect.py입니다.
+- **실행:** Actions의 **Collect DART filings**를 수동 실행합니다. 입력은 종목코드(최대 8개)와 사업연도입니다. 코드는 src/dartness/dart_collect.py, 테스트는 tests/disclosures/test_dart_collect.py입니다.
 - **수집 내용:** 법인마다 기업개황의 결산월, 해당 연도 사업보고서 원본(정정 전) 1건의 원문 ZIP, OpenDART 재무제표 API의 별도(OFS)·연결(CFS) 응답을 받습니다. 정정 보고서는 이름만 기록합니다. 요청 수는 1 + 법인 수 × 5회 이하이며, 요청마다 30초·32MiB 제한을 기존 수집과 같이 적용합니다.
 - **결과:** `data/dart-filings-실행번호` 브랜치에 manifest.json과 원문을 커밋합니다. 이 브랜치는 main에 병합하지 않습니다. 평가에 쓸 재무상태표 구간만 골라 테스트 사례로 옮기고, 원문 해시로 출처를 남깁니다.
 - **권한:** 이 작업에만 `contents: write`를 줍니다. 일반 PR 검사는 읽기 권한만 가집니다. 키는 저장소 비밀값으로만 쓰고, 결과에 키가 들어 있으면 저장하지 않고 실패합니다.
@@ -115,7 +115,7 @@ Python·린트·타입 검사·테스트·문서 사이트 등 범용 도구까�
 
 접수번호는 서로 다른 14자리 숫자여야 하며 수집 전에 개수/형식을 검증합니다. API 요청은 최대 2회, 기존 요청당 30초·32MiB와 ZIP 제한을 그대로 사용합니다. 원문 ZIP에 정확히 접수번호.xml 본문이 있어야 합니다. 첨부를 대신 쓰지 않으며 한 건이라도 실패하면 전체 지정 묶음은 완료 결과로 반환/저장하지 않습니다. 인증키는 기존 저장소 비밀값과 같은 전송 경로만 사용하고, 압축 출력 내부에도 키가 없는지 검사합니다.
 
-결과는 기존처럼 main에 병합하지 않는 data/dart-filings-실행번호 브랜치의 manifest.json과 원문 ZIP입니다. manifest의 complete는 지정한 접수번호 묶음 수집만 뜻하며 전체 공시 이력·정정 관계·최신 유효성·금액 추출을 뜻하지 않습니다. 전체 ZIP과 본문/XML 멤버 해시를 구분해 기록합니다. 실행 코드: src/dartness/disclosures/receipts.py, 기존 진입점: src/dartness/dart_collect.py. 고정 응답 검사는 tests/test_dart_receipts.py이고 일반 PR CI에서 실제 API를 호출하지 않습니다. 새 시크릿·권한·의존성·상시 실행은 추가하지 않습니다.
+결과는 기존처럼 main에 병합하지 않는 data/dart-filings-실행번호 브랜치의 manifest.json과 원문 ZIP입니다. manifest의 complete는 지정한 접수번호 묶음 수집만 뜻하며 전체 공시 이력·정정 관계·최신 유효성·금액 추출을 뜻하지 않습니다. 전체 ZIP과 본문/XML 멤버 해시를 구분해 기록합니다. 실행 코드: src/dartness/disclosures/receipts.py, 기존 진입점: src/dartness/dart_collect.py. 고정 응답 검사는 tests/disclosures/test_dart_receipts.py이고 일반 PR CI에서 실제 API를 호출하지 않습니다. 새 시크릿·권한·의존성·상시 실행은 추가하지 않습니다.
 
 <a id="filing-history"></a>
 ## 한 법인의 전체 유형 공시 이력 수집

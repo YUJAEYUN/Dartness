@@ -35,7 +35,7 @@
 
 - 수집: [Collect DART filings 실행 45122569805](https://github.com/YUJAEYUN/Dartness/actions/runs/45122569805). 원문은 `data/dart-filings-45122569805` 브랜치에 있습니다. 요청 36회, 실패 0건입니다.
 - 평가 자료: tests/fixtures/cash/dart-2025-eval-3
-- 테스트: tests/test_cash_eval_2025_third.py. 출처 해시, 기준일과 보고서 이름, 확인 필요 사유가 원문에 있는지, 원화 금액을 내지 않는지를 고정합니다.
+- 테스트: tests/evaluation/test_cash_eval_2025_third.py. 출처 해시, 기준일과 보고서 이름, 확인 필요 사유가 원문에 있는지, 원화 금액을 내지 않는지를 고정합니다.
 - 비용: OpenDART 무료 API만 썼습니다. 모델 호출은 없습니다.
 
 ## 한계와 다음 행동

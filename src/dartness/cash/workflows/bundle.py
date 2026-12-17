@@ -5,9 +5,9 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from dartness.cash.corrections.binding import CorrectionWebInputs
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.workflows.latest import BodyObservation, CorrectionPair, periodic_candidates
-from dartness.correction_binding import CorrectionWebInputs
 from dartness.disclosures.bundle import (
     collection_array,
     collection_integer,

@@ -18,8 +18,8 @@ from dartness.cash.workflows.universe import (
 )
 from dartness.companies.universe import Clock
 from dartness.disclosures.types import FetchSource, GuardedFetch, fetch_with_reservation
-from dartness.query_contract import QueryRun
-from dartness.query_intake import IntakeResult, evaluate_intake, load_intake
+from dartness.query.contract import QueryRun
+from dartness.query.intake import IntakeResult, evaluate_intake, load_intake
 
 type FetchWeb = Callable[[str], bytes]
 

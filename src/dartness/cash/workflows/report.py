@@ -30,7 +30,7 @@ from dartness.cash.verification.interpretation import interpret_cash_section
 from dartness.cash.verification.statements import compare_statements
 from dartness.disclosures.responses import CollectionError, read_archive
 from dartness.disclosures.types import Disclosure, ReportSection
-from dartness.interpretation import AgentExecutionError, AgentExecutor, AgentRole, AgentRun
+from dartness.review.interpretation import AgentExecutionError, AgentExecutor, AgentRole, AgentRun
 from dartness.subagent_handoff import RecordedSubagents
 
 

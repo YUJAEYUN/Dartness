@@ -114,7 +114,7 @@ CashValue.as_of와 CashQuery.as_of는 여전히 같아야 합니다. 기존 다�
 
 ## Python 공통 계약 v1
 
-이번 구현은 금액·보유 상태 조회의 **공통 부분**입니다. src/dartness/query_contract.py와 tests/test_query_contract.py가 담당합니다. 이 공통 객체 자체는 유형별 금액 조건·대상 자산·재무 범위를 담지 않으며, 이것만으로 전체 조회를 실행할 수 없습니다. 현금의 한정된 연결은 [지원 실행](cash-report-slice.md#report-candidates)을 봅니다. 사건 기간·주식보상·주식담보대출 요청을 금액 조회로 바꾸지 않습니다.
+이번 구현은 금액·보유 상태 조회의 **공통 부분**입니다. src/dartness/query/contract.py와 tests/query/test_query_contract.py가 담당합니다. 이 공통 객체 자체는 유형별 금액 조건·대상 자산·재무 범위를 담지 않으며, 이것만으로 전체 조회를 실행할 수 없습니다. 현금의 한정된 연결은 [지원 실행](cash-report-slice.md#report-candidates)을 봅니다. 사건 기간·주식보상·주식담보대출 요청을 금액 조회로 바꾸지 않습니다.
 
 | 객체·함수 | 필드·역할 |
 |---|---|
@@ -157,7 +157,7 @@ CashValue.as_of와 CashQuery.as_of는 여전히 같아야 합니다. 기존 다�
 
 ## 공시 후보 계약 v1
 
-이슈 #52의 범위는 src/dartness/disclosure_candidate.py와 tests/test_disclosure_candidate.py입니다. 아래 구조·기대 동작을 먼저 문서와 테스트에 적은 뒤 구현했습니다. 기존 날짜 계산 코드와 수집기·현금 추출기·평가 정답은 수정하지 않습니다.
+이슈 #52의 범위는 src/dartness/disclosures/candidate.py와 tests/disclosures/test_disclosure_candidate.py입니다. 아래 구조·기대 동작을 먼저 문서와 테스트에 적은 뒤 구현했습니다. 기존 날짜 계산 코드와 수집기·현금 추출기·평가 정답은 수정하지 않습니다.
 
 | 객체 | 필드·역할 |
 |---|---|

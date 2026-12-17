@@ -7,7 +7,7 @@ from datetime import datetime
 from dartness.cash.contract import CashBasis, CashEvidence, CashNeedsReview, CashQuery, CashResult
 from dartness.cash.extraction.table import extract_cash_table
 from dartness.disclosures.types import ReportSection
-from dartness.interpretation import (
+from dartness.review.interpretation import (
     AgentExecutor,
     InterpretationAudit,
     InterpretationTask,

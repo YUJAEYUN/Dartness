@@ -44,4 +44,4 @@ flowchart LR
 
 - [공식 안내와 실험 범위](../design/universe-speed-options.md)
 - [PR #122](https://github.com/YUJAEYUN/Dartness/pull/122), [이슈 #121](https://github.com/YUJAEYUN/Dartness/issues/121)
-- src/dartness/profile_speed_probe.py, tests/test_profile_speed_probe.py
+- src/dartness/profile_speed_probe.py, tests/companies/test_profile_speed_probe.py

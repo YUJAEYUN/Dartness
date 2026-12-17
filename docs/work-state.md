@@ -4,6 +4,8 @@
 
 ## 현재 상태
 
+- [업무별 파일 목록](design/python-files.md)에서 코드와 테스트를 함께 찾습니다. 공통 처리와 현금·채무증권의 [의존성 검사](consistency.md#arch-002)는 기존 Python 테스트에서 실행합니다.
+
 - [채무증권 발행과 주관 이력](specs/debt-issuance.md)은 원문을 검토한 발행 건을 저장합니다. 23개사 표본을 재검증했습니다. 새 공시의 자동 연결과 외부 저장소는 아직 적용하지 않았습니다.
 
 - [정정표 날짜와 보고서명](briefings/0261-errata-formats.md)을 대조해 같은 날 제출한 20곳 중 4곳을 추가로 판정했습니다. [후속 평가](evaluations/cash-xbrl-2026.md#sls-correction)와 최초 전수 조회를 구분합니다.

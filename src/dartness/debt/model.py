@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import unquote
 
-from dartness.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 from dartness.disclosures.viewer import viewer_parameters
+from dartness.finance.amounts import AmountInput, NormalizedAmount, normalize_krw_amount
 
 
 @dataclass(frozen=True)

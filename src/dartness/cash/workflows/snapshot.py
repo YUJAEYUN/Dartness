@@ -12,13 +12,13 @@ from dartness.cash.extraction.candidates import (
 )
 from dartness.cash.result import CashReportResult
 from dartness.cash.workflows.report import inspect_cash_report
-from dartness.disclosure_candidate import (
+from dartness.disclosures.candidate import (
     CandidateKey,
     CandidateRequest,
     CandidateSelection,
     select_candidate,
 )
-from dartness.query_contract import QueryRun
+from dartness.query.contract import QueryRun
 
 
 @dataclass(frozen=True)

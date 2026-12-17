@@ -18,7 +18,7 @@ from dartness.cash.workflows.survey import attach_cash_table
 from dartness.disclosures.bundle import load_history, read_web_file
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.responses import CollectionError
-from dartness.query_contract import QueryRun, SnapshotRequest
+from dartness.query.contract import QueryRun, SnapshotRequest
 from dartness.subagent_handoff import read_recorded_subagents
 
 

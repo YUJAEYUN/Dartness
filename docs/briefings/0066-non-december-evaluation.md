@@ -63,5 +63,5 @@ D 단계의 상태는 "일부" 그대로입니다. 바뀐 것은 검증 근거�
 
 - PR: [#66](https://github.com/YUJAEYUN/Dartness/pull/66) · 이슈: [#58](https://github.com/YUJAEYUN/Dartness/issues/58)
 - 평가 기록: [세 번째 평가](../evaluations/cash-table-dart-2025-third.md)
-- 평가 자료: `tests/fixtures/cash/dart-2025-eval-3/cases.json` · 테스트: `tests/test_cash_eval_2025_third.py`
+- 평가 자료: `tests/fixtures/cash/dart-2025-eval-3/cases.json` · 테스트: `tests/evaluation/test_cash_eval_2025_third.py`
 - 수집 실행: [Actions 45122569805](https://github.com/YUJAEYUN/Dartness/actions/runs/45122569805)

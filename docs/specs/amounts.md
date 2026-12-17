@@ -53,7 +53,7 @@ normalized는 단위 변환 성공이지 공시 사실의 검증 완료가 아�
 
 ## 구현과 검사
 
-구현: src/dartness/amounts.py. 테스트: tests/test_amounts.py.
+구현: src/dartness/finance/amounts.py. 테스트: tests/finance/test_amounts.py.
 
 ```bash
 python -m venv .venv
