@@ -15,6 +15,16 @@ PERIODIC_KINDS = {
 }
 
 
+def read_display_date(text: str) -> date | None:
+    """Read a complete visible DART date, rejecting impossible calendar dates."""
+    match = re.fullmatch(
+        r"([0-9]{4})년([0-9]{2})월([0-9]{2})일", "".join(text.split())
+    ) or re.fullmatch(r"([0-9]{4})\.([0-9]{2})\.([0-9]{2})", text.strip())
+    if match is None:
+        return None
+    return date(int(match[1]), int(match[2]), int(match[3]))
+
+
 @dataclass(frozen=True)
 class NativeReportMetadata:
     period_start: date
@@ -123,13 +133,9 @@ class _Metadata(HTMLParser):
             self.document_open = False
         elif tag == "tu" and self.period is not None:
             unit, declared, parts = self.period
-            display = "".join(parts)
-            visible = re.fullmatch(
-                r"([0-9]{4})년([0-9]{2})월([0-9]{2})일", "".join(display.split())
-            ) or re.fullmatch(r"([0-9]{4})\.([0-9]{2})\.([0-9]{2})", display.strip())
-            if visible is None or not re.fullmatch(r"[0-9]{8}", declared):
+            actual = read_display_date("".join(parts))
+            if actual is None or not re.fullmatch(r"[0-9]{8}", declared):
                 raise ValueError("explicit_native_period_required")
-            actual = date(int(visible[1]), int(visible[2]), int(visible[3]))
             if f"{actual.year:04}{actual.month:02}{actual.day:02}" != declared:
                 raise ValueError("native_period_text_mismatch")
             self.dates[unit].append(actual)

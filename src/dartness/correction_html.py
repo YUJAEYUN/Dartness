@@ -6,6 +6,8 @@ from datetime import date
 from html.parser import HTMLParser
 from urllib.parse import parse_qs
 
+from dartness.disclosures.document import read_display_date
+
 
 def _decode(payload: bytes) -> str:
     if len(payload) > 2 * 1024 * 1024:
@@ -125,6 +127,7 @@ class _ErrataTables(HTMLParser):
         self.cell_tag = ""
         self.heading: list[str] | None = None
         self.headings: list[str] = []
+        self.tables_before_heading = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         data = dict(attrs)
@@ -159,6 +162,7 @@ class _ErrataTables(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag in ("p", "title") and self.heading is not None:
             self.headings.append(_compact("".join(self.heading)))
+            self.tables_before_heading = len(self.tables)
             self.heading = None
         elif tag in ("td", "th"):
             if self.parts is None or self.row is None or tag != self.cell_tag:
@@ -183,13 +187,25 @@ class ErrataObservation:
     report_kind: str
     changes: tuple[tuple[str, ...], ...]
     first_submission_locator: str
+    report_month: str | None = None
+
+    def check_listing(self, original: str, correction: str) -> None:
+        if self.report_month is None:
+            return
+        target = (self.report_kind, self.report_month)
+        if _target(original) != target or _target(correction) != (
+            "[기재정정]" + self.report_kind,
+            self.report_month,
+        ):
+            raise ValueError("report_period_mismatch")
 
 
-def _korean_date(text: str) -> date:
-    match = re.fullmatch(r"([0-9]{4})년([0-9]{2})월([0-9]{2})일", _compact(text))
+def _target(title: str) -> tuple[str, str | None]:
+    """Keep unsupported suffixes intact so they cannot match the requested kind."""
+    match = re.fullmatch(r"([^()]+?) ?\(((?!0000)[0-9]{4}\.(?:0[1-9]|1[0-2]))\)", title)
     if match is None:
-        raise ValueError("explicit_errata_date_required")
-    return date(int(match[1]), int(match[2]), int(match[3]))
+        return title, None
+    return match[1], match[2]
 
 
 def read_errata(payload: bytes, *, native: bool = False) -> ErrataObservation:
@@ -204,7 +220,9 @@ def read_errata(payload: bytes, *, native: bool = False) -> ErrataObservation:
         (i, j, row) for i, table in enumerate(parser.tables, 1) for j, row in enumerate(table, 1)
     ]
     targets = [
-        row[1] for _, _, row in rows if len(row) == 2 and _compact(row[0]) == "1.정정대상공시서류:"
+        ((i, j), row[1])
+        for i, j, row in rows
+        if len(row) == 2 and _compact(row[0]) == "1.정정대상공시서류:"
     ]
     first = [
         (i, j, row[1])
@@ -212,9 +230,9 @@ def read_errata(payload: bytes, *, native: bool = False) -> ErrataObservation:
         if len(row) == 2 and _compact(row[0]) == "2.정정대상공시서류의최초제출일:"
     ]
     dates = [
-        row[0]
-        for _, _, row in rows
-        if len(row) == 1 and re.fullmatch(r"[0-9]{4}년[0-9]{2}월[0-9]{2}일", _compact(row[0]))
+        ((i, j), value)
+        for i, j, row in rows
+        if len(row) == 1 and (value := read_display_date(row[0])) is not None
     ]
     header = ("항목", "정정요구ㆍ명령관련여부", "정정사유", "정정전", "정정후")
     changes = [
@@ -222,14 +240,23 @@ def read_errata(payload: bytes, *, native: bool = False) -> ErrataObservation:
     ]
     if len(targets) != 1 or len(first) != 1 or len(dates) != 1 or len(changes) != 1:
         raise ValueError("missing_or_ambiguous_errata_fields")
+    date_position, corrected = dates[0]
+    target_position, title = targets[0]
+    if date_position[0] <= parser.tables_before_heading or date_position >= target_position:
+        raise ValueError("missing_or_ambiguous_errata_fields")
     table = changes[0]
     if len(table) < 2 or any(len(row) != 5 or any(not cell for cell in row) for row in table[1:]):
         raise ValueError("incomplete_errata_changes")
     i, j, text = first[0]
+    submitted = read_display_date(text)
+    if submitted is None:
+        raise ValueError("explicit_errata_date_required")
+    kind, month = _target(title)
     return ErrataObservation(
-        _korean_date(dates[0]),
-        _korean_date(text),
-        targets[0],
+        corrected,
+        submitted,
+        kind,
         tuple(tuple(row) for row in table[1:]),
         f"table[{i}]/tr[{j}]/td[2]",
+        month,
     )

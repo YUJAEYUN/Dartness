@@ -115,6 +115,7 @@ def observe_correction_web(
         raise ValueError("correction_date_mismatch")
     if errata.report_kind != report_kind:
         raise ValueError("report_kind_mismatch")
+    errata.check_listing(original.report_name, correction.report_name)
     if max(entry.filed_on for entry in a) > observed_at.astimezone(ZoneInfo("Asia/Seoul")).date():
         raise ValueError("history_after_observation_time")
     relation = ViewerRelation(
