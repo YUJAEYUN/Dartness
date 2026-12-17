@@ -2,7 +2,7 @@
 
 import re
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -165,7 +165,27 @@ def read_facts(
     period_start: date | None = None,
 ) -> tuple[XbrlFact, ...]:
     """Return every matching instant fact, or only exact durations when a start is given."""
-    if not re.fullmatch("[0-9]{8}", corp_code) or (period_start and period_start > period_end):
+    return read_fact_groups(
+        payload,
+        corp_code=corp_code,
+        period_end=period_end,
+        basis=basis,
+        concepts_by_start={period_start: concepts},
+    )
+
+
+def read_fact_groups(
+    payload: bytes,
+    *,
+    corp_code: str,
+    period_end: date,
+    basis: FinancialBasis,
+    concepts_by_start: Mapping[date | None, Collection[str]],
+) -> tuple[XbrlFact, ...]:
+    """Read multiple exact periods from one instance. None requests instant facts."""
+    if not re.fullmatch("[0-9]{8}", corp_code) or any(
+        start and start > period_end for start in concepts_by_start
+    ):
         raise ValueError("invalid_xbrl_query")
     if basis not in ("standalone", "individual", "separate", "consolidated"):
         raise ValueError("invalid_xbrl_basis")
@@ -174,32 +194,39 @@ def read_facts(
     raw = _instance(payload, member)
     root = _parse(raw)
     digest = sha256(raw).hexdigest()
-    contexts = {
-        node.attrib["id"]
+    contexts = [
+        node
         for node in root.findall(_XBRL + "context")
         if _matches_basis(node, corp_code, basis_member)
-        and _matches_period(node, period_start, period_end)
-    }
+    ]
     currencies = _currencies(root)
-    tags = {
+    facts = []
+    for start, concepts in concepts_by_start.items():
+        ids = {node.attrib["id"] for node in contexts if _matches_period(node, start, period_end)}
+        tags = _concept_tags(concepts)
+        facts.extend(
+            XbrlFact(
+                tags[node.tag],
+                _amount(node),
+                currencies[node.attrib["unitRef"]],
+                node.attrib["decimals"],
+                node.attrib["contextRef"],
+                member,
+                digest,
+            )
+            for node in root
+            if node.tag in tags
+            and node.get("contextRef") in ids
+            and node.get("unitRef") in currencies
+            and node.get(_NIL, "false").strip() in ("0", "false")
+        )
+    return tuple(facts)
+
+
+def _concept_tags(concepts: Collection[str]) -> dict[str, str]:
+    return {
         f"{{{uri}}}{concept.removeprefix(prefix + '_')}": concept
         for concept in concepts
         for uri, prefix in _TAXONOMIES.items()
         if concept.startswith(prefix + "_")
     }
-    return tuple(
-        XbrlFact(
-            tags[node.tag],
-            _amount(node),
-            currencies[node.attrib["unitRef"]],
-            node.attrib["decimals"],
-            node.attrib["contextRef"],
-            member,
-            digest,
-        )
-        for node in root
-        if node.tag in tags
-        and node.get("contextRef") in contexts
-        and node.get("unitRef") in currencies
-        and node.get(_NIL, "false").strip() in ("0", "false")
-    )

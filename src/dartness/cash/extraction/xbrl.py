@@ -7,7 +7,7 @@ from hashlib import sha256
 
 from dartness.cash.contract import CashScope
 from dartness.cash.verification.flow_history import ClosingFlow
-from dartness.disclosures.xbrl import XbrlFact, read_facts
+from dartness.disclosures.xbrl import XbrlFact, read_fact_groups
 
 _BALANCE = "ifrs-full_CashAndCashEquivalents"
 _OPENING = "dart_CashAndCashEquivalentsAtBeginningOfPeriodCf"
@@ -76,21 +76,11 @@ class CashFacts:
 def read_cash_facts(
     payload: bytes, *, receipt: str, corp_code: str, basis: CashScope, start: date, end: date
 ) -> CashFacts:
-    instant = read_facts(
+    facts = read_fact_groups(
         payload,
         corp_code=corp_code,
         basis=basis,
         period_end=end,
-        concepts=(_BALANCE, _CLOSING, _OPENING),
+        concepts_by_start={None: (_BALANCE, _CLOSING, _OPENING), start: _MOVEMENTS},
     )
-    movements = read_facts(
-        payload,
-        corp_code=corp_code,
-        basis=basis,
-        period_end=end,
-        period_start=start,
-        concepts=_MOVEMENTS,
-    )
-    return CashFacts(
-        receipt, corp_code, basis, start, end, sha256(payload).hexdigest(), instant + movements
-    )
+    return CashFacts(receipt, corp_code, basis, start, end, sha256(payload).hexdigest(), facts)
