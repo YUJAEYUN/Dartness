@@ -134,6 +134,7 @@ def test_previous_figures_reach_an_independent_reader_without_current_answers() 
     assert prompt["prior_period"]["receipt"] == PRIOR
     assert prompt["prior_period"]["operating"] == "5248841"
     assert "1300023947" not in str(prompt) and "50000000000" not in str(prompt)
+    assert evidence["review"] is not None
     assert evidence["review"]["status"] == "same_cells"
     assert result.status == "needs_review" and result.to_dict() == before
 
