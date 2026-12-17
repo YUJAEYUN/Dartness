@@ -1,6 +1,6 @@
 """Check the closing equation and earlier cumulative data. Neither test picks a balance."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from decimal import Decimal, localcontext
 
@@ -26,6 +26,9 @@ class ClosingFlow:
         amounts = (self.opening, *self.activities, self.exchange, self.closing)
         if self.start > self.end or not all(a.is_finite() for a in amounts):
             raise ValueError("invalid_cash_flow")
+
+    def to_dict(self) -> dict[str, str]:
+        return {name: str(value) for name, value in asdict(self).items()}
 
     @property
     def activities(self) -> tuple[Decimal, Decimal, Decimal]:

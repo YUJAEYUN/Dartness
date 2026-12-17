@@ -12,6 +12,7 @@ from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.source_cells import SourceNode, source_hash, source_nodes
 from dartness.cash.result import CashReportResult
 from dartness.cash.stored_json import CheckpointError, decode_cash_object
+from dartness.cash.verification.flow_history import ClosingFlow
 from dartness.cash.verification.interpretation import cash_interpretation_task
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.responses import CollectionError, read_archive
@@ -29,10 +30,18 @@ class StatementReviewTask:
     document_sha256: str
     balance_sheet: tuple[SourceNode, ...]
     cash_flow: tuple[SourceNode, ...]
+    prior: ClosingFlow | None = None
+
+    def _inputs(self) -> dict[str, object]:
+        data = asdict(self)
+        del data["prior"]
+        if self.prior is not None:
+            data["prior_period"] = self.prior.to_dict()
+        return data
 
     @property
     def fingerprint(self) -> str:
-        return source_hash(json.dumps(asdict(self), ensure_ascii=False, sort_keys=True))
+        return source_hash(json.dumps(self._inputs(), ensure_ascii=False, sort_keys=True))
 
     def prompt(self) -> str:
         return json.dumps(
@@ -42,13 +51,15 @@ class StatementReviewTask:
                     "Independently locate 현금및현금성자산 on the balance sheet and "
                     "기말현금및현금성자산 on the cash flow statement at the requested date "
                     "and scope. Check units, headings, adjacent rows, missing or shifted cells. "
+                    "If prior_period is supplied, check for prior-period figures carried "
+                    "over into these tables. Never select a prior-period cell. "
                     "If unclear, abstain. Return only JSON with task_sha256, decision "
                     "(select or abstain), balance_sheet and cash_flow. Each selection must be "
                     "the integer id of the amount cell in its own statement, or both null for "
                     "abstain. Never report amounts, judge compliance or decide which is correct."
                 ),
                 "task_sha256": self.fingerprint,
-                **asdict(self),
+                **self._inputs(),
             },
             ensure_ascii=False,
             separators=(",", ":"),
@@ -78,7 +89,9 @@ def _matches_balance(report: CashReportResult, original: ReportSection) -> bool:
     )
 
 
-def statement_review_task(report: CashReportResult, archive: bytes) -> StatementReviewTask | None:
+def statement_review_task(
+    report: CashReportResult, archive: bytes, *, prior: ClosingFlow | None = None
+) -> StatementReviewTask | None:
     """Reopen the same main XML and show both tables without exposing the earlier choices."""
     if report.failure != STATEMENT_CONFLICT:
         return None
@@ -92,6 +105,15 @@ def statement_review_task(report: CashReportResult, archive: bytes) -> Statement
     flow = find_cash_flow_section(document, corp, report.basis, report_code=meta.report_code)
     if not flow or not _matches_balance(report, balance) or meta.period_end != report.query.as_of:
         raise ValueError("statement_review_source_mismatch")
+    if prior is not None and (
+        prior.corp_code != corp
+        or prior.basis != report.query.scope
+        or prior.currency != "KRW"
+        or prior.start != meta.period_start
+        or prior.end >= meta.period_end
+        or prior.receipt == receipt
+    ):
+        raise ValueError("statement_review_prior_mismatch")
     task = StatementReviewTask(
         receipt,
         corp,
@@ -100,6 +122,7 @@ def statement_review_task(report: CashReportResult, archive: bytes) -> Statement
         report.document_sha256,
         source_nodes(balance.text),
         source_nodes(flow.text),
+        prior,
     )
     if len(task.prompt().encode()) > 128 * 1024:
         raise ValueError("statement_review_too_large")
@@ -192,11 +215,15 @@ def _record(
 
 
 def review_statement_conflict(
-    report: CashReportResult, archive: bytes, reader: StatementReader | None
+    report: CashReportResult,
+    archive: bytes,
+    reader: StatementReader | None,
+    *,
+    prior: ClosingFlow | None = None,
 ) -> dict[str, object] | None:
     """The parent enforces its session timeout and supplies the session ID, not model text."""
     try:
-        task = statement_review_task(report, archive)
+        task = statement_review_task(report, archive, prior=prior)
     except (ValueError, CollectionError):
         return {"status": "invalid_source"}
     if task is None:

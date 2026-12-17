@@ -30,6 +30,7 @@ def fetch_bytes(endpoint: str, params: dict[str, str], key: str) -> bytes:
         "list.json",
         "document.xml",
         "fnlttSinglAcntAll.json",
+        "fnlttXbrl.xml",
     }:
         raise CollectionError("unsupported_endpoint")
     query = urllib.parse.urlencode({**params, "crtfc_key": key})
