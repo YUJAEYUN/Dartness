@@ -10,7 +10,12 @@ from dartness.cash.extraction.xbrl import CashFacts, read_cash_facts
 from dartness.cash.verification.flow_history import compare_flows
 from dartness.cash.verification.statement_review import StatementReader, review_statement_conflict
 from dartness.cash.workflows.financial_routing import api_report_code
-from dartness.cash.workflows.latest import LatestCashResult, _metadata, periodic_candidates
+from dartness.cash.workflows.latest import (
+    LatestCashResult,
+    _listed_archives,
+    _metadata,
+    periodic_candidates,
+)
 from dartness.disclosures.document import NativeReportMetadata
 from dartness.disclosures.responses import check_provider_error
 from dartness.disclosures.types import Fetch
@@ -35,10 +40,11 @@ def _pinned(result: LatestCashResult) -> tuple[StoredCashReport, NativeReportMet
         "source_incomplete:"
     ):
         raise ValueError("cash_extraction_hold_required")
-    matches = [s for s in result.inputs if s.disclosure.receipt == validity["receipt"]]
-    if len(matches) != 1:
+    archives = _listed_archives(result.request, result.history, result.inputs, True)
+    receipt = validity.get("receipt")
+    if not isinstance(receipt, str) or receipt not in archives:
         raise ValueError("pinned_filing_required")
-    source = matches[0]
+    source = archives[receipt]
     meta = _metadata(source)
     if (
         source.disclosure.corp_code != result.request.key.corp_code
@@ -60,6 +66,7 @@ def _prior_metadata(
         or meta.period_end >= current.period_end
         or row.corp_code != result.request.key.corp_code
         or meta.correction
+        or "정정" in row.report_name
         or "정" in row.remarks
         or "철" in row.remarks
     ):
@@ -93,13 +100,14 @@ def _agreement(result: LatestCashResult, facts: CashFacts) -> str:
     comparison = result.report.statement_comparison if result.report else None
     if not comparison or not comparison.cash_flow:
         return "not_compared"
-    if facts.balance is None or facts.closing is None:
-        return "not_compared"
-    if (comparison.balance_sheet.amount_krw, comparison.cash_flow.amount_krw) != (
-        facts.balance,
-        facts.closing,
-    ):
+    pairs = (
+        (facts.balance, comparison.balance_sheet.amount_krw),
+        (facts.closing, comparison.cash_flow.amount_krw),
+    )
+    if any(found is not None and found != original for found, original in pairs):
         return "mismatch"
+    if any(found is None for found, _ in pairs):
+        return "not_compared"
     return "matches_each_statement"
 
 

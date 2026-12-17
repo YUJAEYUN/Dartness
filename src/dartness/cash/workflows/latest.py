@@ -3,6 +3,7 @@
 import hashlib
 import re
 from collections.abc import Iterable
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -206,6 +207,15 @@ class LatestCashResult:
             return self.sources[-1].table_issue
         return None
 
+    def _stored_validity(self) -> dict[str, object] | None:
+        validity = deepcopy(self.validity)
+        if validity and self.report is not None:
+            # Bound reports already identify the source. Preserve byte-for-byte replay
+            # of previously saved financial API results.
+            for name in ("receipt", "period_end", "archive_sha256"):
+                validity.pop(name, None)
+        return validity
+
     def to_dict(self) -> dict[str, object]:
         data: dict[str, object] = {
             "run_scope": (
@@ -226,7 +236,7 @@ class LatestCashResult:
                 ReportCashCandidates(source, ()).to_dict() for source in self.inputs
             ],
             "sources": [source.to_dict() for source in self.sources],
-            "validity": self.validity,
+            "validity": self._stored_validity(),
             "latest_correction_verified": (
                 self.report is not None and self.reason != "financial_api_selected_source_mismatch"
             ),
