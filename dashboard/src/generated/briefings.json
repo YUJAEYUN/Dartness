@@ -2,6 +2,64 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0259-filing-evidence.md",
+      "sha256": "e4090d0a721f5557b36b41b35d763cd51d211bf720e8c76d6a7cf6a5e125061a",
+      "pr": 259,
+      "issue": 258,
+      "date": "2026-12-17",
+      "stages": [
+        "B",
+        "D",
+        "F",
+        "G"
+      ],
+      "title": "현금 잔액이 다르면 정정과 이전 분기까지 확인하기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "최신 공시와 정정 관계를 먼저 확인합니다. 표를 읽지 못하거나 두 표의 금액이 다르면 해당 공시에서 무엇을 더 확인할 수 있는지 따로 조사합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "한성크린텍의 두 표에 적힌 현금 잔액은 약 27억 원과 152억 원입니다. 9월 현금흐름표의 영업·투자·재무활동 누계와 기말 잔액이 6월 값과 같다는 단서까지 확인할 수 있습니다. 반복된 이유와 어느 금액이 맞는지는 이 정보만으로 확정할 수 없습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 네 회사를 반복 검증 사례로 지정했습니다. 구현 범위는 법인·기간·재무 범위가 맞는 표준 항목으로 한정했습니다. 이전 공시는 같은 회계연도 안에서 정정·철회가 없고 목록으로 구분되는 한 건만 받습니다. 추가 조사는 부모가 선택해 실행하며 후보 명단을 바꾸지 않습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "지금 결정할 사항은 없습니다. 두 표가 1원만 달라도 기존 기준에 따라 보류합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "저장한 공시 XML 6건과 XBRL 10건을 대조했습니다. 기존 보류 392곳은 공시를 고르는 순서를 바꿔도 판정과 금액이 달라지지 않았습니다. 별도 검토에서는 한 곳이 같은 두 칸을 선택했고 한 곳은 선택을 보류했습니다. 실시간 전수 조회, 모든 회사의 자체 항목 해석, 검토 세션의 전체 권한 격리는 확인하지 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[네 회사의 실제 금액과 원문 위치](../evaluations/cash-xbrl-2026.md)",
+              "[공시 선택 순서](../specs/latest-cash-source.md#filing-selection) · [추가 조사와 독립 검토](../specs/cash-cell-review.md#held-investigation)",
+              "[완료 조건](https://github.com/YUJAEYUN/Dartness/issues/258) · [변경 내역](https://github.com/YUJAEYUN/Dartness/pull/259)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0257-cash-routing.md",
       "sha256": "a57511e5b7acf597a8f86ce98cec6a27f8876c441f69d51e2880ae161a15bb8b",
       "pr": 257,

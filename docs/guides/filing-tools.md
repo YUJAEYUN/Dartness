@@ -5,6 +5,7 @@
 | 지금 쓸 수 있는 명령과 입력·출력 확인 | `python -m dartness.filing_tools catalog` | 없음 |
 | 저장된 원문에서 문구나 계정 코드 찾기 | `python -m dartness.filing_tools find` | 원본 ZIP, 접수번호, 주 XML 해시, 검색어 또는 계정 코드 |
 | 같은 근거인지 다시 확인 | `python -m dartness.filing_tools verify` | 같은 원본과 검색 조건, 찾은 행의 위치 식별자 |
+| 재무제표 원본에서 지정한 항목의 금액 확인 | `python -m dartness.filing_tools xbrl` | XBRL ZIP과 그 해시, 법인 코드, 시점 또는 기간, 재무 범위, 항목 코드 |
 | 한 법인이 기간 안에 어떤 공시를 제출했는지 확인 | `python -m dartness.filing_tools list` | DART 법인 코드 8자리, 제출일 범위, 최대 호출 수, 새 저장 폴더 |
 | 전체 등록법인에서 정기보고서 후보 찾기 | `python -m dartness.filing_tools discover` | 제출일 범위, 최대 호출 수, 새 저장 폴더 |
 | 접수번호를 아는 공시 원문 가져오기 | `python -m dartness.filing_tools document` | 접수번호 14자리, 새 저장 폴더 |
@@ -78,6 +79,25 @@ python -m dartness.filing_tools find "${source_args[@]}" --account-code ifrs-ful
 
 > 첨부한 조사 질문과 원본만 사용하세요. 먼저 주 XML의 해시를 확인하고, 관련 절과 표의 머리글·기간·주체를 직접 대조하세요. 각 결론의 원문 위치와 짧은 인용, 혼동하기 쉬운 반례, 읽지 못한 범위를 남겨 주세요. 검색 담당자의 결과는 보지 마세요.
 
+## 저장한 XBRL에서 잔액과 누계 따로 읽기 {#xbrl}
+
+공시 XML을 담은 `document`의 ZIP과 [재무제표 원본 XBRL](https://opendart.fss.or.kr/guide/detail.do?apiGrpCd=DS003&apiId=2019019) ZIP은 별개입니다. 수집 기록에서 접수번호를 확인하고 XBRL ZIP 경로를 `xbrl_zip`, 수집 당시 ZIP 전체의 SHA-256을 `xbrl_sha256`에 넣습니다. 다음은 [에스엘에스바이오 정정본](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116002244)의 법인 자체 금액을 확인하는 Bash 예시입니다.
+
+```bash
+export PYTHONPATH=src
+xbrl_args=(--archive "$xbrl_zip" --archive-sha256 "$xbrl_sha256"
+           --corp-code 01112700 --basis standalone --period-end 2026-09-30)
+python -m dartness.filing_tools xbrl "${xbrl_args[@]}" \
+  --concept ifrs-full_CashAndCashEquivalents \
+  --concept dart_CashAndCashEquivalentsAtEndOfPeriodCf
+python -m dartness.filing_tools xbrl "${xbrl_args[@]}" \
+  --period-start 2026-01-01 --concept ifrs-full_CashFlowsFromUsedInInvestingActivities
+```
+
+첫 명령은 9월 말 잔액 두 항목을, 두 번째 명령은 1월부터 9월까지의 투자활동 현금흐름을 찾습니다. 각 항목이 어느 표에 있는지는 공시 XML의 `ACODE`와 표 제목을 대조합니다. 정정본에서 재무상태표와 현금흐름표의 잔액은 모두 574,496,085원이고 투자활동 누계는 2,609,495,205원입니다.
+
+`facts`의 항목 코드·통화·금액을 원문과 대조합니다. 같은 코드가 여러 번 나오면 `member` 파일에서 해당 `context_id`의 기간과 재무 범위를 확인합니다. 결과가 비어 있으면 날짜와 계정 코드를 점검하고 회사가 직접 정의한 항목도 원문에서 확인합니다. 누락을 0원으로 채우거나 다른 표의 금액으로 차이를 없애지 않습니다. [명령의 지원 범위](../specs/filing-tools.md#xbrl) · [정정 전후와 이전 분기 대조](../evaluations/cash-xbrl-2026.md)
+
 ## 전체 등록법인에서 후보 찾기 {#discover}
 
 법인코드 목록이 없고 여러 법인의 정기보고서를 찾으려면 `discover`로 시작합니다. 종목코드가 없는 등록법인도 검색 범위에 들어갑니다. 먼저 짧은 제출일 범위로 호출 수와 후보 규모를 확인할 수 있습니다.
@@ -119,7 +139,7 @@ PYTHONPATH=src python -m dartness.cash_report \
 - 목록은 달력 월과 페이지로 나누어 조회합니다. `--max-requests`에 양수를 넣으면 이번 실행의 API 요청 수를 제한합니다. 별도 횟수 제한 없이 진행하려면 `provider`를 사용합니다. 원문 명령은 지정한 접수번호 하나를 수집합니다.
 - DART가 한도 초과 코드 `020`을 반환하면 등록한 다음 키로 같은 요청을 이어갑니다. 한도 초과로 끝난 요청도 `attempts`와 실행 예산에 포함됩니다. 등록한 키가 모두 한도에 도달하거나 설정한 예산을 다 쓰면 실행을 멈춥니다. [키 전환 계약](../specs/filing-tools.md#api-key-failover)
 - `status: ok`이며 `item_count: 0`이면 해당 기간의 목록이 비어 있습니다. `status: error`면 `reason`을 보고 입력·권한·한도·통신·파일 문제를 확인합니다. 실패한 목록으로 공시가 없다고 판단하지 않습니다.
-- 각각의 명령에 새 폴더를 지정합니다. 저장에 실패했다면 해당 폴더에 성공 `manifest.json`이 생성되지 않습니다. 재실행이 필요한 경우 원인을 먼저 확인하고 새 위치를 지정합니다.
+- `list`, `discover`, `document`를 실행할 때는 각각 새 폴더를 지정합니다. 저장에 실패했다면 해당 폴더에 성공 `manifest.json`이 생성되지 않습니다. 재실행이 필요한 경우 원인을 먼저 확인하고 새 위치를 지정합니다.
 - `discover`의 `attempts`에는 등록파일과 목록 페이지를 요청한 횟수가 포함됩니다. 도중에 멈춘 경우 `windows/`에서 이미 저장한 원시 페이지와 검증을 마친 월의 목록을 확인할 수 있습니다. 전체 기간을 확인한 경우에만 최상위 `manifest.json`이 생깁니다.
 
 입출력과 검증 기준은 [공시 목록·원문 도구 계약](../specs/filing-tools.md)을 봅니다. 여러 법인 조회나 현금 비교까지 필요하면 [업무 수행 기준](../specs/agent-work-contract.md)과 [기존 도구 위치](../wiki/index.md)를 참고합니다.

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import re
+from datetime import date
 from pathlib import Path
 from typing import NoReturn, cast
 from xml.etree import ElementTree
@@ -11,7 +12,7 @@ from xml.etree import ElementTree
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
 from dartness.disclosures.key_failover import DART_KEY_NAMES, DartKeyPool
-from dartness.disclosures.local_tools import catalog, search_archive
+from dartness.disclosures.local_tools import catalog, search_archive, xbrl_archive
 from dartness.disclosures.market_discovery import (
     discover_market_filings,
     parse_discovery_dates,
@@ -40,6 +41,13 @@ def _request_limit(value: str) -> int | None:
     if not limit:
         raise argparse.ArgumentTypeError("expected a positive integer or provider")
     return limit
+
+
+def _period_date(value: str) -> date:
+    day = date.fromisoformat(value)
+    if day.isoformat() != value:
+        raise argparse.ArgumentTypeError("expected YYYY-MM-DD")
+    return day
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -90,6 +98,26 @@ def _parser() -> argparse.ArgumentParser:
     find.set_defaults(locator=None)
     verify.add_argument("--locator", required=True, help="locator returned by find")
     verify.set_defaults(limit=20, offset=0)
+    xbrl = commands.add_parser(
+        "xbrl", help="read monetary facts in a saved DART XBRL ZIP", allow_abbrev=False
+    )
+    xbrl.add_argument("--archive", required=True, type=Path, help="local XBRL ZIP")
+    xbrl.add_argument("--archive-sha256", required=True, help="SHA-256 of that ZIP")
+    xbrl.add_argument("--corp-code", required=True, help="eight-digit DART company code")
+    xbrl.add_argument("--period-end", required=True, type=_period_date, metavar="YYYY-MM-DD")
+    xbrl.add_argument(
+        "--period-start",
+        type=_period_date,
+        metavar="YYYY-MM-DD",
+        help="match this exact duration instead of an instant",
+    )
+    xbrl.add_argument("--basis", required=True, choices=("standalone", "consolidated"))
+    xbrl.add_argument(
+        "--concept",
+        required=True,
+        action="append",
+        help="standard item such as ifrs-full_Assets or dart_OperatingIncomeLoss (repeatable)",
+    )
     return parser
 
 
@@ -105,18 +133,31 @@ def _local_summary(args: argparse.Namespace) -> str:
             tools=catalog(),
         )
         return json.dumps(result, ensure_ascii=False)
-    result.update(
-        search_archive(
-            args.archive,
-            args.receipt,
-            args.document_sha256,
-            term=args.term,
-            account_code=args.account_code,
-            limit=args.limit,
-            offset=args.offset,
-            locator=args.locator,
+    if args.tool == "xbrl":
+        result.update(
+            xbrl_archive(
+                args.archive,
+                args.archive_sha256,
+                corp_code=args.corp_code,
+                period_start=args.period_start,
+                period_end=args.period_end,
+                basis=args.basis,
+                concepts=tuple(args.concept),
+            )
         )
-    )
+    else:
+        result.update(
+            search_archive(
+                args.archive,
+                args.receipt,
+                args.document_sha256,
+                term=args.term,
+                account_code=args.account_code,
+                limit=args.limit,
+                offset=args.offset,
+                locator=args.locator,
+            )
+        )
     rendered = json.dumps(result, ensure_ascii=False)
     keys = tuple(key for name in DART_KEY_NAMES if (key := os.environ.get(name, "").strip()))
     ensure_no_credential(rendered, {}, keys)
@@ -205,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = _parser().parse_args(argv)
         tool = args.tool
-        if tool in ("catalog", "find", "verify"):
+        if tool in ("catalog", "find", "verify", "xbrl"):
             print(_local_summary(args))
             return 0
 

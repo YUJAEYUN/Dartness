@@ -49,6 +49,7 @@ class _Metadata(HTMLParser):
         self.dates: dict[str, list[date]] = {"PERIODFROM": [], "PERIODTO": []}
         self.kinds: list[str | None] = []
         self.names: list[str] = []
+        self.companies: list[str | None] = []
         self.name_parts: list[str] | None = None
         self.document_count = 0
         self.document_open = False
@@ -60,8 +61,14 @@ class _Metadata(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         data = dict(attrs)
-        if tag in ("cover", "correction", "document-name", "tu") and len(data) != len(attrs):
+        if tag in ("cover", "correction", "document-name", "company-name", "tu") and len(
+            data
+        ) != len(attrs):
             raise ValueError("duplicate_native_metadata_attributes")
+        self._read_identity(tag, data)
+        self._read_section(tag, data)
+
+    def _read_identity(self, tag: str, data: dict[str, str | None]) -> None:
         if tag == "document":
             if self.document_open or self.document_count:
                 raise ValueError("native_document_boundary")
@@ -71,11 +78,15 @@ class _Metadata(HTMLParser):
             if not self.document_open or self.body_open:
                 raise ValueError("native_document_boundary")
             self.body_open = True
+        elif tag == "company-name":
+            self.companies.append(data.get("aregcik") if self.document_open else None)
         elif tag == "document-name":
             if not self.document_open or self.name_parts is not None:
                 raise ValueError("native_document_name_boundary")
             self.kinds.append(data.get("acode"))
             self.name_parts = []
+
+    def _read_section(self, tag: str, data: dict[str, str | None]) -> None:
         if tag in self.sections:
             if not self.body_open:
                 raise ValueError("native_metadata_outside_body")
@@ -137,8 +148,10 @@ class _Metadata(HTMLParser):
             self.active = None
 
 
-def read_native_metadata(document: bytes, *, periodic: bool = False) -> NativeReportMetadata:
-    """Financial/firm identity is separately checked by the existing full-report inspector."""
+def read_native_metadata(
+    document: bytes, *, periodic: bool = False, expected_company: str | None = None
+) -> NativeReportMetadata:
+    """Check the cover independently of the statement layout."""
     if len(document) > 32 * 1024 * 1024:
         raise ValueError("native_document_too_large")
     if b"<!DOCTYPE" in document.upper() or b"<!ENTITY" in document.upper():
@@ -150,6 +163,8 @@ def read_native_metadata(document: bytes, *, periodic: bool = False) -> NativeRe
     parser = _Metadata(text)
     parser.feed(text)
     parser.close()
+    if expected_company is not None and parser.companies != [expected_company]:
+        raise ValueError("document_company_mismatch")
     if (
         parser.active
         or parser.period

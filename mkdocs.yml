@@ -176,6 +176,7 @@ nav:
   - 소수 법인 실제 API 연결 검증: evaluations/sample-financial-api-2026.md
   - 조사 실행 기록과 관측 범위: design/execution-observation.md
   - 현금 표 셀 선택 계약: specs/cash-cell-review.md
+  - 네 회사의 현금 잔액과 정정·이전 분기 대조: evaluations/cash-xbrl-2026.md
   - 셀 선택 실행 평가: evaluations/cash-cell-review-2026.md
   - 다음 작업: work-state.md
 
@@ -215,6 +216,7 @@ nav:
   - 법인 자체 재무상태표의 다른 서식에서 현금 확인: briefings/0208-own-balance-format.md
   - 같은 날 제출된 분기보고서의 정정본 확인: briefings/0209-same-day-quarterly-correction.md
   - 같은 공시의 현금흐름표 기말 현금 확인: briefings/0210-closing-cash-flow.md
+  - 현금 잔액이 다르면 정정과 이전 분기까지 확인하기: briefings/0259-filing-evidence.md
   - 공시별로 재무 API 대조와 원문 검토 나누기: briefings/0257-cash-routing.md
   - 어려운 현금 표만 별도 세션에서 다시 읽기: briefings/0256-native-cash-review.md
   - 같은 공시에서 두 표의 현금 잔액이 다를 때: briefings/0255-cash-statement-comparison.md
