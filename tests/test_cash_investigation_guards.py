@@ -84,3 +84,25 @@ def test_missing_balance_does_not_hide_conflicting_xbrl_closing() -> None:
     assert audit["current"]["balance"] is None and audit["current"]["closing"] == "117"
     assert audit["native_comparison"] == "mismatch"
     assert audit["comparison"] is None
+
+
+def test_no_prior_evidence_cannot_imply_that_the_figures_changed() -> None:
+    source = paired_report()
+    held = latest(source, body(source))
+    audit = investigate_held_cash(held, lambda *_: xbrl())
+    assert audit["previous"] is None
+    assert audit["comparison"] == {
+        "unexplained": "1300023947",
+        "repeats_closing": None,
+        "repeats_activities": None,
+    }
+
+
+def test_serializing_a_hold_cannot_change_the_verified_archive() -> None:
+    source = sample()
+    held = latest(source, body(source))
+    stored = held.to_dict()["validity"]
+    assert isinstance(stored, dict)
+    assert stored["receipt"] == source.disclosure.receipt
+    stored["archive_sha256"] = "0" * 64
+    assert held.validity and held.validity["archive_sha256"] != stored["archive_sha256"]
