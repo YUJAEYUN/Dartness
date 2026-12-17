@@ -45,6 +45,7 @@ nav:
       - 에이전트 업무 수행: specs/agent-work-contract.md
       - 합의한 요구사항: specs/requirements.md
       - DART 업무 사례: specs/query-types.md
+      - 채무증권 발행과 주관 이력: specs/debt-issuance.md
       - 기존 조회 도구의 시점·출력 계약: specs/common-query-contract.md
       - 공통 공시 목록 수집: specs/disclosure-list.md
       - 공시 목록·원문 도구 계약: specs/filing-tools.md
