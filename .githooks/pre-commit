@@ -6,10 +6,10 @@ node dashboard/scripts/system-status.mjs --check
 node dashboard/scripts/briefings.mjs --check
 
 # Generate links only for paths in the index. Keep local edits to the map intact.
-if ! git diff --cached --quiet --diff-filter=ADRT -- src/dartness scripts tests ||
-   ! git diff --cached --quiet -- scripts/python_map.py; then
-    map=docs/design/python-files.md
-    if ! git diff --quiet -- "$map" || ! git diff --quiet -- scripts/python_map.py; then
+map=docs/design/python-files.md
+if ! git diff --cached --quiet --diff-filter=ACDRT -- src/dartness scripts tests ||
+   ! git diff --cached --quiet -- scripts/python_map.py "$map"; then
+    if ! git diff --quiet -- "$map" scripts/python_map.py; then
         echo "파일 지도나 생성기에 커밋하지 않은 수정이 있습니다. 변경 내용을 먼저 확인하세요." >&2
         exit 1
     fi
