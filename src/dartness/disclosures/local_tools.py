@@ -1,16 +1,22 @@
-"""Describe filing tools and look up evidence in one saved main document."""
+"""Describe filing tools and look up evidence in saved filing or XBRL archives."""
 
 import io
 import lzma
 import re
 import struct
 import zipfile
+from datetime import date
+from hashlib import sha256
 from pathlib import Path
 
 from dartness.disclosures.bundle import read_collection_file
 from dartness.disclosures.filing_search import SearchError, search_document
 from dartness.disclosures.responses import CollectionError, read_archive
+from dartness.disclosures.types import FinancialBasis
+from dartness.disclosures.xbrl import XbrlFact, read_facts
 
+_MAX_XBRL_ITEMS = 50
+_MAX_XBRL_FIELD = 512
 _SOURCE = [
     "--archive ZIP",
     "--receipt 14_DIGITS",
@@ -88,16 +94,51 @@ def catalog() -> list[dict[str, object]]:
             "access": "offline",
             "limitations": "누락과 원문 출처, 최신 정정 관계, 단위와 금액은 따로 확인합니다.",
         },
+        {
+            "name": "xbrl",
+            "purpose": "저장한 재무제표 원본 XBRL ZIP에서 지정한 표준 항목의 금액을 찾습니다.",
+            "inputs": [
+                "--archive ZIP",
+                "--archive-sha256 SHA256",
+                "--corp-code NNNNNNNN",
+                "--period-end YYYY-MM-DD",
+                "[--period-start YYYY-MM-DD]",
+                "--basis standalone|consolidated",
+                "--concept ifrs-full_NAME|dart_NAME [--concept ...]",
+            ],
+            "outputs": [
+                "archive_sha256",
+                "corp_code",
+                "period_start",
+                "period_end",
+                "basis",
+                "concepts",
+                "facts",
+            ],
+            "access": "offline",
+            "limitations": (
+                "시작일이 있으면 해당 기간, 없으면 기준일의 값만 찾습니다. "
+                f"요청 항목과 결과는 각각 최대 {_MAX_XBRL_ITEMS}건입니다. "
+                "접수번호와 최신 정정 여부, 조건 충족 여부는 따로 확인합니다."
+            ),
+        },
     ]
+
+
+def _archive_bytes(path: Path) -> bytes:
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise CollectionError("invalid_archive_path")
+        return read_collection_file(path.parent, path.name, 32 * 1024 * 1024)
+    except (OSError, RuntimeError, ValueError):
+        raise CollectionError("invalid_archive") from None
 
 
 def _main_document(path: Path, receipt: str) -> bytes:
     if not re.fullmatch("[0-9]{14}", receipt):
         raise CollectionError("invalid_receipt")
+    payload = _archive_bytes(path)
     try:
-        if path.is_symlink() or not path.is_file():
-            raise CollectionError("invalid_archive_path")
-        payload = read_collection_file(path.parent, path.name, 32 * 1024 * 1024)
         if not zipfile.is_zipfile(io.BytesIO(payload)):
             raise CollectionError("invalid_zip")
         document = read_archive(payload).get(f"{receipt}.xml")
@@ -138,4 +179,63 @@ def search_archive(
         "document_sha256": document_sha256,
         "source_url": f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}",
         **result,
+    }
+
+
+def _fact_fields(fact: XbrlFact) -> dict[str, str]:
+    fields = {
+        "concept": fact.concept,
+        "amount": format(fact.amount, "f"),
+        "currency": fact.currency,
+        "decimals": fact.decimals,
+        "context_id": fact.context_id,
+        "member": fact.member,
+        "instance_sha256": fact.instance_sha256,
+    }
+    if any(len(value) > _MAX_XBRL_FIELD for value in fields.values()):
+        raise CollectionError("xbrl_result_too_large")
+    return fields
+
+
+def xbrl_archive(
+    path: Path,
+    archive_sha256: str,
+    *,
+    corp_code: str,
+    period_start: date | None,
+    period_end: date,
+    basis: FinancialBasis,
+    concepts: tuple[str, ...],
+) -> dict[str, object]:
+    if not 1 <= len(concepts) <= _MAX_XBRL_ITEMS or any(
+        len(item) > _MAX_XBRL_FIELD
+        or not re.fullmatch(r"(?:ifrs-full|dart)_[A-Za-z][A-Za-z0-9_.-]*", item)
+        for item in concepts
+    ):
+        raise CollectionError("invalid_xbrl_concepts")
+    payload = _archive_bytes(path)
+    digest = sha256(payload).hexdigest()
+    if digest != archive_sha256.lower():
+        raise CollectionError("archive_hash_mismatch")
+    try:
+        facts = read_facts(
+            payload,
+            corp_code=corp_code,
+            period_start=period_start,
+            period_end=period_end,
+            basis=basis,
+            concepts=concepts,
+        )
+    except (ValueError, lzma.LZMAError, struct.error, zipfile.BadZipFile):
+        raise CollectionError("invalid_xbrl") from None
+    if len(facts) > _MAX_XBRL_ITEMS:
+        raise CollectionError("xbrl_result_too_large")
+    return {
+        "archive_sha256": digest,
+        "corp_code": corp_code,
+        "period_start": period_start.isoformat() if period_start is not None else None,
+        "period_end": period_end.isoformat(),
+        "basis": basis,
+        "concepts": concepts,
+        "facts": [_fact_fields(fact) for fact in facts],
     }
