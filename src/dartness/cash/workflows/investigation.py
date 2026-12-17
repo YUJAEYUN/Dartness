@@ -127,7 +127,7 @@ def investigate_held_cash(
     current = _collect(source, meta, scope, fetch)
     native = _agreement(result, current)
     prior = None
-    checks = None
+    checks: dict[str, object] | None = None
     flow, previous_flow = current.flow, None
     if flow and native != "mismatch":
         if previous and prior_meta:
