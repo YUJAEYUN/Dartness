@@ -71,3 +71,11 @@ def test_qualified_target_must_agree_with_listing_and_both_covers(
     result = bind_native_correction(wanted(), date(2025, 12, 31), a, b, evidence)
     assert result.failure == expected
     assert (result.comparison is not None) == (expected is None)
+
+
+@pytest.mark.parametrize("place", ["before", "after", "duplicate"])
+def test_a_stray_date_cannot_replace_or_duplicate_the_correction_date(place: str) -> None:
+    extra = b"<TABLE><TR><TD>2026.06.02</TD></TR></TABLE>"
+    payload = ERRATA if place == "duplicate" else ERRATA.replace("2026년 06월 02일".encode(), b"")
+    with pytest.raises(ValueError, match="missing_or_ambiguous_errata_fields"):
+        observe(errata=extra + payload if place == "before" else payload + extra)
