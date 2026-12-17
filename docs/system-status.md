@@ -4,6 +4,8 @@
 
 이 문서는 Dartness가 처리 흐름의 어디까지 만들어졌는지, 다음에 무엇을 하는지 멀리서 보기 위한 곳입니다. 세션을 이어갈 때 읽는 [작업 상태](work-state.md)와 목적이 다릅니다. 기준 원본은 각 단계에 연결한 docs이며, 이 문서는 그 상태를 모아 보여줍니다. 개념적인 역할 구분은 [실행 매뉴얼과 시스템 구성도](design/architecture.md)를 봅니다.
 
+[채무증권 발행 이력](specs/debt-issuance.md)은 검토한 발행 건과 주관사를 구분해 저장합니다. 현금 처리 지도와 별도로 [표본 대조](specs/debt-issuance.md#sample)를 확인할 수 있습니다.
+
 <a id="system-map"></a>
 ## 시스템 지도
 

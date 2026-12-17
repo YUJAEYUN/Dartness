@@ -8,6 +8,7 @@
 
 | 바꾸려는 것 | 시작 파일 | 먼저 읽을 명세 | 주요 테스트 |
 |---|---|---|---|
+| 채무증권 발행과 주관 이력 | src/dartness/debt/ 안에서 model.py는 입력 검사, schema.sql은 제약, store.py는 묶음 저장 | [발행 이력](../specs/debt-issuance.md) | tests/debt/test_issue_store.py |
 | 현금 값·범위·결과 구조 | src/dartness/cash/contract.py, src/dartness/cash/result.py, src/dartness/cash/evidence.py | [현금 계약](../specs/cash-query-contract.md) | tests/test_cash_contract.py |
 | 현금 표·셀에서 값 읽기 | src/dartness/cash/extraction/table.py, src/dartness/cash/extraction/source_cells.py | [표 추출](../specs/cash-table-extraction.md) | tests/test_cash_table.py, tests/test_cash_cell_review.py |
 | 최신 공시와 정정 선택 | src/dartness/cash/workflows/filing_selection.py, src/dartness/cash/workflows/latest.py | [공시 선택](../specs/latest-cash-source.md#filing-selection) | tests/test_cash_filing_selection.py |

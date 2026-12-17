@@ -2,6 +2,63 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0263-debt-issuance.md",
+      "sha256": "07fbe90d6a911328e4df79bfb4ef3fff2a37025137dc82201bf7dd290b1fe3fb",
+      "pr": 263,
+      "issue": 262,
+      "date": "2026-12-17",
+      "stages": [],
+      "title": "채무증권 발행 건과 주관 이력 구분하기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "23개사 발행실적 113행을 공시 원문과 대조해 113건의 발행과 225건의 주관 참여로 구분했습니다."
+          }
+        ],
+        "location": [
+          {
+            "type": "paragraph",
+            "text": "공통 공시 도구로 원문을 찾은 뒤 검토한 발행 이력을 저장합니다. 기존 현금 조회 단계에는 변경이 없습니다."
+          }
+        ],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "공동 주관사 수만큼 발행액을 반복해서 더하지 않습니다. 같은 금액을 발행한 두 건도 별도로 보관할 수 있습니다. 원문이 추가돼도 이미 확인한 발행 건에 근거만 연결할 수 있습니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 금융 용어와 관계 정리, SQLite 제약, 113행 대조를 요청했습니다. 에이전트는 주관회사와 인수인을 구분하고 검토한 발행 건에 한해 저장했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "지금 결정할 내용은 없습니다. ‘하나’로만 적힌 행은 기관을 추정하지 않았습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "같은 자료를 두 번 넣어도 건수와 금액이 같았습니다. 강조 문구가 반복되는 74행은 원문 위치를 함께 확인해야 합니다. 최신 상환 여부와 기관별 인수액, 자동 정정 반영은 확인 범위에 없습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[저장 기준과 표본 대조](../specs/debt-issuance.md)",
+              "[완료 조건](https://github.com/YUJAEYUN/Dartness/issues/262) · [변경 내역](https://github.com/YUJAEYUN/Dartness/pull/263)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0261-errata-formats.md",
       "sha256": "5668066bb7ca4e8f70d6dd2ddc527164b3c64fb204d3921ffd4a684a8bb00f94",
       "pr": 261,
