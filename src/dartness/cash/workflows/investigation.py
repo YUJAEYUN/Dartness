@@ -128,19 +128,21 @@ def investigate_held_cash(
     native = _agreement(result, current)
     prior = None
     checks = None
-    if current.flow and native != "mismatch":
+    flow, previous_flow = current.flow, None
+    if flow and native != "mismatch":
         if previous and prior_meta:
             prior = _collect(previous, prior_meta, scope, fetch)
-        comparison = compare_flows(current.flow, prior.flow if prior else None)
+            previous_flow = prior.flow
+        comparison = compare_flows(flow, previous_flow)
         checks = {
             "unexplained": str(comparison.unexplained),
-            "repeats_closing": comparison.repeats_closing,
-            "repeats_activities": comparison.repeats_activities,
+            "repeats_closing": comparison.repeats_closing if previous_flow else None,
+            "repeats_activities": comparison.repeats_activities if previous_flow else None,
         }
     review = None
     if result.report and reader:
         review = review_statement_conflict(
-            result.report, source.archive, reader, prior=prior.flow if prior else None
+            result.report, source.archive, reader, prior=previous_flow
         )
     return Investigation(
         status="needs_review",
