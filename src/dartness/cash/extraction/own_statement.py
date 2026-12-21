@@ -12,8 +12,10 @@ from dartness.cash.extraction.table import (
     CashCell,
     cash_table_review,
     conflicting_unit,
+    declared_unit,
     is_krw_unit,
 )
+from dartness.disclosures.own_balance import own_issuer_and_unit
 from dartness.finance.account_label import core_account_name
 from dartness.finance.amounts import AmountInput
 
@@ -23,7 +25,11 @@ _DECLARED_PERIOD = re.compile(
     rf"{_TERM}:?(?P<year>[0-9]{{4}})년(?P<month>[0-9]{{1,2}})월"
     r"(?P<day>[0-9]{1,2})일현재"
 )
-_UNIT = re.compile(r"\(단위:([^()]+)\)")
+_ACCOUNT_HEADERS = {"과목", "계정과목", "구분"}
+_HEADER_HINT = re.compile(
+    r"제[0-9]+(?:\([^()]*\))?기|[0-9]{4}[년.]|재무상태표|현금흐름표|연결기준|회사명[:：]"
+)
+_RELATIVE_PERIOD = re.compile(r"(?:당|전전?)기(?:기?[초말])?")
 _PERIOD_MARKERS = ("당", "전", "전전")
 _AMOUNT_CELL_ATTRS = {"align", "valign", "width", "height", "rowspan", "colspan"}
 
@@ -42,23 +48,16 @@ def _compact(text: str) -> str:
 
 def _declared_periods(
     context: list[list[SourceNode]],
-) -> tuple[dict[int, tuple[date, str | None]], str]:
-    if not context or [_compact(node.text) for node in context[0]] != ["재무상태표"]:
-        raise ValueError("법인 자체 재무상태표 제목을 확인할 수 없습니다")
-    if len(context) < 3:
-        raise ValueError("재무상태표의 기간·단위 표시가 없습니다")
-    width = context[0][0].colspan
-    if any(sum(node.colspan for node in row) != width for row in context) or any(
-        node.rowspan != 1 for row in context for node in row
-    ):
-        raise ValueError("기간·단위 표의 병합 구조가 모호합니다")
-
+) -> dict[int, tuple[date, str | None]]:
     periods: dict[int, tuple[date, str | None]] = {}
     dates: set[date] = set()
-    for row in context[1:-1]:
+    for row in context:
         if len(row) != 1:
             raise ValueError("기수와 기준일이 한 칸에 명시되어야 합니다")
-        period = _DECLARED_PERIOD.fullmatch(_compact(row[0].text))
+        text = _compact(row[0].text)
+        if not text:
+            continue
+        period = _DECLARED_PERIOD.fullmatch(text)
         if period is None:
             raise ValueError("명시된 기수와 기준일을 읽을 수 없습니다")
         serial = int(period["serial"])
@@ -67,7 +66,8 @@ def _declared_periods(
             raise ValueError("기수나 기준일이 중복됩니다")
         periods[serial] = (as_of, period["marker"])
         dates.add(as_of)
-
+    if not periods:
+        raise ValueError("재무상태표의 기수와 기준일이 없습니다")
     serials = sorted(periods, reverse=True)
     if [periods[serial][0] for serial in serials] != sorted(dates, reverse=True):
         raise ValueError("기수 순서와 기준일 순서가 다릅니다")
@@ -77,12 +77,27 @@ def _declared_periods(
         if marker not in (None, expected):
             raise ValueError("당기·전기 표시와 기준일 순서가 다릅니다")
         periods[serial] = (as_of, expected)
+    return periods
 
-    unit_row = [_compact(node.text) for node in context[-1] if node.text.strip()]
-    declarations = [match[1] for text in unit_row if (match := _UNIT.fullmatch(text))]
-    if len(declarations) != 1 or sum(bool(re.search(r"단위[:：]", text)) for text in unit_row) != 1:
+
+def _context(
+    context: list[list[SourceNode]], caption: str | None
+) -> tuple[dict[int, tuple[date, str | None]], str]:
+    if len(context) < 2:
+        raise ValueError("재무상태표의 기간·단위 표시가 없습니다")
+    width = context[0][0].colspan
+    if any(sum(node.colspan for node in row) != width for row in context) or any(
+        node.rowspan != 1 for row in context for node in row
+    ):
+        raise ValueError("기간·단위 표의 병합 구조가 모호합니다")
+
+    if caption is None and [_compact(node.text) for node in context[0]] != ["재무상태표"]:
+        raise ValueError("법인 자체 재무상태표 제목을 확인할 수 없습니다")
+    periods = _declared_periods(context[1:-1] if caption is None else context[:-1])
+    issuer, declaration = own_issuer_and_unit([node.text for node in context[-1]])
+    unit = declared_unit(declaration)
+    if unit is None or re.search(r"단위[:：]", _compact(issuer)):
         raise ValueError("적용할 단위를 하나로 확인할 수 없습니다")
-    unit = declarations[0]
     if not is_krw_unit(unit):
         raise ValueError("명시된 단위가 지원하는 원화 단위와 다릅니다")
     return periods, unit
@@ -95,7 +110,7 @@ class AmbiguousPeriodColumns(ValueError):
 def _period_columns(
     header: list[SourceNode], declarations: dict[int, tuple[date, str | None]]
 ) -> dict[date, SourceNode]:
-    if _compact(header[0].text) != "과목" or header[0].colspan != 1:
+    if _compact(header[0].text) not in _ACCOUNT_HEADERS or header[0].colspan != 1:
         raise ValueError("금액 표의 첫 과목 열을 확인할 수 없습니다")
     starts_with_note = len(header) > 1 and _compact(header[1].text) == "주석"
     if starts_with_note and header[1].colspan != 1:
@@ -118,32 +133,73 @@ def _period_columns(
     return columns
 
 
+def _separate_caption(nodes: tuple[SourceNode, ...]) -> tuple[str | None, int]:
+    """Read a leading title paragraph or one-cell table, preserving source node offsets."""
+    tables = {node.table for node in nodes if node.table is not None}
+    outside = [node for node in nodes if node.row is None]
+    if tables == {0, 1}:
+        if not outside:
+            return None, 0
+        if (
+            outside == [nodes[0]]
+            and nodes[0].table is None
+            and _compact(nodes[0].text) in ("재무상태표", "가.재무상태표")
+        ):
+            return nodes[0].text, 0
+    if tables == {0, 1, 2} and not outside:
+        title = nodes[0]
+        if (
+            title.table == 0
+            and nodes[1].table == 1
+            and title.row == 0
+            and title.rowspan == title.colspan == 1
+            and _compact(title.text) == "재무상태표"
+        ):
+            return title.text, 1
+    raise ValueError("재무상태표 제목과 기간 표·금액 표를 확인할 수 없습니다")
+
+
+def _competing_header(row: list[SourceNode]) -> bool:
+    # A merged subheading can start in the account column. Keep ordinary account
+    # names such as 당기법인세자산 distinct from a period marker on its own.
+    cells = [_compact(node.text) for node in row]
+    return (
+        cells[0] in _ACCOUNT_HEADERS
+        or _RELATIVE_PERIOD.fullmatch(cells[0]) is not None
+        or any(_RELATIVE_PERIOD.search(cell) for cell in cells[1:])
+        or any(_HEADER_HINT.search(cell) for cell in cells)
+    )
+
+
+def _verify_header(section: str, amounts: list[list[SourceNode]]) -> None:
+    def tag(node: SourceNode) -> str:
+        return section[node.start : node.start + 3].lower()
+
+    if (
+        not amounts
+        or amounts[0][0].row != 0
+        or {tag(node) for node in amounts[0]} not in ({"<th"}, {"<td"})
+        or any(node.rowspan != 1 for node in amounts[0])
+    ):
+        raise ValueError("금액 표의 명시된 머리글을 확인할 수 없습니다")
+    for row in amounts[1:]:
+        if any(tag(node) == "<th" for node in row) or _competing_header(row):
+            raise ValueError("여러 머리글이 있는 금액 표는 지원하지 않습니다")
+
+
 def _statement(section: str) -> _Statement:
     nodes = source_nodes(section)
-    if {node.table for node in nodes if node.table is not None} != {0, 1}:
-        raise ValueError("확인된 기간 표와 금액 표 두 개가 필요합니다")
+    caption, first = _separate_caption(nodes)
 
     def rows(table: int) -> list[list[SourceNode]]:
         cells = (node for node in nodes if node.table == table and node.row is not None)
         return [list(row) for _, row in groupby(cells, key=lambda node: node.row)]
 
-    context, amounts = rows(0), rows(1)
-    declarations, unit = _declared_periods(context)
-    if conflicting_unit((node.text for node in nodes if node.table is not None), unit):
+    context, amounts = rows(first), rows(first + 1)
+    declarations, unit = _context(context, caption)
+    if conflicting_unit((node.text for node in nodes), unit):
         raise ValueError("선정한 표에 다른 단위가 표시되어 있습니다")
-    if (
-        not amounts
-        or amounts[0][0].row != 0
-        or any(
-            node.rowspan != 1 or section[node.start : node.start + 3].lower() != "<th"
-            for node in amounts[0]
-        )
-    ):
-        raise ValueError("금액 표의 명시된 머리글을 확인할 수 없습니다")
-    if any(
-        section[node.start : node.start + 3].lower() == "<th" for row in amounts[1:] for node in row
-    ):
-        raise ValueError("여러 머리글이 있는 금액 표는 지원하지 않습니다")
+    _verify_header(section, amounts)
     header = amounts[0]
     periods = _period_columns(header, declarations)
     cash_rows = [row for row in amounts[1:] if core_account_name(row[0].text) == "현금및현금성자산"]
@@ -158,7 +214,7 @@ def _statement(section: str) -> _Statement:
         for column, node in enumerate(cash_row)
     ):
         raise ValueError("현금 행의 칸과 금액 머리글을 연결할 수 없습니다")
-    raw_context = "\n".join(node.text for row in context for node in row)
+    raw_context = "\n".join(node.text for node in nodes if node.table != first + 1)
     return _Statement(raw_context, unit, periods, cash_row)
 
 
@@ -176,7 +232,11 @@ def _require_plain_amount_cell(section: str, value: SourceNode) -> None:
         cell.tag.lower() != "td"
         or len(cell) != 0
         or (cell.text or "").strip() != value.text
-        or any(attribute.lower() not in _AMOUNT_CELL_ATTRS for attribute in cell.attrib)
+        or any(
+            attribute.lower() not in _AMOUNT_CELL_ATTRS
+            and not (attribute.lower() == "usermark" and content.strip() in {"F-BT10", "F-10"})
+            for attribute, content in cell.attrib.items()
+        )
     ):
         raise ValueError("현금 금액 칸의 별도 속성이나 형식을 확인할 수 없습니다")
 

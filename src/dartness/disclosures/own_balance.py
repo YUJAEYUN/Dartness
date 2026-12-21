@@ -18,20 +18,37 @@ _MISSING = "missing_or_ambiguous_balance_group"
 _LEGAL_FORM = re.compile(r"^(?:주식회사|\(주\)|㈜)|(?:주식회사|\(주\)|㈜)$")
 
 
-# Only formatting and the matching caption may precede the two source tables.
+# Only empty paragraphs and a matching caption may precede the two source tables.
+_STYLE = r'(?: usermark="(?:F-GL(?:11|14)? +)?(?:B *)?(?:A-C|P[0-9]+)?")?'
+_CAPTION = r"(?:가\.\s*)?재\s*무\s*상\s*태\s*표"
+_TITLE_TEXT = rf"(?:{_CAPTION}|<span{_STYLE}>\s*{_CAPTION}\s*</span>)"
 _OPENING = re.compile(
-    r'(?:\s|<p(?: usermark="F-GL ")?></p>|<p>\s+</p>)*(?:<p>가\. 재무상태표</p>\s*)?',
+    rf"(?:\s|<p{_STYLE}>\s*</p>)*(?:(?P<title><p{_STYLE}>\s*{_TITLE_TEXT}\s*</p>)\s*)?",
     re.IGNORECASE,
 )
 
 
-def _table_issuer(name: str) -> str:
-    return _issuer_key(re.sub(r"^\s*회사명\s*:\s*", "", name, count=1))
+def own_issuer_and_unit(row: list[str]) -> tuple[str, str]:
+    """Keep the issuer and the complete parenthesized unit from the final context row."""
+    if len(row) == 2:
+        return row[0], row[1]
+    if len(row) == 1:
+        issuer, space, declaration = " ".join(row[0].split()).rpartition(" (")
+        if space and issuer and re.fullmatch(r"단위 *[:：] *[^()]+\)", declaration):
+            return issuer, "(" + declaration
+    raise ValueError(_MISSING)
 
 
 def _issuer_key(name: str) -> str:
     # These are presentation variants of one legal form at the name boundary.
     return _LEGAL_FORM.sub("", " ".join(name.split()), count=1).strip()
+
+
+def same_issuer(document_name: str, table_name: str) -> bool:
+    """Match only a nonempty document name and the issuer declared beside the table unit."""
+    issuer = _issuer_key(document_name)
+    name = re.sub(r"^\s*회사명\s*:\s*", "", table_name, count=1)
+    return bool(issuer) and _issuer_key(name) == issuer
 
 
 class _OwnStatement(HTMLParser):
@@ -49,6 +66,9 @@ class _OwnStatement(HTMLParser):
         self.cell: list[str] | None = None
         # The opening context table declares its issuer next to the unit in its last row.
         self.context_row: list[str] = []
+        self.context_index = 0
+        self.first_cells = 0
+        self.paragraph: list[str] | None = None
         self.heading: str | None = None
         self.tables: list[tuple[int, int, str | None]] = []
 
@@ -82,23 +102,31 @@ class _OwnStatement(HTMLParser):
                 if marker in self.headings or ("eng" in fields and english != _TITLES[marker][1]):
                     raise ValueError(_MISSING)
                 self.title = marker, []
-        elif tag == "table":
+        else:
+            self._start_content(tag, attrs)
+        self.stack.append((tag, self._offset()))
+
+    def _start_content(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        own = self.headings.get(_OWN)
+        if tag == "table":
             if self.table_start is not None:
                 raise ValueError(_MISSING)
-            own = self.headings.get(_OWN)
             if own is not None and self.stack == own[0]:
                 if len(dict(attrs)) != len(attrs):
                     raise ValueError(_MISSING)
                 self.table_start = self._offset()
                 self.heading = None
-        elif tag == "tr" and self.table_start is not None and not self.tables:
+        elif tag == "p" and self.tables and own is not None and self.stack == own[0]:
+            self.paragraph = []
+        elif (
+            tag == "tr" and self.table_start is not None and len(self.tables) == self.context_index
+        ):
             self.context_row = []
         elif tag in _CELLS and self.table_start is not None:
             if self.cell is not None:
                 raise ValueError(_MISSING)
-            if not self.tables or self.heading is None:
+            if len(self.tables) == self.context_index or self.heading is None:
                 self.cell = []
-        self.stack.append((tag, self._offset()))
 
     def handle_endtag(self, tag: str) -> None:
         if tag in _VOID:
@@ -113,27 +141,59 @@ class _OwnStatement(HTMLParser):
             self.headings[marker] = self.stack.copy(), self._end_offset()
             self.title = None
         elif tag in _CELLS and self.cell is not None:
-            cell = "".join(self.cell)
-            if self.heading is None:
-                self.heading = "".join(cell.split())
-            if not self.tables:
-                self.context_row.append(cell)
+            self._record_cell("".join(self.cell))
             self.cell = None
         elif tag == "table" and self.table_start is not None:
+            if not self.tables and self.heading == "재무상태표" and self.first_cells == 1:
+                self.context_index = 1
             self.tables.append((self.table_start, self._end_offset(), self.heading))
             self.table_start = None
+        elif tag == "p" and self.paragraph is not None:
+            if re.fullmatch(_CAPTION, "".join(self.paragraph).strip()):
+                raise ValueError(_MISSING)
+            self.paragraph = None
+
+    def _record_cell(self, text: str) -> None:
+        if self.heading is None:
+            self.heading = "".join(text.split())
+        if len(self.tables) == self.context_index:
+            self.context_row.append(text)
+            if not self.tables:
+                self.first_cells += 1
 
     def handle_data(self, data: str) -> None:
         if self.title is not None:
             self.title[1].append(data)
         if self.cell is not None:
             self.cell.append(data)
+        if self.paragraph is not None:
+            self.paragraph.append(data)
         if self.stack and self.stack[-1][0] == "company-name":
             self.company_name.append(data)
 
 
-def find_own_balance_section(text: str) -> ReportSection:
-    """Read two opening tables after the caller verifies the annual-report identity."""
+def _opening_bounds(parser: _OwnStatement, title_end: int) -> tuple[int, int]:
+    tables, text = parser.tables, parser.text
+    start, first_end, title = tables[0]
+    opening = _OPENING.fullmatch(text[title_end:start])
+    if opening is None or len(tables) < parser.context_index + 2:
+        raise ValueError(_MISSING)
+    if title != "재무상태표":
+        if not opening["title"] or not title or not title.startswith("제"):
+            raise ValueError(_MISSING)
+        start = title_end + opening.start("title")
+    if any(heading == "재무상태표" for _, _, heading in tables[1:]):
+        raise ValueError(_MISSING)
+    if parser.context_index and text[first_end : tables[1][0]].strip():
+        raise ValueError(_MISSING)
+    _, context_end, _ = tables[parser.context_index]
+    amount_start, end, _ = tables[parser.context_index + 1]
+    if text[context_end:amount_start].strip():
+        raise ValueError(_MISSING)
+    return start, end
+
+
+def _own_statement(text: str) -> tuple[_OwnStatement, int]:
     if _FINANCE not in text or _OWN not in text:
         raise ValueError(_MISSING)
     parser = _OwnStatement(text)
@@ -156,19 +216,21 @@ def find_own_balance_section(text: str) -> ReportSection:
         or scope[-1][1] < parent_end
     ):
         raise ValueError(_MISSING)
-    first, second = parser.tables[:2]
-    start, first_end, title = first
-    second_start, end, _ = second
-    issuer = _issuer_key("".join(parser.company_name))
-    if (
-        title != "재무상태표"
-        or not issuer
-        or len(parser.context_row) != 2
-        or _table_issuer(parser.context_row[0]) != issuer
-        or sum(heading == "재무상태표" for _, _, heading in parser.tables) != 1
-        or _OPENING.fullmatch(text[title_end:start]) is None
-        or text[first_end:second_start].strip()
-    ):
+    return parser, title_end
+
+
+def own_statement_tables(text: str) -> tuple[str, list[tuple[int, int, str | None]]]:
+    """Locate direct tables in III.4 after the caller verifies the annual-report identity."""
+    parser, _ = _own_statement(text)
+    return "".join(parser.company_name), parser.tables
+
+
+def find_own_balance_section(text: str) -> ReportSection:
+    """Read the opening balance sheet after the caller verifies the annual-report identity."""
+    parser, title_end = _own_statement(text)
+    start, end = _opening_bounds(parser, title_end)
+    name, _ = own_issuer_and_unit(parser.context_row)
+    if not same_issuer("".join(parser.company_name), name):
         raise ValueError(_MISSING)
     section = text[start:end]
     payload = section.encode("utf-8")

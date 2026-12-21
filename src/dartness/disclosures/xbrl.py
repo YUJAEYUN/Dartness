@@ -174,6 +174,10 @@ def read_facts(
     )
 
 
+def _usable_fact(node: ET.Element, currencies: dict[str, str]) -> bool:
+    return node.get("unitRef") in currencies and node.get(_NIL, "false").strip() in ("0", "false")
+
+
 def read_fact_groups(
     payload: bytes,
     *,
@@ -181,6 +185,7 @@ def read_fact_groups(
     period_end: date,
     basis: FinancialBasis,
     concepts_by_start: Mapping[date | None, Collection[str]],
+    strict_concepts: Collection[str] = (),
 ) -> tuple[XbrlFact, ...]:
     """Read multiple exact periods from one instance. None requests instant facts."""
     if not re.fullmatch("[0-9]{8}", corp_code) or any(
@@ -204,22 +209,24 @@ def read_fact_groups(
     for start, concepts in concepts_by_start.items():
         ids = {node.attrib["id"] for node in contexts if _matches_period(node, start, period_end)}
         tags = _concept_tags(concepts)
-        facts.extend(
-            XbrlFact(
-                tags[node.tag],
-                _amount(node),
-                currencies[node.attrib["unitRef"]],
-                node.attrib["decimals"],
-                node.attrib["contextRef"],
-                member,
-                digest,
+        candidates = (node for node in root if node.tag in tags and node.get("contextRef") in ids)
+        for node in candidates:
+            concept = tags[node.tag]
+            if not _usable_fact(node, currencies):
+                if concept in strict_concepts:
+                    raise ValueError("unusable_xbrl_fact")
+                continue
+            facts.append(
+                XbrlFact(
+                    concept,
+                    _amount(node),
+                    currencies[node.attrib["unitRef"]],
+                    node.attrib["decimals"],
+                    node.attrib["contextRef"],
+                    member,
+                    digest,
+                )
             )
-            for node in root
-            if node.tag in tags
-            and node.get("contextRef") in ids
-            and node.get("unitRef") in currencies
-            and node.get(_NIL, "false").strip() in ("0", "false")
-        )
     return tuple(facts)
 
 

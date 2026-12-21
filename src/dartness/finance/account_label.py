@@ -14,8 +14,8 @@ import re
 # number. "주" is excluded because "(주)" is a note or company mark, not an outline position.
 _TOKEN = "(?:[0-9]+|[Ⅰ-Ⅻⅰ-ⅻ]+|[A-Za-z]|[\uac00-\uc8fb\uc8fd-\ud7a3])"
 _MARKERS = re.compile(rf"^(?:\({_TOKEN}\)|{_TOKEN}\.|[①-⑳])+")
-# One note reference at the end, e.g. "(주4,29)".
-_NOTE = re.compile(r"\(주[0-9]+(?:,[0-9]+)*\)$")
+# One note reference at the end, e.g. "(주4,29)" or "(주석14,17)".
+_NOTE = re.compile(r"\(주석?[0-9]+(?:,[0-9]+)*\)$")
 
 
 def core_account_name(label: str) -> str:

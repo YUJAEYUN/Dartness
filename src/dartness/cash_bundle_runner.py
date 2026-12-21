@@ -78,7 +78,9 @@ def main() -> int:
         history, rows = load_history(args.history_dir, run.executed_at)
         if history.request.corp_code != args.corp_code:
             raise ValueError("history_company_mismatch")
-        report_rows = latest_period_rows(rows) if args.latest_period_only else rows
+        report_rows = (
+            latest_period_rows(rows, basis=args.basis) if args.latest_period_only else rows
+        )
         reports = load_reports(tuple(args.source_dir), report_rows)
         bodies = tuple(
             load_body(receipt, Path(filename), datetime.fromisoformat(observed))

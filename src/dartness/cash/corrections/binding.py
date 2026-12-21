@@ -148,23 +148,27 @@ def _check_errata_agreement(
         ):
             raise ValueError("report_period_mismatch")
     native_changes, observed_changes = native_errata.changes, observed.changes
+    observed_details = observed.details
     if quarterly:
         native_changes = _compact_change_locations(native_changes)
         observed_changes = _compact_change_locations(observed_changes)
-        if native_changes != observed_changes:
+        if native_changes != observed_changes or native_errata.details != observed_details:
             # A secondary rendering must still match every cell of the complete XML.
             unwrapped = read_errata(errata_html, join_wrapped_text=True)
             observed_changes = _compact_change_locations(unwrapped.changes)
+            observed_details = unwrapped.details
     if (
         native_errata.corrected_on,
         native_errata.first_submitted_on,
         native_errata.report_kind,
         native_changes,
+        native_errata.details,
     ) != (
         observed.corrected_on,
         observed.first_submitted_on,
         observed.report_kind,
         observed_changes,
+        observed_details,
     ):
         raise ValueError("native_web_errata_mismatch")
 

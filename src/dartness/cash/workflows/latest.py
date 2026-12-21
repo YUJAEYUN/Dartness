@@ -17,6 +17,7 @@ from dartness.cash.contract import (
     CashTableIssue,
     CashValue,
     FinancialApiConfig,
+    bases_for_scope,
     validate_cash_minimum,
 )
 from dartness.cash.corrections.binding import CorrectionWebInputs, bind_native_correction
@@ -29,6 +30,8 @@ from dartness.cash.extraction.candidates import (
 )
 from dartness.cash.result import CashReportResult, FinancialCashResult
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
+from dartness.cash.workflows.crosscheck import XbrlSource, apply_xbrl
+from dartness.cash.workflows.filing_attachments import attachment_body, verify_attachment
 from dartness.cash.workflows.filing_notices import periodic_notice, separate_transaction
 from dartness.cash.workflows.filing_selection import FilingTarget, choose_filing
 from dartness.cash.workflows.financial_api import query_cash_financial_api
@@ -58,9 +61,7 @@ type CashFilingHistory = FilingHistory | MarketCompanyHistory
 
 _PERIODIC_TITLE = r"(?:사업|반기|분기)보고서 \((?P<year>[0-9]{4})\.(?P<month>[0-9]{2})\)"
 _REGULAR_TITLE = re.compile(r"(?:\[기재정정\])?" + _PERIODIC_TITLE)
-_LATEST_TITLE = re.compile(
-    r"(?:\[기재정정\]|(?P<attachment>\[(?:첨부정정|첨부추가)\]))?" + _PERIODIC_TITLE
-)
+_LATEST_TITLE = re.compile(r"(?:\[기재정정\]|\[(?:첨부정정|첨부추가)\])?" + _PERIODIC_TITLE)
 
 
 @dataclass(frozen=True)
@@ -160,6 +161,7 @@ class LatestCashResult:
     correction_lookup: CorrectionLookup | None = None
     failed_cell_review: CellAudit | None = None
     selected_candidate: DisclosureCandidate | None = None
+    selected_metadata: NativeReportMetadata | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         # Updating viewer evidence must preserve the original source selection.
@@ -270,7 +272,7 @@ def _metadata(report: StoredCashReport) -> NativeReportMetadata:
         raise ValueError("report_period_after_publication")
     kind = PERIODIC_KINDS[meta.report_code]
     title = re.fullmatch(
-        r"(?:\[기재정정\])?" + kind + r" \(([0-9]{4})\.([0-9]{2})\)",
+        r"(?:\[기재정정\]|\[첨부추가\])?" + kind + r" \(([0-9]{4})\.([0-9]{2})\)",
         report.disclosure.report_name,
     )
     if title is None or (int(title[1]), int(title[2])) != (
@@ -319,13 +321,14 @@ def _periodic_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
     return rows
 
 
-def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
+def latest_period_rows(
+    items: tuple[Disclosure, ...], *, basis: str = "standalone"
+) -> tuple[Disclosure, ...]:
     """Listing periods narrow downloads only; native dates and relationships still certify facts."""
     rows = _periodic_title_rows(items)
     if not rows:
         raise ValueError("no_periodic_sources_in_captured_history")
-    regular: list[tuple[Disclosure, date]] = []
-    attachments: list[date] = []
+    periods: dict[date, list[Disclosure]] = {}
     for row in rows:
         match = _LATEST_TITLE.fullmatch(row.report_name)
         if match is None:
@@ -334,16 +337,13 @@ def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
             period = date(int(match["year"]), int(match["month"]), 1)
         except ValueError:
             raise ValueError("unsupported_periodic_filing") from None
-        if match["attachment"] is None:
-            regular.append((row, period))
-        else:
-            attachments.append(period)
-    if not regular:
-        raise ValueError("unsupported_periodic_filing")
-    latest = max(period for _, period in regular)
-    if any(period >= latest for period in attachments):
-        raise ValueError("unsupported_periodic_filing")
-    return tuple(row for row, period in regular if period == latest)
+        periods.setdefault(period, []).append(row)
+    latest = tuple(periods[max(periods)])
+    if any(row.report_name.startswith("[첨부") for row in latest):
+        if basis not in bases_for_scope("standalone"):
+            raise ValueError("unsupported_periodic_filing")
+        return (attachment_body(latest),)
+    return latest
 
 
 def _body_observation(
@@ -406,6 +406,16 @@ def _correction_pair(
     return original, links[0].web
 
 
+def _attachment_evidence(
+    request: CandidateRequest, history: CashFilingHistory, row: Disclosure, proof: BodyObservation
+) -> dict[str, object]:
+    if not row.report_name.startswith("[첨부추가]") and "정" not in row.remarks:
+        return {}
+    items = history.replay(request.run.executed_at).items
+    receipt = verify_attachment(row, items, proof.payload, request.run.execution_date)
+    return {"attachment_receipts": [receipt]}
+
+
 def _validity(
     request: CandidateRequest,
     receipt: str,
@@ -414,6 +424,8 @@ def _validity(
     metadata: dict[str, NativeReportMetadata],
     bodies: tuple[BodyObservation, ...],
     pairs: tuple[CorrectionPair, ...],
+    *,
+    history: CashFilingHistory,
 ) -> dict[str, object] | CorrectionLookup:
     stored, meta = reports[receipt], metadata[receipt]
     family = tuple(
@@ -443,12 +455,10 @@ def _validity(
         "family_receipts": [e.receipt for e in entries],
     }
     if len(family) == 1:
-        if (
-            meta.correction is not None
-            or "정" in stored.disclosure.remarks
-            or "정정" in stored.disclosure.report_name
-        ):
+        row = stored.disclosure
+        if meta.correction is not None or "정정" in row.report_name:
             raise ValueError("correction_unresolved")
+        audit.update(_attachment_evidence(request, history, row, proof))
         return audit
     pair = _correction_pair(request, stored, family, metadata, proof, bodies, pairs)
     if isinstance(pair, CorrectionLookup):
@@ -511,7 +521,11 @@ def _listed_archives(
     if isinstance(history, MarketCompanyHistory) and request.run.request.mode != "latest":
         raise ValueError("shared_listing_requires_latest")
     items = history.replay(request.run.executed_at).items
-    listed = latest_period_rows(items) if latest_period_only else _periodic_rows(items)
+    listed = (
+        latest_period_rows(items, basis=request.key.basis)
+        if latest_period_only
+        else _periodic_rows(items)
+    )
     archives = {source.disclosure.receipt: source for source in reports}
     if len(archives) != len(reports) or set(archives) != {row.receipt for row in listed}:
         raise ValueError("periodic_source_set_incomplete_or_duplicate")
@@ -665,12 +679,13 @@ def query_latest_cash(
     financial_api: FinancialRoute = None,
     latest_period_only: bool = False,
     recorded_cell_review: RecordedSubagents | None = None,
+    xbrl: XbrlSource | None = None,
 ) -> LatestCashResult:
     request = _latest_request(
         run, corp_code, basis, minimum_krw, latest_period_only, recorded_cell_review, financial_api
     )
     reviewer = replay_cell_review(recorded_cell_review) if recorded_cell_review else None
-    return _select_cash(
+    result = _select_cash(
         _SourceSelection(request, basis, minimum_krw),
         history,
         reports,
@@ -680,6 +695,7 @@ def query_latest_cash(
         latest_period_only,
         reviewer,
     )
+    return apply_xbrl(result, xbrl) if xbrl else result
 
 
 def _select_cash(
@@ -694,6 +710,7 @@ def _select_cash(
 ) -> LatestCashResult:
     request = selection.request
     report = None
+    selected_metadata = None
     validity = None
     correction_lookup = None
     api_result = None
@@ -704,11 +721,14 @@ def _select_cash(
         metadata = {receipt: _metadata(source) for receipt, source in archives.items()}
         target = _filing_target(selection, archives, metadata, latest_period_only)
         receipt = target.receipt
-        checked = _validity(request, receipt, target.actual_date, archives, metadata, bodies, pairs)
+        checked = _validity(
+            request, receipt, target.actual_date, archives, metadata, bodies, pairs, history=history
+        )
         if isinstance(checked, CorrectionLookup):
             correction_lookup = checked
             raise ValueError("correction_pair_evidence_required")
         validity = checked
+        selected_metadata = metadata[receipt]
         if latest_period_only:
             selection.collect(archives, metadata, reviewer)
         chosen = selection.candidate_for(target)
@@ -747,6 +767,7 @@ def _select_cash(
             selection.reviewed.cell_review_audit if selection.reviewed and report is None else None
         ),
         selected_candidate=chosen,
+        selected_metadata=selected_metadata,
     )
 
 
@@ -777,7 +798,16 @@ def latest_cell_task(
         if not request.run.earliest_date <= meta.period_end <= request.run.anchor_date:
             return None
         # A single filing must pass the same body and correction checks as final selection.
-        _validity(request, receipt, meta.period_end, archives, {receipt: meta}, bodies, ())
+        _validity(
+            request,
+            receipt,
+            meta.period_end,
+            archives,
+            {receipt: meta},
+            bodies,
+            (),
+            history=result.history,
+        )
         inspection = _SourceSelection(request, basis, result.minimum_krw)
         report = inspection.inspect(source, meta, meta.period_end)
         return pending_cell_task(report.value, report.basis, report.section)

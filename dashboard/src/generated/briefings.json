@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0275-cash-crosscheck.md",
+      "sha256": "296d354f962ebabd4e6f2cce9f613936cf7063968e744ff298fca06a2a21352f",
+      "pr": 275,
+      "issue": 274,
+      "date": "2026-12-21",
+      "stages": [
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "같은 공시에서 현금 금액 다시 확인하기",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "전수 조사에서 정정이나 낯선 표를 만나면 최신 공시 원문과 기계가 읽는 재무자료인 XBRL을 대조하고, 금액을 확정할 수 없는 회사는 이유를 남깁니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "전수 조사에서 대조가 필요한 공시를 직접 고릅니다. 원문과 XBRL이 1원이라도 다르면 둘 중 하나를 택하지 않습니다. 다시 시작하거나 저장한 여러 구간을 합칠 때도 대조 자료가 사라지거나 바뀌지 않았는지 확인합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자는 결과의 신뢰성을 우선했습니다. 에이전트는 DART가 XBRL 자료나 파일이 없다고 명시할 때만 원문 재무상태표와 현금흐름표가 같은 잔액을 가리키는지 확인하도록 정했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "조건에 미달한 회사는 금액을 확인한 회사입니다. 금액을 확인하지 못한 회사는 따로 집계합니다. 누락 없는 결과를 요청하면 한 곳이라도 보류 또는 미처리인 동안 최종 파일을 내지 않습니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "이전 조사에서 별도로 금액을 읽은 175곳 중 101곳의 XBRL 파일을 확보했습니다. 나머지 74곳은 다운로드 오류 화면만 남아 공식 자료 없음으로 셀 수 없습니다. 새로 구한 자료는 12월 9일 결과에 소급하지 않습니다. [재현 결과](https://github.com/YUJAEYUN/Dartness/issues/274)에서 실제 판정과 보류를 구분합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[대조 대상과 보류 기준](../specs/universe-cash-run.md#xbrl-recheck) · [첨부 변경 확인](../specs/latest-cash-source.md#verified-attachments)",
+              "[작업 조건과 확인 결과](https://github.com/YUJAEYUN/Dartness/issues/274) · [변경 내역](https://github.com/YUJAEYUN/Dartness/pull/275)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0273-cash-evidence.md",
       "sha256": "f7d51966cc028edd568c403e588b1d946eccd5da2c3dbdf9c502389adda06e16",
       "pr": 273,

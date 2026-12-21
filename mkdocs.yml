@@ -220,6 +220,7 @@ nav:
   - 같은 공시의 현금흐름표 기말 현금 확인: briefings/0210-closing-cash-flow.md
   - 채무증권 발행 건과 주관 이력 구분하기: briefings/0263-debt-issuance.md
   - 업무별 코드와 테스트 찾기: briefings/0265-python-layout.md
+  - 같은 공시에서 현금 금액 다시 확인하기: briefings/0275-cash-crosscheck.md
   - 공시 제목과 정정 전후의 현금 확인: briefings/0273-cash-evidence.md
   - 철회한 거래와 정기보고서 구분하기: briefings/0271-cash-withdrawals.md
   - 공시 변경과 전수 확인 범위: briefings/0268-filing-changes.md
