@@ -382,6 +382,7 @@
 [`test_full_cash_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_full_cash_evaluation.py) ·
 [`test_m1_strict_assembly.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_m1_strict_assembly.py) ·
 [`test_native_source_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_native_source_evaluation.py) ·
+[`test_recheck_market_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_recheck_market_cash.py) ·
 [`test_recorded_cash_replay.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_recorded_cash_replay.py) ·
 [`test_sample_reuse.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sample_reuse.py) ·
 [`test_saved_cash_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_saved_cash_consistency.py) ·
