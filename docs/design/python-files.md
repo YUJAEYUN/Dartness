@@ -57,7 +57,8 @@
 [`test_listed_live_check.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_listed_live_check.py) ·
 [`test_listed_universe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_listed_universe.py) ·
 [`test_profile_pool.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_profile_pool.py) ·
-[`test_profile_speed_probe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_profile_speed_probe.py)
+[`test_profile_speed_probe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_profile_speed_probe.py) ·
+[`test_registry_fields.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_registry_fields.py)
 
 ## 공시 수집과 원문 검색
 
@@ -92,6 +93,7 @@
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/__init__.py) ·
 [`test_correction_case.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_correction_case.py) ·
+[`test_coverage.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_coverage.py) ·
 [`test_dart_collect.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_dart_collect.py) ·
 [`test_dart_history.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_dart_history.py) ·
 [`test_dart_key_failover.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_dart_key_failover.py) ·
@@ -374,7 +376,9 @@
 [`test_cash_eval_2025.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025.py) ·
 [`test_cash_eval_2025_second.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_second.py) ·
 [`test_cash_eval_2025_third.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_third.py) ·
+[`test_cash_review_queue.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_review_queue.py) ·
 [`test_full_cash_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_full_cash_evaluation.py) ·
+[`test_m1_strict_assembly.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_m1_strict_assembly.py) ·
 [`test_native_source_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_native_source_evaluation.py) ·
 [`test_recorded_cash_replay.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_recorded_cash_replay.py) ·
 [`test_sample_reuse.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sample_reuse.py) ·
