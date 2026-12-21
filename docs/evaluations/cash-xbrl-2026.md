@@ -93,7 +93,7 @@
 
 ## 당일 목록을 다시 확인하는 이유 · SK리츠 {#sk-reit}
 
-12월 9일 오전 8시 48분에 저장한 법인별 공시 목록에서 최신 보고서는 [6월 말 사업보고서](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260908000397)였습니다. 법인 자체 잔액은 21,820,133,686원으로 500억 원 미만이었습니다.
+12월 9일 오전 8시 48분에 저장한 법인별 공시 목록에서 최신 보고서는 [6월 말 잔액이 표시된 재무상태표](https://dart.fss.or.kr/report/viewer.do?rcpNo=20260908000397&dcmNo=11571144&eleId=55&offset=2155060&length=30484&dtd=dart4.xsd#:~:text=21%2C820%2C133%2C686)였습니다. 법인 자체 잔액은 21,820,133,686원으로 500억 원 미만이었습니다.
 
 12월 21일에 [12월 9일 전체 목록](https://github.com/YUJAEYUN/Dartness/actions/runs/50755936298)을 다시 받았을 때 같은 날 제출한 9월 말 사업보고서가 있었습니다. [재무상태표](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261209000476&dcmNo=11696653&eleId=55&offset=2147567&length=30654&dtd=dart4.xsd#:~:text=124%2C928%2C916%2C406)와 [현금흐름표](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261209000476&dcmNo=11696653&eleId=58&offset=2221919&length=20272&dtd=dart4.xsd#:~:text=124%2C928%2C916%2C406)의 잔액은 모두 124,928,916,406원입니다. 두 보고서 중 어떤 것을 읽었는지에 따라 조건 충족 여부가 달라집니다.
 
