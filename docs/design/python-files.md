@@ -54,6 +54,7 @@
 **테스트** · `tests/companies/`
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/__init__.py) ·
+[`test_exclusions.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_exclusions.py) ·
 [`test_listed_live_check.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_listed_live_check.py) ·
 [`test_listed_universe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_listed_universe.py) ·
 [`test_profile_pool.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_profile_pool.py) ·
