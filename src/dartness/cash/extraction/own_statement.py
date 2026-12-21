@@ -26,7 +26,10 @@ _DECLARED_PERIOD = re.compile(
     r"(?P<day>[0-9]{1,2})일현재"
 )
 _ACCOUNT_HEADERS = {"과목", "계정과목", "구분"}
-_PERIOD_HINT = re.compile(r"제[0-9]+(?:\([^()]*\))?기|(?:당|전전?)기|[0-9]{4}[년.]")
+_HEADER_HINT = re.compile(
+    r"제[0-9]+(?:\([^()]*\))?기|[0-9]{4}[년.]|재무상태표|현금흐름표|연결기준|회사명[:：]"
+)
+_RELATIVE_PERIOD = re.compile(r"(?:당|전전?)기(?:기?[초말])?")
 _PERIOD_MARKERS = ("당", "전", "전전")
 _AMOUNT_CELL_ATTRS = {"align", "valign", "width", "height", "rowspan", "colspan"}
 
@@ -156,6 +159,18 @@ def _separate_caption(nodes: tuple[SourceNode, ...]) -> tuple[str | None, int]:
     raise ValueError("재무상태표 제목과 기간 표·금액 표를 확인할 수 없습니다")
 
 
+def _competing_header(row: list[SourceNode]) -> bool:
+    # A merged subheading can start in the account column. Keep ordinary account
+    # names such as 당기법인세자산 distinct from a period marker on its own.
+    cells = [_compact(node.text) for node in row]
+    return (
+        cells[0] in _ACCOUNT_HEADERS
+        or _RELATIVE_PERIOD.fullmatch(cells[0]) is not None
+        or any(_RELATIVE_PERIOD.search(cell) for cell in cells[1:])
+        or any(_HEADER_HINT.search(cell) for cell in cells)
+    )
+
+
 def _verify_header(section: str, amounts: list[list[SourceNode]]) -> None:
     def tag(node: SourceNode) -> str:
         return section[node.start : node.start + 3].lower()
@@ -168,11 +183,7 @@ def _verify_header(section: str, amounts: list[list[SourceNode]]) -> None:
     ):
         raise ValueError("금액 표의 명시된 머리글을 확인할 수 없습니다")
     for row in amounts[1:]:
-        if (
-            any(tag(node) == "<th" for node in row)
-            or _compact(row[0].text) in _ACCOUNT_HEADERS
-            or any(_PERIOD_HINT.search(_compact(node.text)) for node in row[1:])
-        ):
+        if any(tag(node) == "<th" for node in row) or _competing_header(row):
             raise ValueError("여러 머리글이 있는 금액 표는 지원하지 않습니다")
 
 
@@ -223,7 +234,7 @@ def _require_plain_amount_cell(section: str, value: SourceNode) -> None:
         or (cell.text or "").strip() != value.text
         or any(
             attribute.lower() not in _AMOUNT_CELL_ATTRS
-            and (attribute.lower(), content.strip()) != ("usermark", "F-BT10")
+            and not (attribute.lower() == "usermark" and content.strip() in {"F-BT10", "F-10"})
             for attribute, content in cell.attrib.items()
         )
     ):
