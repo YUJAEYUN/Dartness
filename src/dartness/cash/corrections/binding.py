@@ -139,6 +139,7 @@ def _check_errata_agreement(
     observed: ErrataObservation,
     metadata: tuple[NativeReportMetadata, ...],
     quarterly: bool,
+    errata_html: bytes,
 ) -> None:
     # Even matching errata can both refer to the wrong reporting period.
     for target in (native_errata, observed):
@@ -150,6 +151,10 @@ def _check_errata_agreement(
     if quarterly:
         native_changes = _compact_change_locations(native_changes)
         observed_changes = _compact_change_locations(observed_changes)
+        if native_changes != observed_changes:
+            # A secondary rendering must still match every cell of the complete XML.
+            unwrapped = read_errata(errata_html, join_wrapped_text=True)
+            observed_changes = _compact_change_locations(unwrapped.changes)
     if (
         native_errata.corrected_on,
         native_errata.first_submitted_on,
@@ -273,7 +278,7 @@ def bind_native_correction(
         native_errata.check_listing(
             original.disclosure.report_name, correction.disclosure.report_name
         )
-        _check_errata_agreement(native_errata, observed, metadata, quarterly)
+        _check_errata_agreement(native_errata, observed, metadata, quarterly, web.errata_html)
         basis = cast(CashBasis, request.key.basis)
         scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
         query = CashQuery(request.key.corp_code, actual_date, scope)

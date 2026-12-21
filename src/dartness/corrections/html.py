@@ -116,14 +116,33 @@ def read_body_history(
     return tuple(parser.entries)
 
 
+def _cell_text(parts: list[str | None], join_wraps: bool) -> str:
+    """Keep source spaces. Only the viewer's explicit BR can interrupt a word or footnote."""
+    result = []
+    for index, part in enumerate(parts):
+        if part is not None:
+            result.append(part)
+            continue
+        left = parts[index - 1] if index else None
+        right = parts[index + 1] if index + 1 < len(parts) else None
+        if join_wraps and left and right:
+            if (left[-1].isalpha() or left[-1] in ")/") and right[0].isalpha():
+                continue
+            if left[-1] in ".)" and right.startswith("(*"):
+                continue
+        result.append(" ")
+    return " ".join("".join(result).split())
+
+
 class _ErrataTables(HTMLParser):
-    def __init__(self, native: bool) -> None:
+    def __init__(self, native: bool, join_wrapped_text: bool) -> None:
         super().__init__(convert_charrefs=True)
         self.native = native
+        self.join_wraps = join_wrapped_text and not native
         self.tables: list[list[list[str]]] = []
         self.table: list[list[str]] | None = None
         self.row: list[str] | None = None
-        self.parts: list[str] | None = None
+        self.parts: list[str | None] | None = None
         self.cell_tag = ""
         self.heading: list[str] | None = None
         self.headings: list[str] = []
@@ -151,7 +170,7 @@ class _ErrataTables(HTMLParser):
                 raise ValueError("errata_cell_boundary")
             self.parts, self.cell_tag = [], tag
         elif tag == "br" and self.parts is not None:
-            self.parts.append(" ")
+            self.parts.append(None)
 
     def handle_data(self, data: str) -> None:
         if self.parts is not None:
@@ -167,7 +186,7 @@ class _ErrataTables(HTMLParser):
         elif tag in ("td", "th"):
             if self.parts is None or self.row is None or tag != self.cell_tag:
                 raise ValueError("errata_cell_boundary")
-            self.row.append(" ".join("".join(self.parts).split()))
+            self.row.append(_cell_text(self.parts, self.join_wraps and len(self.row) in (2, 3, 4)))
             self.parts = None
         elif tag == "tr":
             if self.row is None or self.table is None or self.parts is not None:
@@ -208,8 +227,10 @@ def _target(title: str) -> tuple[str, str | None]:
     return match[1], match[2]
 
 
-def read_errata(payload: bytes, *, native: bool = False) -> ErrataObservation:
-    parser = _ErrataTables(native)
+def read_errata(
+    payload: bytes, *, native: bool = False, join_wrapped_text: bool = False
+) -> ErrataObservation:
+    parser = _ErrataTables(native, join_wrapped_text)
     parser.feed(_decode(payload))
     parser.close()
     if parser.headings != ["정정신고(보고)"] or parser.heading is not None:
