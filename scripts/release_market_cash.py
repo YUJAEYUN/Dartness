@@ -16,6 +16,7 @@ from dartness.cash.workflows.survey import validate_survey_universe
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.bundle import (
     collection_array,
+    collection_integer,
     collection_object,
     collection_text,
     read_collection_json,
@@ -173,13 +174,47 @@ def _inputs(run: MarketRun) -> tuple[str, ...]:
     return tuple(files)
 
 
+def _slice_rows(
+    data: dict[str, object], settings: assembly._Run, updated: datetime
+) -> Iterator[tuple[object, assembly._Run]]:
+    """Replay each processed prefix at its batch time, including a stopped last batch."""
+    day = settings.query.execution_date
+    observed = assembly._observed(data["started_at"], day)
+    companies = collection_array(data["companies"])
+    start = cursor = collection_integer(data["start_index"])
+    end = collection_integer(data["next_index"])
+    if end - start != len(companies) or not settings.query.executed_at <= observed <= updated:
+        raise ValueError("market_slice_scope_mismatch")
+    for item in collection_array(data["batches"]):
+        batch = collection_object(item)
+        after = collection_integer(batch["next_index"])
+        at = assembly._observed(batch["executed_at"], day)
+        selected = collection_array(batch["selected_codes"])
+        if (
+            collection_integer(batch["start_index"]) != cursor
+            or not cursor <= after <= min(end, cursor + len(selected))
+            or not observed <= at <= updated
+        ):
+            raise ValueError("market_batch_scope_mismatch")
+        query = QueryRun(settings.query.request, at)
+        scope = replace(settings, full_period=True, query=query)
+        for index in range(cursor, after):
+            row = collection_object(companies[index - start])
+            if row["corp_code"] != selected[index - cursor]:
+                raise ValueError("market_batch_company_mismatch")
+            yield row, scope
+        cursor, observed = after, at
+    if cursor != end:
+        raise ValueError("market_slice_batch_gap")
+
+
 def _batch(
     run: MarketRun,
     folder: Path,
     current: UniverseSnapshot,
     settings: assembly._Run,
     closing: datetime,
-) -> tuple[assembly._Audit, list[object], assembly._Run]:
+) -> tuple[assembly._Audit, Iterator[tuple[object, assembly._Run]]]:
     raw = assembly._audit_raw(folder, settings.filings)
     if folder == run.root:
         assembly._verify_registry(raw, current.registry_sha256, run.day, current.companies)
@@ -194,10 +229,11 @@ def _batch(
     else:
         data = assembly._object_file(folder, "slice.json")
         last = assembly._observed(data["updated_at"], run.day)
-        settings = replace(settings, full_period=True, query=QueryRun(settings.query.request, last))
     if last > closing:
         raise ValueError("market_closing_before_last_batch")
-    return raw, collection_array(data["companies"]), settings
+    if folder == run.root:
+        return raw, ((item, settings) for item in collection_array(data["companies"]))
+    return raw, _slice_rows(data, settings, last)
 
 
 def _unlinked(row: dict[str, object]) -> bool:
@@ -242,8 +278,8 @@ def _direct(
     roster = {company.corp_code: company for company in current.companies}
     seen: set[str] = set()
     for folder in _folders(run):
-        raw, rows, batch = _batch(run, folder, current, settings, closing)
-        for item in rows:
+        raw, rows = _batch(run, folder, current, settings, closing)
+        for item, batch in rows:
             row = collection_object(item)
             if row["status"] == "not_processed":
                 continue
