@@ -184,6 +184,13 @@ def test_strict_assembly_accepts_verified_decisions_above_and_below_threshold(
     _assemble_complete(data, output)
     report = json.loads((output / "report.json").read_text())
     assert report["assembly"]["decision_coverage"] == "complete_within_roster"
+    regular = tmp_path / "regular"
+    assemble_cash_evaluation(
+        data.root, data.pin, data.history_start, (data.first, data.second), regular
+    )
+    saved = json.loads((regular / "report.json").read_text())
+    assert saved["survey"]["counts"] == report["survey"]["counts"]
+    assert saved["assembly"]["decision_coverage"] == "all_decided"
     assert report["survey"]["counts"] == {
         "document_match": matches,
         "document_non_match": 3 - matches,

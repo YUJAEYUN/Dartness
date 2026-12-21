@@ -1379,6 +1379,9 @@ def assemble_cash_evaluation(
     complete = counts["document_match"] + counts["document_non_match"] == len(root.roster)
     if require_complete and not complete:
         raise IncompleteCashEvaluation(counts)
+    coverage = "all_decided" if complete else "partial"
+    if require_complete:
+        coverage = "complete_within_roster"
     result: dict[str, object] = {
         "run_scope": root.report["run_scope"],
         "intake": root.report["intake"],
@@ -1390,7 +1393,7 @@ def assemble_cash_evaluation(
             **root.run.conditions,
             "slices": slices,
             "processed_count": processed,
-            "decision_coverage": "complete_within_roster" if complete else "partial",
+            "decision_coverage": coverage,
             "independent_financial_evaluation": False,
         },
         "survey": {
