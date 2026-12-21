@@ -1,0 +1,567 @@
+{
+  "mode": "market_discovery",
+  "complete": true,
+  "start": "2026-07-01",
+  "end": "2026-07-08",
+  "started_at": "2026-12-21T08:28:07.736585+00:00",
+  "collected_at": "2026-12-21T08:33:19.887838+00:00",
+  "request_count": 45,
+  "registry": {
+    "file": "registry.zip",
+    "sha256": "09ead55d8e56e89b1a6038d53021184c053307d991b18417c1d34f7a7b029fe6",
+    "observed_at": "2026-12-21T08:31:35.427737+00:00"
+  },
+  "counts": {
+    "filing_count": 4316,
+    "registered_company_count": 120359,
+    "registered_filing_company_count": 1727,
+    "registered_no_filing_count": 118632,
+    "unmatched_company_count": 0,
+    "candidate_company_count": 46,
+    "candidate_filing_count": 59
+  },
+  "unmatched_company_codes": [],
+  "candidate_filings": [
+    {
+      "corp_code": "01259418",
+      "corp_name": "대보마그네틱",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260630001121",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260630001121",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00961817",
+      "corp_name": "회계법인예원",
+      "title": "[기재정정]회계법인사업보고서 (2026.03)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000143",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000143",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01288535",
+      "corp_name": "선율회계법인",
+      "title": "[기재정정]회계법인사업보고서 (2026.03)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000301",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000301",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00159971",
+      "corp_name": "KC그린홀딩스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000397",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000397",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00362238",
+      "corp_name": "휴비스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000444",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000444",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00159564",
+      "corp_name": "한국주강",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000447",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000447",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]반기보고서 (2024.06)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000495",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000495",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]분기보고서 (2024.09)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000523",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000523",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]사업보고서 (2024.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000540",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000540",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]분기보고서 (2025.03)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000556",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000556",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]반기보고서 (2025.06)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000569",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000569",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]분기보고서 (2025.09)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000585",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000585",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01015160",
+      "corp_name": "PS일렉트로닉스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000606",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000606",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000624",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000624",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00175623",
+      "corp_name": "ES큐브",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000629",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000629",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00120030",
+      "corp_name": "GS건설",
+      "title": "[기재정정]분기보고서 (2026.03)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000631",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000631",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01153868",
+      "corp_name": "회계법인청",
+      "title": "회계법인사업보고서 (2026.03)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000653",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000653",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00806954",
+      "corp_name": "태경회계법인",
+      "title": "[기재정정]회계법인사업보고서 (2026.03)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000678",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000678",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01325429",
+      "corp_name": "지아이에스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-01",
+      "receipt": "20260701000705",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260701000705",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00146719",
+      "corp_name": "일화모직공업",
+      "title": "반기보고서 (2026.05)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000036",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000036",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00112022",
+      "corp_name": "대원화성",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000206",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000206",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00602279",
+      "corp_name": "그린플러스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000226",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000226",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00490151",
+      "corp_name": "파트론",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000296",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000296",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00411446",
+      "corp_name": "큐에스아이",
+      "title": "[기재정정]분기보고서 (2026.03)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000320",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000320",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00563518",
+      "corp_name": "비나텍",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000424",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000424",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00306162",
+      "corp_name": "상상인",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000541",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000541",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00104999",
+      "corp_name": "윌비스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-02",
+      "receipt": "20260702000587",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260702000587",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00131504",
+      "corp_name": "서한",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000164",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000164",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00131504",
+      "corp_name": "서한",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000170",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000170",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00577593",
+      "corp_name": "져스텍",
+      "title": "분기보고서 (2026.03)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000262",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000262",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00409371",
+      "corp_name": "인베니아",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000398",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000398",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00818472",
+      "corp_name": "이큐셀",
+      "title": "[기재정정]반기보고서 (2025.06)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000402",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000402",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00818472",
+      "corp_name": "이큐셀",
+      "title": "[기재정정]분기보고서 (2025.09)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000434",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000434",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00818472",
+      "corp_name": "이큐셀",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000453",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000453",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00818472",
+      "corp_name": "이큐셀",
+      "title": "[기재정정]분기보고서 (2026.03)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000459",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000459",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00614593",
+      "corp_name": "넥스트아이",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000467",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000467",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00638487",
+      "corp_name": "파수AI",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000477",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000477",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00478900",
+      "corp_name": "빅솔론",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-03",
+      "receipt": "20260703000506",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260703000506",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01671285",
+      "corp_name": "쿼드메디슨",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-06",
+      "receipt": "20260706000055",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000055",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01076107",
+      "corp_name": "정안회계법인",
+      "title": "[기재정정]회계법인사업보고서 (2026.03)",
+      "filed_on": "2026-07-06",
+      "receipt": "20260706000156",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000156",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00605328",
+      "corp_name": "씨앤지하이테크",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-06",
+      "receipt": "20260706000269",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000269",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00401731",
+      "corp_name": "LG전자",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-06",
+      "receipt": "20260706000276",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000276",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00807379",
+      "corp_name": "신흥에스이씨",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-06",
+      "receipt": "20260706000279",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000279",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01876190",
+      "corp_name": "선민회계법인",
+      "title": "회계법인사업보고서 (2026.03)",
+      "filed_on": "2026-07-06",
+      "receipt": "20260706000314",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000314",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01765292",
+      "corp_name": "회계법인아성",
+      "title": "[기재정정]회계법인사업보고서 (2026.03)",
+      "filed_on": "2026-07-06",
+      "receipt": "20260706000320",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000320",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01778311",
+      "corp_name": "애니랙티브",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260706000514",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706000514",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00351454",
+      "corp_name": "더테크놀로지",
+      "title": "[기재정정]사업보고서 (2021.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000061",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000061",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00351454",
+      "corp_name": "더테크놀로지",
+      "title": "[기재정정]사업보고서 (2022.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000068",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000068",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00265290",
+      "corp_name": "이매진",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000075",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000075",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00923826",
+      "corp_name": "일월지엠엘",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000191",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000191",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01243161",
+      "corp_name": "인산가",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000320",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000320",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00207375",
+      "corp_name": "대한뉴팜",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000351",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000351",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00409681",
+      "corp_name": "아스트",
+      "title": "[기재정정]분기보고서 (2026.03)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000425",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000425",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00694942",
+      "corp_name": "이미지스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-07",
+      "receipt": "20260707000432",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260707000432",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00132318",
+      "corp_name": "성광벤드",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-08",
+      "receipt": "20260708000008",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260708000008",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00238001",
+      "corp_name": "블루콤",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-08",
+      "receipt": "20260708000255",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260708000255",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00946030",
+      "corp_name": "로보티즈",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-08",
+      "receipt": "20260708000478",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260708000478",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "00409681",
+      "corp_name": "아스트",
+      "title": "[기재정정]분기보고서 (2026.03)",
+      "filed_on": "2026-07-08",
+      "receipt": "20260708000502",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260708000502",
+      "list_manifest": "windows/2026-07/manifest.json"
+    },
+    {
+      "corp_code": "01035942",
+      "corp_name": "메디안디노스틱",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-07-08",
+      "receipt": "20260708000510",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260708000510",
+      "list_manifest": "windows/2026-07/manifest.json"
+    }
+  ],
+  "windows": [
+    {
+      "start": "2026-07-01",
+      "end": "2026-07-08",
+      "list_manifest": "windows/2026-07/manifest.json",
+      "filing_count": 4316,
+      "request_count": 44
+    }
+  ],
+  "api_attempt_count": 45
+}
