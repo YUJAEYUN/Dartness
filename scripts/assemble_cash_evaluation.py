@@ -34,7 +34,7 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT, CashReportResult
 from dartness.cash.stored_json import CheckpointError, decode_cash_object
-from dartness.cash.verification.statements import compare_statements
+from dartness.cash.verification.statements import CLOSING_AMOUNT_UNVERIFIED, compare_statements
 from dartness.cash.verification.viewer import (
     ViewerAmountConflict,
     cash_statement_viewer_url,
@@ -786,8 +786,12 @@ def _current_family(
 def _additional_evidence(source: CashReportResult, checked: LatestCashResult) -> bool:
     """Only count comparisons recomputed from raw bytes, never a saved label or viewer."""
     comparison = source.statement_comparison
-    if comparison is not None and comparison.status == "matched":
-        return True
+    if comparison is not None:
+        # Another source can confirm the balance without resolving the closing cell we found.
+        if comparison.reason == CLOSING_AMOUNT_UNVERIFIED:
+            return False
+        if comparison.status == "matched":
+            return True
     api = checked.financial_api
     if (
         api is not None

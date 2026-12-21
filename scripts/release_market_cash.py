@@ -13,6 +13,7 @@ from dartness.cash.checkpoint import _snapshot
 from dartness.cash.stored_json import decode_cash_object
 from dartness.cash.workflows.financial_routing import parse_filings
 from dartness.cash.workflows.survey import validate_survey_universe
+from dartness.companies.exclusions import load_exclusions
 from dartness.companies.universe import ListedCompany, UniverseSnapshot
 from dartness.disclosures.bundle import (
     collection_array,
@@ -52,6 +53,8 @@ class MarketRun:
     previous_pin: str
     market: tuple[Path, ...]
     closing: Path
+    exclusions: Path | None = None
+    exclusions_pin: str | None = None
 
 
 @dataclass(frozen=True)
@@ -168,6 +171,12 @@ def _folders(run: MarketRun) -> tuple[Path, ...]:
 def _inputs(run: MarketRun) -> tuple[str, ...]:
     """Pin the exact manifests (which bind their raw responses), including slice order."""
     files = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (*run.market, run.closing)]
+    if (run.exclusions is None) != (run.exclusions_pin is None):
+        raise ValueError("market_exclusion_pin_required")
+    if run.exclusions is not None:
+        files.append(
+            hashlib.sha256(read_cash_artifact(run.exclusions, "exclusions.json")).hexdigest()
+        )
     for folder in _folders(run):
         names = ("progress.json", "report.json" if folder == run.root else "slice.json")
         files.extend(hashlib.sha256(read_cash_artifact(folder, n)).hexdigest() for n in names)
@@ -302,6 +311,36 @@ def _direct(
     )
 
 
+def _check_missing_profiles(
+    run: MarketRun,
+    roster: RosterCoverage,
+    listings: ListingCoverage,
+    after: datetime,
+    closing: datetime,
+) -> tuple[RosterCoverage, ListingCoverage]:
+    """Recheck only codes outside the roster. Never clear a changed receipt at closing."""
+    if run.exclusions is None or run.exclusions_pin is None:
+        return roster, listings
+    if not roster.recheck_codes:
+        raise ValueError("unexpected_exclusion_profiles")
+    evidence = load_exclusions(
+        run.exclusions, roster.recheck_codes, run.day, manifest_sha256=run.exclusions_pin
+    )
+    if not after <= evidence.observed_from <= evidence.observed_until <= closing:
+        raise ValueError("invalid_exclusion_observation")
+    checked = set(evidence.verified_exclusions)
+    updated = replace(
+        roster,
+        verified_exclusions=tuple(sorted(checked.union(roster.verified_exclusions))),
+        recheck_codes=evidence.recheck_codes,
+    )
+    if listings.day_changes:
+        return updated, listings
+    return updated, replace(
+        listings, recheck_codes=tuple(sorted(set(listings.recheck_codes) - checked))
+    )
+
+
 def audit_market(run: MarketRun, *, diagnose: bool = True) -> MarketAudit:
     """Diagnose source coverage without claiming financial correctness or emitting a workbook."""
     inputs = _inputs(run)
@@ -321,6 +360,13 @@ def audit_market(run: MarketRun, *, diagnose: bool = True) -> MarketAudit:
         market,
         _direct(run, current, settings, started, entries, diagnose),
         final_day=close,
+    )
+    roster, listings = _check_missing_profiles(
+        run,
+        roster,
+        listings,
+        max(current.observed_until, *(stop for _, _, stop in windows)),
+        started,
     )
     return MarketAudit(
         roster, listings, ended, prior.execution_date, inputs, cash_review_queue(entries)
@@ -400,6 +446,8 @@ def main() -> None:
     parser.add_argument("--market", type=Path, action="append", required=True)
     parser.add_argument("--closing", type=Path, required=True)
     parser.add_argument("--slice", dest="slices", type=Path, action="append", default=[])
+    parser.add_argument("--exclusions", type=Path)
+    parser.add_argument("--exclusions-pin")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path)
     mode.add_argument("--audit-only", action="store_true")
