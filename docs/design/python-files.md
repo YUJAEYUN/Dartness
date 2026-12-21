@@ -389,7 +389,8 @@
 [`test_recorded_cash_replay.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_recorded_cash_replay.py) ·
 [`test_sample_reuse.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sample_reuse.py) ·
 [`test_saved_cash_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_saved_cash_consistency.py) ·
-[`test_sk_reits_close.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sk_reits_close.py)
+[`test_sk_reits_close.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sk_reits_close.py) ·
+[`test_unverified_closing_amount.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_unverified_closing_amount.py)
 
 ## 코드 의존성 검사
 
