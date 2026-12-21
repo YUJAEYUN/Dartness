@@ -383,3 +383,41 @@ def test_document_handoff_revalidates_even_a_page_without_the_selected_receipt(
     assert failed["reason"] == "invalid_listing_bundle" and failed["attempts"] == 0
     assert len(provider.calls) == call_count
     assert not (invalid_output / "manifest.json").exists()
+
+
+def test_market_window_requires_no_registry_and_reads_the_final_page(
+    provider: Source, tmp_path: Path
+) -> None:
+    from dartness.disclosures.bundle import read_collection_json, verified_list
+
+    out = tmp_path / "market"
+    # A later date can precede an earlier receipt on a different page.
+    early = _row(LISTED, "20260330", 101, "분기보고서 (2026.03)")
+    provider.pages[(*MARCH, "2")] = _page(2, 101, [early])
+    args = _discover(out, limit="2", end="2026-03-31")
+    assert filing_tools.main([*args, "--window-only"]) == 0
+    assert [name for name, _ in provider.calls] == ["list.json", "list.json"]
+    index = json.loads((out / "manifest.json").read_bytes())
+    assert index["complete"] is True and index["mode"] == "market_window_only"
+    assert index["counts"] == {"filing_count": 101}
+    assert index["api_attempt_count"] == index["request_count"] == 2
+    assert "registry" not in index and "candidate_filings" not in index
+    assert not (out / "registry.zip").exists()
+    path = out / index["list_manifest"]
+    assert path == out / "windows/2026-03/manifest.json"
+    result = verified_list(path, read_collection_json(path))
+    assert len(result.items) == 101
+    assert early["rcept_no"] in {row.receipt for row in result.items}
+
+
+@pytest.mark.parametrize(
+    ("end", "budget", "calls"), [("2026-04-02", "4", 0), ("2026-03-31", "1", 1)]
+)
+def test_standalone_market_window_does_not_mark_partial_pages_complete(
+    end: str, budget: str, calls: int, provider: Source, tmp_path: Path
+) -> None:
+    out = tmp_path / "market"
+    assert filing_tools.main([*_discover(out, limit=budget, end=end), "--window-only"]) == 1
+    assert len(provider.calls) == calls
+    assert not (out / "manifest.json").exists()
+    assert not list(out.glob("windows/*/manifest.json"))
