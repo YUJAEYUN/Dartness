@@ -290,7 +290,8 @@
 [`test_universe_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_cash.py) ·
 [`test_universe_cash_runner.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_cash_runner.py) ·
 [`test_universe_parallel_runner.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_parallel_runner.py) ·
-[`test_universe_shared_listing.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_shared_listing.py)
+[`test_universe_shared_listing.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_shared_listing.py) ·
+[`test_withdrawal_scope.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_withdrawal_scope.py)
 
 ## 채무증권 발행과 주관 이력
 
