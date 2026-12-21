@@ -6,6 +6,7 @@ import shutil
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -14,7 +15,8 @@ from dartness.query.contract import SEOUL
 from scripts import release_market_cash
 from scripts.release_market_cash import MarketRun, audit_market, release
 from tests.cash.test_cash_checkpoint import ThreeCompanies
-from tests.evaluation.test_m1_strict_assembly import _capture
+from tests.evaluation.test_assemble_cash_evaluation import WithNoFiling
+from tests.evaluation.test_m1_strict_assembly import _capture, _Sources
 
 
 def _market(folder: Path, start: date, *, drop: bool = False) -> tuple[Path, ...]:
@@ -44,6 +46,18 @@ def _market(folder: Path, start: date, *, drop: bool = False) -> tuple[Path, ...
 
 @pytest.fixture
 def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> MarketRun:
+    # Base test only serves the second company's viewer. Give every positive a distinct link.
+    def complete_viewer(source: _Sources, url: str) -> bytes:
+        receipt = parse_qs(urlsplit(url).query)["rcpNo"][0]
+        main = WithNoFiling.web(source, url)
+        if urlsplit(url).path == "/report/viewer.do" or receipt == source.receipt(2):
+            return main
+        template = WithNoFiling.web(source, url.replace(receipt, source.receipt(2)))
+        return main + template[template.rindex(b"<script>var node1") :].replace(
+            source.receipt(2).encode(), receipt.encode()
+        )
+
+    monkeypatch.setattr(_Sources, "web", complete_viewer)
     root, pin, start = _capture(tmp_path, monkeypatch, "api", "700")
     day = ThreeCompanies().today
     # A dated, separately pinned earlier roster, with identical synthetic membership.
@@ -165,3 +179,20 @@ def test_audit_flags_lack_of_corroboration_even_for_a_nonmatch(
     assert [(row["corp_code"], row["action"]) for row in checked.review] == [
         ("00000002", "compare_evidence")
     ]
+
+
+def test_missing_amount_link_blocks_delivery_without_reclassifying_cash(
+    run: MarketRun, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "no-links"
+    folder.mkdir()
+    monkeypatch.setattr(_Sources, "web", WithNoFiling.web)
+    root, pin, _ = _capture(folder, monkeypatch, "api", "700")
+    (close,) = _market(folder / "last", run.day)
+    missing = replace(run, root=root, pin=pin, closing=close)
+    with pytest.raises(ValueError, match="highlight"):
+        release(missing, tmp_path / "file")
+    assert not (tmp_path / "file").exists()
+    assert (
+        json.loads((root / "report.json").read_bytes())["survey"]["counts"]["document_match"] == 3
+    )
