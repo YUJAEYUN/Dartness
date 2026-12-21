@@ -1,7 +1,62 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "4fd05e6b1d619662273a0c013f75ec31ce3715ea97d7f1b6d2b444b245fe8603",
+  "sha256": "13089a233437515932552033812dfe6e751afd5b26efe02d670d641597e0071c",
   "groups": [
+    {
+      "pr": 275,
+      "issue": 274,
+      "title": "같은 공시에서 현금 금액 다시 확인하기",
+      "records": [
+        {
+          "pr": 275,
+          "issue": 274,
+          "date": "2026-12-21",
+          "kind": "완료 조건",
+          "content": "원문과 XBRL 차이, 중복 항목과 재개 시 근거 누락을 보류하거나 차단",
+          "result": "확인됨",
+          "evidence": {
+            "label": "회귀 검사",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/275"
+          }
+        },
+        {
+          "pr": 275,
+          "issue": 274,
+          "date": "2026-12-21",
+          "kind": "완료 조건",
+          "content": "새 전수 실행에서 모든 법인 판정",
+          "result": "미확인",
+          "evidence": {
+            "label": "재현과 실제 조회 구분",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/274"
+          }
+        },
+        {
+          "pr": 275,
+          "issue": 274,
+          "date": "2026-12-21",
+          "kind": "사람의 개입",
+          "content": "사용자가 자료 유무와 첨부 변경은 신뢰할 수 있는 근거를 기준으로 처리하도록 위임",
+          "result": "있음",
+          "evidence": {
+            "label": "작업 조건",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/274"
+          }
+        },
+        {
+          "pr": 275,
+          "issue": 274,
+          "date": "2026-12-21",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/275"
+          }
+        }
+      ]
+    },
     {
       "pr": 273,
       "issue": 272,

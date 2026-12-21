@@ -24,6 +24,10 @@
 
 | PR | 이슈 | 확인일 | 구분 | 확인할 내용 | 결과 | 근거 |
 |---|---|---|---|---|---|---|
+| 275 | 274 | 2026-12-21 | 완료 조건 | 원문과 XBRL 차이, 중복 항목과 재개 시 근거 누락을 보류하거나 차단 | 확인됨 | [회귀 검사](https://github.com/YUJAEYUN/Dartness/pull/275) |
+| 275 | 274 | 2026-12-21 | 완료 조건 | 새 전수 실행에서 모든 법인 판정 | 미확인 | [재현과 실제 조회 구분](https://github.com/YUJAEYUN/Dartness/issues/274) |
+| 275 | 274 | 2026-12-21 | 사람의 개입 | 사용자가 자료 유무와 첨부 변경은 신뢰할 수 있는 근거를 기준으로 처리하도록 위임 | 있음 | [작업 조건](https://github.com/YUJAEYUN/Dartness/issues/274) |
+| 275 | 274 | 2026-12-21 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/275) |
 | 273 | 272 | 2026-12-21 | 완료 조건 | 저장 목록의 기존 2,719곳에서 후보 접수번호 유지, 9곳 추가 선택 | 확인됨 | [검증 기록](https://github.com/YUJAEYUN/Dartness/pull/273) |
 | 273 | 272 | 2026-12-21 | 사람의 개입 | 사용자가 두 보고서의 근거를 모두 대조한 한 쌍에 한해 다른 날 분기 정정을 허용 | 있음 | [작업 조건](https://github.com/YUJAEYUN/Dartness/issues/272) |
 | 273 | 272 | 2026-12-21 | 병합 후 문제 | 병합 후 관측 전 | 미기록 | [작업 PR](https://github.com/YUJAEYUN/Dartness/pull/273) |
