@@ -17,6 +17,7 @@ from dartness.cash.contract import (
     CashTableIssue,
     CashValue,
     FinancialApiConfig,
+    bases_for_scope,
     validate_cash_minimum,
 )
 from dartness.cash.corrections.binding import CorrectionWebInputs, bind_native_correction
@@ -320,7 +321,9 @@ def _periodic_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
     return rows
 
 
-def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
+def latest_period_rows(
+    items: tuple[Disclosure, ...], *, basis: str = "standalone"
+) -> tuple[Disclosure, ...]:
     """Listing periods narrow downloads only; native dates and relationships still certify facts."""
     rows = _periodic_title_rows(items)
     if not rows:
@@ -337,6 +340,8 @@ def latest_period_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:
         periods.setdefault(period, []).append(row)
     latest = tuple(periods[max(periods)])
     if any(row.report_name.startswith("[첨부") for row in latest):
+        if basis not in bases_for_scope("standalone"):
+            raise ValueError("unsupported_periodic_filing")
         return (attachment_body(latest),)
     return latest
 
@@ -516,7 +521,11 @@ def _listed_archives(
     if isinstance(history, MarketCompanyHistory) and request.run.request.mode != "latest":
         raise ValueError("shared_listing_requires_latest")
     items = history.replay(request.run.executed_at).items
-    listed = latest_period_rows(items) if latest_period_only else _periodic_rows(items)
+    listed = (
+        latest_period_rows(items, basis=request.key.basis)
+        if latest_period_only
+        else _periodic_rows(items)
+    )
     archives = {source.disclosure.receipt: source for source in reports}
     if len(archives) != len(reports) or set(archives) != {row.receipt for row in listed}:
         raise ValueError("periodic_source_set_incomplete_or_duplicate")

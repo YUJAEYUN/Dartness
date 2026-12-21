@@ -655,7 +655,9 @@ class CashCheckpoint:
             raise CheckpointError("checkpoint_latest_period_scope_invalid")
         listed = tuple(rows.values())
         scoped_rows = (
-            latest_period_rows(listed) if latest_period_only else periodic_candidates(listed)
+            latest_period_rows(listed, basis=self.plan.scope)
+            if latest_period_only
+            else periodic_candidates(listed)
         )
         expected = {row.receipt for row in scoped_rows}
         if (

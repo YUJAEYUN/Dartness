@@ -279,7 +279,9 @@ def _collect_sources(
         )
         history, rows = load_captured_history(manifest, files, clock())
     latest_period_only = plan.request.mode == "latest"
-    periodic = latest_period_rows(rows) if latest_period_only else periodic_candidates(rows)
+    periodic = (
+        latest_period_rows(rows, basis=basis) if latest_period_only else periodic_candidates(rows)
+    )
     if not periodic:
         raise ValueError("no_periodic_sources_in_captured_history")
     if len(periodic) > plan.max_reports_per_company:

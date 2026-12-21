@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 from dartness.cash.contract import CashTableIssue, CashValue
 from dartness.cash.extraction.own_flow import verify_own_flow
-from dartness.cash.extraction.xbrl import read_cash_facts
+from dartness.cash.extraction.xbrl import CashFacts, read_cash_facts
 from dartness.cash.workflows.filing_notices import periodic_notice
 from dartness.cash.workflows.financial_routing import api_report_code
 from dartness.disclosures.responses import CollectionError, read_archive
@@ -105,19 +105,15 @@ def _native_pair(result: LatestCashResult, value: CashValue, receipt: str) -> di
     return {"proof": "own_cash_flow", "closing": flow}
 
 
-def _compare(result: LatestCashResult, source: XbrlSource, evidence: dict[str, object]) -> str:
-    report = result.report
+def _captured_facts(
+    result: LatestCashResult, source: XbrlSource, evidence: dict[str, object]
+) -> CashFacts | None:
     meta = result.selected_metadata
-    if report is None or meta is None or result.reason or not isinstance(report.value, CashValue):
-        raise ValueError("native_cash_required")
-    value = report.value
-    if value.as_of != meta.period_end or value.issuer_krw_translation is not None:
-        raise ValueError("native_period_or_currency_mismatch")
-    evidence["native_amount_krw"] = str(value.amount_krw)
+    if meta is None:
+        raise ValueError("unbound_xbrl_source")
     if status := _absence(source.payload):
         evidence["provider_status"] = status
-        evidence.update(_native_pair(result, value, source.receipt))
-        return "native_pair"
+        return None
     facts = read_cash_facts(
         source.payload,
         receipt=source.receipt,
@@ -128,6 +124,23 @@ def _compare(result: LatestCashResult, source: XbrlSource, evidence: dict[str, o
     )
     rows = facts.closing_facts
     evidence["facts"] = [{**asdict(f), "amount": str(f.amount)} for f in rows]
+    return facts
+
+
+def _compare(result: LatestCashResult, source: XbrlSource, evidence: dict[str, object]) -> str:
+    report = result.report
+    meta = result.selected_metadata
+    facts = _captured_facts(result, source, evidence)
+    if report is None or meta is None or result.reason or not isinstance(report.value, CashValue):
+        raise ValueError("native_cash_required")
+    value = report.value
+    if value.as_of != meta.period_end or value.issuer_krw_translation is not None:
+        raise ValueError("native_period_or_currency_mismatch")
+    evidence["native_amount_krw"] = str(value.amount_krw)
+    if facts is None:
+        evidence.update(_native_pair(result, value, source.receipt))
+        return "native_pair"
+    rows = facts.closing_facts
     if len(rows) != len({f.concept for f in rows}):
         raise ValueError("duplicate_cash_facts")
     required = facts.closing if value.source_statement == "cash_flow" else facts.balance

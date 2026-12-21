@@ -397,6 +397,11 @@ _REVIEW_MESSAGES = {
     "provider_stopped": "DART 응답 오류로 조회를 중단했습니다. 아직 처리하지 않았습니다.",
     "company_limit_reached": "이번 실행의 처리 한도에 도달했습니다.",
     "basis_scope_mismatch": "요청한 재무 범위와 준비된 자료의 범위가 다릅니다.",
+    "xbrl_cash_fact_conflict": "공시 원문과 XBRL의 기말 현금 금액 또는 통화가 다릅니다.",
+    "xbrl_no_corresponding_krw_fact": "XBRL에 같은 기준의 원화 기말 잔액이 없습니다.",
+    "xbrl_duplicate_cash_facts": "XBRL에 같은 기준의 기말 잔액이 여러 번 나옵니다.",
+    "xbrl_native_pair_unverified": "XBRL이 없고 원문의 두 표에서 기말 잔액을 대조할 수 없습니다.",
+    "xbrl_native_pair_unit_conflict": "원문에 있는 두 표의 금액 단위가 다릅니다.",
     "archive_hash_mismatch": "저장된 원문 파일이 수집 기록과 다릅니다.",
     "missing_file": "DART에서 공시 원문 파일을 찾지 못했습니다.",
     "no_data": "DART에서 요청한 자료를 찾지 못했습니다.",
@@ -461,9 +466,12 @@ def review_survey_cells(
 def cash_review_row(name: str, status: str, reason: str | None) -> tuple[str, str, str]:
     if status not in ("not_processed", "needs_review"):
         raise ValueError("cash_review_outcome_required")
-    message = _REVIEW_MESSAGES.get(
-        reason or "", "공시 원문의 금액·날짜·단위·정정 근거를 확인해야 합니다."
+    default = (
+        "XBRL 자료 또는 이를 대신할 원문 두 표를 확인할 수 없습니다."
+        if (reason or "").startswith("xbrl_")
+        else "공시 원문의 금액·날짜·단위·정정 근거를 확인해야 합니다."
     )
+    message = _REVIEW_MESSAGES.get(reason or "", default)
     return name, "미처리" if status == "not_processed" else "확인 필요", message
 
 
