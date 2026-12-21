@@ -48,6 +48,7 @@
 **구현** · `src/dartness/companies/`
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/__init__.py) ·
+[`exclusions.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/exclusions.py) ·
 [`profile_pool.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/profile_pool.py) ·
 [`universe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/universe.py)
 
