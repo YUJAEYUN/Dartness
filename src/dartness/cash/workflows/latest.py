@@ -29,6 +29,7 @@ from dartness.cash.extraction.candidates import (
 )
 from dartness.cash.result import CashReportResult, FinancialCashResult
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
+from dartness.cash.workflows.filing_notices import separate_transaction
 from dartness.cash.workflows.filing_selection import FilingTarget, choose_filing
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.financial_routing import (
@@ -63,8 +64,6 @@ _LATEST_TITLE = re.compile(
 _FILING_EXTENSION = re.compile(
     r"(?:\[기재정정\])?사업보고서제출기한연장신고서\s*\((?!0000)[0-9]{4}\.(?:0[1-9]|1[0-2])\)"
 )
-_MEETING_WITHDRAWAL = re.compile(r"\[기재정정\]주주총회소집결의\s*\(임시주주총회-철회\)")
-_INSIDER_PLAN_WITHDRAWAL_TITLE = "임원ㆍ주요주주특정증권등거래계획철회보고서"
 
 
 @dataclass(frozen=True)
@@ -304,9 +303,7 @@ def periodic_candidates(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]
 def _requires_withdrawal_review(title: str) -> bool:
     if not _mentions(title, ("철회", "정정명령", "제출요구")):
         return False
-    return title != _INSIDER_PLAN_WITHDRAWAL_TITLE and not _MEETING_WITHDRAWAL.fullmatch(
-        title.strip()
-    )
+    return not separate_transaction(title)
 
 
 def _periodic_title_rows(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]:

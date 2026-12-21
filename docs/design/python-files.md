@@ -246,6 +246,7 @@
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/cash/workflows/__init__.py) ·
 [`bundle.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/cash/workflows/bundle.py) ·
+[`filing_notices.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/cash/workflows/filing_notices.py) ·
 [`filing_selection.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/cash/workflows/filing_selection.py) ·
 [`financial_api.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/cash/workflows/financial_api.py) ·
 [`financial_routing.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/cash/workflows/financial_routing.py) ·
@@ -290,7 +291,8 @@
 [`test_universe_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_cash.py) ·
 [`test_universe_cash_runner.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_cash_runner.py) ·
 [`test_universe_parallel_runner.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_parallel_runner.py) ·
-[`test_universe_shared_listing.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_shared_listing.py)
+[`test_universe_shared_listing.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_shared_listing.py) ·
+[`test_withdrawal_scope.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_withdrawal_scope.py)
 
 ## 채무증권 발행과 주관 이력
 
