@@ -19,6 +19,7 @@ from dartness.cash.contract import (
 )
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.viewer import cash_statement_viewer_url
+from dartness.cash.workflows.crosscheck import XbrlSource, apply_xbrl, expected_xbrl
 from dartness.cash.workflows.financial_routing import (
     FinancialFiling,
     FinancialRoute,
@@ -29,6 +30,7 @@ from dartness.cash.workflows.latest import (
     BodyObservation,
     CashFilingHistory,
     CorrectionPair,
+    LatestCashResult,
     _periodic_rows,
     latest_period_rows,
     periodic_candidates,
@@ -75,6 +77,15 @@ class UniverseCashPlan:
     financial_api_business_year: str | None = None
     shared_listing: bool = False
     financial_api_filings: tuple[FinancialFiling, ...] = ()
+
+    @property
+    def recheck_xbrl(self) -> bool:
+        return (
+            self.request.mode == "latest"
+            and self.scope == "standalone"
+            and self.max_api_requests is None
+            and self.max_web_requests is None
+        )
 
     def __post_init__(self) -> None:
         if type(self.shared_listing) is not bool or (
@@ -321,6 +332,37 @@ def _collect_sources(
             pairs,
             latest_period_only=latest_period_only,
         )
+    xbrl = None
+    if full_company_history or plan.recheck_xbrl:
+        choice, xbrl = _recheck_source(choice, budget)
+    table, failure = _viewer_table(choice, bodies, basis, budget)
+    return CashSurveySources(
+        basis,
+        history,
+        tuple(reports),
+        bodies,
+        pairs=pairs,
+        table_section=table,
+        xbrl=xbrl,
+        latest_period_only=latest_period_only,
+    ), failure
+
+
+def _recheck_source(
+    choice: LatestCashResult, budget: _Budget
+) -> tuple[LatestCashResult, XbrlSource | None]:
+    expected = expected_xbrl(choice)
+    if expected is None:
+        return choice, None
+    receipt, code = expected
+    payload = budget.api("fnlttXbrl.xml", {"rcept_no": receipt, "reprt_code": code})
+    source = XbrlSource(receipt, code, payload)
+    return apply_xbrl(choice, source), source
+
+
+def _viewer_table(
+    choice: LatestCashResult, bodies: tuple[BodyObservation, ...], basis: CashBasis, budget: _Budget
+) -> tuple[bytes | None, str | None]:
     table = None
     failure = None
     if choice.report is not None:
@@ -331,7 +373,7 @@ def _collect_sources(
                 cash_statement_viewer_url(
                     main,
                     choice.report.disclosure.receipt,
-                    company.corp_code,
+                    choice.request.key.corp_code,
                     basis,
                     source_statement=value.source_statement
                     if isinstance(value, CashValue)
@@ -340,15 +382,7 @@ def _collect_sources(
             )
         except (ValueError, CollectionError) as error:
             failure = str(error)
-    return CashSurveySources(
-        basis,
-        history,
-        tuple(reports),
-        bodies,
-        pairs=pairs,
-        table_section=table,
-        latest_period_only=latest_period_only,
-    ), failure
+    return table, failure
 
 
 def _select_companies(

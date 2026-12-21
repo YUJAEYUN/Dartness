@@ -100,14 +100,14 @@ def _rows(table: Table) -> list[list[dict[str, object]]]:
     ]
 
 
-def _check_spacers(cell: Cell) -> None:
+def _check_spacers(parts: tuple[str | Table, ...]) -> None:
     # A one-cell blank separator is evidence too. Retain its exact place in both trees.
-    for index, part in enumerate(cell.parts):
+    for index, part in enumerate(parts):
         if not isinstance(part, Table) or not part.empty:
             continue
-        if index == 0 or index + 1 == len(cell.parts):
+        if index == 0 or index + 1 == len(parts):
             raise ValueError("nested_errata_table")
-        adjacent = (cell.parts[index - 1], cell.parts[index + 1])
+        adjacent = (parts[index - 1], parts[index + 1])
         if (
             len(part.rows) != 1
             or len(part.rows[0]) != 1
@@ -151,7 +151,7 @@ def change_rows(table: Table) -> tuple[tuple[str, ...], ...]:
         if merged and index:
             row = (*row[:1], *rows[0][1:3], *row[1:])
         for cell in row:
-            _check_spacers(cell)
+            _check_spacers(cell.parts)
         if len(row) != 5 or any(not cell.text.strip() for cell in row):
             raise ValueError("incomplete_errata_changes")
         changes.append(tuple(cell.text for cell in row))
@@ -170,8 +170,7 @@ def read_details(
     for part in appendix:
         if isinstance(part, Table):
             part.check_grid()
-            if part.empty:
-                raise ValueError("incomplete_errata_changes")
+    _check_spacers(appendix)
     # Header wording and the location column use the existing whitespace comparison.
     rows = tuple(
         tuple(

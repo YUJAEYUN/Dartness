@@ -20,6 +20,7 @@ from dartness.cash.evidence import STATEMENT_CONFLICT, CellAudit
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
 from dartness.cash.verification.viewer_result import attach_verified_viewer
+from dartness.cash.workflows.crosscheck import XbrlSource, apply_xbrl
 from dartness.cash.workflows.financial_routing import FinancialRoute
 from dartness.cash.workflows.latest import (
     BodyObservation,
@@ -45,6 +46,7 @@ class CashSurveySources:
     pairs: tuple[CorrectionPair, ...] = ()
     table_section: bytes | None = None
     latest_period_only: bool = False
+    xbrl: XbrlSource | None = None
 
 
 @dataclass(frozen=True)
@@ -333,6 +335,7 @@ def _query_company(
             source.pairs,
             financial_api=financial_api,
             latest_period_only=source.latest_period_only,
+            xbrl=source.xbrl,
             recorded_cell_review=(
                 reviews.get(company.corp_code) if source.latest_period_only else None
             ),
@@ -448,6 +451,8 @@ def review_survey_cells(
         if audit is not None and audit.reason.startswith("cell_execution_"):
             checks.append(CashSurveyEntry(company, failure=audit.reason, execution_audit=audit))
         else:
+            if source.xbrl is not None:
+                reviewed = apply_xbrl(reviewed, source.xbrl)
             result = attach_cash_table(reviewed, source.bodies, source.table_section)
             checks.append(CashSurveyEntry(company, result=result))
     return tuple(checks)

@@ -8,7 +8,7 @@ import os
 import re
 import tempfile
 from collections.abc import Callable, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -19,6 +19,7 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.stored_json import CheckpointError as CheckpointError
 from dartness.cash.stored_json import cash_object as _obj
 from dartness.cash.stored_json import decode_cash_object as _decode
+from dartness.cash.workflows.crosscheck import XbrlSource, expected_xbrl
 from dartness.cash.workflows.financial_routing import filing_settings
 from dartness.cash.workflows.latest import (
     BodyObservation,
@@ -27,6 +28,7 @@ from dartness.cash.workflows.latest import (
     latest_period_rows,
     periodic_candidates,
     quarterly_correction_lookup,
+    query_latest_cash,
 )
 from dartness.cash.workflows.survey import (
     CashSourceFailure,
@@ -121,11 +123,16 @@ def financial_request_key(endpoint: str, params: dict[str, str]) -> str:
     return hashlib.sha256(_encode({"endpoint": endpoint, "params": params})).hexdigest()
 
 
+def _recheck_settings(plan: UniverseCashPlan) -> dict[str, bool]:
+    return {"xbrl_recheck": True} if plan.recheck_xbrl else {}
+
+
 def _require_checkpoint_plan(data: dict[str, object], plan: UniverseCashPlan) -> None:
     filings = {key: data[key] for key in ("financial_api_filings",) if key in data}
     if (
         data.get("version") != "cash-checkpoint-v1"
         or data.get("plan_sha256") != plan_fingerprint(plan)
+        or data.get("xbrl_recheck", False) is not plan.recheck_xbrl
         or filings != filing_settings(plan.financial_api_filings)
         or data.get("code_sha256") != code_fingerprint()
     ):
@@ -287,6 +294,7 @@ class CashCheckpoint:
                     "version": "cash-checkpoint-v1",
                     "plan_sha256": plan_fingerprint(self.plan),
                     **filing_settings(self.plan.financial_api_filings),
+                    **_recheck_settings(self.plan),
                     "code_sha256": code_fingerprint(),
                     "execution_date": now.astimezone(SEOUL).date().isoformat(),
                     "created_at": now.isoformat(),
@@ -535,6 +543,17 @@ class CashCheckpoint:
                 }
                 for b in source.bodies
             ],
+            **(
+                {
+                    "xbrl": {
+                        "receipt": source.xbrl.receipt,
+                        "report_code": source.xbrl.report_code,
+                        "blob": self._blob(source.xbrl.payload),
+                    }
+                }
+                if source.xbrl
+                else {}
+            ),
             "same_day_correction": self._save_correction(source),
             "table": self._blob(source.table_section) if source.table_section is not None else None,
         }
@@ -682,7 +701,7 @@ class CashCheckpoint:
                     saved_by or now,
                 ),
             )
-        return CashSurveySources(
+        restored = CashSurveySources(
             cast(CashBasis, basis),
             history,
             tuple(reports),
@@ -692,6 +711,40 @@ class CashCheckpoint:
             if data["table"] is not None
             else None,
             latest_period_only=latest_period_only,
+        )
+
+        return self._restore_xbrl(restored, data, base, now)
+
+    def _restore_xbrl(
+        self, source: CashSurveySources, data: dict[str, object], base: Path, now: datetime
+    ) -> CashSurveySources:
+        required = None
+        if self.plan.recheck_xbrl:
+            selected = query_latest_cash(
+                QueryRun(self.plan.request, now),
+                source.reports[0].disclosure.corp_code,
+                source.basis,
+                self.plan.minimum_krw,
+                source.history,
+                source.reports,
+                source.bodies,
+                source.pairs,
+                latest_period_only=source.latest_period_only,
+            )
+            required = expected_xbrl(selected)
+        if required is None and "xbrl" not in data:
+            return source
+        row = _obj(data.get("xbrl"))
+        if set(row) != {"receipt", "report_code", "blob"} or required != (
+            row["receipt"],
+            row["report_code"],
+        ):
+            raise CheckpointError("checkpoint_xbrl_source_mismatch")
+        return replace(
+            source,
+            xbrl=XbrlSource(
+                _text(row["receipt"]), _text(row["report_code"]), self._get_blob(row["blob"], base)
+            ),
         )
 
     def _restore(self, source: Path, expected: str, now: datetime) -> None:
@@ -718,6 +771,7 @@ class CashCheckpoint:
             "financial",
             "last_provider_stop",
             *filing_settings(self.plan.financial_api_filings),
+            *_recheck_settings(self.plan),
         }
         if set(data) != expected_fields:
             raise CheckpointError("checkpoint_version_fields_required")

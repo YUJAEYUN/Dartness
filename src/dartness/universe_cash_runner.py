@@ -247,7 +247,9 @@ class _RunRecorder:
                 record.update(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
             # Full company profiles contain fields outside this evaluation's retained scope.
             if endpoint != "company.json":
-                suffix = ".zip" if endpoint in ("corpCode.xml", "document.xml") else ""
+                suffix = (
+                    ".zip" if endpoint in ("corpCode.xml", "document.xml", "fnlttXbrl.xml") else ""
+                )
                 name = f"raw/api-{request_number:05}-{endpoint}{suffix}"
                 self.save(name, payload)
                 record["file"] = name

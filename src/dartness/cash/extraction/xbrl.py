@@ -37,6 +37,10 @@ class CashFacts:
         return matches[0].amount
 
     @property
+    def closing_facts(self) -> tuple[XbrlFact, ...]:
+        return tuple(f for f in self.facts if f.concept in (_BALANCE, _CLOSING))
+
+    @property
     def balance(self) -> Decimal | None:
         # This tag alone does not identify the statement it is presented on.
         return self._won(_BALANCE)
