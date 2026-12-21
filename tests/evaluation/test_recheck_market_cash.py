@@ -326,3 +326,46 @@ def test_closing_only_filing_changes_a_nonmatch_to_a_candidate(
     assert row.result.report.query.as_of.isoformat() == f"{old_year + 1}-09-30"
     assert json.loads((root / "report.json").read_bytes()) == old_report
     assert result.to_dict()["status"] == "comparison_only"
+
+
+def test_audit_replays_each_slice_batch_at_its_own_execution_time(
+    run: MarketRun, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts import release_market_cash
+
+    # Reuse the synthetic transports and prior roster. Split the three companies 1 + (1, 1).
+    current = _now() - timedelta(hours=2)
+
+    def clock() -> datetime:
+        nonlocal current
+        current += timedelta(milliseconds=1)
+        return current
+
+    root, part = tmp_path / "single", tmp_path / "two-batches"
+    config = json.loads(os.environ["UNIVERSE_CASH_CONFIG"])
+    config["execution"]["max_companies"] = 1
+    monkeypatch.setattr(runner, "_now", clock)
+    monkeypatch.setenv("OUTPUT_DIR", str(root))
+    monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
+    assert runner.main() == 0
+    pin = json.loads((root / "report.json").read_bytes())["checkpoint"]["sha256"]
+    config["slice"] = {"roster_sha256": pin, "start_index": 1, "max_batches": 2}
+    monkeypatch.setenv("REUSE_DIR", str(root))
+    monkeypatch.setenv("OUTPUT_DIR", str(part))
+    monkeypatch.setenv("UNIVERSE_CASH_CONFIG", json.dumps(config))
+    assert runner.main() == 0
+    path = part / "slice.json"
+    data = json.loads(path.read_bytes())
+    first, second = data["batches"]
+    assert first["executed_at"] < second["executed_at"] < data["updated_at"]
+    split = replace(run, root=root, pin=pin, slices=(part,))
+    monkeypatch.setattr(release_market_cash, "_now", _now)
+    receipt = release_market_cash.release(split, tmp_path / "delivery")
+    assert receipt["match_count"] == 3
+    diagnostic = audit_market(split)
+    assert diagnostic.complete and not diagnostic.review
+
+    # A changed batch time must not be silently replaced by the company's own claim.
+    first["executed_at"] = second["executed_at"]
+    path.write_text(json.dumps(data))
+    assert [item["corp_code"] for item in audit_market(split).review] == ["00000002"]
