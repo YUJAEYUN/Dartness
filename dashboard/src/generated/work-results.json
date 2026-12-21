@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "6d5a3bb9e7f1d7e8c98db20237f38e4df8a544b7363b5d70348c4ac0ea22e42e",
+  "sha256": "22574163f8126535872901a8bda1fe1ced9c11deb7b46d810aa765e71555223c",
   "groups": [
+    {
+      "pr": 271,
+      "issue": 270,
+      "title": "철회한 거래와 정기보고서 구분하기",
+      "records": [
+        {
+          "pr": 271,
+          "issue": 270,
+          "date": "2026-12-21",
+          "kind": "완료 조건",
+          "content": "보류 145곳 재조사, 86곳에서 최신 보고서 추가 선택, 기존 2,633곳의 접수번호 유지",
+          "result": "확인됨",
+          "evidence": {
+            "label": "재검증 기록",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/271"
+          }
+        },
+        {
+          "pr": 271,
+          "issue": 270,
+          "date": "2026-12-21",
+          "kind": "사람의 개입",
+          "content": "사용자가 철회·정정으로 멈춘 145곳부터 조사하도록 요청",
+          "result": "있음",
+          "evidence": {
+            "label": "작업 조건",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/270"
+          }
+        },
+        {
+          "pr": 271,
+          "issue": 270,
+          "date": "2026-12-21",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/271"
+          }
+        }
+      ]
+    },
     {
       "pr": 268,
       "issue": 267,

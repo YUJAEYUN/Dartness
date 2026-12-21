@@ -18,7 +18,7 @@
 
 - [한 공시의 두 잔액이 다르면](specs/cash-query-contract.md#statement-comparison) 판정을 보류합니다. [독립 검토](specs/cash-cell-review.md#statement-review)로 두 칸을 다시 찾을 수 있습니다. [원문 36건 대조와 두 세션의 9건 평가](evaluations/cash-cell-review-2026.md#statement-comparison)를 구분합니다.
 
-- [현금 조회의 공시 구분](specs/latest-cash-source.md#filing-withdrawals)은 제출기한 연장 신고와 임시주총 소집 철회를 이력에 보존합니다. [원문 후보와 실제 금액 검증](specs/latest-cash-source.md#notice-check)을 구분합니다. 대상이 불명확한 철회는 보류합니다.
+- [철회·정정으로 멈춘 145곳](specs/latest-cash-source.md#notice-replay-145) 중 132곳은 최신 보고서를 고를 수 있습니다. 철회신고서 12곳의 제출사유와 탑선의 정정 관계는 별도로 확인했습니다. [전수 재검증](https://github.com/YUJAEYUN/Dartness/issues/269)에서 자동 판정과 사후 대조를 구분합니다.
 
 - [최신·분할 조회에서 검토를 켜면](specs/cash-cell-review.md#native-parent) 부모가 한 번에 한 역할씩 세션을 연결할 수 있습니다. [저장 자료로 원래 명단과 검토 기록을 대조](evaluations/cash-cell-review-2026.md#native-parent)했습니다. 기본 실행과 GitHub Actions에서는 세션을 부르지 않습니다.
 

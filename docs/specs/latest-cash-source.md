@@ -65,7 +65,7 @@
 
 뉴인텍의 저장된 공시 목록에는 거래계획 철회 `20260427000416`과 2026.09 분기보고서 `20261116000702`가 따로 있습니다. 거래계획 철회 행은 이력에 보관하고 분기보고서의 원문에서 재무 기준일·법인 범위·단위·금액·관련 정정을 검증합니다. [저장한 실제 목록](https://github.com/YUJAEYUN/Dartness/blob/abe2e5cad7b8c7270cdc89e8ba991070156dbb1d/raw/api-00123-list.json) · [이슈 #200](https://github.com/YUJAEYUN/Dartness/issues/200)
 
-12월 9일에 저장한 2,768곳의 목록을 같은 기준으로 다시 읽었습니다. 철회·명령 관련 보류 145곳 중 102곳은 같은 사유로 보류됐고, 2곳은 다른 정기보고서 형식 문제로 보류됐습니다. 41곳은 원문 확인 후보에 올랐습니다. 뉴인텍은 실제 목록·원문 ZIP·공식 본문을 다시 적용해 2026-09-30 법인 자체 현금및현금성자산을 1,038,137,782원으로 판정했습니다. 공식 별도재무상태표의 원 단위 금액도 일치해 500억 원 기준 미충족을 확인했습니다. 목록 대조에서 새로 찾은 나머지 후보의 금액은 별도 검증 대상입니다. [원문 수집](https://github.com/YUJAEYUN/Dartness/actions/runs/48210071008) · [공식 별도재무상태표](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000702&dcmNo=11658506&eleId=26&offset=562096&length=27874&dtd=dart4.xsd) · [검증 기록 #200](https://github.com/YUJAEYUN/Dartness/issues/200)
+이슈 #200 당시 12월 9일에 저장한 2,768곳의 목록을 같은 기준으로 다시 읽었습니다. 철회·명령 관련 보류 145곳 중 102곳은 같은 사유로 보류됐고, 2곳은 다른 정기보고서 형식 문제로 보류됐습니다. 41곳은 원문 확인 후보에 올랐습니다. 뉴인텍은 실제 목록·원문 ZIP·공식 본문을 다시 적용해 2026-09-30 법인 자체 현금및현금성자산을 1,038,137,782원으로 판정했습니다. 공식 별도재무상태표의 원 단위 금액도 일치해 500억 원 기준 미충족을 확인했습니다. 목록 대조에서 새로 찾은 나머지 후보의 금액은 별도 검증 대상입니다. [원문 수집](https://github.com/YUJAEYUN/Dartness/actions/runs/48210071008) · [공식 별도재무상태표](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261116000702&dcmNo=11658506&eleId=26&offset=562096&length=27874&dtd=dart4.xsd) · [검증 기록 #200](https://github.com/YUJAEYUN/Dartness/issues/200)
 
 <a id="notice-check"></a>
 
@@ -84,6 +84,26 @@
 | [현대사료](https://github.com/YUJAEYUN/Dartness/actions/runs/49481081007) | 20261113001027, 10062~10064행 | [7,355,429,335원](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001027&dcmNo=11654933&eleId=26&offset=515371&length=31185&dtd=dart4.xsd#:~:text=7%2C355%2C429%2C335) |
 
 새로 받은 원문을 12월 9일 당시 판정에 소급해서 넣지 않습니다. [이슈 #252](https://github.com/YUJAEYUN/Dartness/issues/252)에서 검증 범위와 남은 한계를 확인합니다.
+
+<a id="notice-replay-145"></a>
+### 철회·정정으로 멈춘 145곳 재조사
+
+2026년 12월 9일에 보류한 145곳의 목록 183페이지, 11,283건을 대조했습니다. 제출기한 연장 신고를 제외한 정기보고서 654건 중 철회 표시가 있는 보고서는 없었습니다.
+
+| 목록을 확인한 결과 | 법인 수 | 원문을 대조한 범위 |
+|---|---:|---|
+| 기존 코드로도 최신 보고서를 고름 | 46 | 500억 원 이상 4곳, 미만 41곳. 한성크린텍은 두 표의 금액이 달라 보류했습니다. |
+| 별개 거래의 철회·정정을 구분해 새로 고름 | 86 | 7곳은 500억 원 이상이었습니다. 78곳은 재무상태표와 XBRL에서 기준 미만을 관찰했고 [씨엑스아이](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261130001574&dcmNo=11683719&eleId=57&offset=464803&length=300&dtd=dart4.xsd#:~:text=%EB%B3%84%EB%8F%84%20%EC%9E%AC%EB%AC%B4%EC%A0%9C%ED%91%9C%EB%8A%94%20%EC%9E%91%EC%84%B1%ED%95%98%EC%A7%80%20%EC%95%8A%EC%8A%B5%EB%8B%88%EB%8B%A4)는 별도 재무제표를 작성하지 않았습니다. |
+| 철회신고서 제목에 대상이 없어 보류 | 12 | 제출사유를 열어 유상증자 10곳, 채무증권 발행 1곳, 합병 1곳을 확인했습니다. [롯데렌탈의 철회 대상](https://dart.fss.or.kr/report/viewer.do?rcpNo=20260127000018&dcmNo=10980626&eleId=1&offset=398&length=3975&dtd=dart4.xsd#:~:text=%EB%B3%B8%20%EC%B1%84%EB%AC%B4%EC%A6%9D%EA%B6%8C%EC%9D%98%20%EB%B0%9C%ED%96%89%EC%9D%84%20%EC%B2%A0%ED%9A%8C)과 [현금 89,036,911,416원](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113000762&dcmNo=11654269&eleId=54&offset=2190492&length=32279&dtd=dart4.xsd#:~:text=89%2C036%2C911%2C416)을 따로 확인했습니다. |
+| 같은 기간에 첨부추가와 기재정정이 있어 보류 | 1 | 탑선의 [정정 전](https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001091&dcmNo=11165489&eleId=21&offset=322851&length=111138&dtd=dart4.xsd#:~:text=%ED%98%84%EA%B8%88%EB%B0%8F%ED%98%84%EA%B8%88%EC%84%B1%EC%9E%90%EC%82%B0,13%2C255%2C192%2C423)과 [정정 후](https://dart.fss.or.kr/report/viewer.do?rcpNo=20260430001147&dcmNo=11358351&eleId=23&offset=1051607&length=111138&dtd=dart4.xsd#:~:text=%ED%98%84%EA%B8%88%EB%B0%8F%ED%98%84%EA%B8%88%EC%84%B1%EC%9E%90%EC%82%B0,13%2C255%2C192%2C423) 현금은 13,255,192,423원으로 같았습니다. |
+
+전체 2,768곳의 목록 3,269페이지에서 기존 2,633곳의 후보 접수번호는 바뀌지 않았습니다. 변경 후 2,719곳에서 후보를 골랐습니다. 같은 기간에 여러 버전이 있으면 정정 관계를 계속 확인합니다. 후보를 골랐다고 조건을 충족한 것은 아닙니다.
+
+[대한항공의 정정 요구](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260706100006)는 합병에 관한 증권신고서가 대상입니다. 12월 9일 목록과 12월 21일에 추가 수집한 정기보고서 원문을 함께 읽어 [대한항공의 9월 말 잔액](https://dart.fss.or.kr/report/viewer.do?rcpNo=20261113001034&dcmNo=11654950&eleId=68&offset=2527768&length=44547&dtd=dart4.xsd#:~:text=1%2C507%2C586%2C522%2C705) 등 7곳을 최신 조회 경로에서 확인했습니다. 롯데렌탈은 보고서 한 건의 금액만 별도로 대조했습니다.
+
+[원문 수집 1](https://github.com/YUJAEYUN/Dartness/actions/runs/50727570884) · [2](https://github.com/YUJAEYUN/Dartness/actions/runs/50727574695) · [3](https://github.com/YUJAEYUN/Dartness/actions/runs/50727578654) · [4](https://github.com/YUJAEYUN/Dartness/actions/runs/50727581685) · [조사 기록 #270](https://github.com/YUJAEYUN/Dartness/issues/270)
+
+사후 대조에는 공개 화면과 XBRL 비교도 포함했습니다. 전체 원문 파일과 모든 정정 관계를 재검증한 범위와 구분합니다. 12월 9일 당시의 판정을 덮어쓰거나 [누락 없는 전수 결과](universe-cash-run.md#complete-roster)로 발행하지 않습니다.
 
 ## 코드·결과와 한계
 
