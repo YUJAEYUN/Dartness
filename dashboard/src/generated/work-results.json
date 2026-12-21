@@ -1,7 +1,50 @@
 {
   "source": "docs/work-results.md",
-  "sha256": "6299f9a2a55cb6c0ff0a0cbaafc38ca52857e786d07b9d9c6f45034d645927cc",
+  "sha256": "6d5a3bb9e7f1d7e8c98db20237f38e4df8a544b7363b5d70348c4ac0ea22e42e",
   "groups": [
+    {
+      "pr": 268,
+      "issue": 267,
+      "title": "공시 변경과 전수 확인 범위",
+      "records": [
+        {
+          "pr": 268,
+          "issue": 267,
+          "date": "2026-12-21",
+          "kind": "완료 조건",
+          "content": "저장한 목록 8개에서 늦게 보인 공시 1건 확인, 미달을 포함한 전수 판정 검사와 보류 시 최종 파일 발행 차단",
+          "result": "확인됨",
+          "evidence": {
+            "label": "도구와 검증 사례",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/268"
+          }
+        },
+        {
+          "pr": 268,
+          "issue": 267,
+          "date": "2026-12-21",
+          "kind": "사람의 개입",
+          "content": "사용자가 한 곳도 놓치지 않도록 전수 결과의 발행 조건을 강화하도록 요청",
+          "result": "있음",
+          "evidence": {
+            "label": "작업 조건",
+            "url": "https://github.com/YUJAEYUN/Dartness/issues/267"
+          }
+        },
+        {
+          "pr": 268,
+          "issue": 267,
+          "date": "2026-12-21",
+          "kind": "병합 후 문제",
+          "content": "병합 후 관측 전",
+          "result": "미기록",
+          "evidence": {
+            "label": "작업 PR",
+            "url": "https://github.com/YUJAEYUN/Dartness/pull/268"
+          }
+        }
+      ]
+    },
     {
       "pr": 265,
       "issue": 264,

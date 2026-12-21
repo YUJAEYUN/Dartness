@@ -5,6 +5,7 @@
 | 작업 | 먼저 읽을 문서 |
 |---|---|
 | 제품 방향·업무 수행·코드 보강 판단 | [업무 수행 기준](../specs/agent-work-contract.md), [실행 매뉴얼과 전수 검증 기록](../design/architecture.md). 런타임은 Codex/Claude Code, CLI는 도구 호출 방식. 현금은 검증 사례이며 임의 요청 자동 지원은 미완료 |
+| 공시 변경과 전수 확인 | [저장한 목록 비교](../guides/filing-tools.md#changes) · [누락 없는 조회의 발행 조건](../specs/universe-cash-run.md#complete-roster) · [실행 방법](../guides/cash-checkpoint.md). 공시 변화만으로 전원 판정 여부를 알 수 없습니다. |
 | 채무증권 발행·주관 관계 | [저장 기준과 표본 대조](../specs/debt-issuance.md), src/dartness/debt/, tests/debt/. 검토한 발행과 참여만 저장하며 인수액이나 현재 잔액을 추정하지 않음 |
 | 코드 역할·의존성 경계 | [업무별 파일 목록](../design/python-files.md), [Python 탐색 지도](../design/python-layout.md), [자동 검사 규칙](../consistency.md#arch-001). cash/contract.py·result.py·evidence.py와 extraction/verification/workflows, tests/architecture/test_cash_architecture.py. 정적 import 검사와 실제 권한 격리를 구분 |
 | 현금 조회 순서와 중단 시 결과 | [단계별 코드와 테스트](../design/python-layout.md#cash-workflow), [전수 실행](../specs/universe-cash-run.md), [저장과 재개](../specs/cash-checkpoint.md), [금액 칸 검증](../specs/cash-cell-review.md). tests/cash/workflows/test_cash_workflow_contract.py, tests/cash/workflows/test_cash_execution_contract.py |

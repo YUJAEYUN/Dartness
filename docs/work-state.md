@@ -4,6 +4,8 @@
 
 ## 현재 상태
 
+- [현금 M1](https://github.com/YUJAEYUN/Dartness/milestone/1)을 마쳤습니다. 12월 9일 2,768곳 중 392곳은 금액을 판정하지 못했습니다. [누락 없는 조회](specs/universe-cash-run.md#complete-roster)를 요청하면 이 자료로는 최종 파일을 만들 수 없습니다.
+
 - [업무별 파일 목록](design/python-files.md)에서 코드와 테스트를 함께 찾습니다. 공통 처리와 현금·채무증권의 [의존성 검사](consistency.md#arch-002)는 기존 Python 테스트에서 실행합니다.
 
 - [채무증권 발행과 주관 이력](specs/debt-issuance.md)은 원문을 검토한 발행 건을 저장합니다. 23개사 표본을 재검증했습니다. 새 공시의 자동 연결과 외부 저장소는 아직 적용하지 않았습니다.
@@ -46,14 +48,14 @@
 - 연간 보고서의 [공식 재무제표 절](specs/cash-table-extraction.md#standalone-annual-format)에서 법인 자체 재무상태표의 날짜·단위·금액 칸을 확인할 수 있습니다. 질경이·프로젠·제노텍의 현금과 판도라티비의 기간 충돌을 저장 원문으로 검증했습니다. [작업 브리핑](briefings/0208-own-balance-format.md)
 - 같은 날 제출된 분기보고서 원본과 정정본의 공식 관계가 확인되면 일괄 수집기가 정정표를 가져옵니다. 저장·재개에서 같은 출처와 관측 시각으로 정정본의 금액을 다시 검증합니다. [같은 날의 분기보고서 정정](specs/latest-cash-source.md#same-day-quarterly-correction) · [작업 이슈 #213](https://github.com/YUJAEYUN/Dartness/issues/213)
 - 재무상태표에서 계정 부재를 확인하면 같은 공시의 [현금흐름표 당기말](specs/cash-table-extraction.md#closing-cash-flow)을 검증합니다. 엑셀에 근거가 된 표를 표시하고 해당 금액으로 연결합니다. [금융업 현금 기준 #57](https://github.com/YUJAEYUN/Dartness/issues/57)
-- 에이전트 런타임은 Codex·Claude Code를 활용하는 방향이며 현재 네이티브 연결 근거는 Codex 사례입니다. 전체 도구 권한 제한·모든 어려운 공시의 자동 검토는 [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)에 남습니다.
+- Codex·Claude Code에서 기존 도구를 조합합니다. 현재 네이티브 연결 근거는 Codex 사례입니다. [검토 세션 전체의 권한 제한](https://github.com/YUJAEYUN/Dartness/issues/266)은 별도로 검증합니다.
 
 ## 진행 중인 작업
 
 - 전체 등록법인의 공시 후보 탐색과 현금 전수 조회에서 DART가 호출 한도 초과를 반환하면 다음 키로 이어갑니다. 예산과 체크포인트에는 전환에 사용한 모든 요청을 포함합니다. [키 전환 계약](specs/filing-tools.md#api-key-failover) · [작업 이슈 #203](https://github.com/YUJAEYUN/Dartness/issues/203)
 - 실제 업무에서 도구를 조합해 필요한 공시 근거에 도달하는지 확인합니다. [실제 표 구조 평가](evaluations/cash-cell-review-2026.md#public-table-structure)에서 병합 머리글과 단위 표의 위치를 확인했습니다. 중첩·긴 병합의 거절과 추가 검증 범위는 [도구 개선 이슈 #172](https://github.com/YUJAEYUN/Dartness/issues/172)에서 이어갑니다.
 - 기존 도구로 수행 가능한 부분부터 확인하고 범용 엔진·등록형 모듈·고정 기능 목록을 먼저 구현하지 않습니다. 반복 가치나 정확성 필요가 확인된 처리만 검증 후 코드로 남깁니다.
-- 현금 M1에서 검토 세션 전체의 도구·파일·통신 권한을 강제로 제한하고 그 상태로 두 세션을 시험하는 일은 #126에 남아 있습니다. [M1](https://github.com/YUJAEYUN/Dartness/milestone/1) · [이슈 #126](https://github.com/YUJAEYUN/Dartness/issues/126)
+- [M2](https://github.com/YUJAEYUN/Dartness/milestone/2)는 변경된 공시와 명부·기간 변화로 다시 조사할 법인을 골라 전체 재계산과 비교합니다. [목록 비교](guides/filing-tools.md#changes)는 첫 단계입니다. 자동 갱신과 전체 재계산 대조는 남아 있습니다.
 - 최신 현금 조회에 전체 공시 목록을 법인별로 나눠 쓰는 시범 경로를 연결합니다. 다음 확인은 더 긴 실제 기간에서 개별 조회와의 일치, 공유 목록과 원문의 저장·재개입니다. [공유 목록 계약](specs/universe-cash-run.md#shared-market-listing)
 
 ## 다음에 정할 것

@@ -8,6 +8,7 @@
 | 재무제표 원본에서 지정한 항목의 금액 확인 | `python -m dartness.filing_tools xbrl` | XBRL ZIP과 그 해시, 법인 코드, 시점 또는 기간, 재무 범위, 항목 코드 |
 | 한 법인이 기간 안에 어떤 공시를 제출했는지 확인 | `python -m dartness.filing_tools list` | DART 법인 코드 8자리, 제출일 범위, 최대 호출 수, 새 저장 폴더 |
 | 전체 등록법인에서 정기보고서 후보 찾기 | `python -m dartness.filing_tools discover` | 제출일 범위, 최대 호출 수, 새 저장 폴더 |
+| 전과 달라진 공시 찾기 | `python -m dartness.filing_tools changes` | 검증할 목록 파일과 저장할 SQLite 파일 |
 | 접수번호를 아는 공시 원문 가져오기 | `python -m dartness.filing_tools document` | 접수번호 14자리, 새 저장 폴더 |
 
 저장소 루트에서 실행합니다. `PYTHONPATH=src`는 저장소 안의 Python 코드를 사용하라는 뜻입니다. 실제 수집 전에는 `DART_API_KEY`를 실행 환경에 준비합니다. 예비 키가 있으면 `DART_API_KEY_2`, `DART_API_KEY_3`로 추가합니다. 각 명령의 `--help`는 키와 네트워크 없이 열립니다. 아래 번호는 사용법을 보여주기 위한 예시입니다.
@@ -120,6 +121,22 @@ PYTHONPATH=src python -m dartness.filing_tools document \
 원문 도구는 월별 목록의 보존 응답을 다시 확인하고 해당 접수번호만 요청합니다. `discover`의 날짜는 공시 제출일입니다. 원하는 금액의 기준일과 범위는 원문을 확인하는 단계에서 적용합니다.
 
 GitHub Actions의 `Collect DART filings`에서도 `market_discovery`를 선택할 수 있습니다. `history_start`, `history_end`, `market_max_requests`를 설정하면 실행 결과가 별도 데이터 브랜치에 저장됩니다. 키는 이름이 같은 저장소 시크릿에서 읽습니다. 수동 실행 한 건의 작업 상한은 10분입니다. 연간 범위의 호출 수와 시간은 짧은 범위의 실측을 바탕으로 확인합니다.
+
+## 어떤 공시를 다시 봐야 하나요? {#changes}
+
+`list`가 만든 한 법인의 목록이나 `discover`가 만든 한 달의 전체 공시 목록을 사용합니다. 먼저 첫 목록을 읽고 다음 목록부터 같은 파일에 시간순으로 기록합니다. 네트워크와 API 키는 필요 없습니다.
+
+```bash
+mkdir -p work
+PYTHONPATH=src python -m dartness.filing_tools changes --database work/filings.sqlite --list-manifest work/first/manifest.json
+PYTHONPATH=src python -m dartness.filing_tools changes --database work/filings.sqlite --list-manifest work/second/manifest.json
+```
+
+`changes`에서 법인 코드와 접수번호, 원문 링크를 확인합니다. 처음 본 목록(`initial`), 새로 포착한 공시(`new`), 같은 접수번호의 내용 변경(`changed`), 다시 안 보임(`not_seen`), 재등장(`restored`)을 구분합니다. 원문의 정정·철회 관계를 확인한 뒤 금액을 판단합니다.
+
+결과를 받기 전에 연결이 끊겼다면 다음 목록으로 넘어가기 전에 마지막 입력을 다시 실행합니다. 이미 저장된 경우 `replayed`가 참이고 이번 변경은 0건입니다. `recorded_changes`에서 직전에 기록한 조사 대상을 복구합니다.
+
+각 조회 기간에 직전 종료일이 들어가야 합니다. 수집 시간이 겹치거나 목록에 빠진 페이지가 있으면 멈춥니다. 전체 공시는 달마다 별도 기록이므로 월초에는 지난달 말 자료도 따로 다시 읽습니다. 이 명령은 누락된 달을 자동으로 채우지 않습니다. [비교 기준과 한계](../specs/filing-tools.md#changes)
 
 ## 고른 공시를 현금 검증에 넘기기
 

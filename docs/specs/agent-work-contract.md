@@ -76,4 +76,4 @@ flowchart TD
 
 공시를 조사할 때는 [도구 목록과 사용법](../guides/filing-tools.md)에서 시작합니다. `catalog`로 도구를 고르고, 저장한 XML에서 `find`로 찾은 행을 `verify`로 다시 읽습니다. 새 업무를 평가하거나 누락이 의심될 때는 [검색 결과를 보지 않은 별도 검토자의 원문 대조](../guides/filing-tools.md#independent-review)도 진행합니다. 위치를 확인한 뒤에도 날짜·단위·당사자와 항목 의미는 따로 대조합니다. 다음 업무는 실제 요청을 기준으로 필요한 사실, 사용할 도구, 근거 확인 방법을 정합니다. 기존 도구가 읽지 못한 표는 [공시 표 도구 개선 이슈 #172](https://github.com/YUJAEYUN/Dartness/issues/172)에 기록된 사례부터 재현합니다.
 
-[현금 M1](https://github.com/YUJAEYUN/Dartness/milestone/1)은 도구가 실제 업무를 완수하는지 확인할 첫 사례로 유지합니다. 제품 전체를 현금 기능으로 한정하거나 이 문서 변경으로 미완료 조건을 지우지 않습니다. [업무 사례](query-types.md)는 닫힌 기능 목록이 아닌 실제 요청 기록입니다.
+[현금 M1](https://github.com/YUJAEYUN/Dartness/milestone/1)에서 상장법인 명부 처리와 원문 대조, 실사용 평가를 마쳤습니다. [M2](https://github.com/YUJAEYUN/Dartness/milestone/2)는 공시가 달라지면 관련 자료를 갱신하고 전체 재계산과 비교합니다. 누락 없는 결과를 요청받으면 [명부 전원 판정과 원문 대조](universe-cash-run.md#complete-roster)가 필요합니다. [다른 업무 사례](query-types.md)에도 필요한 공통 도구를 활용합니다.
