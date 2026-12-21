@@ -31,6 +31,7 @@ _ACTIONS = {
     ),
     "collect_sources": (
         "source_bundle_missing",
+        "missing_amount_highlight",
         "company_limit_reached",
         "archive_hash_mismatch",
         "missing_file",
@@ -53,6 +54,7 @@ _ACTIONS = {
     ),
     "no_eligible_filing": ("no_periodic_sources_in_captured_history", "period_unavailable"),
     "compare_evidence": (
+        "independent_evidence_missing",
         "source_incomplete",
         "document_viewer_amount_mismatch",
         "api_viewer_amount_mismatch",

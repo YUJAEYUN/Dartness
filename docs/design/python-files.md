@@ -384,7 +384,8 @@
 [`test_native_source_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_native_source_evaluation.py) ·
 [`test_recorded_cash_replay.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_recorded_cash_replay.py) ·
 [`test_sample_reuse.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sample_reuse.py) ·
-[`test_saved_cash_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_saved_cash_consistency.py)
+[`test_saved_cash_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_saved_cash_consistency.py) ·
+[`test_sk_reits_close.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sk_reits_close.py)
 
 ## 코드 의존성 검사
 
@@ -414,7 +415,8 @@
 [`check_reader_isolation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/check_reader_isolation.py) ·
 [`export_cash_run_review.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/export_cash_run_review.py) ·
 [`prepare_cash_filings.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/prepare_cash_filings.py) ·
-[`python_map.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/python_map.py)
+[`python_map.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/python_map.py) ·
+[`release_market_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/release_market_cash.py)
 
 **테스트** · `tests/tooling/`
 
