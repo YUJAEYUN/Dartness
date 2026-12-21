@@ -154,3 +154,24 @@ def test_rehashed_xbrl_with_identical_facts_must_match_the_root_checkpoint(
     report.write_text(report.read_text().replace(old_digest, call["sha256"]))
     with pytest.raises(ValueError):
         assemble_cash_evaluation(root, data.pin, data.history_start, (), tmp_path / "bad")
+
+
+def test_xbrl_mismatch_keeps_the_financial_api_evidence_on_hold(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _with_notice(monkeypatch, second="599")
+    root, pin, start, part = _capture(tmp_path, monkeypatch, "matched")
+    manifest = json.loads((part / "slice.json").read_bytes())
+    entry = manifest["companies"][0]
+    assert entry["status"] == "needs_review"
+    result = entry["query_result"]
+    assert result["selected_report"] is None
+    assert result["financial_api"]["document_amount_check"] == "matched"
+    output = tmp_path / "assembled"
+    assemble_cash_evaluation(root, pin, start, (part,), output)
+    assert json.loads((output / "report.json").read_bytes())["survey"]["companies"][1] == entry
+
+    del result["financial_api"]
+    (part / "slice.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError):
+        assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "bad")
