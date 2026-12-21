@@ -379,6 +379,7 @@
 [`test_cash_eval_2025_third.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_third.py) ·
 [`test_cash_market_release.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_market_release.py) ·
 [`test_cash_review_queue.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_review_queue.py) ·
+[`test_closing_cash_evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_closing_cash_evidence.py) ·
 [`test_full_cash_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_full_cash_evaluation.py) ·
 [`test_m1_strict_assembly.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_m1_strict_assembly.py) ·
 [`test_native_source_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_native_source_evaluation.py) ·
