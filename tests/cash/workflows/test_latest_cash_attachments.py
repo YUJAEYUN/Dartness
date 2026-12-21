@@ -13,6 +13,7 @@ import pytest
 
 from dartness.cash.contract import CashValue
 from dartness.cash.workflows.latest import LatestCashResult, latest_period_rows, query_latest_cash
+from dartness.disclosures.types import Disclosure
 from tests.cash.workflows.test_latest_cash import CORP, body, history_for, request, synthetic
 
 MAIN = "20261116001470"
@@ -42,7 +43,7 @@ def check(
         report_name=TITLE if separate_receipt else ADDED,
         remarks="정" if separate_receipt else "",
     )
-    rows = (main,)
+    rows: tuple[Disclosure, ...] = (main,)
     if separate_receipt:
         rows += (replace(main, receipt=UPDATE, report_name=CORRECTED, remarks=""),)
     report = replace(report, disclosure=main)

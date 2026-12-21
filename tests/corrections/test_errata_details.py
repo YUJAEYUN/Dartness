@@ -200,3 +200,17 @@ def test_shared_rows_preserve_physical_spans_and_note_boundaries() -> None:
     assert len(header) == len(first) == 5 and len(second) == 3
     assert [cell.rowspan for cell in first] == [1, 2, 2, 1, 1]
     assert observed.details.appendix[0] == "주1)정정전"
+
+
+def test_appendix_keeps_the_blank_separator_between_periods() -> None:
+    # 20261117000120 (코오롱글로벌) places these tables after the change rows.
+    current = "<table><tr><td>기초금액</td><td>351,451</td></tr></table>"
+    gap = "<table><tr><td></td></tr></table>"
+    prior = "<table><tr><td>전기말</td><td>(단위 : 백만원)</td></tr></table>"
+    native = _page(INCOME, native=True, appendix=current + gap + prior)
+    web = _page(INCOME, appendix=current + gap.replace("<td>", "<td><BR/>") + prior)
+    _compare(native, web)
+    with pytest.raises(ValueError, match="native_web_errata_mismatch"):
+        _compare(native, _page(INCOME, appendix=current + prior))
+    with pytest.raises(ValueError, match="incomplete_errata_changes|nested_errata_table"):
+        read_errata(_page(INCOME, appendix=gap + current + prior))

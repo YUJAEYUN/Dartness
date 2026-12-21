@@ -101,3 +101,50 @@ def test_ambiguous_or_inconsistent_evidence(original: str, changed: str) -> None
 def test_never_select_the_column_by_amount() -> None:
     with pytest.raises(ValueError, match="own_flow_amount_mismatch"):
         _verify(_DOCUMENT, 9_876_000)
+
+
+@pytest.mark.parametrize("caption", ["<P>연결</P>", "<P>(단위 : USD)</P>", "<P>요약</P>"])
+def test_conflicting_caption_before_context(caption: str) -> None:
+    with pytest.raises(ValueError):
+        _verify(_DOCUMENT.replace(_FLOW, caption + _FLOW))
+
+
+def test_cover_term_must_be_visible() -> None:
+    with pytest.raises(ValueError):
+        _verify(_DOCUMENT.replace("<P>(제 8 기)</P>", '<P USERMARK="(제 8 기)"></P>'))
+
+
+def test_reordered_terms_still_select_the_declared_year() -> None:
+    swapped = _DOCUMENT.replace(
+        '<TH COLSPAN="2">제8기</TH><TH COLSPAN="2">제7기</TH>',
+        '<TH COLSPAN="2">제7기</TH><TH COLSPAN="2">제8기</TH>',
+    )
+    assert _verify(swapped, 9_876_000)["raw_amount"] == "9,876"
+    with pytest.raises(ValueError, match="own_flow_amount_mismatch"):
+        _verify(swapped)
+
+
+def test_single_column_under_each_prior_and_current_header() -> None:
+    source = _DOCUMENT.replace(
+        _ROW, "<TR><TD>ⅥI. 기말의 현금</TD><TD>1,234</TD><TD>9,876</TD></TR>"
+    )
+    source = source.replace('<TH COLSPAN="2">', "<TH>")
+    source = source.replace("<TD></TD><TD>9,876</TD><TD></TD>", "<TD>9,876</TD>")
+    assert _verify(source)["amount_krw"] == "1234000"
+
+
+def test_visible_cover_term_in_span() -> None:
+    source = _DOCUMENT.replace("(제 8 기)", '<SPAN USERMARK="F-GL ">(제 8 기)</SPAN>')
+    assert _verify(source)["amount_krw"] == "1234000"
+
+
+def test_duplicate_cover_terms() -> None:
+    source = _DOCUMENT.replace("<P>(제 8 기)</P>", "<P>(제 8 기)</P><SPAN>(제 7 기)</SPAN>")
+    with pytest.raises(ValueError, match="own_flow_cover_mismatch"):
+        _verify(source)
+
+
+def test_invalid_colspan_in_context() -> None:
+    source = _DOCUMENT.replace('COLSPAN="2">제 7(전)기', 'COLSPAN="3">제 7(전)기')
+    with pytest.raises(ValueError, match="incomplete_own_flow_context"):
+        _verify(source)
