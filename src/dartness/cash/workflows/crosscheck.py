@@ -119,6 +119,7 @@ def _captured_facts(
         receipt=source.receipt,
         corp_code=result.request.key.corp_code,
         basis="standalone",
+        strict_closing=True,
         start=meta.period_start,
         end=meta.period_end,
     )
@@ -137,8 +138,9 @@ def _compare(result: LatestCashResult, source: XbrlSource, evidence: dict[str, o
     if value.as_of != meta.period_end or value.issuer_krw_translation is not None:
         raise ValueError("native_period_or_currency_mismatch")
     evidence["native_amount_krw"] = str(value.amount_krw)
-    if facts is None:
+    if facts is None or (report.section and report.section.kind == "own_statement"):
         evidence.update(_native_pair(result, value, source.receipt))
+    if facts is None:
         return "native_pair"
     rows = facts.closing_facts
     if len(rows) != len({f.concept for f in rows}):

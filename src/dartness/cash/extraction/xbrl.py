@@ -78,7 +78,14 @@ class CashFacts:
 
 
 def read_cash_facts(
-    payload: bytes, *, receipt: str, corp_code: str, basis: CashScope, start: date, end: date
+    payload: bytes,
+    *,
+    receipt: str,
+    corp_code: str,
+    basis: CashScope,
+    start: date,
+    end: date,
+    strict_closing: bool = False,
 ) -> CashFacts:
     facts = read_fact_groups(
         payload,
@@ -86,5 +93,6 @@ def read_cash_facts(
         basis=basis,
         period_end=end,
         concepts_by_start={None: (_BALANCE, _CLOSING, _OPENING), start: _MOVEMENTS},
+        strict_concepts=(_BALANCE, _CLOSING) if strict_closing else (),
     )
     return CashFacts(receipt, corp_code, basis, start, end, sha256(payload).hexdigest(), facts)

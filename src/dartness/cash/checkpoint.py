@@ -378,7 +378,11 @@ class CashCheckpoint:
         return _integer(self._state["web_reserved"])
 
     def validate(self, plan: UniverseCashPlan, now: datetime) -> None:
-        if self._fd is None or plan_fingerprint(plan) != self._state["plan_sha256"]:
+        if (
+            self._fd is None
+            or plan_fingerprint(plan) != self._state["plan_sha256"]
+            or self._state.get("xbrl_recheck", False) is not plan.recheck_xbrl
+        ):
             raise CheckpointError("checkpoint_open_plan_required")
         if QueryRun(plan.request, now).execution_date.isoformat() != self._state["execution_date"]:
             raise CheckpointError("checkpoint_same_execution_day_required")
@@ -722,17 +726,24 @@ class CashCheckpoint:
     ) -> CashSurveySources:
         required = None
         if self.plan.recheck_xbrl:
+            # The stored mode is a claim. Recreate the initial choice before accepting
+            # a fallback to comparative columns of later filings.
+            rows = latest_period_rows(source.history.replay(now).items, basis=source.basis)
+            receipts = {row.receipt for row in rows}
             selected = query_latest_cash(
                 QueryRun(self.plan.request, now),
                 source.reports[0].disclosure.corp_code,
                 source.basis,
                 self.plan.minimum_krw,
                 source.history,
-                source.reports,
-                source.bodies,
+                tuple(r for r in source.reports if r.disclosure.receipt in receipts),
+                tuple(b for b in source.bodies if b.receipt in receipts),
                 source.pairs,
-                latest_period_only=source.latest_period_only,
+                latest_period_only=True,
             )
+            fallback = selected.reason == "latest_period_current_column_required"
+            if source.latest_period_only == fallback:
+                raise CheckpointError("checkpoint_latest_period_scope_invalid")
             required = expected_xbrl(selected)
         if required is None and "xbrl" not in data:
             return source
