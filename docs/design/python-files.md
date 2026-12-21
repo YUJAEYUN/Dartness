@@ -125,6 +125,7 @@
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/__init__.py) ·
 [`test_correction_evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_evidence.py) ·
 [`test_correction_observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_observation.py) ·
+[`test_errata_details.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_details.py) ·
 [`test_errata_paragraphs.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_paragraphs.py)
 
 ## 계정 이름과 금액 단위
