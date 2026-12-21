@@ -192,6 +192,7 @@
 [`test_issuer_krw_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_issuer_krw_cash.py) ·
 [`test_own_balance_boundaries.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_balance_boundaries.py) ·
 [`test_own_balance_format.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_balance_format.py) ·
+[`test_own_statement_layouts.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_statement_layouts.py) ·
 [`test_own_statement_presentation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_statement_presentation.py)
 
 ## 현금 금액과 원문 대조
