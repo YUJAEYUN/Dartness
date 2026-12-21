@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-- [현금 M1](https://github.com/YUJAEYUN/Dartness/milestone/1)을 마쳤습니다. 12월 9일 2,768곳 중 392곳은 금액을 판정하지 못했습니다. [누락 없는 조회](specs/universe-cash-run.md#complete-roster)를 요청하면 이 자료로는 최종 파일을 만들 수 없습니다.
+- [현금 M1](https://github.com/YUJAEYUN/Dartness/milestone/1)을 다시 열었습니다. [전수 발행 조건](specs/universe-cash-run.md#m1-release)을 [#269](https://github.com/YUJAEYUN/Dartness/issues/269)에서 확인합니다. 12월 9일 2,768곳 중 392곳은 금액을 판정하지 못했습니다. [누락 없는 조회](specs/universe-cash-run.md#complete-roster)를 요청하면 이 자료로는 최종 파일을 만들 수 없습니다.
 
 - [업무별 파일 목록](design/python-files.md)에서 코드와 테스트를 함께 찾습니다. 공통 처리와 현금·채무증권의 [의존성 검사](consistency.md#arch-002)는 기존 Python 테스트에서 실행합니다.
 
