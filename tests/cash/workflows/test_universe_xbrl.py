@@ -238,3 +238,26 @@ def test_invalid_xbrl_response_cannot_enable_native_pair_fallback(response: byte
     assert entry.status in ("needs_review", "not_processed") and entry.reason
     assert entry.result is None or entry.result.report is None or entry.result.report.value is None
     assert batch.api_requests == 3
+
+
+def test_missing_native_row_keeps_comparable_fact_for_review_only() -> None:
+    batch = collect(archive({MEMBER: instance(fact("700"))}), notice=False, unreadable=True)
+    held = batch.survey.entries[0]
+    assert held.status == "needs_review"
+    assert held.result is not None and held.result.report is None and held.result.validity
+    evidence = held.result.validity["xbrl"]
+    assert isinstance(evidence, dict) and evidence["status"] == "needs_review"
+    rows = evidence["facts"]
+    assert isinstance(rows, list) and len(rows) == 1 and rows[0]["amount"] == "700"
+
+
+def test_same_balance_but_different_xbrl_flow_blocks_publication() -> None:
+    flow = fact("701", name="dart:CashAndCashEquivalentsAtEndOfPeriodCf")
+    batch = collect(archive({MEMBER: instance(fact("700") + flow)}))
+    held = batch.survey.entries[0]
+    assert held.status == "needs_review" and held.reason == "xbrl_cash_fact_conflict"
+    assert held.result is not None and held.result.report is None
+    from dartness.cash.workflows.survey import cash_review_row
+
+    message = cash_review_row("가람", held.status, held.reason)[2]
+    assert "XBRL" in message and "다릅니다" in message

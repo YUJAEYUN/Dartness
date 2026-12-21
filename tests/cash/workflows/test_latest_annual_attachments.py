@@ -10,7 +10,7 @@ from decimal import Decimal
 
 import pytest
 
-from dartness.cash.contract import CashValue
+from dartness.cash.contract import CashBasis, CashValue
 from dartness.cash.workflows.latest import LatestCashResult, query_latest_cash
 from dartness.disclosures.types import Disclosure
 from tests.cash.workflows.test_latest_cash import CORP, body, history_for, request, synthetic
@@ -23,7 +23,9 @@ GROUP = "연결감사보고서"
 TREASURY = "자기주식보고서"
 
 
-def annual(kind: str, before: str = "", after: str = "") -> LatestCashResult:
+def annual(
+    kind: str, before: str = "", after: str = "", *, basis: CashBasis = "standalone"
+) -> LatestCashResult:
     added = kind == TREASURY
     group = kind == GROUP
     report = synthetic(False)
@@ -64,7 +66,7 @@ def annual(kind: str, before: str = "", after: str = "") -> LatestCashResult:
     return query_latest_cash(
         request(None),
         CORP,
-        "standalone",
+        basis,
         Decimal(650),
         history_for(rows),
         (report,),
@@ -106,3 +108,9 @@ def test_an_unverified_annual_attachment_still_blocks_the_cash_result(
     result = annual(kind, before, after)
     assert result.status == "needs_review" and result.reason == "attachment_history_mismatch"
     assert result.report is None and not result.sources
+
+
+def test_a_revised_group_audit_cannot_clear_a_consolidated_query() -> None:
+    result = annual(GROUP, basis="consolidated")
+    assert result.status == "needs_review" and result.reason == "unsupported_periodic_filing"
+    assert result.report is None and not result.sources and result.validity is None

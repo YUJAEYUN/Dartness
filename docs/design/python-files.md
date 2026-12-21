@@ -163,7 +163,8 @@
 [`test_cash_contract.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/test_cash_contract.py) ·
 [`test_cash_result_integrity.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/test_cash_result_integrity.py) ·
 [`test_cash_review_reasons.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/test_cash_review_reasons.py) ·
-[`test_cash_workbook.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/test_cash_workbook.py)
+[`test_cash_workbook.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/test_cash_workbook.py) ·
+[`test_xbrl_checkpoint.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/test_xbrl_checkpoint.py)
 
 ## 현금 금액과 기간 읽기
 
