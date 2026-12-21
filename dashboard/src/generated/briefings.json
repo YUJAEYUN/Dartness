@@ -2,6 +2,61 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0273-cash-evidence.md",
+      "sha256": "f7d51966cc028edd568c403e588b1d946eccd5da2c3dbdf9c502389adda06e16",
+      "pr": 273,
+      "issue": 272,
+      "date": "2026-12-21",
+      "stages": [
+        "B",
+        "C"
+      ],
+      "title": "공시 제목과 정정 전후의 현금 확인",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "보류한 나머지 247곳을 조사해 9곳의 최신 보고서를 더 찾았고, 다른 날 정정한 분기보고서도 원본과 정정본의 두 표를 대조합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "해외 거래소에 보고서를 냈다는 국내 신고가 있어도 실제 분기보고서를 찾습니다. 표 앞에 제목이 한 번 더 나오거나 이름 앞에 ‘회사명’이 붙어도 회사와 표가 맞으면 다음 검사를 진행합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 다른 날 제출한 분기 정정도 근거가 모두 맞는 원본과 정정본 한 쌍에 한해 허용했습니다. 에이전트는 최초 제출일이 다르거나 한 표가 빠졌을 때 보류하는 사례를 테스트에 추가했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "현대해상은 정정표에 쓴 보고서 월과 실제 보고서 월이 다릅니다. 피델릭스는 두 표의 잔액이 1원 다릅니다. 두 회사 모두 조건 미달로 처리하지 않고 판정을 보류합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "12월 9일 목록에서 기존 2,719곳의 후보 접수번호를 유지했습니다. 새로 보고서를 고른 9곳은 추가로 확보한 원문과 대조했습니다. 그날 보관하지 않은 정정표나 공시 화면은 당시의 자동 판정에 넣지 않았습니다. 전체 상장법인에 누락이 없다는 결론은 아직 내릴 수 없습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[247곳의 원인별 분류](../specs/latest-cash-source.md#notice-replay-247) · [정정 검증 기준](../specs/latest-cash-source.md#same-day-quarterly-correction)",
+              "[작업 조건](https://github.com/YUJAEYUN/Dartness/issues/272) · [변경 내역](https://github.com/YUJAEYUN/Dartness/pull/273)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0271-cash-withdrawals.md",
       "sha256": "8a8aa2b627e1782ec0c950e4436b9c19ce07353945a8f71d02680935ba025691",
       "pr": 271,
