@@ -417,6 +417,7 @@
 [`export_cash_run_review.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/export_cash_run_review.py) ·
 [`prepare_cash_filings.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/prepare_cash_filings.py) ·
 [`python_map.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/python_map.py) ·
+[`recheck_market_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/recheck_market_cash.py) ·
 [`release_market_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/release_market_cash.py)
 
 **테스트** · `tests/tooling/`
