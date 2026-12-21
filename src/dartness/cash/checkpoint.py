@@ -26,7 +26,7 @@ from dartness.cash.workflows.latest import (
     CorrectionPair,
     latest_period_rows,
     periodic_candidates,
-    same_day_correction_lookup,
+    quarterly_correction_lookup,
 )
 from dartness.cash.workflows.survey import (
     CashSourceFailure,
@@ -216,7 +216,7 @@ def _checkpoint_correction_lookup(
     if len(disclosures) != len(reports) or len(observations) != len(bodies):
         raise CheckpointError("checkpoint_correction_duplicate_receipt")
     try:
-        return same_day_correction_lookup(
+        return quarterly_correction_lookup(
             disclosures[original],
             disclosures[correction],
             observations[original],
