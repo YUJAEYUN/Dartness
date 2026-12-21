@@ -8,10 +8,7 @@ import pytest
 from dartness.cash.extraction.own_flow import verify_own_flow
 
 _CAPTION = '<TR><TD COLSPAN="2">현 금 흐 름 표</TD></TR>'
-_ROW = (
-    "<TR><TD>Ⅵ. 기말의 현금</TD><TD></TD><TD>1,234</TD>"
-    "<TD></TD><TD>9,876</TD></TR>"
-)
+_ROW = "<TR><TD>Ⅵ. 기말의 현금</TD><TD></TD><TD>1,234</TD><TD></TD><TD>9,876</TD></TR>"
 _FLOW = f"""<TABLE>
 {_CAPTION}
 <TR><TD COLSPAN="2">제 8(당)기 2025년 1월 1일부터 2025년 12월 31일까지</TD></TR>
