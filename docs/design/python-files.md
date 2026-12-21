@@ -298,6 +298,7 @@
 [`test_universe_cash_runner.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_cash_runner.py) ·
 [`test_universe_parallel_runner.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_parallel_runner.py) ·
 [`test_universe_shared_listing.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_shared_listing.py) ·
+[`test_universe_xbrl.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_universe_xbrl.py) ·
 [`test_withdrawal_scope.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_withdrawal_scope.py)
 
 ## 채무증권 발행과 주관 이력
@@ -356,6 +357,7 @@
 [`test_assembly_prior_balance_conflict.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_prior_balance_conflict.py) ·
 [`test_assembly_statement_conflict.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_statement_conflict.py) ·
 [`test_assembly_viewer_conflict.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_viewer_conflict.py) ·
+[`test_assembly_xbrl.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_xbrl.py) ·
 [`test_cash_assembly_conditions.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_assembly_conditions.py) ·
 [`test_cash_eval_2025.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025.py) ·
 [`test_cash_eval_2025_second.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_second.py) ·
