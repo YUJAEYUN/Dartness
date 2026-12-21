@@ -1,0 +1,126 @@
+{
+  "mode": "market_discovery",
+  "complete": true,
+  "start": "2026-04-01",
+  "end": "2026-04-01",
+  "started_at": "2026-12-21T08:48:16.728715+00:00",
+  "collected_at": "2026-12-21T08:49:45.032208+00:00",
+  "request_count": 57,
+  "registry": {
+    "file": "registry.zip",
+    "sha256": "09ead55d8e56e89b1a6038d53021184c053307d991b18417c1d34f7a7b029fe6",
+    "observed_at": "2026-12-21T08:48:25.072439+00:00"
+  },
+  "counts": {
+    "filing_count": 5539,
+    "registered_company_count": 120359,
+    "registered_filing_company_count": 4540,
+    "registered_no_filing_count": 115819,
+    "unmatched_company_count": 0,
+    "candidate_company_count": 7,
+    "candidate_filing_count": 10
+  },
+  "unmatched_company_codes": [],
+  "candidate_filings": [
+    {
+      "corp_code": "01368637",
+      "corp_name": "성원에너텍",
+      "title": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401000078",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401000078",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00117744",
+      "corp_name": "메리츠화재해상보험",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401000251",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401000251",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00117744",
+      "corp_name": "메리츠화재해상보험",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401000273",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401000273",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "01778311",
+      "corp_name": "애니랙티브",
+      "title": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401001054",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401001054",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00526599",
+      "corp_name": "덴티움",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401003696",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401003696",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00173740",
+      "corp_name": "신한",
+      "title": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401003961",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401003961",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "01778311",
+      "corp_name": "애니랙티브",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401004060",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401004060",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "01778311",
+      "corp_name": "애니랙티브",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401004072",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401004072",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00163682",
+      "corp_name": "메리츠증권",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401004248",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401004248",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00677334",
+      "corp_name": "아하",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-01",
+      "receipt": "20260401004906",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401004906",
+      "list_manifest": "windows/2026-04/manifest.json"
+    }
+  ],
+  "windows": [
+    {
+      "start": "2026-04-01",
+      "end": "2026-04-01",
+      "list_manifest": "windows/2026-04/manifest.json",
+      "filing_count": 5539,
+      "request_count": 56
+    }
+  ],
+  "api_attempt_count": 57
+}
