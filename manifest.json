@@ -1,0 +1,117 @@
+{
+  "mode": "market_discovery",
+  "complete": true,
+  "start": "2026-04-04",
+  "end": "2026-04-06",
+  "started_at": "2026-12-21T08:50:23.751023+00:00",
+  "collected_at": "2026-12-21T08:55:48.953745+00:00",
+  "request_count": 49,
+  "registry": {
+    "file": "registry.zip",
+    "sha256": "09ead55d8e56e89b1a6038d53021184c053307d991b18417c1d34f7a7b029fe6",
+    "observed_at": "2026-12-21T08:53:56.740772+00:00"
+  },
+  "counts": {
+    "filing_count": 4723,
+    "registered_company_count": 120359,
+    "registered_filing_company_count": 4243,
+    "registered_no_filing_count": 116116,
+    "unmatched_company_count": 0,
+    "candidate_company_count": 9,
+    "candidate_filing_count": 9
+  },
+  "unmatched_company_codes": [],
+  "candidate_filings": [
+    {
+      "corp_code": "00125655",
+      "corp_name": "삼미",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260403003896",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260403003896",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00616290",
+      "corp_name": "이엠넷",
+      "title": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406000001",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406000001",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "01265914",
+      "corp_name": "미로",
+      "title": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406000252",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406000252",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "01710113",
+      "corp_name": "티월드제팔십삼차유동화전문유한회사",
+      "title": "분기보고서(유동화전문회사) (2026.02)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406001891",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406001891",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "01796991",
+      "corp_name": "신보2023제24차유동화전문유한회사",
+      "title": "[기재정정]사업보고서(유동화전문회사) (2025.11)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406003001",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406003001",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00148391",
+      "corp_name": "에이비엘생명보험",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406003191",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406003191",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00310156",
+      "corp_name": "셀루메드",
+      "title": "사업보고서 (2025.12)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406003901",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406003901",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00860332",
+      "corp_name": "메리츠금융지주",
+      "title": "[첨부정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406004144",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406004144",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00449254",
+      "corp_name": "쎄트렉아이",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-06",
+      "receipt": "20260406004277",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406004277",
+      "list_manifest": "windows/2026-04/manifest.json"
+    }
+  ],
+  "windows": [
+    {
+      "start": "2026-04-04",
+      "end": "2026-04-06",
+      "list_manifest": "windows/2026-04/manifest.json",
+      "filing_count": 4723,
+      "request_count": 48
+    }
+  ],
+  "api_attempt_count": 49
+}
