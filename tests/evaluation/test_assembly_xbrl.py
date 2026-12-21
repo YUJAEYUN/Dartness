@@ -175,3 +175,21 @@ def test_xbrl_mismatch_keeps_the_financial_api_evidence_on_hold(
     (part / "slice.json").write_text(json.dumps(manifest))
     with pytest.raises(ValueError):
         assemble_cash_evaluation(root, pin, start, (part,), tmp_path / "bad")
+
+
+def test_completed_slice_cannot_orphan_an_xbrl_response_by_removing_the_held_query(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _with_notice(monkeypatch, second="599")
+    data = _run_inputs(tmp_path, monkeypatch, include_review=False)
+    path = data.first / "slice.json"
+    manifest = json.loads(path.read_bytes())
+    held = manifest["companies"][0]
+    assert held["status"] == "needs_review"
+    assert "xbrl" in held["query_result"]["validity"]
+    held["query_result"] = None
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError):
+        assemble_cash_evaluation(
+            data.root, data.pin, data.history_start, (data.first,), tmp_path / "bad"
+        )
