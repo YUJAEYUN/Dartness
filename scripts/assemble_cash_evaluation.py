@@ -48,6 +48,8 @@ from dartness.cash.workbook import (
     cash_survey_summary,
     format_cash_minimum,
 )
+from dartness.cash.workflows.crosscheck import XbrlSource, apply_xbrl, expected_xbrl
+from dartness.cash.workflows.filing_notices import periodic_notice
 from dartness.cash.workflows.financial_routing import (
     FinancialFiling,
     FinancialRouting,
@@ -56,6 +58,7 @@ from dartness.cash.workflows.financial_routing import (
 from dartness.cash.workflows.latest import (
     BodyObservation,
     CorrectionPair,
+    LatestCashResult,
     latest_period_rows,
     query_latest_cash,
 )
@@ -108,6 +111,8 @@ _checked_workbook = check_cash_workbook
 _REPLAY_HOLDS = {DOCUMENT_VIEWER_CONFLICT, STATEMENT_CONFLICT}
 _STATEMENT_MISMATCH = "cash_assembly_statement_evidence_mismatch"
 _FINANCIAL_MISMATCH = "cash_assembly_financial_evidence_mismatch"
+_XBRL_MISMATCH = "cash_assembly_xbrl_evidence_mismatch"
+_XBRL_ENDPOINT = "fnlttXbrl.xml"
 _LATEST_MISMATCH = "cash_assembly_latest_selection_mismatch"
 
 
@@ -168,11 +173,24 @@ class _Audit:
     listings: dict[str, list[_PageRecord]]
     financial: dict[str, _PageRecord] = field(default_factory=dict)
     pinned_sources: dict[str, object] | None = None
+    xbrl: dict[str, _PageRecord] = field(default_factory=dict)
 
 
 def _api_artifact(
     endpoint: object, params: dict[str, object], filings: tuple[FinancialFiling, ...]
 ) -> tuple[str, str]:
+    if endpoint == _XBRL_ENDPOINT:
+        if set(params) != {"rcept_no", "reprt_code"} or params["reprt_code"] not in (
+            "11011",
+            "11012",
+            "11013",
+            "11014",
+        ):
+            raise ValueError(_XBRL_MISMATCH)
+        receipt = required_text(params.get("rcept_no"))
+        if not re.fullmatch(r"[0-9]{14}", receipt):
+            raise ValueError(_XBRL_MISMATCH)
+        return receipt, r"raw/api-[0-9]{5,}-fnlttXbrl\.xml\.zip"
     if endpoint not in ("corpCode.xml", "list.json", "document.xml", FINANCIAL_API_ENDPOINT):
         raise ValueError("cash_assembly_unknown_api_endpoint")
     pattern = rf"raw/api-[0-9]{{5,}}-{re.escape(required_text(endpoint))}"
@@ -228,6 +246,7 @@ def _audit_raw(folder: Path, filings: tuple[FinancialFiling, ...]) -> _Audit:
     profiles: dict[str, str] = {}
     listings: dict[str, list[_PageRecord]] = {}
     financial: dict[str, _PageRecord] = {}
+    xbrl: dict[str, _PageRecord] = {}
     api_calls = web_calls = 0
     for item in collection_array(progress["requests"]):
         request = collection_object(item)
@@ -247,20 +266,23 @@ def _audit_raw(folder: Path, filings: tuple[FinancialFiling, ...]) -> _Audit:
         if artifact is None:
             continue
         name, digest = artifact
-        if endpoint in ("list.json", FINANCIAL_API_ENDPOINT):
+        if endpoint in ("list.json", FINANCIAL_API_ENDPOINT, _XBRL_ENDPOINT):
             parameters = tuple((key, required_text(value)) for key, value in params.items())
             record = _PageRecord(parameters, digest, name)
-            if endpoint == FINANCIAL_API_ENDPOINT:
-                if identity in financial or "failure" in request:
-                    raise ValueError(_FINANCIAL_MISMATCH)
-                financial[identity] = record
+            if endpoint != "list.json":
+                responses = xbrl if endpoint == _XBRL_ENDPOINT else financial
+                if identity in responses or "failure" in request:
+                    raise ValueError(
+                        _XBRL_MISMATCH if endpoint == _XBRL_ENDPOINT else _FINANCIAL_MISMATCH
+                    )
+                responses[identity] = record
                 continue
             listings.setdefault(identity, []).append(record)
         raw[identity, digest] = name
     actual_files = {path.relative_to(folder).as_posix() for path in (folder / "raw").glob("*")}
     if files != actual_files:
         raise ValueError("cash_assembly_unrecorded_raw_file")
-    return _Audit(folder, api_calls, web_calls, raw, profiles, listings, financial)
+    return _Audit(folder, api_calls, web_calls, raw, profiles, listings, financial, xbrl=xbrl)
 
 
 @dataclass(frozen=True)
@@ -272,6 +294,7 @@ class _Run:
     full_period: bool = False
     filings: tuple[FinancialFiling, ...] = ()
     require_complete: bool = False
+    xbrl_recheck: bool = False
 
 
 def _listing_scope(
@@ -704,7 +727,8 @@ def _saved_bodies(
             receipt, _saved_section(audit, urls[receipt]), _observed(observed, day)
         )
 
-    selected = body(result.get("selected_receipt"), validity.get("body_observed_at"))
+    receipt = result.get("selected_receipt") or validity.get("receipt")
+    selected = body(receipt, validity.get("body_observed_at"))
     if "correction_binding" not in validity:
         return (selected,), ()
     # The correction observation pins both bodies as well as the errata page.
@@ -716,6 +740,24 @@ def _saved_bodies(
         original.payload, selected.payload, _saved_section(audit, url), url, original.observed_at
     )
     return (selected, original), (CorrectionPair(original.receipt, selected.receipt, evidence),)
+
+
+def _needs_latest_selection(
+    run: _Run, claim: SavedCashClaim, listed: dict[str, Disclosure]
+) -> bool:
+    """Do not parse every ordinary balance sheet twice to detect an erased XBRL check."""
+    if run.require_complete:
+        return True
+    if not run.xbrl_recheck:
+        return False
+    filing = listed[claim.receipt]
+    # The native replay below independently requires the claimed locator to match.
+    return (
+        not claim.locator.startswith("TABLE-GROUP[{XBRL}BS_S]")
+        or filing.report_name.startswith("[")
+        or "정" in filing.remarks
+        or any(periodic_notice(row.report_name) for row in listed.values())
+    )
 
 
 def _verify_latest_selection(
@@ -745,6 +787,10 @@ def _verify_latest_selection(
         pairs,
         latest_period_only=True,
     )
+    if run.xbrl_recheck and expected_xbrl(replay) is not None:
+        raise ValueError(_XBRL_MISMATCH)
+    if not run.require_complete and replay.reason == "latest_period_current_column_required":
+        return
     if (
         replay.report is None
         or replay.report.disclosure.receipt != claim.receipt
@@ -762,11 +808,32 @@ def _pinned_digest(audit: _Audit, value: object) -> str:
     return digest
 
 
+def _check_pinned_correction(
+    audit: _Audit, pinned: object, pairs: tuple[CorrectionPair, ...]
+) -> None:
+    if not pairs and pinned is None:
+        return
+    if len(pairs) != 1:
+        raise ValueError(_LATEST_MISMATCH)
+    (pair,) = pairs
+    digest = _sha(pair.web.errata_html)
+    if pinned != {
+        "original_receipt": pair.original_receipt,
+        "correction_receipt": pair.correction_receipt,
+        "errata_url": pair.web.errata_url,
+        "errata_blob": digest,
+        "observed_at": pair.web.observed_at.isoformat(),
+    }:
+        raise ValueError(_LATEST_MISMATCH)
+    _pinned_digest(audit, digest)
+
+
 def _check_paired_sources(
     audit: _Audit,
     code: str,
     history: FilingHistory,
     reports: tuple[StoredCashReport, ...],
+    pairs: tuple[CorrectionPair, ...],
     table: bytes | None,
 ) -> None:
     """Check both sides of a comparison against the initial, externally pinned batch."""
@@ -788,21 +855,22 @@ def _check_paired_sources(
         url = urls[required_text(body.get("receipt"))]
         if _sha(_saved_section(audit, url)) != _pinned_digest(audit, body.get("blob")):
             raise ValueError(_FINANCIAL_MISMATCH)
-    if source.get("same_day_correction") is not None:
-        correction = collection_object(source["same_day_correction"])
-        errata = _saved_section(audit, required_text(correction["errata_url"]))
-        if _sha(errata) != _pinned_digest(audit, correction.get("errata_blob")):
-            raise ValueError(_FINANCIAL_MISMATCH)
+    _check_pinned_correction(audit, source.get("same_day_correction"), pairs)
     if source.get("table") != (_sha(table) if table is not None else None):
         raise ValueError(_FINANCIAL_MISMATCH)
     if table is not None:
         _pinned_digest(audit, source["table"])
 
 
-def _saved_financial_table(report: CashReportResult, main: bytes, audit: _Audit) -> bytes | None:
+def _saved_financial_table(
+    report: CashReportResult, bodies: tuple[BodyObservation, ...], audit: _Audit
+) -> bytes | None:
+    selected = [body for body in bodies if body.receipt == report.disclosure.receipt]
+    if len(selected) != 1:
+        raise ValueError(_LATEST_MISMATCH)
     try:
         url = cash_statement_viewer_url(
-            main,
+            selected[0].payload,
             report.disclosure.receipt,
             report.disclosure.corp_code,
             report.basis,
@@ -816,19 +884,63 @@ def _saved_financial_table(report: CashReportResult, main: bytes, audit: _Audit)
     return _saved_section(audit, url) if any(key == url for key, _ in audit.raw) else None
 
 
-def _replay_financial_entry(
-    entry: dict[str, object],
-    company: ListedCompany,
-    run: _Run,
-    audit: _Audit,
-    request: ListRequest,
-    pages: list[_PageRecord],
-) -> CashReportResult | None:
-    """Replay the pinned route even if a saved entry omits the API check."""
-    record = audit.financial.get(company.corp_code)
-    result = collection_object(entry["query_result"]) if entry.get("query_result") else {}
-    if result.get("selected_report") is None or not any(
-        filing.corp_code == company.corp_code for filing in run.filings
+def _saved_xbrl(audit: _Audit, code: str, result: dict[str, object]) -> XbrlSource | None:
+    """Bind an XBRL archive separately from the native ZIP for the same receipt."""
+    validity = collection_object(result.get("validity") or {})
+    pinned = None
+    if audit.pinned_sources is not None:
+        pinned = collection_object(audit.pinned_sources.get(code, {})).get("xbrl")
+    if "xbrl" not in validity:
+        receipt = result.get("selected_receipt") or validity.get("receipt")
+        if pinned is not None or (isinstance(receipt, str) and receipt in audit.xbrl):
+            raise ValueError(_XBRL_MISMATCH)
+        return None
+    evidence = collection_object(validity["xbrl"])
+    receipt = required_text(evidence.get("receipt"))
+    report_code = required_text(evidence.get("report_code"))
+    record = audit.xbrl.get(receipt)
+    if (
+        record is None
+        or dict(record.parameters) != {"rcept_no": receipt, "reprt_code": report_code}
+        or record.sha256 != evidence.get("archive_sha256")
+    ):
+        raise ValueError(_XBRL_MISMATCH)
+    if audit.pinned_sources is not None:
+        if pinned != {"receipt": receipt, "report_code": report_code, "blob": record.sha256}:
+            raise ValueError(_XBRL_MISMATCH)
+        _pinned_digest(audit, record.sha256)
+    payload = read_cash_artifact(audit.folder, record.file)
+    try:
+        check_provider_error(_XBRL_ENDPOINT, payload)
+    except CollectionError as error:
+        raise ValueError(_XBRL_MISMATCH) from error
+    return XbrlSource(receipt, report_code, payload)
+
+
+def _check_xbrl_coverage(
+    audit: _Audit, entries: list[dict[str, object]], *, completed: bool
+) -> None:
+    """An interrupted run can have captured a response beyond its completed prefix."""
+    if not completed or not audit.xbrl:
+        return
+    receipts = []
+    for entry in entries:
+        result = collection_object(entry.get("query_result") or {})
+        validity = collection_object(result.get("validity") or {})
+        if "xbrl" in validity:
+            evidence = collection_object(validity["xbrl"])
+            receipts.append(required_text(evidence.get("receipt")))
+    if sorted(receipts) != sorted(audit.xbrl):
+        raise ValueError(_XBRL_MISMATCH)
+
+
+def _saved_financial_route(
+    audit: _Audit, run: _Run, code: str, result: dict[str, object], xbrl: XbrlSource | None
+) -> FinancialRouting | None:
+    record = audit.financial.get(code)
+    # XBRL can put a previously selected report on hold after the financial API request.
+    if (result.get("selected_report") is None and xbrl is None) or not any(
+        filing.corp_code == code for filing in run.filings
     ):
         if record is not None or "financial_api" in result:
             raise ValueError(_FINANCIAL_MISMATCH)
@@ -846,6 +958,39 @@ def _replay_financial_entry(
         check_provider_error(endpoint, payload)
         return payload
 
+    return FinancialRouting(run.filings, fetch)
+
+
+def _check_xbrl_request(
+    native: LatestCashResult, latest_only: bool, xbrl: XbrlSource | None
+) -> None:
+    if latest_only and native.validity is None:
+        raise ValueError(_LATEST_MISMATCH)
+    requested = (xbrl.receipt, xbrl.report_code) if xbrl else None
+    if expected_xbrl(native) != requested:
+        raise ValueError(_XBRL_MISMATCH)
+
+
+def _replay_crosschecks(
+    entry: dict[str, object],
+    company: ListedCompany,
+    run: _Run,
+    audit: _Audit,
+    request: ListRequest,
+    pages: list[_PageRecord],
+) -> LatestCashResult | None:
+    """Replay saved responses and detect removed checks using the pinned run settings."""
+    result = collection_object(entry["query_result"]) if entry.get("query_result") else {}
+    xbrl = _saved_xbrl(audit, company.corp_code, result)
+    financial = _saved_financial_route(audit, run, company.corp_code, result, xbrl)
+    if (
+        financial is None
+        and xbrl is None
+        and not (
+            run.xbrl_recheck and entry.get("status") == "needs_review" and result.get("validity")
+        )
+    ):
+        return None
     history = _saved_history(result, run, audit, request, pages)
     basis = next((b for b in bases_for_scope("standalone") if b == result.get("basis")), None)
     if basis is None:
@@ -854,30 +999,36 @@ def _replay_financial_entry(
         listed = {item.receipt: item for item in history.replay(run.query.executed_at).items}
         reports = _saved_reports(result, listed, audit)
         bodies, pairs = _saved_bodies(result, reports, run, audit)
-        replay = query_latest_cash(
-            run.query,
-            company.corp_code,
-            basis,
-            run.minimum,
-            history,
-            reports,
-            bodies,
-            pairs,
-            financial_api=FinancialRouting(run.filings, fetch),
-            latest_period_only=result.get("run_scope") == "captured_history_latest_period_family",
-        )
+        inputs = (run.query, company.corp_code, basis, run.minimum, history, reports, bodies, pairs)
+        latest_only = result.get("run_scope") == "captured_history_latest_period_family"
+        native = None
+        if run.xbrl_recheck:
+            # Collection decides whether to request XBRL before using the financial API.
+            # A saved API conflict or a changed scope must not hide a missing request.
+            native = query_latest_cash(*inputs, latest_period_only=True)
+            _check_xbrl_request(native, latest_only, xbrl)
+        if financial is None and xbrl is None:
+            # Ordinary document-only results retain the existing checks for legacy workbooks.
+            return None
+        if financial is None and native is not None and xbrl is not None:
+            replay = apply_xbrl(native, xbrl)
+        else:
+            replay = query_latest_cash(
+                *inputs, financial_api=financial, latest_period_only=latest_only, xbrl=xbrl
+            )
     except CollectionError as error:
         raise ValueError(_FINANCIAL_MISMATCH) from error
+    record = audit.financial.get(company.corp_code)
     digest = replay.financial_api.response_sha256 if replay.financial_api else None
-    if replay.report is None or digest != (record.sha256 if record else None):
+    if (replay.report is None and xbrl is None) or digest != (record.sha256 if record else None):
         raise ValueError(_FINANCIAL_MISMATCH)
-    table = _saved_financial_table(replay.report, bodies[0].payload, audit)
-    _check_paired_sources(audit, company.corp_code, history, reports, table)
+    table = _saved_financial_table(replay.report, bodies, audit) if replay.report else None
+    _check_paired_sources(audit, company.corp_code, history, reports, pairs, table)
     checked = attach_cash_table(replay, bodies, table)
     expected = CashSurveyEntry(company, result=checked).to_dict()
     if json.dumps(expected, sort_keys=True) != json.dumps(entry, sort_keys=True):
-        raise ValueError(_FINANCIAL_MISMATCH)
-    return checked.report
+        raise ValueError(_XBRL_MISMATCH if xbrl else _FINANCIAL_MISMATCH)
+    return checked
 
 
 def _checked_row(
@@ -889,15 +1040,16 @@ def _checked_row(
     if status not in TERMINAL_CASH_STATUSES:
         raise ValueError("cash_assembly_processed_outcome_required")
     request, pages = _listing_scope(run, company, audit)
-    replayed = _replay_financial_entry(entry, company, run, audit, request, pages)
+    checked = _replay_crosschecks(entry, company, run, audit, request, pages)
     if status == "needs_review":
-        if replayed is None:
+        if checked is None:
             _check_review(entry, company, run, audit, request, pages)
         return None
 
     result = collection_object(entry.get("query_result"))
     report = collection_object(result.get("selected_report"))
     claim = _checked_claim(result, report, entry, run)
+    replayed = checked.report if checked else None
     if replayed is not None:
         if not isinstance(replayed.value, CashValue):
             raise ValueError(_FINANCIAL_MISMATCH)
@@ -905,7 +1057,7 @@ def _checked_row(
         url = worker_url = replayed.viewer_link.highlight_url if replayed.viewer_link else None
     else:
         listed = _checked_listing(result, report, claim.receipt, request, pages, audit)
-        if run.require_complete:
+        if _needs_latest_selection(run, claim, listed):
             history = _saved_history(result, run, audit, request, pages)
             _verify_latest_selection(result, claim, listed, history, run, audit)
         filing = listed[claim.receipt]
@@ -1045,6 +1197,7 @@ def _load_root(folder: Path, pin: str, history_start: date, *, require_complete:
         history_start,
         filings=parse_filings(filings),
         require_complete=require_complete,
+        xbrl_recheck=checkpoint.get("xbrl_recheck") is True,
     )
     audit = replace(
         _audit_raw(folder, run.filings),
@@ -1100,6 +1253,7 @@ def _load_root(folder: Path, pin: str, history_start: date, *, require_complete:
     ):
         raise ValueError("cash_assembly_root_coverage_mismatch")
     processed = entries[:root_count]
+    _check_xbrl_coverage(audit, processed, completed=report.get("stop_reason") is None)
     wanted = [
         checked
         for row, c in zip(processed, roster[:root_count], strict=True)
@@ -1197,6 +1351,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
         raise ValueError("cash_assembly_slice_scope_or_prefix_mismatch")
 
     audit = _audit_raw(folder, root.run.filings)
+    _check_xbrl_coverage(audit, companies, completed=status == "complete_slice")
     cursor = start
     observed = started_at
     verified = []
