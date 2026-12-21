@@ -161,3 +161,27 @@ def test_viewer_wraps_in_abbreviations_and_footnotes(native: str, web: str) -> N
 def test_footnote_wraps_cannot_change_source_spaces_numbers_or_units(web: str) -> None:
     with pytest.raises(ValueError, match="native_web_errata_mismatch"):
         _compare(notice("×100주2)", native=True), notice(web))
+
+
+def test_single_blank_separator_stays_between_its_two_tables() -> None:
+    # Modified 20261117000120 (코오롱글로벌) places a one-cell spacer between two periods.
+    gap = "<table><tr><td></td></tr></table>"
+    left = f"<td>전</td><td>{BEFORE}{gap}{AFTER}</td>"
+    native = _page(left, native=True)
+    _compare(native, _page(left.replace("<td></td>", "<td><BR/></td>")))
+    with pytest.raises(ValueError, match="native_web_errata_mismatch"):
+        _compare(native, _page(left.replace(gap, "")))
+    with pytest.raises(ValueError, match="nested_errata_table"):
+        read_errata(_page(f"<td>전</td><td>{gap}</td>"))
+
+
+@pytest.mark.parametrize(
+    "ambiguous",
+    [
+        "<tr><td>2026.11.30</td></tr>",
+        "<tr><td>2. 정정대상 공시서류의 최초제출일 :</td><td>2026.11.01</td></tr>",
+    ],
+)
+def test_nested_fields_cannot_duplicate_top_level_metadata(ambiguous: str) -> None:
+    with pytest.raises(ValueError, match="nested_errata_table"):
+        read_errata(_page(f"<td>전</td><td><table>{ambiguous}</table></td>"))

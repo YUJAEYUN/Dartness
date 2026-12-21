@@ -16,6 +16,7 @@ from dartness.cash.workflows.universe import (
 from dartness.disclosures.history import FilingHistory
 from dartness.disclosures.responses import CollectionError
 from dartness.query.contract import SnapshotRequest
+from tests.cash.verification.test_cash_statement_comparison import FLOW
 from tests.cash.workflows.test_cash_survey import roster, source
 from tests.cash.workflows.test_latest_cash import NOW
 from tests.cash.workflows.test_latest_cash_guards import archive_with
@@ -35,6 +36,7 @@ def collect(
     full: bool = True,
     notice: bool = True,
     unreadable: bool = False,
+    closing: str | None = None,
     budget: int = 3,
 ) -> UniverseCashResult:
     universe = roster()
@@ -48,6 +50,9 @@ def collect(
     report = native.reports[0]
     if unreadable:
         report = archive_with(report, b">700<", b">-<")
+    if closing is not None:
+        flow = FLOW.replace("292,306,395", closing)
+        report = archive_with(report, b"</BODY>", flow.encode() + b"</BODY>")
     calls = []
 
     def fetch(endpoint: str, params: dict[str, str]) -> bytes:
@@ -113,6 +118,7 @@ def test_latest_batch_crosschecks_the_report_after_a_notice_and_keeps_native_cas
     "xml",
     [
         pytest.param(instance(fact("701")), id="amount-differs-by-one-won"),
+        pytest.param(instance(fact("700") * 2), id="duplicate-balance"),
         pytest.param(instance(fact("700", context="group")), id="consolidated-only"),
         pytest.param(instance(fact("700"), period_end=date(2025, 12, 31)), id="prior-instant"),
         pytest.param(instance(fact("700", unit="usd")), id="wrong-currency"),
@@ -173,3 +179,62 @@ def test_other_paths_keep_the_native_result_without_an_extra_request(
     )
     assert batch.stop_reason is None and batch.api_requests == 2
     assert batch.survey.entries[0].status == "document_match"
+
+
+def absent_xbrl(status: str) -> bytes:
+    message = {"013": "조회된 데이타가 없습니다.", "014": "파일이 존재하지 않습니다."}[status]
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f"<result><status>{status}</status><message>{message}</message></result>"
+    ).encode()
+
+
+@pytest.mark.parametrize("status", ["013", "014"])
+def test_official_xbrl_absence_requires_two_matching_native_statements(status: str) -> None:
+    response = absent_xbrl(status)
+    batch = collect(response, closing="700")
+    assert batch.stop_reason is None
+    entry = batch.survey.entries[0]
+    assert entry.status == "document_match"
+    result = entry.result
+    assert result is not None and result.report is not None
+    assert isinstance(result.report.value, CashValue)
+    assert result.report.value.amount_krw == Decimal(700)
+    pair = result.report.statement_comparison
+    assert pair is not None and pair.status == "matched"
+    assert batch.api_requests == 3 and result.validity is not None
+    evidence = result.validity["xbrl"]
+    assert isinstance(evidence, dict) and evidence["status"] == "native_pair"
+
+
+@pytest.mark.parametrize("status", ["013", "014"])
+def test_official_xbrl_absence_and_only_one_native_statement_leave_cash_on_hold(
+    status: str,
+) -> None:
+    batch = collect(absent_xbrl(status))
+    assert batch.stop_reason is None
+    entry = batch.survey.entries[0]
+    assert entry.status == "needs_review" and entry.reason
+    assert entry.result is None or entry.result.report is None or entry.result.report.value is None
+    assert batch.api_requests == 3
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        pytest.param(b"<html><body><status>013</status></body></html>", id="html"),
+        pytest.param(b"<other><status>014</status></other>", id="wrong-root"),
+        pytest.param(b"<result><status>013</status>", id="truncated-xml"),
+        pytest.param(
+            b"<result><status>014</status><status>010</status></result>", id="duplicate-status"
+        ),
+        pytest.param(archive({MEMBER: b"<xbrl>"}), id="malformed-instance"),
+        pytest.param(archive({MEMBER: instance(fact("700") * 2)}), id="duplicate-balance"),
+    ],
+)
+def test_invalid_xbrl_response_cannot_enable_native_pair_fallback(response: bytes) -> None:
+    batch = collect(response, closing="700")
+    entry = batch.survey.entries[0]
+    assert entry.status in ("needs_review", "not_processed") and entry.reason
+    assert entry.result is None or entry.result.report is None or entry.result.report.value is None
+    assert batch.api_requests == 3
