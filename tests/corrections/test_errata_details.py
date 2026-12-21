@@ -138,3 +138,26 @@ def test_nested_tables_are_limited_to_quarterly_before_and_after_cells() -> None
         read_errata(notice(AFTER))
     with pytest.raises(ValueError, match="nested_errata_table"):
         read_errata(_page(INCOME).replace("분기보고서".encode(), "사업보고서".encode()))
+
+
+@pytest.mark.parametrize(
+    "native, web",
+    [
+        ("지급여력비율(K-ICS)", "지급여력비율<BR/>(K-ICS)"),
+        ("×100주2) 연결", "×100<BR/>주2) 연결"),
+        ("일치합니다.주4)정정후", "일치합니다.<BR/><BR/>주4)정정후"),
+    ],
+)
+def test_viewer_wraps_in_abbreviations_and_footnotes(native: str, web: str) -> None:
+    # Modified 20261130000485 and 20261119000332, retaining the observed break positions.
+    values = f"<td>{BEFORE}</td><td>{AFTER}{native}</td>"
+    _compare(_page(values, native=True), _page(values.replace(native, web)))
+
+
+@pytest.mark.parametrize(
+    "web",
+    ["×100 <BR/>주2)", "×100<BR/> 주2)", "×10<BR/>0주2)", "×100<BR/>주3)", "×100<BR/>주2)원"],
+)
+def test_footnote_wraps_cannot_change_source_spaces_numbers_or_units(web: str) -> None:
+    with pytest.raises(ValueError, match="native_web_errata_mismatch"):
+        _compare(notice("×100주2)", native=True), notice(web))
