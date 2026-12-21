@@ -116,6 +116,7 @@
 **구현** · `src/dartness/corrections/`
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/__init__.py) ·
+[`details.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/details.py) ·
 [`evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/evidence.py) ·
 [`html.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/html.py) ·
 [`observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/observation.py)

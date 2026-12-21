@@ -29,7 +29,7 @@ class CorrectionWebObservation:
         def entries(history: tuple[BodyEntry, ...]) -> list[dict[str, object]]:
             return [{**asdict(entry), "filed_on": entry.filed_on.isoformat()} for entry in history]
 
-        return {
+        result: dict[str, object] = {
             "status": "web_evidence_observed",
             "corp_code": self.corp_code,
             "original_receipt": self.viewer_relation.original_receipt,
@@ -56,6 +56,9 @@ class CorrectionWebObservation:
             "latest_correction_verified": False,
             "selected_receipt": None,
         }
+        if self.errata.details is not None:
+            result["errata_details"] = self.errata.details.to_dict()
+        return result
 
 
 def _validate_metadata(original: Disclosure, correction: Disclosure, observed_at: datetime) -> None:
