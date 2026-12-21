@@ -189,7 +189,8 @@
 [`test_financial_row_identity.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_financial_row_identity.py) ·
 [`test_issuer_krw_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_issuer_krw_cash.py) ·
 [`test_own_balance_boundaries.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_balance_boundaries.py) ·
-[`test_own_balance_format.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_balance_format.py)
+[`test_own_balance_format.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_balance_format.py) ·
+[`test_own_statement_presentation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/extraction/test_own_statement_presentation.py)
 
 ## 현금 금액과 원문 대조
 
@@ -282,6 +283,7 @@
 [`test_latest_cash_conflicts.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_latest_cash_conflicts.py) ·
 [`test_latest_cash_guards.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_latest_cash_guards.py) ·
 [`test_latest_period_scope.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_latest_period_scope.py) ·
+[`test_periodic_notice_scope.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_periodic_notice_scope.py) ·
 [`test_pinned_cash_roster.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_pinned_cash_roster.py) ·
 [`test_provider_stop.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_provider_stop.py) ·
 [`test_selected_filing_handoff.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_selected_filing_handoff.py) ·
