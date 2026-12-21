@@ -178,7 +178,19 @@ def _check_later_quarter(
     corrected: NativeReportMetadata,
     before: CashReportResult,
     after: CashReportResult,
+    observation: CorrectionWebObservation,
 ) -> None:
+    first, last = before.disclosure, after.disclosure
+    title = f"분기보고서 ({actual_date:%Y.%m})"
+    if first.report_name != title or last.report_name != "[기재정정]" + title:
+        raise ValueError("report_period_mismatch")
+    # Both histories have already been checked for equality and both required receipts.
+    if (
+        len(observation.original_history) != 2
+        or "정" in last.remarks
+        or first.filed_on >= last.filed_on
+    ):
+        raise ValueError("correction_family_history_mismatch")
     if original.period_start != corrected.period_start or not (
         original.period_end == corrected.period_end == actual_date
     ):
@@ -284,7 +296,7 @@ def bind_native_correction(
             report_code=report_code,
         )
         if quarterly and not same_day:
-            _check_later_quarter(actual_date, ma, mb, a, b)
+            _check_later_quarter(actual_date, ma, mb, a, b, observation)
         va, vb = _version(a, ma, request.key), _version(b, mb, request.key)
         errata_source = CandidateSource(
             correction.disclosure.receipt,
