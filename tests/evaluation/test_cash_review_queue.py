@@ -145,3 +145,16 @@ def test_only_approved_sources_can_prepare_blind_tasks_without_changing_results(
     assert public_review_tasks(replace(result, collected_sources=()), public_archives=pins) == {}
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     assert public_review_tasks(result, public_archives=pins) == {}
+
+
+@pytest.mark.parametrize("statement", [True, False])
+def test_an_approved_zip_does_not_authorize_a_changed_main_page(
+    statement: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    result, pins = batch(statement)
+    ((code, source),) = result.collected_sources
+    (original,) = source.bodies
+    changed = replace(source, bodies=(replace(original, payload=original.payload + b" "),))
+    result = replace(result, collected_sources=((code, changed),))
+    assert not public_review_tasks(result, public_archives=pins)

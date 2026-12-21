@@ -78,12 +78,15 @@ def test_previous_roster_must_be_valid(
 def test_missing_exclusion_evidence_and_ambiguous_membership_are_rejected(
     current: UniverseSnapshot,
 ) -> None:
+    first, *others = current.companies
     for invalid in (
         replace(current, profile_sha256=current.profile_sha256[:-1]),
         replace(current, profile_sha256=current.profile_sha256 + ((OTHER, "0" * 64),)),
         replace(current, profile_sha256=current.profile_sha256[:-1] + ((OTHER, ""),)),
         replace(current, excluded_other_corps=(A, OTHER)),
         replace(current, companies=current.companies + (current.companies[0],)),
+        replace(current, companies=(replace(first, stock_code="500005"), *others)),
+        replace(current, companies=(replace(first, registry_modified_dates=(date.max,)), *others)),
         replace(current, observed_until=NOW - timedelta(days=1)),
         replace(current, observed_from=NOW - timedelta(days=1)),
         replace(current, profile_source="unknown"),
@@ -167,6 +170,18 @@ def test_new_market_company_on_final_day_needs_current_profile(current: Universe
     assert not result.complete
     assert result.recheck_codes == ("00000005",)
 
+    # A pre-existing omission is unresolved even when neither capture changed.
+    market = replace(MARKET, items=(*MARKET.items, extra))
+    unchanged = compare_listings(
+        current, market, DIRECT, final_day=replace(FINAL, items=(LAST, extra))
+    )
+    assert not unchanged.complete and unchanged.recheck_codes == ("00000005",)
+    assert unchanged.day_changes == ()
+    # A current E profile is sufficient to keep the old Y/K/N row outside the comparison.
+    excluded = replace(extra, corp_code=OTHER)
+    known = replace(MARKET, items=(*MARKET.items, excluded))
+    assert compare_listings(current, known, DIRECT, final_day=FINAL).complete
+
 
 def test_monthly_windows_cover_the_whole_inclusive_range() -> None:
     first = ListResult(ListRequest(START, START), 1, (FIRST,))
@@ -215,6 +230,8 @@ def test_filtered_wrong_day_duplicate_or_invalid_market_data_is_rejected(
         replace(MARKET, items=(replace(FIRST, corp_code="x"),)),
         replace(MARKET, items=(replace(FIRST, filed_on=START - timedelta(days=1)),)),
         replace(MARKET, items=(replace(FIRST, corp_cls="X"),)),
+        replace(MARKET, items=(replace(FIRST, report_name=" "),)),
+        replace(MARKET, items=(replace(FIRST, stock_code="invalid"),)),
     ):
         with pytest.raises(ValueError):
             compare_roster(current, [A], invalid)

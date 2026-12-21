@@ -3,6 +3,7 @@
 import json
 import os
 from datetime import date
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -13,6 +14,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from dartness import universe_cash_runner as runner
 from dartness.cash.contract import FINANCIAL_API_ENDPOINT
+from dartness.cash.workbook import _save_cash_sheet
 from scripts import assemble_cash_evaluation as assembly
 from tests.cash.test_cash_checkpoint import ThreeCompanies
 from tests.cash.workflows.test_checkpoint_runner import configure
@@ -146,15 +148,48 @@ def test_release_needs_more_than_a_decision_and_a_matching_viewer(
     assert not output.exists()
 
 
+@pytest.mark.parametrize("viewer", [True, False])
+def test_verified_native_statements_must_still_match_the_pinned_root_archive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, viewer: bool
+) -> None:
+    if not viewer:
+        monkeypatch.setattr(WithNoFiling, "web", ThreeCompanies.web)
+    root, pin, start = _capture(tmp_path, monkeypatch, "flow", "701")
+    checkpoint = json.loads((root / "checkpoint/checkpoint.json").read_bytes())
+    source = checkpoint["sources"]["00000002"]
+    assert (source["table"] is not None) == viewer
+    assembly.assemble_cash_evaluation(
+        root, pin, start, (), tmp_path / "before", require_complete=True, m1_evidence=True
+    )
+    # The member, its cash values, and all mutable SHA references agree with each other.
+    # Only the pinned checkpoint still identifies the original ZIP.
+    original = source["reports"][0]["blob"]
+    progress = json.loads((root / "progress.json").read_bytes())
+    (request,) = [item for item in progress["requests"] if item.get("sha256") == original]
+    path = root / request["file"]
+    with ZipFile(path, "a") as saved:
+        saved.comment = b"repacked"
+    updated = sha256(path.read_bytes()).hexdigest()
+    request.update(bytes=path.stat().st_size, sha256=updated)
+    (root / "progress.json").write_text(json.dumps(progress))
+    report = root / "report.json"
+    report.write_text(report.read_text().replace(original, updated))
+    output = tmp_path / "after"
+    with pytest.raises(ValueError, match="financial_evidence_mismatch"):
+        assembly.assemble_cash_evaluation(
+            root, pin, start, (), output, require_complete=True, m1_evidence=True
+        )
+    assert not output.exists()
+
+
 @pytest.mark.parametrize("damage", ["row", "column", "header_link", "amount", "wrong_link"])
 def test_a_changed_or_hidden_final_sheet_never_leaves_staging(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, damage: str
 ) -> None:
     inputs = _capture(tmp_path, monkeypatch, "api", "700")
-    save = assembly._save_cash_sheet
 
     def damaged(book: Workbook, sheet: Worksheet, output: Path, *, wrap_header: bool) -> None:
-        save(book, sheet, output, wrap_header=wrap_header)
+        _save_cash_sheet(book, sheet, output, wrap_header=wrap_header)
         reopened = load_workbook(output)
         try:
             matches = reopened.worksheets[0]

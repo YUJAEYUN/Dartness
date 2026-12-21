@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -10,6 +11,7 @@ import pytest
 
 from dartness.disclosures.market_discovery import discover_market_filings
 from dartness.query.contract import SEOUL
+from scripts import release_market_cash
 from scripts.release_market_cash import MarketRun, audit_market, release
 from tests.cash.test_cash_checkpoint import ThreeCompanies
 from tests.evaluation.test_m1_strict_assembly import _capture
@@ -51,6 +53,11 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> MarketRun:
     snapshot["execution_date"] = (day - timedelta(days=1)).isoformat()
     for key in ("observed_from", "observed_until"):
         snapshot[key] = (datetime.fromisoformat(snapshot[key]) - timedelta(days=1)).isoformat()
+    checkpoint["execution_date"] = snapshot["execution_date"]
+    for key in ("created_at", "updated_at"):
+        checkpoint[key] = (datetime.fromisoformat(checkpoint[key]) - timedelta(days=1)).isoformat()
+    shutil.copytree(root / "raw", prior / "raw")
+    shutil.copyfile(root / "progress.json", prior / "progress.json")
     path = prior / "checkpoint/checkpoint.json"
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps(checkpoint))
@@ -78,6 +85,7 @@ def test_missing_from_market_identifies_the_affected_company(
     run: MarketRun, tmp_path: Path
 ) -> None:
     broken = replace(run, market=_market(tmp_path / "changed", run.start, drop=True))
+    broken = replace(broken, closing=_market(tmp_path / "refreshed", run.day)[0])
     audit = audit_market(broken)
     assert audit.recheck_codes == ("00000003",)
     assert not audit.complete
@@ -112,3 +120,48 @@ def test_bad_evidence_or_request_cannot_publish(fault: str, run: MarketRun, tmp_
     with pytest.raises(ValueError):
         release(run, tmp_path / "delivery")
     assert not (tmp_path / "delivery").exists()
+
+
+def test_report_from_another_day_or_after_cutoff_does_not_publish(
+    run: MarketRun, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    times = iter((datetime.now(SEOUL), datetime.now(SEOUL) + timedelta(days=1)))
+    monkeypatch.setattr(release_market_cash, "_now", lambda: next(times))
+    with pytest.raises(ValueError, match="issue_time"):
+        release(run, tmp_path / "late")
+    assert not (tmp_path / "late").exists()
+
+
+def test_earlier_roster_with_inconsistent_dates_is_invalid(run: MarketRun) -> None:
+    path = run.previous / "checkpoint/checkpoint.json"
+    data = json.loads(path.read_bytes())
+    data["execution_date"] = run.day.isoformat()
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="checkpoint_date"):
+        audit_market(replace(run, previous_pin=hashlib.sha256(path.read_bytes()).hexdigest()))
+
+
+def test_closing_check_follows_last_api_response(run: MarketRun) -> None:
+    manifest = json.loads(run.closing.read_bytes())
+    path = run.root / "checkpoint/checkpoint.json"
+    checkpoint = json.loads(path.read_bytes())
+    checkpoint["updated_at"] = (
+        datetime.fromisoformat(manifest["started_at"]) + timedelta(microseconds=1)
+    ).isoformat()
+    path.write_text(json.dumps(checkpoint))
+    with pytest.raises(ValueError, match="closing_before"):
+        audit_market(replace(run, pin=hashlib.sha256(path.read_bytes()).hexdigest()))
+
+
+def test_audit_flags_lack_of_corroboration_even_for_a_nonmatch(
+    tmp_path: Path, run: MarketRun, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    temp = tmp_path / "unconfirmed"
+    temp.mkdir()
+    root, pin, _ = _capture(temp, monkeypatch, "plain", "701")
+    (close,) = _market(temp / "last", run.day)
+    checked = audit_market(replace(run, root=root, pin=pin, minimum_krw=701, closing=close))
+    assert not checked.complete
+    assert [(row["corp_code"], row["action"]) for row in checked.review] == [
+        ("00000002", "compare_evidence")
+    ]
