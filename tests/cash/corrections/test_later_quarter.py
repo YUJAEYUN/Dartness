@@ -15,9 +15,12 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
+from dartness.cash.corrections.binding import bind_native_correction
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.workflows.latest import BodyObservation, CorrectionPair
+from dartness.disclosures.candidate import CandidateKey, CandidateRequest
 from dartness.disclosures.history import FilingHistory
+from dartness.query.contract import QueryRun, SnapshotRequest
 from tests.cash.corrections import test_same_day_cash_correction as source
 
 official_pair = source.official_pair
@@ -145,3 +148,42 @@ def test_later_quarter_needs_both_statements_for_each_version(
     versions = list(reports)
     versions[index] = replace(report, archive=archive)
     _assert_held((history, tuple(versions), bodies), (pair,))
+
+
+def _additional_correction(page: bytes) -> bytes:
+    start = page.index(b'<option value="rcpNo=', page.index(b'id="family"'))
+    third = (
+        '<option value="rcpNo=20261118002258" title="분기보고서">'
+        "2026.11.18 [정정]분기보고서</option>"
+    ).encode()
+    return page[:start] + third + page[start:]
+
+
+@pytest.mark.parametrize("problem", ["wrong_month", "third_version", "another_correction"])
+def test_direct_binding_rejects_unresolved_later_quarter(later_pair: Case, problem: str) -> None:
+    (_, (original, correction), _), pair = later_pair
+    web = pair.web
+    if problem == "wrong_month":
+        # The two listing titles agree, but the covers show September and the errata omit a month.
+        assert ">분기보고서</TD>".encode() in web.errata_html
+        title = "분기보고서 (2026.03)"
+        original = replace(original, disclosure=replace(original.disclosure, report_name=title))
+        correction = replace(
+            correction, disclosure=replace(correction.disclosure, report_name="[기재정정]" + title)
+        )
+    elif problem == "third_version":
+        web = replace(
+            web,
+            original_main=_additional_correction(web.original_main),
+            correction_main=_additional_correction(web.correction_main),
+        )
+    else:
+        correction = replace(correction, disclosure=replace(correction.disclosure, remarks="정"))
+
+    run = QueryRun(SnapshotRequest("cash", "latest", 12), source.CHECKED)
+    key = CandidateKey(source.CORP_CODE, "cash", "cash-and-cash-equivalents", "standalone", "KRW")
+    result = bind_native_correction(
+        CandidateRequest(run, key), source.AS_OF, original, correction, web, report_code="11013"
+    )
+    assert result.status == "needs_review" and result.failure
+    assert result.to_dict()["full_document_binding_verified"] is False
