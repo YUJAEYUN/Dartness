@@ -1,0 +1,43 @@
+{
+  "purpose": "exact receipt source collection; no extraction, relation or version selection",
+  "mode": "exact_receipts",
+  "complete": true,
+  "collected_at": "2026-12-21T06:22:19.256900+00:00",
+  "request_count": 2,
+  "requested_receipts": [
+    "20261113000864",
+    "20261116001593"
+  ],
+  "reports": [
+    {
+      "receipt": "20261113000864",
+      "status": "collected",
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261113000864",
+      "archive_sha256": "9aa2699342adc62906caf1a0a4fbe20d080154efbd9bb1e1b55e00f7a5a61b6f",
+      "main_document": "20261113000864.xml",
+      "main_document_sha256": "2b8119c76134c183fcda05912a6a2a3c9dd25a55f2cd09ba927db8aba2a48642",
+      "documents": [
+        {
+          "name": "20261113000864.xml",
+          "bytes": 2437150,
+          "sha256": "2b8119c76134c183fcda05912a6a2a3c9dd25a55f2cd09ba927db8aba2a48642"
+        }
+      ]
+    },
+    {
+      "receipt": "20261116001593",
+      "status": "collected",
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001593",
+      "archive_sha256": "2951108389496532eaffb187c1029e6296e7b2c567b39306c114c0dadfd6d840",
+      "main_document": "20261116001593.xml",
+      "main_document_sha256": "92f0bb99c5b7d16980aac538c3cba9c8420307e2599e4c2414bcdbc28fa04528",
+      "documents": [
+        {
+          "name": "20261116001593.xml",
+          "bytes": 5677589,
+          "sha256": "92f0bb99c5b7d16980aac538c3cba9c8420307e2599e4c2414bcdbc28fa04528"
+        }
+      ]
+    }
+  ]
+}
