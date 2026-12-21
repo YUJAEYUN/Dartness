@@ -70,6 +70,7 @@
 [`changes.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/changes.py) ·
 [`client.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/client.py) ·
 [`collection.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/collection.py) ·
+[`coverage.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/coverage.py) ·
 [`document.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/document.py) ·
 [`filing_search.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/filing_search.py) ·
 [`history.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/history.py) ·
@@ -402,6 +403,7 @@
 
 [`assemble_cash_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/assemble_cash_evaluation.py) ·
 [`cash_review_output.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_review_output.py) ·
+[`cash_review_queue.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_review_queue.py) ·
 [`cash_saved_result.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_saved_result.py) ·
 [`cash_workbook_verification.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_workbook_verification.py) ·
 [`check_briefing_required.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/check_briefing_required.py) ·
