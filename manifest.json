@@ -1,0 +1,99 @@
+{
+  "mode": "market_discovery",
+  "complete": true,
+  "start": "2026-04-02",
+  "end": "2026-04-02",
+  "started_at": "2026-12-21T08:50:06.775751+00:00",
+  "collected_at": "2026-12-21T08:51:04.098690+00:00",
+  "request_count": 42,
+  "registry": {
+    "file": "registry.zip",
+    "sha256": "09ead55d8e56e89b1a6038d53021184c053307d991b18417c1d34f7a7b029fe6",
+    "observed_at": "2026-12-21T08:50:15.477375+00:00"
+  },
+  "counts": {
+    "filing_count": 4020,
+    "registered_company_count": 120359,
+    "registered_filing_company_count": 3702,
+    "registered_no_filing_count": 116657,
+    "unmatched_company_count": 0,
+    "candidate_company_count": 5,
+    "candidate_filing_count": 7
+  },
+  "unmatched_company_codes": [],
+  "candidate_filings": [
+    {
+      "corp_code": "00671376",
+      "corp_name": "트리니티항공",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-02",
+      "receipt": "20260402000019",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260402000019",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00152923",
+      "corp_name": "코오롱글로텍",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-02",
+      "receipt": "20260402000735",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260402000735",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00140566",
+      "corp_name": "한탑",
+      "title": "[기재정정]사업보고서 (2020.12)",
+      "filed_on": "2026-04-02",
+      "receipt": "20260402001139",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260402001139",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00140566",
+      "corp_name": "한탑",
+      "title": "[기재정정]사업보고서 (2021.12)",
+      "filed_on": "2026-04-02",
+      "receipt": "20260402001161",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260402001161",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00140566",
+      "corp_name": "한탑",
+      "title": "[기재정정]사업보고서 (2022.12)",
+      "filed_on": "2026-04-02",
+      "receipt": "20260402001188",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260402001188",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00426086",
+      "corp_name": "티케이지휴켐스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-02",
+      "receipt": "20260402002347",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260402002347",
+      "list_manifest": "windows/2026-04/manifest.json"
+    },
+    {
+      "corp_code": "00225159",
+      "corp_name": "SNT홀딩스",
+      "title": "[기재정정]사업보고서 (2025.12)",
+      "filed_on": "2026-04-02",
+      "receipt": "20260402003712",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260402003712",
+      "list_manifest": "windows/2026-04/manifest.json"
+    }
+  ],
+  "windows": [
+    {
+      "start": "2026-04-02",
+      "end": "2026-04-02",
+      "list_manifest": "windows/2026-04/manifest.json",
+      "filing_count": 4020,
+      "request_count": 41
+    }
+  ],
+  "api_attempt_count": 42
+}
