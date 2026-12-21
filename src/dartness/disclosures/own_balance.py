@@ -18,6 +18,17 @@ _MISSING = "missing_or_ambiguous_balance_group"
 _LEGAL_FORM = re.compile(r"^(?:주식회사|\(주\)|㈜)|(?:주식회사|\(주\)|㈜)$")
 
 
+# Only formatting and the matching caption may precede the two source tables.
+_OPENING = re.compile(
+    r'(?:\s|<p(?: usermark="F-GL ")?></p>|<p>\s+</p>)*(?:<p>가\. 재무상태표</p>\s*)?',
+    re.IGNORECASE,
+)
+
+
+def _table_issuer(name: str) -> str:
+    return _issuer_key(re.sub(r"^\s*회사명\s*:\s*", "", name, count=1))
+
+
 def _issuer_key(name: str) -> str:
     # These are presentation variants of one legal form at the name boundary.
     return _LEGAL_FORM.sub("", " ".join(name.split()), count=1).strip()
@@ -153,9 +164,9 @@ def find_own_balance_section(text: str) -> ReportSection:
         title != "재무상태표"
         or not issuer
         or len(parser.context_row) != 2
-        or _issuer_key(parser.context_row[0]) != issuer
+        or _table_issuer(parser.context_row[0]) != issuer
         or sum(heading == "재무상태표" for _, _, heading in parser.tables) != 1
-        or re.fullmatch(r"(?:\s|<p>\s*</p>)*", text[title_end:start], flags=re.IGNORECASE) is None
+        or _OPENING.fullmatch(text[title_end:start]) is None
         or text[first_end:second_start].strip()
     ):
         raise ValueError(_MISSING)

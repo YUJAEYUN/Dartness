@@ -138,7 +138,7 @@ def _check_errata_agreement(
     native_errata: ErrataObservation,
     observed: ErrataObservation,
     metadata: tuple[NativeReportMetadata, ...],
-    same_day_quarter: bool,
+    quarterly: bool,
 ) -> None:
     # Even matching errata can both refer to the wrong reporting period.
     for target in (native_errata, observed):
@@ -147,7 +147,7 @@ def _check_errata_agreement(
         ):
             raise ValueError("report_period_mismatch")
     native_changes, observed_changes = native_errata.changes, observed.changes
-    if same_day_quarter:
+    if quarterly:
         native_changes = _compact_change_locations(native_changes)
         observed_changes = _compact_change_locations(observed_changes)
     if (
@@ -162,6 +162,24 @@ def _check_errata_agreement(
         observed_changes,
     ):
         raise ValueError("native_web_errata_mismatch")
+
+
+def _check_later_quarter(
+    actual_date: date,
+    original: NativeReportMetadata,
+    corrected: NativeReportMetadata,
+    before: CashReportResult,
+    after: CashReportResult,
+) -> None:
+    if original.period_start != corrected.period_start or not (
+        original.period_end == corrected.period_end == actual_date
+    ):
+        raise ValueError("report_period_mismatch")
+    # Compare the two statements within each version. The correction may change the amount.
+    for report in (before, after):
+        comparison = report.statement_comparison
+        if comparison is None or comparison.status != "matched":
+            raise ValueError("later_quarter_statement_comparison_required")
 
 
 def bind_native_correction(
@@ -191,11 +209,9 @@ def bind_native_correction(
     comparison = None
     failure: str | None = None
     try:
-        same_day_quarter = (
-            report_code == "11013"
-            and original.disclosure.filed_on == correction.disclosure.filed_on
-        )
-        if report_code != "11011" and not same_day_quarter:
+        quarterly = report_code == "11013"
+        same_day = original.disclosure.filed_on == correction.disclosure.filed_on
+        if report_code != "11011" and not quarterly:
             raise ValueError("unsupported_correction_report_kind")
         if (
             max(source.disclosure.filed_on for source in (original, correction))
@@ -204,7 +220,7 @@ def bind_native_correction(
             raise ValueError("after_cutoff")
         observation_day = web.observed_at.astimezone(ZoneInfo("Asia/Seoul")).date()
         if observation_day > request.run.execution_date or (
-            same_day_quarter
+            quarterly
             and (
                 web.observed_at > request.run.executed_at
                 or observation_day != request.run.execution_date
@@ -229,7 +245,7 @@ def bind_native_correction(
                 raise ValueError("main_document_missing")
             documents.append(members[filename])
         metadata = tuple(
-            read_native_metadata(document, periodic=same_day_quarter) for document in documents
+            read_native_metadata(document, periodic=quarterly) for document in documents
         )
         ma, mb = metadata
         if any(meta.report_code != report_code for meta in metadata):
@@ -243,7 +259,7 @@ def bind_native_correction(
         native_errata.check_listing(
             original.disclosure.report_name, correction.disclosure.report_name
         )
-        _check_errata_agreement(native_errata, observed, metadata, same_day_quarter)
+        _check_errata_agreement(native_errata, observed, metadata, quarterly)
         basis = cast(CashBasis, request.key.basis)
         scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
         query = CashQuery(request.key.corp_code, actual_date, scope)
@@ -265,6 +281,8 @@ def bind_native_correction(
             request.run.executed_at,
             report_code=report_code,
         )
+        if quarterly and not same_day:
+            _check_later_quarter(actual_date, ma, mb, a, b)
         va, vb = _version(a, ma, request.key), _version(b, mb, request.key)
         errata_source = CandidateSource(
             correction.disclosure.receipt,
@@ -279,7 +297,7 @@ def bind_native_correction(
             native_errata.first_submitted_on,
             errata_source,
             observation.viewer_relation,
-            (web.original_main, web.correction_main) if same_day_quarter else None,
+            (web.original_main, web.correction_main) if quarterly and same_day else None,
         )
         relation = assess_correction(request, va, vb, proof)
         comparison = CorrectionCashComparison(relation, _version_cell(a), _version_cell(b))

@@ -29,7 +29,7 @@ from dartness.cash.extraction.candidates import (
 )
 from dartness.cash.result import CashReportResult, FinancialCashResult
 from dartness.cash.verification.cell_review import CellExecutor, CellTask
-from dartness.cash.workflows.filing_notices import separate_transaction
+from dartness.cash.workflows.filing_notices import periodic_notice, separate_transaction
 from dartness.cash.workflows.filing_selection import FilingTarget, choose_filing
 from dartness.cash.workflows.financial_api import query_cash_financial_api
 from dartness.cash.workflows.financial_routing import (
@@ -61,9 +61,6 @@ _REGULAR_TITLE = re.compile(r"(?:\[기재정정\])?" + _PERIODIC_TITLE)
 _LATEST_TITLE = re.compile(
     r"(?:\[기재정정\]|(?P<attachment>\[(?:첨부정정|첨부추가)\]))?" + _PERIODIC_TITLE
 )
-_FILING_EXTENSION = re.compile(
-    r"(?:\[기재정정\])?사업보고서제출기한연장신고서\s*\((?!0000)[0-9]{4}\.(?:0[1-9]|1[0-2])\)"
-)
 
 
 @dataclass(frozen=True)
@@ -82,7 +79,7 @@ class CorrectionPair:
 
 @dataclass(frozen=True)
 class CorrectionLookup:
-    """One eligible same-day pair still missing the official errata response."""
+    """One eligible quarterly pair still missing the official errata response."""
 
     original: BodyObservation
     correction: BodyObservation
@@ -111,7 +108,7 @@ class CorrectionLookup:
         )
 
 
-def same_day_correction_lookup(
+def quarterly_correction_lookup(
     original: Disclosure,
     correction: Disclosure,
     original_body: BodyObservation,
@@ -120,11 +117,11 @@ def same_day_correction_lookup(
     """Bind the location to both official body histories before spending a web request."""
     if (
         original.corp_code != correction.corp_code
-        or original.filed_on != correction.filed_on
+        or original.filed_on > correction.filed_on
         or not re.fullmatch(r"분기보고서 \([0-9]{4}\.[0-9]{2}\)", original.report_name)
         or correction.report_name != "[기재정정]" + original.report_name
     ):
-        raise ValueError("same_day_quarterly_correction_required")
+        raise ValueError("quarterly_correction_pair_required")
     if "정" in correction.remarks:
         raise ValueError("further_correction_unresolved")
     expected = {
@@ -296,7 +293,7 @@ def periodic_candidates(items: tuple[Disclosure, ...]) -> tuple[Disclosure, ...]
         row
         for row in items
         if _mentions(row.report_name, PERIODIC_KINDS.values())
-        and not _FILING_EXTENSION.fullmatch(row.report_name.strip())
+        and not periodic_notice(row.report_name)
     )
 
 
@@ -377,14 +374,7 @@ def _correction_pair(
 ) -> tuple[StoredCashReport, CorrectionWebInputs] | CorrectionLookup:
     receipt = stored.disclosure.receipt
     meta = metadata[receipt]
-    same_day_quarter = meta.report_code == "11013" and all(
-        report.disclosure.filed_on == stored.disclosure.filed_on for report in family
-    )
-    if (
-        len(family) != 2
-        or (meta.report_code != "11011" and not same_day_quarter)
-        or meta.correction is None
-    ):
+    if len(family) != 2 or meta.report_code not in ("11011", "11013") or meta.correction is None:
         raise ValueError("unsupported_correction_family")
     originals = tuple(r for r in family if metadata[r.disclosure.receipt].correction is None)
     if len(originals) != 1:
@@ -395,25 +385,25 @@ def _correction_pair(
         for p in pairs
         if (p.original_receipt, p.correction_receipt) == (original.disclosure.receipt, receipt)
     )
+    if meta.report_code == "11013":
+        lookup = quarterly_correction_lookup(
+            original.disclosure,
+            stored.disclosure,
+            _body_observation(request, original.disclosure.receipt, bodies),
+            proof,
+        )
+        if not links:
+            return lookup
+        if len(links) == 1:
+            web = links[0].web
+            if (lookup.original.payload, proof.payload) != (web.original_main, web.correction_main):
+                raise ValueError("correction_observed_bodies_mismatch")
+            if lookup.errata_url != web.errata_url:
+                raise ValueError("errata_location_mismatch")
+            return original, lookup.with_errata(web.errata_html, web.observed_at).web
     if len(links) != 1:
-        if same_day_quarter and not links:
-            return same_day_correction_lookup(
-                original.disclosure,
-                stored.disclosure,
-                _body_observation(request, original.disclosure.receipt, bodies),
-                proof,
-            )
         raise ValueError("correction_pair_evidence_required")
-    web = links[0].web
-    if same_day_quarter:
-        original_body = _body_observation(request, original.disclosure.receipt, bodies)
-        if (original_body.payload, proof.payload) != (web.original_main, web.correction_main):
-            raise ValueError("correction_observed_bodies_mismatch")
-        if original.disclosure.report_name.startswith("[기재정정]") or not (
-            stored.disclosure.report_name.startswith("[기재정정]")
-        ):
-            raise ValueError("listing_native_correction_mismatch")
-    return original, web
+    return original, links[0].web
 
 
 def _validity(

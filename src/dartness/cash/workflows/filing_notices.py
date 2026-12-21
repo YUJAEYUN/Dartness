@@ -1,7 +1,26 @@
-"""Recognize complete titles of transactions unrelated to periodic cash statements."""
+"""Recognize complete titles of notices distinct from periodic cash statements."""
 
 import re
 from datetime import date
+
+_FILING_EXTENSION = re.compile(
+    r"(?:\[기재정정\])?사업보고서제출기한연장신고서\s*\((?!0000)[0-9]{4}\.(?:0[1-9]|1[0-2])\)"
+)
+_OVERSEAS_NOTICE = re.compile(
+    r"해외증권거래소등에신고한사업보고서등의국내신고(?:\(자회사의 주요경영사항\))?"
+)
+_HALF_YEAR_DELAY = re.compile(
+    r"기타경영사항\(자율공시\) +\((?!0000)[0-9]{4}년 반기보고서\(반기검토보고서\) 제출 지연\)"
+)
+
+
+def periodic_notice(title: str) -> bool:
+    """These titles mention periodic reports but are not the reports themselves."""
+    return any(
+        pattern.fullmatch(title.strip())
+        for pattern in (_FILING_EXTENSION, _OVERSEAS_NOTICE, _HALF_YEAR_DELAY)
+    )
+
 
 _INSIDER_PLAN = "임원ㆍ주요주주특정증권등거래계획철회보고서"
 _MEETING = re.compile(r"\[기재정정\]주주총회소집결의\s*\(임시주주총회-철회\)")
