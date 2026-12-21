@@ -164,6 +164,14 @@ def _check_errata_agreement(
         raise ValueError("native_web_errata_mismatch")
 
 
+def _main_document(source: StoredCashReport) -> bytes:
+    members = read_archive(source.archive)
+    filename = source.disclosure.receipt + ".xml"
+    if filename not in members:
+        raise ValueError("main_document_missing")
+    return members[filename]
+
+
 def _check_later_quarter(
     actual_date: date,
     original: NativeReportMetadata,
@@ -237,13 +245,7 @@ def bind_native_correction(
             errata_url=web.errata_url,
             report_kind=PERIODIC_KINDS[report_code],
         )
-        documents = []
-        for source in (original, correction):
-            members = read_archive(source.archive)
-            filename = source.disclosure.receipt + ".xml"
-            if filename not in members:
-                raise ValueError("main_document_missing")
-            documents.append(members[filename])
+        documents = (_main_document(original), _main_document(correction))
         metadata = tuple(
             read_native_metadata(document, periodic=quarterly) for document in documents
         )
