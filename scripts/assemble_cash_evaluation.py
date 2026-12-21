@@ -53,14 +53,19 @@ from dartness.cash.workflows.financial_routing import (
     FinancialRouting,
     parse_filings,
 )
-from dartness.cash.workflows.latest import BodyObservation, CorrectionPair, query_latest_cash
+from dartness.cash.workflows.latest import (
+    BodyObservation,
+    CorrectionPair,
+    latest_period_rows,
+    query_latest_cash,
+)
 from dartness.cash.workflows.report import inspect_cash_report
 from dartness.cash.workflows.survey import (
     CashSurveyEntry,
     attach_cash_table,
     validate_survey_universe,
 )
-from dartness.companies.universe import ListedCompany
+from dartness.companies.universe import ListedCompany, _registry
 from dartness.disclosures.bundle import collection_array, collection_integer, collection_object
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.history import (
@@ -95,6 +100,7 @@ from scripts.cash_workbook_verification import (
     expected_cash_heading,
     read_cash_artifact,
     saved_review_rows,
+    validate_saved_review_workbook,
 )
 
 _DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -102,6 +108,7 @@ _checked_workbook = check_cash_workbook
 _REPLAY_HOLDS = {DOCUMENT_VIEWER_CONFLICT, STATEMENT_CONFLICT}
 _STATEMENT_MISMATCH = "cash_assembly_statement_evidence_mismatch"
 _FINANCIAL_MISMATCH = "cash_assembly_financial_evidence_mismatch"
+_LATEST_MISMATCH = "cash_assembly_latest_selection_mismatch"
 
 
 def _sha(payload: bytes) -> str:
@@ -264,6 +271,7 @@ class _Run:
     history_start: date
     full_period: bool = False
     filings: tuple[FinancialFiling, ...] = ()
+    require_complete: bool = False
 
 
 def _listing_scope(
@@ -646,10 +654,30 @@ def _check_review(
     _check_held_amounts(reason, replace(original, request_run=run.query), report, audit, main_hash)
 
 
-def _financial_sources(
-    result: dict[str, object], history: FilingHistory, run: _Run, audit: _Audit
+def _saved_history(
+    result: dict[str, object],
+    run: _Run,
+    audit: _Audit,
+    request: ListRequest,
+    pages: list[_PageRecord],
+) -> FilingHistory:
+    listing = collection_object(result.get("history"))
+    day = run.query.execution_date
+    return FilingHistory(
+        request,
+        tuple(
+            HistoryResponse(p.parameters, read_cash_artifact(audit.folder, p.file), p.sha256)
+            for p in pages
+        ),
+        _observed(listing.get("started_at"), day),
+        _observed(listing.get("collected_at"), day),
+        validate_history_budget(listing.get("max_requests", 10)),
+    )
+
+
+def _saved_reports(
+    result: dict[str, object], listed: dict[str, Disclosure], audit: _Audit
 ) -> tuple[StoredCashReport, ...]:
-    listed = {item.receipt: item for item in history.replay(run.query.executed_at).items}
     reports = []
     for item in collection_array(result.get("input_archives")):
         source = collection_object(item)
@@ -661,7 +689,7 @@ def _financial_sources(
     return tuple(reports)
 
 
-def _financial_bodies(
+def _saved_bodies(
     result: dict[str, object], reports: tuple[StoredCashReport, ...], run: _Run, audit: _Audit
 ) -> tuple[tuple[BodyObservation, ...], tuple[CorrectionPair, ...]]:
     validity = collection_object(result.get("validity"))
@@ -688,6 +716,43 @@ def _financial_bodies(
         original.payload, selected.payload, _saved_section(audit, url), url, original.observed_at
     )
     return (selected, original), (CorrectionPair(original.receipt, selected.receipt, evidence),)
+
+
+def _verify_latest_selection(
+    result: dict[str, object],
+    claim: SavedCashClaim,
+    listed: dict[str, Disclosure],
+    history: FilingHistory,
+    run: _Run,
+    audit: _Audit,
+) -> None:
+    """Replay the latest period and its corrections without requiring unrelated older filings."""
+    latest = {row.receipt for row in latest_period_rows(tuple(listed.values()))}
+    reports = _saved_reports(result, listed, audit)
+    receipts = {r.disclosure.receipt for r in reports}
+    if claim.receipt not in latest or len(receipts) != len(reports) or not latest <= receipts:
+        raise ValueError(_LATEST_MISMATCH)
+    relevant = tuple(r for r in reports if r.disclosure.receipt in latest)
+    bodies, pairs = _saved_bodies(result, relevant, run, audit)
+    replay = query_latest_cash(
+        run.query,
+        listed[claim.receipt].corp_code,
+        claim.basis,
+        run.minimum,
+        history,
+        relevant,
+        bodies,
+        pairs,
+        latest_period_only=True,
+    )
+    if (
+        replay.report is None
+        or replay.report.disclosure.receipt != claim.receipt
+        or replay.report.query.as_of != claim.as_of
+        or replay.status != result.get("status")
+        or replay.to_dict()["validity"] != result.get("validity")
+    ):
+        raise ValueError(_LATEST_MISMATCH)
 
 
 def _pinned_digest(audit: _Audit, value: object) -> str:
@@ -781,24 +846,14 @@ def _replay_financial_entry(
         check_provider_error(endpoint, payload)
         return payload
 
-    listing = collection_object(result.get("history"))
-    day = run.query.execution_date
-    history = FilingHistory(
-        request,
-        tuple(
-            HistoryResponse(p.parameters, read_cash_artifact(audit.folder, p.file), p.sha256)
-            for p in pages
-        ),
-        _observed(listing.get("started_at"), day),
-        _observed(listing.get("collected_at"), day),
-        validate_history_budget(listing.get("max_requests", 10)),
-    )
+    history = _saved_history(result, run, audit, request, pages)
     basis = next((b for b in bases_for_scope("standalone") if b == result.get("basis")), None)
     if basis is None:
         raise ValueError(_FINANCIAL_MISMATCH)
     try:
-        reports = _financial_sources(result, history, run, audit)
-        bodies, pairs = _financial_bodies(result, reports, run, audit)
+        listed = {item.receipt: item for item in history.replay(run.query.executed_at).items}
+        reports = _saved_reports(result, listed, audit)
+        bodies, pairs = _saved_bodies(result, reports, run, audit)
         replay = query_latest_cash(
             run.query,
             company.corp_code,
@@ -850,6 +905,9 @@ def _checked_row(
         url = worker_url = replayed.viewer_link.highlight_url if replayed.viewer_link else None
     else:
         listed = _checked_listing(result, report, claim.receipt, request, pages, audit)
+        if run.require_complete:
+            history = _saved_history(result, run, audit, request, pages)
+            _verify_latest_selection(result, claim, listed, history, run, audit)
         filing = listed[claim.receipt]
         _, document, document_hash, main_hash = _selected_document(
             result, report, claim.receipt, company, listed, audit
@@ -928,7 +986,23 @@ def _check_root_financial(checkpoint: dict[str, object], audit: _Audit) -> None:
         raise ValueError(_FINANCIAL_MISMATCH)
 
 
-def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
+def _verify_registry(
+    audit: _Audit, digest: str, day: date, roster: tuple[ListedCompany, ...]
+) -> None:
+    payload = read_cash_artifact(audit.folder, audit.raw["registry", digest])
+    candidates = _registry(payload, day)
+    if _sha(payload) != digest or candidates.keys() != audit.profiles.keys():
+        raise ValueError("cash_assembly_registry_coverage_mismatch")
+    for company in roster:
+        registrations = candidates[company.corp_code]
+        if (
+            tuple(sorted(stock for stock, _ in registrations)) != company.registry_stock_codes
+            or tuple(sorted({d for _, d in registrations})) != company.registry_modified_dates
+        ):
+            raise ValueError("cash_assembly_registry_coverage_mismatch")
+
+
+def _load_root(folder: Path, pin: str, history_start: date, *, require_complete: bool) -> _Root:
     checkpoint_bytes = read_cash_artifact(folder, "checkpoint/checkpoint.json")
     if _sha(checkpoint_bytes) != _digest(pin):
         raise ValueError("cash_assembly_root_pin_mismatch")
@@ -964,7 +1038,14 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
     settings = collection_object(intake.get("execution_limits", {}))
     if settings.get("financial_api_filings", []) != filings:
         raise ValueError(_FINANCIAL_MISMATCH)
-    run = _Run(conditions, minimum, query, history_start, filings=parse_filings(filings))
+    run = _Run(
+        conditions,
+        minimum,
+        query,
+        history_start,
+        filings=parse_filings(filings),
+        require_complete=require_complete,
+    )
     audit = replace(
         _audit_raw(folder, run.filings),
         pinned_sources=collection_object(checkpoint.get("sources", {})),
@@ -1003,6 +1084,7 @@ def _load_root(folder: Path, pin: str, history_start: date) -> _Root:
         or not _matches(report, {"api_requests": audit.api_calls, "web_requests": audit.web_calls})
     ):
         raise ValueError("cash_assembly_root_identity_mismatch")
+    _verify_registry(audit, universe.registry_sha256, day, roster)
 
     entries = [collection_object(item) for item in collection_array(survey["companies"])]
     counts = cash_status_counts(entries)
@@ -1144,13 +1226,8 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
         ):
             raise ValueError(WORKBOOK_MISMATCH)
         observed = batch_time
-        batch_run = _Run(
-            root.run.conditions,
-            root.run.minimum,
-            QueryRun(root.run.query.request, observed),
-            root.run.history_start,
-            full_period=True,
-            filings=root.run.filings,
+        batch_run = replace(
+            root.run, query=QueryRun(root.run.query.request, observed), full_period=True
         )
         batch_companies = companies[cursor - start : after - start]
         rows = [
@@ -1228,19 +1305,42 @@ def _write_workbook(
     _save_cash_sheet(book, sheet, output, wrap_header=True)
 
 
+class IncompleteCashEvaluation(ValueError):
+    """The inputs are valid but some roster members still lack a verified decision."""
+
+    def __init__(self, counts: dict[str, int]) -> None:
+        self.counts = counts
+        super().__init__("cash_assembly_incomplete_decisions")
+
+
+def _final_counts(
+    roster: tuple[ListedCompany, ...], entries: list[dict[str, object]], match_count: int
+) -> dict[str, int]:
+    if len(entries) != len(roster) or any(
+        not _matches(row, _identity(company)) for row, company in zip(entries, roster, strict=True)
+    ):
+        raise ValueError("cash_assembly_final_roster_mismatch")
+    counts = cash_status_counts(entries)
+    if match_count != counts["document_match"]:
+        raise ValueError("cash_assembly_final_match_count_mismatch")
+    return counts
+
+
 def assemble_cash_evaluation(
     root_folder: Path,
     root_sha256: str,
     history_start: date,
     slice_folders: tuple[Path, ...],
     output: Path,
+    *,
+    require_complete: bool = False,
 ) -> dict[str, object]:
     if output.exists() or output.is_symlink():
         raise ValueError("cash_assembly_new_output_required")
     folders = tuple(folder.resolve() for folder in slice_folders)
     if len(folders) != len(set(folders)) or root_folder.resolve() in folders:
         raise ValueError("cash_assembly_duplicate_slice_folder")
-    root = _load_root(root_folder, root_sha256, history_start)
+    root = _load_root(root_folder, root_sha256, history_start, require_complete=require_complete)
     entries = list(root.processed)
     workbook_rows = list(root.workbook_rows)
     api = root.audit.api_calls
@@ -1275,10 +1375,14 @@ def assemble_cash_evaluation(
         }
         for company in root.roster[processed:]
     )
-    counts = cash_status_counts(entries)
-    if len(workbook_rows) != counts["document_match"]:
-        raise ValueError("cash_assembly_final_match_count_mismatch")
-    result = {
+    counts = _final_counts(root.roster, entries, len(workbook_rows))
+    complete = counts["document_match"] + counts["document_non_match"] == len(root.roster)
+    if require_complete and not complete:
+        raise IncompleteCashEvaluation(counts)
+    coverage = "all_decided" if complete else "partial"
+    if require_complete:
+        coverage = "complete_within_roster"
+    result: dict[str, object] = {
         "run_scope": root.report["run_scope"],
         "intake": root.report["intake"],
         "api_requests": api,
@@ -1289,6 +1393,7 @@ def assemble_cash_evaluation(
             **root.run.conditions,
             "slices": slices,
             "processed_count": processed,
+            "decision_coverage": coverage,
             "independent_financial_evaluation": False,
         },
         "survey": {
@@ -1298,7 +1403,7 @@ def assemble_cash_evaluation(
             "companies": entries,
             "counts": counts,
             "all_targets_processed": counts["not_processed"] == 0,
-            "all_values_verified": counts["not_processed"] == counts["needs_review"] == 0,
+            "all_values_verified": complete,
         },
     }
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -1306,12 +1411,12 @@ def assemble_cash_evaluation(
         staging = Path(temporary) / "result"
         staging.mkdir()
         _write_workbook(staging / "matches.xlsx", workbook_rows, root, counts, entries)
+        workbook = (staging / "matches.xlsx").read_bytes()
+        validate_saved_review_workbook(result, workbook)
         report_bytes = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
         (staging / "report.json").write_bytes(report_bytes)
         try:
-            review_bytes = render_cash_review(
-                result, report_bytes, (staging / "matches.xlsx").read_bytes(), binding="same_output"
-            )
+            review_bytes = render_cash_review(result, report_bytes, workbook, binding="same_output")
         except CashReviewTooLarge:
             review_bytes = None
         if review_bytes is not None:
@@ -1326,13 +1431,33 @@ def main() -> None:
     parser.add_argument("--root-sha256", required=True)
     parser.add_argument("--history-start", type=date.fromisoformat, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--require-complete",
+        action="store_true",
+        help="Publish only when every company on the pinned roster has a verified decision.",
+    )
     parser.add_argument("slices", type=Path, nargs="*")
     args = parser.parse_args()
     try:
         result = assemble_cash_evaluation(
-            args.root, args.root_sha256, args.history_start, tuple(args.slices), args.output
+            args.root,
+            args.root_sha256,
+            args.history_start,
+            tuple(args.slices),
+            args.output,
+            require_complete=args.require_complete,
         )
-    except (ValueError, KeyError, OSError) as error:
+    except IncompleteCashEvaluation as error:
+        failure = {"reason": str(error), "decision_coverage": "partial", "counts": error.counts}
+        parser.exit(1, json.dumps(failure) + "\n")
+    except (ValueError, KeyError, OSError, CollectionError) as error:
+        if args.require_complete:
+            reason = str(error)
+            if not re.fullmatch(r"[a-z][a-z_0-9]+", reason):
+                reason = "cash_assembly_validation_failed"
+            parser.exit(
+                1, json.dumps({"reason": reason, "decision_coverage": None, "counts": None}) + "\n"
+            )
         parser.exit(1, f"Cash evaluation assembly failed: {error}\n")
     print(json.dumps(collection_object(result["survey"])["counts"], ensure_ascii=False))
 

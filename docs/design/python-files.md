@@ -66,6 +66,7 @@
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/__init__.py) ·
 [`bundle.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/bundle.py) ·
 [`candidate.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/candidate.py) ·
+[`changes.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/changes.py) ·
 [`client.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/client.py) ·
 [`collection.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/collection.py) ·
 [`document.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/document.py) ·
@@ -98,6 +99,7 @@
 [`test_dart_smoke.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_dart_smoke.py) ·
 [`test_disclosure_candidate.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_disclosure_candidate.py) ·
 [`test_disclosure_list.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_disclosure_list.py) ·
+[`test_filing_changes.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_filing_changes.py) ·
 [`test_filing_search.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_filing_search.py) ·
 [`test_filing_tools.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_filing_tools.py) ·
 [`test_filing_xbrl.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_filing_xbrl.py) ·

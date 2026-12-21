@@ -1,6 +1,6 @@
 # 시스템 상태
 
-상태: 2026-12-17 보류한 현금 공시의 추가 조사 범위를 반영했습니다. 아래 단계 지도는 기존 현금 도구의 구현 범위이며 제품 전체나 모든 요청의 자동 수행 상태가 아닙니다.
+상태: 2026-12-21 공시 목록 비교와 전수 확인 범위를 반영했습니다. 아래 단계 지도는 기존 현금 도구의 구현 범위이며 제품 전체나 모든 요청의 자동 수행 상태가 아닙니다.
 
 이 문서는 Dartness가 처리 흐름의 어디까지 만들어졌는지, 다음에 무엇을 하는지 멀리서 보기 위한 곳입니다. 세션을 이어갈 때 읽는 [작업 상태](work-state.md)와 목적이 다릅니다. 기준 원본은 각 단계에 연결한 docs이며, 이 문서는 그 상태를 모아 보여줍니다. 개념적인 역할 구분은 [실행 매뉴얼과 시스템 구성도](design/architecture.md)를 봅니다.
 
@@ -15,11 +15,11 @@
 | ID | 역할 | 상태 | 열 | 행 | 확인한 범위 | 근거 |
 |---|---|---|---|---|---|---|
 | runtime | 에이전트 런타임 | 일부 | 0 | 0 | Codex·Claude Code에서 기존 도구를 사용하는 구조입니다. Codex의 실제 서브에이전트 사례가 있고 전체 Cloud 도구 관측은 미연결입니다. | [실행 매뉴얼](design/architecture.md), [업무 수행 기준](specs/agent-work-contract.md), [실행 관측 범위](design/execution-observation.md) |
-| collection | 공시 목록과 원문 | 구현 | 1 | 0 | 공시를 찾고 선택한 접수번호의 원문을 받습니다. 저장된 원문에서 검색어·계정 코드의 위치를 찾아 다시 확인합니다. 보유 금액 판정은 따로 합니다. | [공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/disclosures/test_filing_tools.py, tests/architecture/test_cash_architecture.py |
+| collection | 공시 목록과 원문 | 구현 | 1 | 0 | 저장한 목록을 비교하고 선택한 접수번호의 원문을 받습니다. 저장된 원문에서 검색어·계정 코드의 위치를 찾아 다시 확인합니다. 보유 금액 판정은 따로 합니다. | [공시 도구 계약](specs/filing-tools.md), [수집과 판정 분리](consistency.md#arch-002), src/dartness/filing_tools.py, tests/disclosures/test_filing_tools.py, tests/architecture/test_cash_architecture.py |
 | cash | 현금 확인 | 일부 | 2 | 0 | 최신 공시와 정정 관계를 확인하고, 사업연도가 확인된 공시는 재무 API로 대조합니다. 검토를 켜면 두 세션이 고른 금액 칸을 대조합니다. 두 표의 잔액이 다르면 보류하고, 요청에 따라 XBRL과 이전 분기 수치를 확인합니다. | [최신 자료 선택 계약](specs/latest-cash-source.md), [공시 구분 사례](specs/latest-cash-source.md#notice-check), [두 표의 잔액](specs/cash-query-contract.md#statement-comparison), [역할별 검토](specs/cash-cell-review.md#native-parent), [공시별 대조](specs/cash-financial-api.md#automatic-routing), [보류한 공시 조사](specs/cash-cell-review.md#held-investigation) |
 | gates | 개발 검증 | 구현 | 0 | 1 | 명세·코드·테스트와 화면 생성물을 대조합니다. 코드 검사와 문서 검사를 병합 전에 실행합니다. | [CI 기준](guides/ci.md), .github/workflows/code.yml |
 | trace | 실행 근거 | 일부 | 1 | 1 | 기록한 요청과 원문을 봅니다. 보관한 전수 결과에서 보류 이유와 공시 후보를 보고, 같은 엑셀인지 파일 해시로 확인할 수 있습니다. | [실행 기록](design/execution-observation.md), [전수 결과 확인 방법](design/execution-observation.md#cash-run-review) |
-| result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 조회 전체·다른 업무의 출력 검증은 남아 있습니다. | [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
+| result | 결과 파일 | 일부 | 2 | 1 | 지원 범위에서 현금 엑셀과 원문 근거를 제공합니다. 누락 없는 조회에서 한 곳이라도 판정하지 못하면 최종 파일 발행을 막습니다. | [전원 판정 조건](specs/universe-cash-run.md#complete-roster), [결과 예시](specs/output-example.md), [표본 조회](evaluations/small-cash-e2e-2026.md) |
 
 <!-- system-status: architecture-links -->
 | 출발 | 연결 |
@@ -94,7 +94,7 @@ flowchart LR
 
 ## 지금 · 다음 · 나중
 
-현금 M1은 첫 실제 업무 검증으로 유지합니다. 새 업무 비교와 기존 도구의 미완료 검증을 구분합니다.
+현금 M1에서 명부 처리와 실사용 평가를 마쳤습니다. M2에서는 공시 변경분을 반영한 결과를 전체 재계산과 비교합니다.
 
 <!-- system-status: next -->
 | 구분 | 작업 | 상태 |
@@ -102,8 +102,8 @@ flowchart LR
 | 지금 | 공통 수집·현금 추출/대조·조건 비교·엑셀 도구 | 12월 9일 상장법인 2,768곳 처리와 중단 뒤 재개 확인. 모든 금액을 판정한 것은 아닙니다. |
 | 지금 | [공시 목록과 원문 가져오기](guides/filing-tools.md) | 법인 코드·기간으로 목록을 조회하고, 선택한 접수번호의 ZIP·XML을 저장하는 도구 |
 | 다음 | 실제 조사 요청에 공시 도구 사용 | 도구로 확인한 근거와 읽지 못한 사례 기록 |
-| 다음 | 어려운 공시 재검토 | #121 전수 실행과 #212 실사용 평가를 마쳤습니다. #126에서 검토 세션 전체의 파일 접근과 외부 통신을 제한할 수 있는지 확인합니다. |
-| 나중 | 전체 해석 에이전트 도구 권한 제한 | 이슈 #126의 미완료. 확인된 읽기 도구 격리와 구분 |
+| 다음 | 공시 변경 후 재조사 | [공시 목록 비교](specs/filing-tools.md#changes)로 고른 법인을 다시 확인하고 명부·기간 변화도 대조합니다. |
+| 나중 | 검토 세션의 권한 제한 | #266에서 두 세션의 파일 접근과 외부 통신 제한을 확인합니다. |
 | 나중 | 재무상태표와 현금흐름표 모두에서 금액을 확인하지 못한 경우, 검증 가능한 원화 참고표가 없는 외화, 미지원 관계 | 확인 필요로 기록. 새 사례에서 기준이 필요할 때 논의 |
 
 ## 아직 정하지 않은 기준

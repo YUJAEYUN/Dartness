@@ -27,6 +27,10 @@ Handle each cash_review event using docs/specs/cash-cell-review.md#native-parent
 2. Return the raw response string and the actual platform session ID using the documented one-line protocol. Never invent a session or repair an answer. Stop on a broken connection, timeout or missing session identity.
 3. Report the original verified matches and coverage first. Keep the separate review records distinct. Explain the reason for any withheld result, missing evidence or unfinished scope. Never promote a reader's answer into the workbook.
 
+## Check a full roster before delivery
+
+For an exhaustive request, use the pinned full-market root and all saved slices with `python -m scripts.assemble_cash_evaluation --require-complete` as in docs/guides/cash-checkpoint.md. Compare the execution day, roster, scope, period and threshold with the confirmed request. Require a successful assembly and `assembly.decision_coverage=complete_within_roster`. Never substitute a batch file, an older workbook, a change list or a processed count. On failure, explain the gap, report counts only if verified and investigate missing evidence. Describe success only within that dated DART roster and the verified sources.
+
 ## Investigate a specific hold
 
 For a requested follow-up on a verified latest filing, use docs/specs/cash-cell-review.md#held-investigation. Prefer saved evidence (docs/guides/filing-tools.md#xbrl). Keep any additional fetches within the authorized budget. Preserve the original decision and separate table observations from inferred causes.

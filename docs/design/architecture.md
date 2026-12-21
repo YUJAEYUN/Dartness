@@ -205,7 +205,7 @@ flowchart TD
 
 이후 [보완 엑셀의 418곳](https://github.com/YUJAEYUN/Dartness/pull/229#issuecomment-7645037636)은 최초 415곳에 별도로 확인한 3곳을 더한 수입니다. 같은 날의 원래 집계와 보완 목록을 더하지 않습니다. 이후 개선 사항을 적용해 새로 전수 조회한 결과도 아닙니다.
 
-[실사용 평가](https://github.com/YUJAEYUN/Dartness/issues/212)를 마쳤습니다. [두 표의 잔액이 다른 사례](../evaluations/cash-cell-review-2026.md#statement-comparison)를 별도 세션으로 확인했습니다. [어려운 공시 자동 검토와 권한 제한](https://github.com/YUJAEYUN/Dartness/issues/126)은 진행 중입니다.
+[실사용 평가](https://github.com/YUJAEYUN/Dartness/issues/212)를 마쳤습니다. [두 표의 잔액이 다른 사례](../evaluations/cash-cell-review-2026.md#statement-comparison)를 별도 세션으로 확인했습니다. [어려운 공시 재검토](https://github.com/YUJAEYUN/Dartness/issues/126)를 마무리하고 [검토 세션 전체의 권한 제한](https://github.com/YUJAEYUN/Dartness/issues/266)은 분리했습니다.
 
 ### 392곳은 어디에서 멈췄나요?
 

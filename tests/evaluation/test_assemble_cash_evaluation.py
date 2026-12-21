@@ -6,21 +6,27 @@ import os
 import shutil
 import subprocess
 import sys
+from copy import copy
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
+from openpyxl.worksheet.worksheet import Worksheet
 
 from dartness import universe_cash_runner as runner
+from dartness.cash.workbook import _save_cash_sheet
 from dartness.disclosures.listing import month_windows
+from scripts import assemble_cash_evaluation as assembly
 from scripts.assemble_cash_evaluation import assemble_cash_evaluation
 from scripts.export_cash_run_review import export_cash_run_review
 from tests import ROOT
 from tests.cash.test_cash_checkpoint import ThreeCompanies
 from tests.cash.workflows.test_checkpoint_runner import configure
+from tests.cash.workflows.test_intake_cash_execution import intake
+from tests.companies.test_listed_universe import REGISTRATIONS, archive
 
 
 class WithNoFiling(ThreeCompanies):
@@ -74,12 +80,20 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Inputs:
 
 
 def _run_inputs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, include_review: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    include_review: bool,
+    source: ThreeCompanies | None = None,
+    minimum: str | None = None,
 ) -> _Inputs:
-    source = WithNoFiling()
+    if source is None:
+        source = WithNoFiling()
     root = tmp_path / "root"
     history_start = configure(monkeypatch, source, root)
     config = json.loads(os.environ["UNIVERSE_CASH_CONFIG"])
+    if minimum is not None:
+        config["intake"] = json.loads(intake(minimum=minimum))
     if include_review:
         config["intake"]["answers"]["include_review"] = True
     config["execution"].update(max_api_requests=None, max_web_requests=None)
@@ -96,6 +110,206 @@ def _run_inputs(
         assert runner.main() == 0
         slices.append(folder)
     return _Inputs(root, pin, history_start, source.today, slices[0], slices[1])
+
+
+@pytest.mark.parametrize("problem", ["unprocessed", "no_filing", "bad_pin"])
+def test_strict_cli_rejects_incomplete_or_invalid_inputs(
+    inputs: _Inputs,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    problem: str,
+) -> None:
+    output = tmp_path / "strict"
+    args = [
+        "assemble_cash_evaluation",
+        "--root",
+        str(inputs.root),
+        "--root-sha256",
+        "0" * 64 if problem == "bad_pin" else inputs.pin,
+        "--history-start",
+        inputs.history_start.isoformat(),
+        "--output",
+        str(output),
+        "--require-complete",
+        str(inputs.first),
+    ]
+    if problem != "unprocessed":
+        args.append(str(inputs.second))
+    monkeypatch.setattr(sys, "argv", args)
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as error:
+        assembly.main()
+    assert error.value.code == 1
+    captured = capsys.readouterr()
+    assert not captured.out and not output.exists()
+    if problem == "bad_pin":
+        assert json.loads(captured.err) == {
+            "reason": "cash_assembly_root_pin_mismatch",
+            "decision_coverage": None,
+            "counts": None,
+        }
+        return
+    assert json.loads(captured.err) == {
+        "reason": "cash_assembly_incomplete_decisions",
+        "decision_coverage": "partial",
+        "counts": {
+            "document_match": 2,
+            "document_non_match": 0,
+            "needs_review": int(problem == "no_filing"),
+            "not_processed": int(problem == "unprocessed"),
+        },
+    }
+
+
+def _assemble_complete(inputs: _Inputs, output: Path) -> None:
+    assemble_cash_evaluation(
+        inputs.root,
+        inputs.pin,
+        inputs.history_start,
+        (inputs.first, inputs.second),
+        output,
+        require_complete=True,
+    )
+
+
+@pytest.mark.parametrize(("minimum", "matches"), [("700", 3), ("701", 0)])
+def test_strict_assembly_accepts_verified_decisions_above_and_below_threshold(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, minimum: str, matches: int
+) -> None:
+    data = _run_inputs(
+        tmp_path, monkeypatch, include_review=False, source=ThreeCompanies(), minimum=minimum
+    )
+    output = tmp_path / "strict"
+    _assemble_complete(data, output)
+    report = json.loads((output / "report.json").read_text())
+    assert report["assembly"]["decision_coverage"] == "complete_within_roster"
+    regular = tmp_path / "regular"
+    assemble_cash_evaluation(
+        data.root, data.pin, data.history_start, (data.first, data.second), regular
+    )
+    saved = json.loads((regular / "report.json").read_text())
+    assert saved["survey"]["counts"] == report["survey"]["counts"]
+    assert saved["assembly"]["decision_coverage"] == "all_decided"
+    assert report["survey"]["counts"] == {
+        "document_match": matches,
+        "document_non_match": 3 - matches,
+        "needs_review": 0,
+        "not_processed": 0,
+    }
+    assert report["selected_codes"] == ["00000001", "00000002", "00000003"]
+    export_cash_run_review(output, tmp_path / "review.json")
+
+
+@pytest.mark.parametrize("wrong_code", ["00000001", "00000004"])
+def test_strict_assembly_rejects_replaced_nonmatch_even_when_totals_agree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, wrong_code: str
+) -> None:
+    data = _run_inputs(
+        tmp_path, monkeypatch, include_review=False, source=ThreeCompanies(), minimum="701"
+    )
+    path = data.second / "slice.json"
+    manifest = json.loads(path.read_text())
+    manifest["companies"][0]["corp_code"] = wrong_code
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="cash_assembly_roster_company_mismatch"):
+        _assemble_complete(data, tmp_path / "strict")
+    assert not (tmp_path / "strict").exists()
+
+
+@pytest.mark.parametrize("change", ["newer", "correction", "ambiguous", "duplicate"])
+def test_strict_assembly_replays_the_latest_filing_group_even_for_nonmatches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    data = _run_inputs(
+        tmp_path, monkeypatch, include_review=False, source=ThreeCompanies(), minimum="701"
+    )
+    path = data.second / "slice.json"
+    manifest = json.loads(path.read_bytes())
+    result = manifest["companies"][0]["query_result"]
+    if change == "duplicate":
+        result["input_archives"] *= 2
+    else:
+        progress_path = data.second / "progress.json"
+        progress = json.loads(progress_path.read_bytes())
+        request = progress["requests"][0]
+        page_path = data.second / request["file"]
+        page = json.loads(page_path.read_bytes())
+        row = page["list"][0]
+        if change == "ambiguous":
+            row["rm"] = "정"
+        else:
+            title = (
+                f"분기보고서 ({data.execution_date.year}.03)"
+                if change == "newer"
+                else "[기재정정]" + row["report_nm"]
+            )
+            page["list"].append(dict(row, rcept_no="20260301001234", report_nm=title))
+            page["total_count"] = 2
+        payload = json.dumps(page).encode()
+        page_path.write_bytes(payload)
+        digest = hashlib.sha256(payload).hexdigest()
+        request.update(bytes=len(payload), sha256=digest)
+        progress_path.write_text(json.dumps(progress))
+        result["history"]["response_sha256"] = [digest]
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="cash_assembly_latest_selection_mismatch"):
+        _assemble_complete(data, tmp_path / "strict")
+    assert not (tmp_path / "strict").exists()
+
+
+@pytest.mark.parametrize("change", ["skipped_profile", "wrong_stock"])
+def test_assembly_checks_the_pinned_roster_against_the_raw_registry(
+    inputs: _Inputs, tmp_path: Path, change: str
+) -> None:
+    registrations = list(REGISTRATIONS)
+    if change == "skipped_profile":
+        registrations.append(("00000004", "400004", "20261124"))
+    else:
+        registrations[0] = ("00000001", "400004", "20261124")
+    payload = archive(registrations)
+    digest = hashlib.sha256(payload).hexdigest()
+    progress_path = inputs.root / "progress.json"
+    progress = json.loads(progress_path.read_bytes())
+    record = progress["requests"][0]
+    (inputs.root / record["file"]).write_bytes(payload)
+    record.update(bytes=len(payload), sha256=digest)
+    progress_path.write_text(json.dumps(progress))
+    checkpoint_path = inputs.root / "checkpoint/checkpoint.json"
+    checkpoint = json.loads(checkpoint_path.read_bytes())
+    checkpoint["universe"]["registry_sha256"] = digest
+    checkpoint_path.write_text(json.dumps(checkpoint))
+    pin = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+    report_path = inputs.root / "report.json"
+    report = json.loads(report_path.read_bytes())
+    report["survey"]["universe"]["registry_sha256"] = digest
+    report["checkpoint"]["sha256"] = pin
+    report_path.write_text(json.dumps(report))
+    with pytest.raises(ValueError, match="cash_assembly_registry_coverage_mismatch"):
+        assemble_cash_evaluation(inputs.root, pin, inputs.history_start, (), tmp_path / "rejected")
+    assert not (tmp_path / "rejected").exists()
+
+
+@pytest.mark.parametrize("change", ["missing", "duplicate", "wrong_name"])
+def test_strict_assembly_rechecks_the_final_workbook_before_publication(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    data = _run_inputs(tmp_path, monkeypatch, include_review=False, source=ThreeCompanies())
+
+    def save_changed(book: Workbook, sheet: Worksheet, output: Path, *, wrap_header: bool) -> None:
+        if change == "missing":
+            sheet.delete_rows(5)
+        elif change == "duplicate":
+            # The companies share a name and amount. Their receipt numbers differ.
+            sheet["B5"].comment = copy(sheet["B3"].comment)
+        else:
+            sheet["A5"] = "명부에 없는 법인"
+        _save_cash_sheet(book, sheet, output, wrap_header=wrap_header)
+
+    monkeypatch.setattr(assembly, "_save_cash_sheet", save_changed)
+    with pytest.raises(ValueError, match="workbook_mismatch"):
+        _assemble_complete(data, tmp_path / "strict")
+    assert not (tmp_path / "strict").exists()
 
 
 def test_assembled_workbook_keeps_requested_review_for_remaining_or_held_companies(
@@ -254,6 +468,7 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
         inputs.root, inputs.pin, inputs.history_start, (inputs.first,), partial_path
     )
     partial = json.loads((partial_path / "report.json").read_text())
+    assert partial["assembly"]["decision_coverage"] == "partial"
     assert partial["survey"]["all_targets_processed"] is False
     assert partial["survey"]["counts"] == {
         "document_match": 2,
@@ -267,6 +482,7 @@ def test_joins_exact_company_prefix_and_keeps_workbook_evidence(
         inputs.root, inputs.pin, inputs.history_start, (inputs.first, inputs.second), final
     )
     report = json.loads((final / "report.json").read_text())
+    assert report["assembly"]["decision_coverage"] == "partial"
     assert report["selected_codes"] == ["00000001", "00000002", "00000003"]
     assert report["survey"]["all_targets_processed"] is True
     assert report["survey"]["all_values_verified"] is False

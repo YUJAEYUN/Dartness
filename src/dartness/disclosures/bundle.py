@@ -163,7 +163,7 @@ def load_captured_history(
     return _checked_history(manifest, read_payload, executed_at)
 
 
-def _load_market_window(path: Path, manifest: dict[str, object]) -> tuple[Disclosure, ...]:
+def _load_market_window(path: Path, manifest: dict[str, object]) -> ListResult:
     start = date.fromisoformat(collection_text(manifest.get("start")))
     end = date.fromisoformat(collection_text(manifest.get("end")))
     if manifest.get("complete") is not True or (start.year, start.month) != (end.year, end.month):
@@ -180,15 +180,21 @@ def _load_market_window(path: Path, manifest: dict[str, object]) -> tuple[Disclo
         manifest.get("filing_count")
     ):
         raise ValueError("history_summary_mismatch")
-    return result.items
+    return result
 
 
-def load_saved_list(path: Path) -> tuple[Disclosure, ...]:
-    manifest = read_collection_json(path)
+def verified_list(path: Path, manifest: dict[str, object]) -> ListResult:
+    """Bind the actual request and the verified items to one manifest read."""
     if manifest.get("mode") == MARKET_WINDOW_MODE:
         return _load_market_window(path, manifest)
     history = _read_history(manifest, partial(read_collection_file, path.parent))
-    return _checked_items(manifest, history.replay_saved_list())
+    result = history.replay_saved_list()
+    _checked_items(manifest, result)
+    return result
+
+
+def load_saved_list(path: Path) -> tuple[Disclosure, ...]:
+    return verified_list(path, read_collection_json(path)).items
 
 
 def read_verified_archive(

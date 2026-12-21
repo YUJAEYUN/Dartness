@@ -74,13 +74,17 @@ API/웹 한도 필드는 생략하지 않고 null로 지정하면 DART의 한도
 
 첫 실행에서 법인코드 순으로 10곳을 모두 처리했다면 10부터 시작합니다. 결과의 `slice.json`에서 `next_index`와 처리 법인코드를 확인해 이어갑니다. 수집이 끊겨 판정이 남지 않은 법인은 위치를 앞당기지 않습니다. 판정·호출 수와 중단 사유는 엑셀·원천과 함께 저장합니다. 한 전수 검증의 구간은 순서대로 실행합니다.
 
-첫 실행의 결과 폴더, 별도로 보존한 체크포인트 해시, 공시 검색 시작일과 순서대로 보존한 후속 구간을 검증 명령에 전달합니다.
+누락 없는 전수 결과를 요청받으면 다음 명령으로 검증합니다. 첫 실행의 결과 폴더, 별도로 보존한 체크포인트 해시, 공시 검색 시작일과 순서대로 보존한 후속 구간이 필요합니다.
 
 ```bash
-PYTHONPATH=src python -m scripts.assemble_cash_evaluation \
+PYTHONPATH=src python -m scripts.assemble_cash_evaluation --require-complete \
   --root /path/to/root-run --root-sha256 "$roster_sha256" \
   --history-start 2025-12-08 --output /path/to/new-results \
   /path/to/first-slice /path/to/second-slice
 ```
 
-구간이 겹치거나 빠졌으면 합치지 않습니다. 마지막 구간 이후의 미처리는 결과 JSON에 남깁니다. 엑셀은 금액을 확인한 충족 법인만 세 열에 표시하고 공시 링크와 금액 메모를 보존합니다.
+명령이 성공하고 `report.json`의 `assembly.decision_coverage`가 `complete_within_roster`인지 확인합니다. 요청한 조건과 실행일도 대조해야 합니다. [전수 확인 범위](../specs/universe-cash-run.md#complete-roster)는 고정한 명부에 한합니다.
+
+구간이 겹치거나 빠졌으면 합치지 않습니다. 보류·미처리가 남아 있으면 종료 코드 1과 오류 사유, 검증된 건수를 확인합니다. 무결성 오류가 있으면 해당 건수도 사용하지 않습니다. 최종 파일은 만들지 않습니다.
+
+진행 중인 자료를 내부에서 살펴볼 때만 `--require-complete`를 생략할 수 있습니다. 이때 보류·미처리가 남으면 `partial`, 모든 금액을 판정해도 `all_decided`로 표시합니다. 최신 공시와 관련 정정까지 다시 확인한 전수 검증과 구분합니다. 엑셀에는 금액을 확인한 충족 법인만 실리므로 그 파일만으로 전수 판정을 선언할 수 없습니다.
