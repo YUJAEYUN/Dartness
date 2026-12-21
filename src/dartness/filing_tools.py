@@ -15,6 +15,7 @@ from dartness.disclosures.collection import collect_history, parse_history_reque
 from dartness.disclosures.key_failover import DART_KEY_NAMES, DartKeyPool
 from dartness.disclosures.local_tools import catalog, search_archive, xbrl_archive
 from dartness.disclosures.market_discovery import (
+    collect_market_window,
     discover_market_filings,
     parse_discovery_dates,
     read_registry_xml,
@@ -70,6 +71,11 @@ def _parser() -> argparse.ArgumentParser:
         "discover",
         help="find periodic filing candidates across registered companies",
         allow_abbrev=False,
+    )
+    discovery.add_argument(
+        "--window-only",
+        action="store_true",
+        help="save a single calendar month's listings for a separately verified roster",
     )
     for command in (listing, discovery):
         command.add_argument("--start", required=True, help="first submission date (YYYY-MM-DD)")
@@ -282,7 +288,8 @@ def main(argv: list[str] | None = None) -> int:
             "manifest_path": str(output / "manifest.json"),
         }
         if tool == "discover":
-            manifest = discover_market_filings(
+            collect = collect_market_window if args.window_only else discover_market_filings
+            manifest = collect(
                 fetch,
                 args.first,
                 args.last,

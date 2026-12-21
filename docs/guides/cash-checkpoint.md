@@ -95,7 +95,7 @@ PYTHONPATH=src python -m scripts.assemble_cash_evaluation --require-complete \
 
 - `--root`와 `--previous`는 이번 실행과 직전 실행의 첫 배치 폴더입니다. 각 실행의 로그에서 따로 보존한 체크포인트 해시를 전달합니다. 어떤 실행이 직전인지 운영자가 이력에서 확인합니다. 더 오래된 명부를 대신 쓰지 않습니다.
 - `--start`는 공시 검색 시작일, `--day`는 한국 실행일입니다. `--max-age-months`는 잔액 기준일의 허용 개월 수입니다. `--minimum-krw`는 원 단위 정수입니다. 실행 조건을 저장한 자료와 대조합니다.
-- `--slice`는 후속 구간 폴더마다 순서대로 반복합니다. `--market`은 같은 관측일에 [전체 목록을 수집한](filing-tools.md) 각 기간의 `windows/YYYY-MM/manifest.json`입니다. 시작일부터 실행일까지 빈 구간이나 중복이 없어야 합니다.
+- `--slice`는 후속 구간 폴더마다 순서대로 반복합니다. `--market`은 같은 관측일에 [전체 공시 목록을 수집한](filing-tools.md#market-window) 각 기간의 `windows/YYYY-MM/manifest.json`입니다. 시작일부터 실행일까지 빈 구간이나 중복이 없어야 합니다.
 - `--closing`은 마지막 구간과 전체 목록을 모두 수집한 뒤 당일 하루치만 따로 조회한 목록입니다. 다른 날 보완한 자료와 원래 기록을 섞어 통과시키지 않습니다.
 
 아래는 셸 배열에 위 경로를 담은 예입니다. 대소문자와 배열 순서를 확인합니다.

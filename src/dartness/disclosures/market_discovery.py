@@ -101,6 +101,35 @@ def _collect_window(
     return result, path
 
 
+def collect_market_window(
+    fetch: Fetch,
+    start: date,
+    end: date,
+    *,
+    max_requests: int | None,
+    save: SaveSource,
+) -> dict[str, object]:
+    """Read one list interval for a separately pinned roster, without classifying issuers."""
+    validate_history_budget(max_requests)
+    if len(month_windows(start, end)) != 1:
+        raise CollectionError("single_market_month_required")
+    started = datetime.now(UTC)
+    result, path = _collect_window(
+        fetch, ListRequest(start, end), max_requests, f"windows/{start:%Y-%m}", save
+    )
+    return {
+        "mode": "market_window_only",
+        "complete": True,
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "started_at": started.isoformat(),
+        "collected_at": datetime.now(UTC).isoformat(),
+        "request_count": result.requests,
+        "counts": {"filing_count": len(result.items)},
+        "list_manifest": path,
+    }
+
+
 def discover_market_filings(
     fetch: Fetch,
     start: date,
