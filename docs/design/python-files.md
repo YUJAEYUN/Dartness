@@ -297,6 +297,7 @@
 [`test_latest_cash_conflicts.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_latest_cash_conflicts.py) ·
 [`test_latest_cash_guards.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_latest_cash_guards.py) ·
 [`test_latest_period_scope.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_latest_period_scope.py) ·
+[`test_own_balance_crosscheck.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_own_balance_crosscheck.py) ·
 [`test_periodic_notice_scope.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_periodic_notice_scope.py) ·
 [`test_pinned_cash_roster.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_pinned_cash_roster.py) ·
 [`test_provider_stop.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_provider_stop.py) ·
@@ -368,6 +369,7 @@
 [`test_assembly_statement_conflict.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_statement_conflict.py) ·
 [`test_assembly_viewer_conflict.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_viewer_conflict.py) ·
 [`test_assembly_xbrl.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_xbrl.py) ·
+[`test_assembly_xbrl_correction.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_assembly_xbrl_correction.py) ·
 [`test_cash_assembly_conditions.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_assembly_conditions.py) ·
 [`test_cash_eval_2025.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025.py) ·
 [`test_cash_eval_2025_second.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_second.py) ·

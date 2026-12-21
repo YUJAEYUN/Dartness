@@ -261,3 +261,18 @@ def test_same_balance_but_different_xbrl_flow_blocks_publication() -> None:
 
     message = cash_review_row("가람", held.status, held.reason)[2]
     assert "XBRL" in message and "다릅니다" in message
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        fact("701", unit="unknown"),
+        fact("701").replace('decimals="0"', 'xsi:nil="true"'),
+        fact("701").replace('decimals="0"', 'xsi:nil="invalid"'),
+    ],
+)
+def test_an_unusable_duplicate_cannot_leave_one_apparently_unique_balance(extra: str) -> None:
+    result = collect(archive({MEMBER: instance(fact("700") + extra)}))
+    held = result.survey.entries[0]
+    assert held.status == "needs_review"
+    assert held.result and held.result.report is None
