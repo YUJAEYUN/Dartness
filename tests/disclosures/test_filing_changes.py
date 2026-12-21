@@ -246,3 +246,49 @@ def test_failed_insert_rolls_back_all_changes_and_allows_retry(
         (REPORT, COMPANY, "changed"),
         (CORRECTION, COMPANY, "new"),
     ]
+
+
+def test_retry_can_recover_the_last_committed_events_after_output_loss(
+    tmp_path: Path, capsys: Capture
+) -> None:
+    db = tmp_path / "filings.sqlite"
+    _ok(db, _save(tmp_path, 1, _row(REPORT)), capsys)
+    path = _save(tmp_path, 2, _row(LATE))
+    _ok(db, path, capsys)
+    before = _snapshot(db)
+    assert _run(db, path) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["replayed"] and result["changes"] == []
+    assert [(x["receipt"], x["kind"]) for x in result["recorded_changes"]] == [
+        (REPORT, "not_seen"),
+        (LATE, "new"),
+    ]
+    assert _snapshot(db) == before
+
+
+def test_cannot_replace_a_completed_observation_with_a_concurrent_or_future_window(
+    tmp_path: Path, capsys: Capture
+) -> None:
+    db = tmp_path / "filings.sqlite"
+    _ok(db, _save(tmp_path, 2, _row(REPORT)), capsys)
+    path = _save(tmp_path, 3)
+    data = json.loads(path.read_text())
+    data["started_at"] = "2026-11-30T12:01:00+09:00"
+    path.write_text(json.dumps(data))
+    _reject(db, path, capsys)
+    path = _save(tmp_path, 4, end=30)
+    data = json.loads(path.read_text())
+    data["started_at"] = data["collected_at"] = "2026-11-29T23:59:59+09:00"
+    path.write_text(json.dumps(data))
+    _reject(tmp_path / "future.sqlite", path, capsys)
+
+
+def test_never_write_an_output_path_containing_the_key(
+    tmp_path: Path, capsys: Capture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    marker = "synthetic-secret-do-not-publish"
+    monkeypatch.setenv("DART_API_KEY", marker)
+    db = tmp_path / (marker + ".db")
+    assert _run(db, _save(tmp_path, 1, _row(REPORT))) != 0
+    assert not db.exists()
+    assert marker not in capsys.readouterr().out

@@ -53,6 +53,27 @@ def catalog() -> list[dict[str, object]]:
             "limitations": "candidate_filings에서 최신 유효본과 조건 충족은 확인하지 않습니다.",
         },
         {
+            "name": "changes",
+            "purpose": "저장한 공시 목록을 비교해 다시 조사할 접수번호를 찾습니다.",
+            "inputs": ["--list-manifest PATH", "--database FILE"],
+            "outputs": [
+                "scope",
+                "start",
+                "end",
+                "collected_at",
+                "observed_count",
+                "unchanged_count",
+                "replayed",
+                "recorded_changes",
+                "changes",
+            ],
+            "access": "offline",
+            "limitations": (
+                "같은 법인 또는 같은 달 전체 공시끼리 직전 종료일을 포함해 비교합니다. "
+                "다시 보이지 않는 공시의 철회 여부와 전체 명부의 금액은 별도 확인이 필요합니다."
+            ),
+        },
+        {
             "name": "document",
             "purpose": "접수번호 하나로 원본 ZIP과 주 XML을 저장합니다.",
             "inputs": ["--receipt 14_DIGITS", "[--list-manifest PATH]", "--output DIR"],

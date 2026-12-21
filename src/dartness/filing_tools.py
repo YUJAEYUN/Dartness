@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import NoReturn, cast
 from xml.etree import ElementTree
 
+from dartness.disclosures.changes import record_changes
 from dartness.disclosures.client import fetch_bytes
 from dartness.disclosures.collection import collect_history, parse_history_request
 from dartness.disclosures.key_failover import DART_KEY_NAMES, DartKeyPool
@@ -58,6 +59,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="tool", required=True)
     commands.add_parser("catalog", help="describe available filing tools", allow_abbrev=False)
+    changes = commands.add_parser(
+        "changes", help="compare a saved list with local observations", allow_abbrev=False
+    )
+    changes.add_argument("--list-manifest", required=True, type=Path)
+    changes.add_argument("--database", required=True, type=Path)
     listing = commands.add_parser("list", help="list filings for one company", allow_abbrev=False)
     listing.add_argument("--corp-code", required=True, help="eight-digit DART company code")
     discovery = commands.add_parser(
@@ -133,7 +139,10 @@ def _local_summary(args: argparse.Namespace) -> str:
             tools=catalog(),
         )
         return json.dumps(result, ensure_ascii=False)
-    if args.tool == "xbrl":
+    keys = tuple(key for name in DART_KEY_NAMES if (key := os.environ.get(name, "").strip()))
+    if args.tool == "changes":
+        result.update(record_changes(args.list_manifest, args.database, keys))
+    elif args.tool == "xbrl":
         result.update(
             xbrl_archive(
                 args.archive,
@@ -159,7 +168,6 @@ def _local_summary(args: argparse.Namespace) -> str:
             )
         )
     rendered = json.dumps(result, ensure_ascii=False)
-    keys = tuple(key for name in DART_KEY_NAMES if (key := os.environ.get(name, "").strip()))
     ensure_no_credential(rendered, {}, keys)
     return rendered
 
@@ -246,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = _parser().parse_args(argv)
         tool = args.tool
-        if tool in ("catalog", "find", "verify", "xbrl"):
+        if tool in ("catalog", "find", "verify", "xbrl", "changes"):
             print(_local_summary(args))
             return 0
 

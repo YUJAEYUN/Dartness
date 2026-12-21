@@ -66,6 +66,7 @@
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/__init__.py) ·
 [`bundle.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/bundle.py) ·
 [`candidate.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/candidate.py) ·
+[`changes.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/changes.py) ·
 [`client.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/client.py) ·
 [`collection.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/collection.py) ·
 [`document.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/document.py) ·
