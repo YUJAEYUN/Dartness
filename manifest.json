@@ -1,0 +1,63 @@
+{
+  "mode": "market_discovery",
+  "complete": true,
+  "start": "2026-12-09",
+  "end": "2026-12-09",
+  "started_at": "2026-12-21T07:59:56.702955+00:00",
+  "collected_at": "2026-12-21T08:03:59.076867+00:00",
+  "request_count": 8,
+  "registry": {
+    "file": "registry.zip",
+    "sha256": "09ead55d8e56e89b1a6038d53021184c053307d991b18417c1d34f7a7b029fe6",
+    "observed_at": "2026-12-21T08:03:39.032462+00:00"
+  },
+  "counts": {
+    "filing_count": 633,
+    "registered_company_count": 120359,
+    "registered_filing_company_count": 326,
+    "registered_no_filing_count": 120033,
+    "unmatched_company_count": 0,
+    "candidate_company_count": 3,
+    "candidate_filing_count": 3
+  },
+  "unmatched_company_codes": [],
+  "candidate_filings": [
+    {
+      "corp_code": "00112651",
+      "corp_name": "대창",
+      "title": "[기재정정]사업보고서 (2024.12)",
+      "filed_on": "2026-12-09",
+      "receipt": "20261209000243",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261209000243",
+      "list_manifest": "windows/2026-12/manifest.json"
+    },
+    {
+      "corp_code": "00136776",
+      "corp_name": "차AI헬스케어",
+      "title": "[기재정정]반기보고서 (2026.06)",
+      "filed_on": "2026-12-09",
+      "receipt": "20261209000359",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261209000359",
+      "list_manifest": "windows/2026-12/manifest.json"
+    },
+    {
+      "corp_code": "01535150",
+      "corp_name": "SK리츠",
+      "title": "사업보고서 (2026.09)",
+      "filed_on": "2026-12-09",
+      "receipt": "20261209000476",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261209000476",
+      "list_manifest": "windows/2026-12/manifest.json"
+    }
+  ],
+  "windows": [
+    {
+      "start": "2026-12-09",
+      "end": "2026-12-09",
+      "list_manifest": "windows/2026-12/manifest.json",
+      "filing_count": 633,
+      "request_count": 7
+    }
+  ],
+  "api_attempt_count": 8
+}
