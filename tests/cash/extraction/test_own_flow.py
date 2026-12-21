@@ -148,3 +148,23 @@ def test_invalid_colspan_in_context() -> None:
     source = _DOCUMENT.replace('COLSPAN="2">제 7(전)기', 'COLSPAN="3">제 7(전)기')
     with pytest.raises(ValueError, match="incomplete_own_flow_context"):
         _verify(source)
+
+
+def test_empty_spacing_row_preserves_the_next_period() -> None:
+    spacing = '<TR><TD COLSPAN="2">　</TD></TR>'
+    source = _DOCUMENT.replace(_CAPTION, _CAPTION + spacing)
+    assert _verify(source)["amount_krw"] == "1234000"
+    with pytest.raises(ValueError):
+        _verify(source.replace(spacing, '<TR><TD COLSPAN="2">제9기</TD></TR>'))
+
+
+def test_negative_and_nonfinite_balance_values_are_invalid() -> None:
+    for amount in (Decimal("-1"), Decimal("NaN"), Decimal("sNaN")):
+        with pytest.raises(ValueError, match="invalid_own_flow_input"):
+            verify_own_flow(
+                _DOCUMENT.encode(),
+                corp_code="12345678",
+                start=date(2025, 1, 1),
+                end=date(2025, 12, 31),
+                amount=amount,
+            )
