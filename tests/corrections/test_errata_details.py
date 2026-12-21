@@ -185,3 +185,18 @@ def test_single_blank_separator_stays_between_its_two_tables() -> None:
 def test_nested_fields_cannot_duplicate_top_level_metadata(ambiguous: str) -> None:
     with pytest.raises(ValueError, match="nested_errata_table"):
         read_errata(_page(f"<td>전</td><td><table>{ambiguous}</table></td>"))
+
+
+def test_visible_delimiters_do_not_count_as_nested_content() -> None:
+    empty = "<table><tr><td></td><td></td></tr></table>"
+    with pytest.raises(ValueError, match="nested_errata_table"):
+        read_errata(_page(f"<td>전</td><td>{empty}</td>"))
+
+
+def test_shared_rows_preserve_physical_spans_and_note_boundaries() -> None:
+    observed = read_errata(_page(SHARED, appendix="주1)정정전" + DETAIL))
+    assert observed.details is not None
+    header, first, second = observed.details.changes.rows
+    assert len(header) == len(first) == 5 and len(second) == 3
+    assert [cell.rowspan for cell in first] == [1, 2, 2, 1, 1]
+    assert observed.details.appendix[0] == "주1)정정전"
