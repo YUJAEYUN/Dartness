@@ -26,6 +26,7 @@ from dartness.cash.contract import (
     CashEvidence,
     CashQuery,
     CashValue,
+    IssuerKrwTranslation,
     bases_for_scope,
 )
 from dartness.cash.corrections.binding import CorrectionWebInputs
@@ -34,6 +35,7 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT, CashReportResult
 from dartness.cash.stored_json import CheckpointError, decode_cash_object
+from dartness.cash.verification.cell_review import CellTask
 from dartness.cash.verification.statements import CLOSING_AMOUNT_UNVERIFIED, compare_statements
 from dartness.cash.verification.viewer import (
     ViewerAmountConflict,
@@ -63,10 +65,13 @@ from dartness.cash.workflows.latest import (
     BodyObservation,
     CorrectionPair,
     LatestCashResult,
+    latest_cell_task,
     latest_period_rows,
     query_latest_cash,
+    review_latest_cells,
+    review_xbrl,
 )
-from dartness.cash.workflows.report import inspect_cash_report
+from dartness.cash.workflows.report import inspect_cash_report, replay_cell_review
 from dartness.cash.workflows.survey import (
     CashSurveyEntry,
     attach_cash_table,
@@ -85,7 +90,10 @@ from dartness.disclosures.listing import ListRequest, month_windows
 from dartness.disclosures.responses import CollectionError, check_provider_error, read_archive
 from dartness.disclosures.types import Disclosure
 from dartness.disclosures.viewer import viewer_parameters
+from dartness.finance.amounts import AmountInput
 from dartness.query.contract import SEOUL, QueryRun
+from dartness.subagent_handoff import RecordedSubagents
+from scripts.cash_agent_reviews import AgentReviews, load_agent_reviews
 from scripts.cash_review_output import CashReviewTooLarge, render_cash_review
 from scripts.cash_saved_result import (
     SavedCashClaim,
@@ -1033,12 +1041,20 @@ def _saved_financial_route(
 
 
 def _check_xbrl_request(
-    native: LatestCashResult, latest_only: bool, xbrl: XbrlSource | None
+    native: LatestCashResult,
+    latest_only: bool,
+    xbrl: XbrlSource | None,
+    basis: CashBasis,
+    bodies: tuple[BodyObservation, ...],
 ) -> None:
     if latest_only and native.validity is None:
         raise ValueError(_LATEST_MISMATCH)
     requested = (xbrl.receipt, xbrl.report_code) if xbrl else None
-    if expected_xbrl(native) != requested:
+    expected = expected_xbrl(native)
+    if expected is None and requested is not None:
+        # New runs also keep XBRL for a hold that an agent can review. Older runs have none.
+        expected = review_xbrl(native, basis, bodies)
+    if expected != requested:
         raise ValueError(_XBRL_MISMATCH)
 
 
@@ -1085,7 +1101,7 @@ def _replay_crosschecks(
         if run.xbrl_recheck and native is not None:
             # Collection decides whether to request XBRL before using the financial API.
             # A saved API conflict or a changed scope must not hide a missing request.
-            _check_xbrl_request(native, latest_only, xbrl)
+            _check_xbrl_request(native, latest_only, xbrl, basis, bodies)
         if financial is None and xbrl is None:
             # Ordinary document-only results retain the existing checks for legacy workbooks.
             return None
@@ -1163,15 +1179,37 @@ def _checked_row(
         entry["query_result"] = result
     if status == "document_non_match":
         return None
-    translation = replayed.issuer_krw_translation if replayed else value.issuer_krw_translation
+    return _workbook_row(
+        company,
+        run,
+        filing,
+        claim.basis,
+        value,
+        (url, worker_url),
+        claim.document,
+        replayed.issuer_krw_translation if replayed else value.issuer_krw_translation,
+    )
+
+
+def _workbook_row(
+    company: ListedCompany,
+    run: _Run,
+    filing: Disclosure,
+    basis: CashBasis,
+    value: CashValue,
+    links: tuple[str | None, str | None],
+    document: AmountInput | None,
+    translation: IssuerKrwTranslation | None,
+) -> CashWorkbookRow:
+    url, worker_url = links
     cash_flow = value.source_statement == "cash_flow"
     return CashWorkbookRow(
         company.name,
         _numeric_eok(value.amount_krw),
         expected_cash_caption(
-            claim.as_of,
+            value.as_of,
             run.query.anchor_date,
-            OWN_CASH_BASIS_LABELS[claim.basis],
+            OWN_CASH_BASIS_LABELS[basis],
             translated=translation is not None,
             cash_flow=cash_flow,
         ),
@@ -1181,15 +1219,160 @@ def _checked_row(
             value.raw_amount,
             value.amount_krw,
             filing.filed_on,
-            claim.receipt,
+            filing.receipt,
             url,
             cash_flow=cash_flow,
             locator=value.evidence.locator,
-            document=claim.document,
+            document=document,
             translation=translation,
         ),
         cash_flow,
     )
+
+
+def _review_cross_checked(run: _Run, recovered: LatestCashResult, xbrl: XbrlSource | None) -> bool:
+    """M1 needs a second source for a recovered amount exactly as it does for any other amount."""
+    if not run.m1_evidence:
+        return True
+    if xbrl is None and expected_xbrl(recovered) is not None:
+        return False
+    return recovered.report is not None and _additional_evidence(recovered.report, recovered)
+
+
+@dataclass
+class HeldTasks:
+    """Collect the reading tasks of held companies while their saved sources are verified."""
+
+    tasks: dict[str, CellTask] = field(default_factory=dict)
+    held: int = 0
+
+
+def _replay_hold(
+    entry: dict[str, object], company: ListedCompany, run: _Run, audit: _Audit
+) -> tuple[LatestCashResult, CashBasis, tuple[BodyObservation, ...]] | None:
+    """Rebuild a hold from archived sources. Call only after `_checked_row` has verified them."""
+    result = collection_object(entry.get("query_result") or {})
+    code = company.corp_code
+    basis = next((b for b in bases_for_scope("standalone") if b == result.get("basis")), None)
+    if (
+        entry.get("status") != "needs_review"
+        or not result.get("validity")
+        or basis is None
+        or any(filing.corp_code == code for filing in run.filings)
+    ):
+        return None
+    request, pages = _listing_scope(run, company, audit)
+    history = _saved_history(result, run, audit, request, pages)
+    listed = {item.receipt: item for item in history.replay(run.query.executed_at).items}
+    reports = _saved_reports(result, listed, audit)
+    bodies, pairs = _saved_bodies(result, reports, run, audit)
+    replay = query_latest_cash(
+        run.query,
+        code,
+        basis,
+        run.minimum,
+        history,
+        reports,
+        bodies,
+        pairs,
+        latest_period_only=True,
+    )
+    return replay, basis, bodies
+
+
+def recover_held_row(
+    entry: dict[str, object],
+    company: ListedCompany,
+    run: _Run,
+    audit: _Audit,
+    record: RecordedSubagents,
+) -> tuple[dict[str, object], CashWorkbookRow | None] | None:
+    """Replay an agent-located amount against the archived filing; None keeps the hold."""
+    hold = _replay_hold(entry, company, run, audit)
+    if hold is None:
+        return None
+    held, basis, bodies = hold
+    recovered = review_latest_cells(held, basis, bodies, replay_cell_review(record))
+    if recovered is None or recovered.status == "needs_review":
+        return None
+    result = collection_object(entry["query_result"])
+    xbrl = _saved_xbrl(audit, company.corp_code, result)
+    if xbrl is not None:
+        recovered = apply_xbrl(recovered, xbrl)
+    if recovered.report is None or not _review_cross_checked(run, recovered, xbrl):
+        return None
+    table = _saved_financial_table(recovered.report, bodies, audit)
+    checked = attach_cash_table(recovered, bodies, table)
+    report = checked.report
+    if (
+        checked.status == "needs_review"
+        or report is None
+        or report.cell_review_audit is None
+        or not isinstance(report.value, CashValue)
+    ):
+        return None
+    row = CashSurveyEntry(company, result=checked).to_dict()
+    row["agent_review"] = {
+        "previous_status": "needs_review",
+        "previous_reason": entry.get("reason"),
+        "xbrl": "checked" if xbrl is not None else "not_captured",
+    }
+    if checked.status == "document_non_match":
+        return row, None
+    link = report.viewer_link.highlight_url if report.viewer_link else None
+    return row, _workbook_row(
+        company, run, report.disclosure, basis, report.value, (link, link), None, None
+    )
+
+
+def _apply_reviews(
+    entries: list[dict[str, object]],
+    companies: tuple[ListedCompany, ...],
+    run: _Run,
+    audit: _Audit,
+    rows: list[tuple[CashWorkbookRow, Comment]],
+    reviews: AgentReviews | HeldTasks | None,
+) -> tuple[list[dict[str, object]], list[tuple[CashWorkbookRow, Comment]]]:
+    """Merge recovered rows in roster order. The saved source files stay unchanged."""
+    if reviews is None:
+        return entries, rows
+    if isinstance(reviews, HeldTasks):
+        for entry, company in zip(entries, companies, strict=True):
+            if entry["status"] != "needs_review":
+                continue
+            reviews.held += 1
+            hold = _replay_hold(entry, company, run, audit)
+            task = latest_cell_task(*hold) if hold else None
+            if task is not None:
+                reviews.tasks[company.corp_code] = task
+        return entries, rows
+    pending = iter(rows)
+    merged, sheet = [], []
+    for entry, company in zip(entries, companies, strict=True):
+        if entry["status"] == "document_match":
+            sheet.append(next(pending))
+        record = reviews.records.get(company.corp_code)
+        recovered = recover_held_row(entry, company, run, audit, record) if record else None
+        if recovered is not None:
+            entry, row = recovered
+            if row is not None:
+                sheet.append((row, Comment(row.note, "Dartness")))
+        merged.append(entry)
+    return merged, sheet
+
+
+def _review_summary(
+    reviews: AgentReviews, original: list[dict[str, object]], entries: list[dict[str, object]]
+) -> dict[str, object]:
+    """Reject answers for companies that were never on hold, then count what was confirmed."""
+    held = {entry["corp_code"] for entry in original if entry["status"] == "needs_review"}
+    if reviews.records.keys() - held:
+        raise ValueError("cash_agent_review_company_not_held")
+    return {
+        "reviewed": len(reviews.records),
+        "confirmed": sum("agent_review" in entry for entry in entries),
+        "record_sha256": list(reviews.sha256),
+    }
 
 
 @dataclass(frozen=True)
@@ -1201,6 +1384,7 @@ class _Root:
     processed: list[dict[str, object]]
     workbook_rows: list[tuple[CashWorkbookRow, Comment]]
     audit: _Audit
+    original: list[dict[str, object]]
 
 
 def _check_root_financial(checkpoint: dict[str, object], audit: _Audit) -> None:
@@ -1247,6 +1431,7 @@ def _load_root(
     *,
     require_complete: bool,
     m1_evidence: bool = False,
+    reviews: AgentReviews | HeldTasks | None = None,
 ) -> _Root:
     checkpoint_bytes = read_cash_artifact(folder, "checkpoint/checkpoint.json")
     if _sha(checkpoint_bytes) != _digest(pin):
@@ -1360,7 +1545,10 @@ def _load_root(
         heading=expected_cash_heading(query, minimum, counts),
         review_companies=entries,
     )
-    return _Root(run, roster, report, survey, processed, workbook_rows, audit)
+    merged, workbook_rows = _apply_reviews(
+        processed, roster[:root_count], run, audit, workbook_rows, reviews
+    )
+    return _Root(run, roster, report, survey, merged, workbook_rows, audit, processed)
 
 
 @dataclass(frozen=True)
@@ -1370,6 +1558,7 @@ class _Slice:
     companies: list[dict[str, object]]
     workbook_rows: list[tuple[CashWorkbookRow, Comment]]
     last_observed: datetime
+    original: list[dict[str, object]]
 
 
 def _batch_review_rows(
@@ -1395,7 +1584,9 @@ def _batch_review_rows(
     return rows
 
 
-def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
+def _load_slice(
+    root: _Root, folder: Path, start: int, reviews: AgentReviews | HeldTasks | None = None
+) -> _Slice:
     manifest = _object_file(folder, "slice.json")
     status = manifest.get("status")
     reason = manifest.get("stop_reason")
@@ -1448,7 +1639,8 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
     _check_xbrl_coverage(audit, companies, completed=status == "complete_slice")
     cursor = start
     observed = started_at
-    verified = []
+    verified: list[tuple[CashWorkbookRow, Comment]] = []
+    merged: list[dict[str, object]] = []
     api = web = 0
     batches = collection_array(manifest["batches"])
     for number, item in enumerate(batches):
@@ -1490,15 +1682,18 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
         # Each batch workbook counts the entire roster, even for a partial slice.
         batch_counts = cash_status_counts(batch_companies)
         batch_counts["not_processed"] = len(root.roster) - len(batch_companies)
-        verified.extend(
-            _checked_workbook(
-                payload,
-                rows,
-                include_review=batch_run.query.request.include_review,
-                review_companies=_batch_review_rows(root, batch_companies, cursor, len(selected)),
-                heading=expected_cash_heading(batch_run.query, batch_run.minimum, batch_counts),
-            )
+        saved_rows = _checked_workbook(
+            payload,
+            rows,
+            include_review=batch_run.query.request.include_review,
+            review_companies=_batch_review_rows(root, batch_companies, cursor, len(selected)),
+            heading=expected_cash_heading(batch_run.query, batch_run.minimum, batch_counts),
         )
+        entries, sheet = _apply_reviews(
+            batch_companies, root.roster[cursor:after], batch_run, audit, saved_rows, reviews
+        )
+        merged.extend(entries)
+        verified.extend(sheet)
         api += collection_integer(batch["api_requests"])
         web += collection_integer(batch["web_requests"])
         cursor = after
@@ -1516,7 +1711,7 @@ def _load_slice(root: _Root, folder: Path, start: int) -> _Slice:
         )
     ):
         raise ValueError("cash_assembly_slice_request_or_coverage_mismatch")
-    return _Slice(manifest, audit, companies, verified, observed)
+    return _Slice(manifest, audit, merged, verified, observed, companies)
 
 
 def _write_workbook(
@@ -1612,6 +1807,20 @@ def _final_counts(
     return counts
 
 
+def held_cell_tasks(
+    root_folder: Path, root_sha256: str, history_start: date, slice_folders: tuple[Path, ...]
+) -> HeldTasks:
+    """Verify every saved batch, then return tasks an agent can read for held companies."""
+    found = HeldTasks()
+    root = _load_root(
+        root_folder, root_sha256, history_start, require_complete=False, reviews=found
+    )
+    done = len(root.processed)
+    for folder in slice_folders:
+        done += len(_load_slice(root, folder, done, found).companies)
+    return found
+
+
 def assemble_cash_evaluation(
     root_folder: Path,
     root_sha256: str,
@@ -1621,20 +1830,24 @@ def assemble_cash_evaluation(
     *,
     require_complete: bool = False,
     m1_evidence: bool = False,
+    review_folders: tuple[Path, ...] = (),
 ) -> dict[str, object]:
     if output.exists() or output.is_symlink():
         raise ValueError("cash_assembly_new_output_required")
     folders = tuple(folder.resolve() for folder in slice_folders)
     if len(folders) != len(set(folders)) or root_folder.resolve() in folders:
         raise ValueError("cash_assembly_duplicate_slice_folder")
+    reviews = load_agent_reviews(review_folders) if review_folders else None
     root = _load_root(
         root_folder,
         root_sha256,
         history_start,
         require_complete=require_complete,
         m1_evidence=m1_evidence,
+        reviews=reviews,
     )
     entries = list(root.processed)
+    original = list(root.original)
     workbook_rows = list(root.workbook_rows)
     api = root.audit.api_calls
     web = root.audit.web_calls
@@ -1642,12 +1855,13 @@ def assemble_cash_evaluation(
     slices = []
     manifests: set[str] = set()
     for folder in folders:
-        slice_ = _load_slice(root, folder, len(entries))
+        slice_ = _load_slice(root, folder, len(entries), reviews)
         digest = _sha(json.dumps(slice_.manifest, sort_keys=True, separators=(",", ":")).encode())
         if digest in manifests:
             raise ValueError("cash_assembly_duplicate_slice_artifact")
         manifests.add(digest)
         entries.extend(slice_.companies)
+        original.extend(slice_.original)
         workbook_rows.extend(slice_.workbook_rows)
         api += slice_.audit.api_calls
         web += slice_.audit.web_calls
@@ -1659,6 +1873,7 @@ def assemble_cash_evaluation(
             }
         )
     processed = len(entries)
+    summary = _review_summary(reviews, original, entries) if reviews else None
     entries.extend(
         {
             **_identity(company),
@@ -1689,6 +1904,7 @@ def assemble_cash_evaluation(
             "decision_coverage": coverage,
             "independent_financial_evaluation": False,
             **({"additional_evidence_verified": True} if m1_evidence else {}),
+            **({"agent_reviews": summary} if summary else {}),
         },
         "survey": {
             **root.survey,
@@ -1732,6 +1948,13 @@ def main() -> None:
         action="store_true",
         help="Publish only when every company on the pinned roster has a verified decision.",
     )
+    parser.add_argument(
+        "--reviews",
+        type=Path,
+        action="append",
+        default=[],
+        help="Folder of recorded two-session answers for held companies, one file per company.",
+    )
     parser.add_argument("slices", type=Path, nargs="*")
     args = parser.parse_args()
     try:
@@ -1742,6 +1965,7 @@ def main() -> None:
             tuple(args.slices),
             args.output,
             require_complete=args.require_complete,
+            review_folders=tuple(args.reviews),
         )
     except IncompleteCashEvaluation as error:
         failure = {"reason": str(error), "decision_coverage": "partial", "counts": error.counts}

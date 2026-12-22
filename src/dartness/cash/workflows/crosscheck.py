@@ -62,7 +62,7 @@ def expected_xbrl(result: LatestCashResult) -> tuple[str, str] | None:
     return str(result.validity["receipt"]), api_report_code(meta)
 
 
-def _absence(payload: bytes) -> str | None:
+def xbrl_absence(payload: bytes) -> str | None:
     if len(payload) > 8192 or b"\x00" in payload or b"<!" in payload:
         return None
     try:
@@ -111,7 +111,7 @@ def _captured_facts(
     meta = result.selected_metadata
     if meta is None:
         raise ValueError("unbound_xbrl_source")
-    if status := _absence(source.payload):
+    if status := xbrl_absence(source.payload):
         evidence["provider_status"] = status
         return None
     facts = read_cash_facts(

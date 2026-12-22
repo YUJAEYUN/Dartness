@@ -35,6 +35,7 @@ from dartness.cash.workflows.latest import (
     latest_period_rows,
     periodic_candidates,
     query_latest_cash,
+    review_xbrl,
 )
 from dartness.cash.workflows.survey import (
     CashSourceFailure,
@@ -336,7 +337,7 @@ def _collect_sources(
         )
     xbrl = None
     if full_company_history or plan.recheck_xbrl:
-        choice, xbrl = _recheck_source(choice, budget)
+        choice, xbrl = _recheck_source(choice, basis, bodies, budget)
     table, failure = _viewer_table(choice, bodies, basis, budget)
     return CashSurveySources(
         basis,
@@ -351,9 +352,12 @@ def _collect_sources(
 
 
 def _recheck_source(
-    choice: LatestCashResult, budget: _Budget
+    choice: LatestCashResult,
+    basis: CashBasis,
+    bodies: tuple[BodyObservation, ...],
+    budget: _Budget,
 ) -> tuple[LatestCashResult, XbrlSource | None]:
-    expected = expected_xbrl(choice)
+    expected = expected_xbrl(choice) or review_xbrl(choice, basis, bodies)
     if expected is None:
         return choice, None
     receipt, code = expected

@@ -1,6 +1,7 @@
 """Explicit manual public evaluation adapter; ordinary CI never executes this main function."""
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import threading
 import urllib.request
+import zipfile
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -18,6 +20,7 @@ from dartness.cash.contract import CashBasis, CashScope, bases_for_scope
 from dartness.cash.verification.cell_review import CellTask
 from dartness.cash.verification.statement_review import StatementReviewTask
 from dartness.cash.workbook import write_cash_survey_workbook
+from dartness.cash.workflows.crosscheck import xbrl_absence
 from dartness.cash.workflows.full_evaluation import (
     CashSliceOptions,
     parse_cash_slice_config,
@@ -207,7 +210,7 @@ class _RunRecorder:
         is_slice_source = self.is_slice and name.startswith("raw/")
         if is_slice_source and self.raw_bytes + len(payload) > 512 * 1024 * 1024:
             raise CollectionError("cash_slice_storage_budget")
-        ensure_no_credential("", {name: payload}, self.pool.keys)
+        ensure_no_credential("", _scan_files(name, payload), self.pool.keys)
         path = self.target / name
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_suffix(path.suffix + ".part")
@@ -295,6 +298,16 @@ class _RunRecorder:
             self.progress(status)
         except OSError:
             print(warning)
+
+
+def _scan_files(name: str, payload: bytes) -> dict[str, bytes]:
+    """An official "no XBRL" reply is XML, so scan it as an archive member instead of a ZIP."""
+    if not name.endswith("-fnlttXbrl.xml.zip") or xbrl_absence(payload) is None:
+        return {name: payload}
+    wrapped = io.BytesIO()
+    with zipfile.ZipFile(wrapped, "w") as archive:
+        archive.writestr("reply.xml", payload)
+    return {name.removesuffix(".zip"): payload, name: wrapped.getvalue()}
 
 
 def _prepare(

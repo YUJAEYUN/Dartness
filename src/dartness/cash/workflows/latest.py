@@ -41,8 +41,10 @@ from dartness.cash.workflows.financial_routing import (
     api_report_code,
 )
 from dartness.cash.workflows.report import (
+    OWN_CELL_CONTRACT,
     inspect_cash_report,
     pending_cell_task,
+    pending_own_task,
     replay_cell_review,
 )
 from dartness.corrections.html import read_body_history
@@ -810,10 +812,26 @@ def latest_cell_task(
         )
         inspection = _SourceSelection(request, basis, result.minimum_krw)
         report = inspection.inspect(source, meta, meta.period_end)
-        return pending_cell_task(report.value, report.basis, report.section)
+        return pending_cell_task(report.value, report.basis, report.section) or pending_own_task(
+            report, source.archive
+        )
     except (ValueError, CollectionError):
         # The survey retains the original hold even when a review cannot be prepared.
         return None
+
+
+def review_xbrl(
+    result: LatestCashResult, basis: CashBasis, bodies: tuple[BodyObservation, ...]
+) -> tuple[str, str] | None:
+    """Capture XBRL with a held source so that a later agent review can be cross-checked."""
+    meta = result.selected_metadata
+    if meta is None or not result.validity:
+        return None
+    task = latest_cell_task(result, basis, bodies)
+    # A tagged table already carries its own account, period and closing-balance checks.
+    if task is None or task.task.contract_id != OWN_CELL_CONTRACT:
+        return None
+    return str(result.validity["receipt"]), api_report_code(meta)
 
 
 def review_latest_cells(

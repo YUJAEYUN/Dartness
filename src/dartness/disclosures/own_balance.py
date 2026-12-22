@@ -14,7 +14,8 @@ _TITLES = {
 }
 _VOID = {"br", "col", "hr", "img", "input", "link", "meta", "wbr"}
 _CELLS = {"td", "te", "th"}
-_MISSING = "missing_or_ambiguous_balance_group"
+MISSING_BALANCE = "missing_or_ambiguous_balance_group"
+_END_TAG = re.compile(r"</([^\s>]+)\s*>")
 _LEGAL_FORM = re.compile(r"^(?:주식회사|\(주\)|㈜)|(?:주식회사|\(주\)|㈜)$")
 
 
@@ -36,7 +37,7 @@ def own_issuer_and_unit(row: list[str]) -> tuple[str, str]:
         issuer, space, declaration = " ".join(row[0].split()).rpartition(" (")
         if space and issuer and re.fullmatch(r"단위 *[:：] *[^()]+\)", declaration):
             return issuer, "(" + declaration
-    raise ValueError(_MISSING)
+    raise ValueError(MISSING_BALANCE)
 
 
 def _issuer_key(name: str) -> str:
@@ -52,9 +53,12 @@ def same_issuer(document_name: str, table_name: str) -> bool:
 
 
 class _OwnStatement(HTMLParser):
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, *, allow_captions: bool = False) -> None:
         super().__init__(convert_charrefs=True)
         self.text = text
+        self.allow_captions = allow_captions
+        # Prose such as "<영화 제목>" looks like an unknown opening tag to HTMLParser.
+        self.closed = {tag.lower() for tag in _END_TAG.findall(text)} if allow_captions else None
         self.lines = [0]
         for line in text.split("\n")[:-1]:
             self.lines.append(self.lines[-1] + len(line) + 1)
@@ -79,28 +83,28 @@ class _OwnStatement(HTMLParser):
     def _end_offset(self) -> int:
         end = self.text.find(">", self._offset()) + 1
         if end == 0:
-            raise ValueError(_MISSING)
+            raise ValueError(MISSING_BALANCE)
         return end
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in _VOID:
+        if tag in _VOID or (self.closed is not None and tag not in self.closed):
             return
         if len(self.stack) >= 128:
-            raise ValueError(_MISSING)
+            raise ValueError(MISSING_BALANCE)
         if self.stack and self.stack[-1][0] == "company-name":
-            raise ValueError(_MISSING)
+            raise ValueError(MISSING_BALANCE)
         if tag == "company-name":
             if tuple(name for name, _ in self.stack) != ("document",):
-                raise ValueError(_MISSING)
+                raise ValueError(MISSING_BALANCE)
         elif tag == "title":
             fields = dict(attrs)
             if len(fields) != len(attrs) or self.title is not None:
-                raise ValueError(_MISSING)
+                raise ValueError(MISSING_BALANCE)
             marker = fields.get("aassocnote")
             if marker in (_FINANCE, _OWN):
                 english = "".join((fields.get("eng") or "").split()).casefold()
                 if marker in self.headings or ("eng" in fields and english != _TITLES[marker][1]):
-                    raise ValueError(_MISSING)
+                    raise ValueError(MISSING_BALANCE)
                 self.title = marker, []
         else:
             self._start_content(tag, attrs)
@@ -110,10 +114,10 @@ class _OwnStatement(HTMLParser):
         own = self.headings.get(_OWN)
         if tag == "table":
             if self.table_start is not None:
-                raise ValueError(_MISSING)
+                raise ValueError(MISSING_BALANCE)
             if own is not None and self.stack == own[0]:
                 if len(dict(attrs)) != len(attrs):
-                    raise ValueError(_MISSING)
+                    raise ValueError(MISSING_BALANCE)
                 self.table_start = self._offset()
                 self.heading = None
         elif tag == "p" and self.tables and own is not None and self.stack == own[0]:
@@ -124,7 +128,7 @@ class _OwnStatement(HTMLParser):
             self.context_row = []
         elif tag in _CELLS and self.table_start is not None:
             if self.cell is not None:
-                raise ValueError(_MISSING)
+                raise ValueError(MISSING_BALANCE)
             if len(self.tables) == self.context_index or self.heading is None:
                 self.cell = []
 
@@ -132,12 +136,12 @@ class _OwnStatement(HTMLParser):
         if tag in _VOID:
             return
         if not self.stack or self.stack[-1][0] != tag:
-            raise ValueError(_MISSING)
+            raise ValueError(MISSING_BALANCE)
         self.stack.pop()
         if tag == "title" and self.title is not None:
             marker, parts = self.title
             if "".join("".join(parts).split()) != _TITLES[marker][0]:
-                raise ValueError(_MISSING)
+                raise ValueError(MISSING_BALANCE)
             self.headings[marker] = self.stack.copy(), self._end_offset()
             self.title = None
         elif tag in _CELLS and self.cell is not None:
@@ -149,8 +153,8 @@ class _OwnStatement(HTMLParser):
             self.tables.append((self.table_start, self._end_offset(), self.heading))
             self.table_start = None
         elif tag == "p" and self.paragraph is not None:
-            if re.fullmatch(_CAPTION, "".join(self.paragraph).strip()):
-                raise ValueError(_MISSING)
+            if not self.allow_captions and re.fullmatch(_CAPTION, "".join(self.paragraph).strip()):
+                raise ValueError(MISSING_BALANCE)
             self.paragraph = None
 
     def _record_cell(self, text: str) -> None:
@@ -177,32 +181,32 @@ def _opening_bounds(parser: _OwnStatement, title_end: int) -> tuple[int, int]:
     start, first_end, title = tables[0]
     opening = _OPENING.fullmatch(text[title_end:start])
     if opening is None or len(tables) < parser.context_index + 2:
-        raise ValueError(_MISSING)
+        raise ValueError(MISSING_BALANCE)
     if title != "재무상태표":
         if not opening["title"] or not title or not title.startswith("제"):
-            raise ValueError(_MISSING)
+            raise ValueError(MISSING_BALANCE)
         start = title_end + opening.start("title")
     if any(heading == "재무상태표" for _, _, heading in tables[1:]):
-        raise ValueError(_MISSING)
+        raise ValueError(MISSING_BALANCE)
     if parser.context_index and text[first_end : tables[1][0]].strip():
-        raise ValueError(_MISSING)
+        raise ValueError(MISSING_BALANCE)
     _, context_end, _ = tables[parser.context_index]
     amount_start, end, _ = tables[parser.context_index + 1]
     if text[context_end:amount_start].strip():
-        raise ValueError(_MISSING)
+        raise ValueError(MISSING_BALANCE)
     return start, end
 
 
-def _own_statement(text: str) -> tuple[_OwnStatement, int]:
+def _own_statement(text: str, *, allow_captions: bool = False) -> tuple[_OwnStatement, int]:
     if _FINANCE not in text or _OWN not in text:
-        raise ValueError(_MISSING)
-    parser = _OwnStatement(text)
+        raise ValueError(MISSING_BALANCE)
+    parser = _OwnStatement(text, allow_captions=allow_captions)
     parser.feed(text)
     parser.close()
     finance = parser.headings.get(_FINANCE)
     own = parser.headings.get(_OWN)
     if parser.stack or finance is None or own is None or len(parser.tables) < 2:
-        raise ValueError(_MISSING)
+        raise ValueError(MISSING_BALANCE)
     parent, parent_end = finance
     scope, title_end = own
     if (
@@ -215,7 +219,7 @@ def _own_statement(text: str) -> tuple[_OwnStatement, int]:
         )
         or scope[-1][1] < parent_end
     ):
-        raise ValueError(_MISSING)
+        raise ValueError(MISSING_BALANCE)
     return parser, title_end
 
 
@@ -225,13 +229,22 @@ def own_statement_tables(text: str) -> tuple[str, list[tuple[int, int, str | Non
     return "".join(parser.company_name), parser.tables
 
 
+def own_section_tables(text: str) -> tuple[str, int, list[tuple[int, int, str | None]]]:
+    """Locate III.4 for a reviewed selection, including cover pages and repeated captions.
+
+    The relaxed caption and prose rules find a review area only. They never confirm an amount.
+    """
+    parser, title_end = _own_statement(text, allow_captions=True)
+    return "".join(parser.company_name), title_end, parser.tables
+
+
 def find_own_balance_section(text: str) -> ReportSection:
     """Read the opening balance sheet after the caller verifies the annual-report identity."""
     parser, title_end = _own_statement(text)
     start, end = _opening_bounds(parser, title_end)
     name, _ = own_issuer_and_unit(parser.context_row)
     if not same_issuer("".join(parser.company_name), name):
-        raise ValueError(_MISSING)
+        raise ValueError(MISSING_BALANCE)
     section = text[start:end]
     payload = section.encode("utf-8")
     if len(payload) > 256 * 1024:

@@ -4,6 +4,8 @@
 
 ## 현재 상태
 
+- 코드가 표를 읽지 못한 회사는 [에이전트가 금액 위치를 찾고 코드가 원문과 대조](specs/cash-cell-review.md#hold-release)하면 보류를 해제합니다. 12월 9일 저장 자료에서는 약 26곳이 대상입니다. 실제 두 세션의 답변으로는 아직 실행하지 않았습니다. 당시 저장본에는 현재의 두 표 대조 기준과 맞지 않는 회사가 있어 통합 명령이 중단되므로 새 전수 자료가 필요합니다. 외화 환산, 연결만 공시한 외국법인, 기말일을 적지 않은 표는 사용자가 기준을 정해야 합니다.
+
 - [현금 M1](https://github.com/YUJAEYUN/Dartness/milestone/1)을 다시 열었습니다. [전수 발행 조건](specs/universe-cash-run.md#m1-release)을 [#269](https://github.com/YUJAEYUN/Dartness/issues/269)에서 확인합니다. [공시 목록만 수집](guides/filing-tools.md#market-window)하면 기간마다 명부를 다시 받지 않습니다. 12월 9일 2,768곳 중 392곳은 금액을 판정하지 못했습니다. [누락 없는 조회](specs/universe-cash-run.md#complete-roster)를 요청하면 이 자료로는 최종 파일을 만들 수 없습니다.
 
 - [업무별 파일 목록](design/python-files.md)에서 코드와 테스트를 함께 찾습니다. 공통 처리와 현금·채무증권의 [의존성 검사](consistency.md#arch-002)는 기존 Python 테스트에서 실행합니다.

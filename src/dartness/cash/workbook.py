@@ -132,6 +132,10 @@ def _new_cash_sheet(title: str) -> tuple[Workbook, Worksheet]:
     return book, sheet
 
 
+# Only a two-session selection records every selected node in the evidence locator.
+_AGENT_LOCATED = "금액 위치: 에이전트가 찾음, 코드가 원문과 대조함"
+
+
 def cash_match_note(
     raw: AmountInput,
     amount_krw: Decimal,
@@ -165,6 +169,7 @@ def cash_match_note(
             _exact_won_note(amount_krw, cash_flow),
             f"공시일: {published_on}",
             f"접수번호: {receipt}",
+            *([_AGENT_LOCATED] if "account=node[" in locator else []),
             "표시는 억원 단위 소수 둘째 자리이며 조건은 정확한 원화 값으로 비교했습니다.",
             _cash_evidence_note(target, cash_flow).rstrip(),
             "이 미리보기의 재무 범위는 입력 기준입니다.",
