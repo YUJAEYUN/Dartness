@@ -2,6 +2,62 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0278-agent-located-cash.md",
+      "sha256": "92840f493a585851f4091286e92a402b696b72758339e492af3459ed177b80e7",
+      "pr": 278,
+      "issue": 277,
+      "date": "2026-12-22",
+      "stages": [
+        "C",
+        "D"
+      ],
+      "title": "에이전트가 찾은 금액으로 보류를 해제하는 방법",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "코드가 표를 읽지 못하면 에이전트가 금액의 위치를 찾고, 코드가 원문과 다시 대조해 맞을 때만 확정합니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "이전에는 에이전트가 금액의 위치를 찾아도 기록만 남기고 보류를 유지했습니다. 이제 계정, 금액, 기준일, 단위, 회사명, 법인 자체 금액인지 코드가 다시 확인합니다. 표식이 없는 재무제표는 현금흐름표의 기말 금액까지 같아야 합니다. 확정한 회사는 엑셀 메모에 '에이전트가 찾음'이라고 표시합니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 코드 대조를 통과하면 보류를 해제하도록 기준을 바꿨습니다. 에이전트는 현금흐름표 대조를 추가하고 처음 저장한 결과를 바꾸지 않도록 구현했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "두 재무제표의 금액이 다른 회사는 계속 보류합니다. 외화 환산, 연결만 공시한 외국법인, 기말일을 적지 않은 재무제표는 사용자가 기준을 정해야 합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "에이펙스인텍의 실제 사업보고서에서 1,737,654,544원을 확인했습니다. 판도라티비의 보고서는 기수와 날짜가 달라 보류했습니다. 12월 9일 보류 392곳 중 약 26곳을 새로 읽을 수 있을 것으로 추정합니다. 이 수치는 스크립트로 칸을 지정해 얻었습니다. 실제 두 세션의 답변과 새 전수 자료로는 아직 확인하지 않았습니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[보류 해제 조건](../specs/cash-cell-review.md#hold-release)",
+              "[표식이 없는 법인 자체 재무제표](../specs/cash-cell-review.md#own-statement)",
+              "[답변을 반영하는 방법](../guides/cash-checkpoint.md#agent-reviews)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0276-market-cash.md",
       "sha256": "d13253cbe26a86c8db41d32e17762e18eced36a25fc9163c29dd921be18e2a81",
       "pr": 276,
