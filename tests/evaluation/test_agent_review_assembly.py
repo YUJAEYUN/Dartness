@@ -6,6 +6,7 @@ import shutil
 import zipfile
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 from openpyxl import load_workbook
@@ -124,7 +125,7 @@ def _prepared(
 
 def _assemble(
     data: _Inputs, output: Path, *reviews: Path, m1_evidence: bool = False
-) -> dict[str, object]:
+) -> dict[str, Any]:
     assemble_cash_evaluation(
         data.root,
         data.pin,
@@ -135,7 +136,7 @@ def _assemble(
         require_complete=False,
         review_folders=reviews,
     )
-    saved: dict[str, object] = json.loads((output / "report.json").read_bytes())
+    saved: dict[str, Any] = json.loads((output / "report.json").read_bytes())
     return saved
 
 
@@ -150,17 +151,17 @@ def test_checked_answers_release_holds_without_changing_saved_batches(
     data, packets = _prepared(tmp_path, monkeypatch, Untagged(), minimum)
     before = _snapshot(data.root, data.first, data.second)
     plain = _assemble(data, tmp_path / "plain")
-    assert plain["survey"]["counts"]["needs_review"] == 3  # type: ignore[index]
-    assert "agent_reviews" not in plain["assembly"]  # type: ignore[operator]
+    assert plain["survey"]["counts"]["needs_review"] == 3
+    assert "agent_reviews" not in plain["assembly"]
 
     reviews = _answers(packets, tmp_path / "reviews", data.execution_date.year - 1)
     result = _assemble(data, tmp_path / "reviewed", reviews)
     survey = result["survey"]
-    assert survey["counts"][f"document_{status}"] == 2  # type: ignore[index]
-    assert survey["counts"]["needs_review"] == 1  # type: ignore[index]
-    summary = result["assembly"]["agent_reviews"]  # type: ignore[index]
+    assert survey["counts"][f"document_{status}"] == 2
+    assert survey["counts"]["needs_review"] == 1
+    summary = result["assembly"]["agent_reviews"]
     assert (summary["reviewed"], summary["confirmed"]) == (2, 2)
-    for row in survey["companies"][:2]:  # type: ignore[index]
+    for row in survey["companies"][:2]:
         assert row["agent_review"]["previous_status"] == "needs_review"
         assert "missing_or_ambiguous_balance_group" in row["agent_review"]["previous_reason"]
         assert row["agent_review"]["xbrl"] == "checked"
@@ -195,8 +196,8 @@ def test_rejected_answers_leave_the_hold(
         second.rename(first)
         (reviews / "swap").rename(second)
     result = _assemble(data, tmp_path / "output", reviews)
-    assert result["survey"]["counts"]["needs_review"] == 3  # type: ignore[index]
-    assert result["assembly"]["agent_reviews"]["confirmed"] == 0  # type: ignore[index]
+    assert result["survey"]["counts"]["needs_review"] == 3
+    assert result["assembly"]["agent_reviews"]["confirmed"] == 0
 
 
 @pytest.mark.parametrize(("xbrl", "flow"), [("701", AMOUNT), (AMOUNT, "701")])
@@ -206,7 +207,7 @@ def test_another_source_with_a_different_amount_keeps_the_hold(
     data, packets = _prepared(tmp_path, monkeypatch, Untagged(xbrl, flow))
     reviews = _answers(packets, tmp_path / "reviews", data.execution_date.year - 1)
     result = _assemble(data, tmp_path / "output", reviews)
-    assert result["survey"]["counts"]["needs_review"] == 3  # type: ignore[index]
+    assert result["survey"]["counts"]["needs_review"] == 3
 
 
 @pytest.mark.parametrize("problem", ["not_held", "session", "name"])
@@ -280,7 +281,7 @@ def test_release_audit_needs_the_xbrl_reply_but_plain_assembly_does_not(
     assert states["00000001"] == states["00000002"] == expected
 
     plain = _assemble(data, tmp_path / "plain", reviews)
-    rows = plain["survey"]["companies"][:2]  # type: ignore[index]
+    rows = plain["survey"]["companies"][:2]
     assert {row["status"] for row in rows} == {"document_non_match"}
     assert {row["agent_review"]["xbrl"] for row in rows} == {
         "checked" if captured else "not_captured"
