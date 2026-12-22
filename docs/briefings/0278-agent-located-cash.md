@@ -15,15 +15,12 @@ stages: [C, D]
 
 ```mermaid
 flowchart TD
-    C[코드가 최신 공시의 표를 읽음] --> R{금액을 읽었나}
-    R -->|예| D[조건 비교와 엑셀 저장]
-    R -->|아니요| H[보류하고 읽기 과제 만들기]
-    H --> A[두 세션이 금액의 위치를 찾음]
-    A --> V{코드가 원문과 대조한 결과가 모두 맞나}
-    V -->|예| D
+    B[최신 공시를 고름] --> C[코드가 못 읽은 금액의 위치를 두 세션이 찾고 코드가 원문과 대조]
+    C --> V{모두 맞나}
+    V -->|예| D[조건을 비교하고 엑셀에 찾은 방법을 표시]
     V -->|아니요| K[보류 유지]
     classDef changed fill:#dbeafe,stroke:#2563eb,stroke-width:3px
-    class H,A,V,D changed
+    class C,D changed
 ```
 
 ## 무엇이 달라졌나
