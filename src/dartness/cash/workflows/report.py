@@ -193,6 +193,53 @@ def _report_evidence(disclosure: Disclosure, digest: str, locator: str) -> CashE
     )
 
 
+def _find_source(
+    document: bytes,
+    disclosure: Disclosure,
+    digest: str,
+    query: CashQuery,
+    basis: CashBasis,
+    report_code: str,
+    reviewing: bool,
+) -> ReportSection | OwnStatementReview:
+    """Fall back to an untagged own statement only when a reviewer can point at its cells."""
+    try:
+        return find_cash_source(document, query.corp_code, basis, report_code=report_code)
+    except ValueError as error:
+        if not reviewing or str(error) != MISSING_BALANCE:
+            raise
+        evidence = _report_evidence(disclosure, digest, OWN_REVIEW_LOCATOR)
+        own = own_statement_review(document, query, basis, evidence)
+        if own is None:
+            raise
+        return own
+
+
+def _review_held(
+    document: bytes,
+    source: ReportSection | OwnStatementReview,
+    query: CashQuery,
+    basis: CashBasis,
+    evidence: CashEvidence,
+    held: CashNeedsReview,
+    execute: CellExecutor,
+) -> tuple[ReportSection, CashResult, CellAudit | None, StatementComparison | None]:
+    """Choose the review contract for a held amount; an unsupported hold stays unchanged."""
+    if isinstance(source, ReportSection):
+        own = None
+        if source.kind == "own_statement" and held.reason == "extraction_failed":
+            own = own_statement_review(document, query, basis, evidence)
+        if own is None:
+            task = pending_cell_task(held, basis, source)
+            if task is None:
+                return source, held, None, None
+            value, audit = review_cells(task, query, basis, evidence, held, execute)
+            return source, value, audit, None
+        source = own
+    value, own_audit, pair = _review_own_statement(source, query, basis, held, execute)
+    return source.area.balance, value, own_audit, pair
+
+
 def inspect_cash_report(
     disclosure: Disclosure,
     query: CashQuery,
@@ -213,6 +260,7 @@ def inspect_cash_report(
     cell_audit = None
     comparison = None
     held_balance = None
+    reviewing = cell_reviewer is not None
     try:
         files = read_archive(archive)
         main_name = f"{disclosure.receipt}.xml"
@@ -220,38 +268,20 @@ def inspect_cash_report(
             raise CollectionError("main_document_missing")
         document = files[main_name]
         digest = hashlib.sha256(document).hexdigest()
-        own = None
-        try:
-            section = find_cash_source(document, query.corp_code, basis, report_code=report_code)
-        except ValueError as error:
-            if cell_reviewer is None or str(error) != MISSING_BALANCE:
-                raise
-            evidence = _report_evidence(disclosure, digest, OWN_REVIEW_LOCATOR)
-            own = own_statement_review(document, query, basis, evidence)
-            if own is None:
-                raise
+        source = _find_source(document, disclosure, digest, query, basis, report_code, reviewing)
+        if isinstance(source, OwnStatementReview):
+            evidence = source.evidence
             value = cash_table_review(
-                query, "extraction_failed", checked_at, own.evidence, str(error)
+                query, "extraction_failed", checked_at, evidence, MISSING_BALANCE
             )
         else:
+            section = source
             evidence = _report_evidence(disclosure, digest, section.locator)
             value = extract_document_cash(query, document, section, basis, evidence, checked_at)
-            if (
-                cell_reviewer is not None
-                and section.kind == "own_statement"
-                and isinstance(value, CashNeedsReview)
-                and value.reason == "extraction_failed"
-            ):
-                own = own_statement_review(document, query, basis, evidence)
-        if own is not None and cell_reviewer is not None and isinstance(value, CashNeedsReview):
-            section = own.area.balance
-            value, cell_audit, comparison = _review_own_statement(
-                own, query, basis, value, cell_reviewer
+        if cell_reviewer is not None and isinstance(value, CashNeedsReview):
+            section, value, cell_audit, comparison = _review_held(
+                document, source, query, basis, evidence, value, cell_reviewer
             )
-        elif isinstance(value, CashNeedsReview) and cell_reviewer is not None:
-            task = pending_cell_task(value, basis, section)
-            if task is not None:
-                value, cell_audit = review_cells(task, query, basis, evidence, value, cell_reviewer)
         elif (
             interpreter is not None
             and section is not None
