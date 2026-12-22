@@ -74,7 +74,7 @@ API/웹 한도 필드는 생략하지 않고 null로 지정하면 DART의 한도
 
 첫 실행에서 법인코드 순으로 10곳을 모두 처리했다면 10부터 시작합니다. 결과의 `slice.json`에서 `next_index`와 처리 법인코드를 확인해 이어갑니다. 수집이 끊겨 판정이 남지 않은 법인은 위치를 앞당기지 않습니다. 판정·호출 수와 중단 사유는 엑셀·원천과 함께 저장합니다. 한 전수 검증의 구간은 순서대로 실행합니다.
 
-누락 없는 전수 결과를 요청받으면 다음 명령으로 검증합니다. 첫 실행의 결과 폴더, 별도로 보존한 체크포인트 해시, 공시 검색 시작일과 순서대로 보존한 후속 구간이 필요합니다.
+다음 명령은 저장한 명부 안에서 금액 판정을 검사합니다. 이 단계만으로 전수 결과를 전달할 수 없습니다. 첫 실행의 결과 폴더, 별도로 보존한 체크포인트 해시, 공시 검색 시작일과 순서대로 보존한 후속 구간이 필요합니다.
 
 ```bash
 PYTHONPATH=src python -m scripts.assemble_cash_evaluation --require-complete \
@@ -88,3 +88,46 @@ PYTHONPATH=src python -m scripts.assemble_cash_evaluation --require-complete \
 구간이 겹치거나 빠졌으면 합치지 않습니다. 보류·미처리가 남아 있으면 종료 코드 1과 오류 사유, 검증된 건수를 확인합니다. 무결성 오류가 있으면 해당 건수도 사용하지 않습니다. 최종 파일은 만들지 않습니다.
 
 진행 중인 자료를 내부에서 살펴볼 때만 `--require-complete`를 생략할 수 있습니다. 이때 보류·미처리가 남으면 `partial`, 모든 금액을 판정해도 `all_decided`로 표시합니다. 최신 공시와 관련 정정까지 다시 확인한 전수 검증과 구분합니다. 엑셀에는 금액을 확인한 충족 법인만 실리므로 그 파일만으로 전수 판정을 선언할 수 없습니다.
+
+## 채팅과 엑셀의 전수 발행 {#m1-release}
+
+[현금 M1 기준](../specs/universe-cash-run.md#m1-release)을 적용하는 진입점은 `scripts.release_market_cash`입니다. 현재 지원하는 조건은 실행일 상장법인, 법인별 최신 자료, 법인 자체 현금및현금성자산, 원화 하한입니다. 숫자는 요청에서 가져옵니다.
+
+- `--root`와 `--previous`는 이번 실행과 직전 실행의 첫 배치 폴더입니다. 각 실행의 로그에서 따로 보존한 체크포인트 해시를 전달합니다. 어떤 실행이 직전인지 운영자가 이력에서 확인합니다. 더 오래된 명부를 대신 쓰지 않습니다.
+- `--start`는 공시 검색 시작일, `--day`는 한국 실행일입니다. `--max-age-months`는 잔액 기준일의 허용 개월 수입니다. `--minimum-krw`는 원 단위 정수입니다. 실행 조건을 저장한 자료와 대조합니다.
+- `--slice`는 후속 구간 폴더마다 순서대로 반복합니다. `--market`은 같은 관측일에 [전체 공시 목록을 수집한](filing-tools.md#market-window) 각 기간의 `windows/YYYY-MM/manifest.json`입니다. 시작일부터 실행일까지 빈 구간이나 중복이 없어야 합니다.
+- `--closing`은 마지막 구간과 전체 목록을 모두 수집한 뒤 당일 하루치만 따로 조회한 목록입니다. 다른 날 보완한 자료와 원래 기록을 섞어 통과시키지 않습니다.
+
+아래는 셸 배열에 위 경로를 담은 예입니다. 대소문자와 배열 순서를 확인합니다.
+
+```bash
+export PYTHONPATH=src
+inputs=(--root "$ROOT" --pin "$PIN" --previous "$PREVIOUS" --previous-pin "$PREVIOUS_PIN"
+        --day "$DAY" --start "$START" --max-age-months 12 --minimum-krw 50000000000
+        --closing "$CLOSING")
+for path in "${MARKET_WINDOWS[@]}"; do inputs+=(--market "$path"); done
+for path in "${SLICES[@]}"; do inputs+=(--slice "$path"); done
+python -m scripts.release_market_cash "${inputs[@]}" --audit-only
+python -m scripts.release_market_cash "${inputs[@]}" --output "$NEW_OUTPUT"
+```
+
+`--audit-only`는 원문과 공시 이력을 대조해 재조사할 법인코드와 사유를 반환합니다. 미해결 항목이 있으면 종료 코드 2입니다. 진단이 통과해도 금액이나 엑셀을 최종 승인하지 않습니다. 명부와 원본 자체를 검증할 수 없으면 전체 검사를 중단합니다.
+
+`--output`은 별도의 빈 경로를 사용합니다. 모든 자료가 맞고 금액과 위치를 검증한 경우에만 `release.json`과 최종 파일이 함께 생깁니다. 종료 코드 0과 `verified_market_cash` 상태를 확인하고 발행 당시의 해시와 파일이 같은지 검사합니다. 채팅에는 이 기록의 조회일·마감 시각·대상 수·충족 수를 사용합니다. 코드가 검사한 범위는 고정한 명부와 공시입니다. 임의로 복사한 파일이나 대화 자체를 차단하는 권한은 없습니다.
+
+보류된 회사는 `review`의 사유에 따라 목록, 정정, 원본, 서로 다른 두 표, 금액 칸을 나눠 조사합니다. 화면과 ZIP이 모두 확인된 공개 자료만 기존 [독립 검토 절차](native-subagents.md#reader-permissions)로 넘깁니다. 운영 환경의 권한을 확인하지 못한 경우 원문 검토는 평가로 한정합니다. 자동 검토가 금액을 직접 덮어쓰지 않습니다.
+
+### 마감 때 달라진 회사만 다시 조사하기
+
+`scripts.recheck_market_cash.recheck_market_cash(run, bound, fetch=fetch, web=web, clock=clock)`는 같은 날 승인한 요청과 같은 명부·코드로 공시 목록이 달라진 회사만 조회합니다. 명부 자체가 불확실하거나 법인별 목록이 통째로 없으면 먼저 그 원인을 해결합니다.
+
+- 한 번에 최대 15묶음까지 조회합니다. `stop_reason`이 `batch_limit`이고 같은 날 같은 자료를 쓰는 경우에만 직전 반환값을 `resume`으로 전달해 이어갑니다.
+- 결과는 비교용입니다. 처음 수집한 자료를 고치거나 새 금액을 곧바로 반영하지 않습니다. 다시 수집한 근거와 최신 전체 목록을 함께 검증하고 마감 목록을 새로 받아 발행 조건을 확인합니다.
+
+### 명부에서 사라진 법인을 확인할 때
+
+직전 명부 또는 과거 상장 공시에만 있는 법인은 당일 기업개황을 확인합니다. 이전에 상장했다는 이유만으로 명부에 추가하거나 지금 종목코드가 없다는 이유로 제외하지 않습니다.
+
+1. `--audit-only`의 `roster.recheck_codes`를 확인합니다. 금액 재검토나 목록 차이로 분류한 회사 전체를 전달하지 않습니다.
+2. 승인된 수집 환경에서 `dartness.companies.exclusions.collect_exclusions(folder, codes, executed_at, fetch=fetch)`로 위 법인만 조회합니다. 반환된 `manifest_sha256`을 원본과 분리해서 보관합니다. 기업개황 응답에서 요청한 법인코드, 정상 응답, 기타법인(`E`) 구분을 모두 확인한 회사만 제외됩니다. 상장 구분이 남아 있으면 명부부터 다시 조사합니다.
+3. 전체 목록과 기업개황을 모두 받은 뒤 당일 마감 목록을 새로 받습니다. 진단과 발행 명령에 `--exclusions`로 저장 폴더, `--exclusions-pin`으로 보관한 해시를 함께 전달합니다. 다른 날의 응답이나 마감 후 조회한 자료를 섞지 않습니다.

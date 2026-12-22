@@ -10,15 +10,19 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from openpyxl import load_workbook
 from openpyxl.comments import Comment
 from openpyxl.worksheet.hyperlink import Hyperlink
+from openpyxl.worksheet.worksheet import Worksheet
 
 from dartness.cash.checkpoint import _snapshot, financial_request_key
 from dartness.cash.contract import (
     FINANCIAL_API_ENDPOINT,
+    CashBasis,
     CashEvidence,
     CashQuery,
     CashValue,
@@ -30,7 +34,7 @@ from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.extraction.document_cash import extract_document_cash, find_cash_source
 from dartness.cash.result import DOCUMENT_VIEWER_CONFLICT, CashReportResult
 from dartness.cash.stored_json import CheckpointError, decode_cash_object
-from dartness.cash.verification.statements import compare_statements
+from dartness.cash.verification.statements import CLOSING_AMOUNT_UNVERIFIED, compare_statements
 from dartness.cash.verification.viewer import (
     ViewerAmountConflict,
     cash_statement_viewer_url,
@@ -295,6 +299,11 @@ class _Run:
     filings: tuple[FinancialFiling, ...] = ()
     require_complete: bool = False
     xbrl_recheck: bool = False
+    m1_evidence: bool = False
+
+    def __post_init__(self) -> None:
+        if self.m1_evidence and not self.require_complete:
+            raise ValueError("cash_assembly_m1_evidence_requires_complete")
 
 
 def _listing_scope(
@@ -760,6 +769,66 @@ def _needs_latest_selection(
     )
 
 
+def _current_family(
+    receipt: str,
+    basis: CashBasis,
+    listed: dict[str, Disclosure],
+    reports: tuple[StoredCashReport, ...],
+) -> tuple[StoredCashReport, ...]:
+    """Historical captures can contain unrelated older filings alongside the latest family."""
+    latest = {row.receipt for row in latest_period_rows(tuple(listed.values()), basis=basis)}
+    receipts = {r.disclosure.receipt for r in reports}
+    if receipt not in latest or len(receipts) != len(reports) or not latest <= receipts:
+        raise ValueError(_LATEST_MISMATCH)
+    return tuple(r for r in reports if r.disclosure.receipt in latest)
+
+
+def _additional_evidence(source: CashReportResult, checked: LatestCashResult) -> bool:
+    """Only count comparisons recomputed from raw bytes, never a saved label or viewer."""
+    comparison = source.statement_comparison
+    if comparison is not None:
+        # Another source can confirm the balance without resolving the closing cell we found.
+        if comparison.reason == CLOSING_AMOUNT_UNVERIFIED:
+            return False
+        if comparison.status == "matched":
+            return True
+    api = checked.financial_api
+    if (
+        api is not None
+        and api.document_amount_check == "matched"
+        and api.fallback_reason is None
+        and api.review_reason is None
+        and api.report.document_value is not None
+        and api.report.api_response_sha256 is not None
+    ):
+        return True
+    # An absent XBRL response only qualifies if replay verified two native statements.
+    xbrl = (checked.validity or {}).get("xbrl")
+    return isinstance(xbrl, dict) and xbrl.get("status") in ("matched", "native_pair")
+
+
+def _verify_current_decision(
+    run: _Run, native: LatestCashResult | None, checked: LatestCashResult
+) -> None:
+    if not run.require_complete or checked.status == "needs_review":
+        return
+    if native is None or native.report is None or checked.report is None:
+        raise ValueError(_LATEST_MISMATCH)
+    source, selected = native.report, checked.report
+    if (
+        native.selected_metadata is None
+        or native.selected_metadata.period_end != selected.query.as_of
+        or native.selected_candidate != checked.selected_candidate
+        or native.status != checked.status
+        or not isinstance(source.value, CashValue)
+        or not isinstance(selected.value, CashValue)
+        or source.value.amount_krw != selected.value.amount_krw
+    ):
+        raise ValueError(_LATEST_MISMATCH)
+    if run.m1_evidence and not _additional_evidence(source, checked):
+        raise ValueError("cash_assembly_independent_evidence_required")
+
+
 def _verify_latest_selection(
     result: dict[str, object],
     claim: SavedCashClaim,
@@ -769,12 +838,8 @@ def _verify_latest_selection(
     audit: _Audit,
 ) -> None:
     """Replay the latest period and its corrections without requiring unrelated older filings."""
-    latest = {row.receipt for row in latest_period_rows(tuple(listed.values()))}
     reports = _saved_reports(result, listed, audit)
-    receipts = {r.disclosure.receipt for r in reports}
-    if claim.receipt not in latest or len(receipts) != len(reports) or not latest <= receipts:
-        raise ValueError(_LATEST_MISMATCH)
-    relevant = tuple(r for r in reports if r.disclosure.receipt in latest)
+    relevant = _current_family(claim.receipt, claim.basis, listed, reports)
     bodies, pairs = _saved_bodies(result, relevant, run, audit)
     replay = query_latest_cash(
         run.query,
@@ -795,10 +860,16 @@ def _verify_latest_selection(
         replay.report is None
         or replay.report.disclosure.receipt != claim.receipt
         or replay.report.query.as_of != claim.as_of
+        or not isinstance(replay.report.value, CashValue)
+        or replay.report.value.amount_krw != claim.amount
         or replay.status != result.get("status")
         or replay.to_dict()["validity"] != result.get("validity")
     ):
         raise ValueError(_LATEST_MISMATCH)
+    if run.require_complete and audit.pinned_sources is not None:
+        table = _saved_financial_table(replay.report, bodies, audit)
+        _check_paired_sources(audit, history.request.corp_code, history, reports, pairs, table)
+    _verify_current_decision(run, replay, replay)
 
 
 def _pinned_digest(audit: _Audit, value: object) -> str:
@@ -999,13 +1070,21 @@ def _replay_crosschecks(
         listed = {item.receipt: item for item in history.replay(run.query.executed_at).items}
         reports = _saved_reports(result, listed, audit)
         bodies, pairs = _saved_bodies(result, reports, run, audit)
-        inputs = (run.query, company.corp_code, basis, run.minimum, history, reports, bodies, pairs)
+        inputs = (run.query, company.corp_code, basis, run.minimum, history)
         latest_only = result.get("run_scope") == "captured_history_latest_period_family"
-        native = None
-        if run.xbrl_recheck:
+        relevant = (
+            _current_family(required_text(result.get("selected_receipt")), basis, listed, reports)
+            if run.require_complete and not latest_only and entry.get("status") != "needs_review"
+            else reports
+        )
+        native = (
+            query_latest_cash(*inputs, relevant, bodies, pairs, latest_period_only=True)
+            if run.xbrl_recheck or run.require_complete
+            else None
+        )
+        if run.xbrl_recheck and native is not None:
             # Collection decides whether to request XBRL before using the financial API.
             # A saved API conflict or a changed scope must not hide a missing request.
-            native = query_latest_cash(*inputs, latest_period_only=True)
             _check_xbrl_request(native, latest_only, xbrl)
         if financial is None and xbrl is None:
             # Ordinary document-only results retain the existing checks for legacy workbooks.
@@ -1014,7 +1093,13 @@ def _replay_crosschecks(
             replay = apply_xbrl(native, xbrl)
         else:
             replay = query_latest_cash(
-                *inputs, financial_api=financial, latest_period_only=latest_only, xbrl=xbrl
+                *inputs,
+                reports,
+                bodies,
+                pairs,
+                financial_api=financial,
+                latest_period_only=latest_only,
+                xbrl=xbrl,
             )
     except CollectionError as error:
         raise ValueError(_FINANCIAL_MISMATCH) from error
@@ -1028,6 +1113,7 @@ def _replay_crosschecks(
     expected = CashSurveyEntry(company, result=checked).to_dict()
     if json.dumps(expected, sort_keys=True) != json.dumps(entry, sort_keys=True):
         raise ValueError(_XBRL_MISMATCH if xbrl else _FINANCIAL_MISMATCH)
+    _verify_current_decision(run, native, checked)
     return checked
 
 
@@ -1154,7 +1240,14 @@ def _verify_registry(
             raise ValueError("cash_assembly_registry_coverage_mismatch")
 
 
-def _load_root(folder: Path, pin: str, history_start: date, *, require_complete: bool) -> _Root:
+def _load_root(
+    folder: Path,
+    pin: str,
+    history_start: date,
+    *,
+    require_complete: bool,
+    m1_evidence: bool = False,
+) -> _Root:
     checkpoint_bytes = read_cash_artifact(folder, "checkpoint/checkpoint.json")
     if _sha(checkpoint_bytes) != _digest(pin):
         raise ValueError("cash_assembly_root_pin_mismatch")
@@ -1198,6 +1291,7 @@ def _load_root(folder: Path, pin: str, history_start: date, *, require_complete:
         filings=parse_filings(filings),
         require_complete=require_complete,
         xbrl_recheck=checkpoint.get("xbrl_recheck") is True,
+        m1_evidence=m1_evidence,
     )
     audit = replace(
         _audit_raw(folder, run.filings),
@@ -1460,6 +1554,43 @@ def _write_workbook(
     _save_cash_sheet(book, sheet, output, wrap_header=True)
 
 
+def _verify_visible_sheet(sheet: Worksheet) -> None:
+    if (
+        sheet.sheet_state != "visible"
+        or sheet.sheet_format.zeroHeight
+        or sheet.auto_filter.filterColumn
+        or any(row.hidden or row.height == 0 for row in sheet.row_dimensions.values())
+        or any(col.hidden or col.width == 0 for col in sheet.column_dimensions.values())
+    ):
+        raise ValueError(WORKBOOK_MISMATCH)
+
+
+def _verify_final_workbook(payload: bytes, rows: list[tuple[CashWorkbookRow, Comment]]) -> None:
+    """Check the staged sheet against replayed rows without accepting legacy link variants."""
+    book = load_workbook(BytesIO(payload), data_only=False)
+    try:
+        matches = book.worksheets[0]
+        expected = {index: row for index, (row, _) in enumerate(rows, 3)}
+        for sheet in book.worksheets:
+            _verify_visible_sheet(sheet)
+            for index, cells in enumerate(sheet.iter_rows(), 1):
+                row = expected.get(index) if sheet is matches else None
+                for column, cell in enumerate(cells, 1):
+                    url = row.url if row and column == 1 else None
+                    note = row.note if row and column == 2 else None
+                    link = cell.hyperlink
+                    comment = cell.comment
+                    if (
+                        (link is None) != (url is None)
+                        or (link and (link.target != url or link.location or link.display))
+                        or (comment is None) != (note is None)
+                        or (comment and (comment.text != note or comment.author != "Dartness"))
+                    ):
+                        raise ValueError(WORKBOOK_MISMATCH)
+    finally:
+        book.close()
+
+
 class IncompleteCashEvaluation(ValueError):
     """The inputs are valid but some roster members still lack a verified decision."""
 
@@ -1489,13 +1620,20 @@ def assemble_cash_evaluation(
     output: Path,
     *,
     require_complete: bool = False,
+    m1_evidence: bool = False,
 ) -> dict[str, object]:
     if output.exists() or output.is_symlink():
         raise ValueError("cash_assembly_new_output_required")
     folders = tuple(folder.resolve() for folder in slice_folders)
     if len(folders) != len(set(folders)) or root_folder.resolve() in folders:
         raise ValueError("cash_assembly_duplicate_slice_folder")
-    root = _load_root(root_folder, root_sha256, history_start, require_complete=require_complete)
+    root = _load_root(
+        root_folder,
+        root_sha256,
+        history_start,
+        require_complete=require_complete,
+        m1_evidence=m1_evidence,
+    )
     entries = list(root.processed)
     workbook_rows = list(root.workbook_rows)
     api = root.audit.api_calls
@@ -1550,6 +1688,7 @@ def assemble_cash_evaluation(
             "processed_count": processed,
             "decision_coverage": coverage,
             "independent_financial_evaluation": False,
+            **({"additional_evidence_verified": True} if m1_evidence else {}),
         },
         "survey": {
             **root.survey,
@@ -1566,8 +1705,10 @@ def assemble_cash_evaluation(
         staging = Path(temporary) / "result"
         staging.mkdir()
         _write_workbook(staging / "matches.xlsx", workbook_rows, root, counts, entries)
-        workbook = (staging / "matches.xlsx").read_bytes()
+        workbook = read_cash_artifact(staging, "matches.xlsx")
         validate_saved_review_workbook(result, workbook)
+        if require_complete:
+            _verify_final_workbook(workbook, workbook_rows)
         report_bytes = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
         (staging / "report.json").write_bytes(report_bytes)
         try:

@@ -29,7 +29,9 @@ Handle each cash_review event using docs/specs/cash-cell-review.md#native-parent
 
 ## Check a full roster before delivery
 
-For an exhaustive request, use the pinned full-market root and all saved slices with `python -m scripts.assemble_cash_evaluation --require-complete` as in docs/guides/cash-checkpoint.md. Compare the execution day, roster, scope, period and threshold with the confirmed request. Require a successful assembly and `assembly.decision_coverage=complete_within_roster`. Never substitute a batch file, an older workbook, a change list or a processed count. On failure, explain the gap, report counts only if verified and investigate missing evidence. Describe success only within that dated DART roster and the verified sources.
+For an exhaustive request, run `python -m scripts.release_market_cash` as in docs/guides/cash-checkpoint.md#m1-release with the confirmed day, filing start, age and threshold, current and previous pinned full rosters, ordered slices, market windows and the separately collected final-day listing. Use --audit-only for diagnosis and --output for publication. A standalone --require-complete assembly only verifies decisions within a roster.
+
+Use only a successful release's verified_market_cash receipt for chat and spreadsheet delivery. Check the actual result files against the hashes emitted at issuance. Report scope and closing time. On failure, keep partial files internal, explain missing evidence, and use the per-company review actions and recheck codes. Never treat an older run, a changed list, a reader decision, a batch file or an all-processed flag as a release.
 
 ## Investigate a specific hold
 

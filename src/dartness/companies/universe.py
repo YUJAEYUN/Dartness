@@ -9,6 +9,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from xml.etree.ElementTree import Element
 
 from dartness.companies.profile_pool import run_profiles
 from dartness.disclosures.listing import ListRequest, collect_list
@@ -93,6 +94,13 @@ def _text(value: object, pattern: str = "") -> str:
     return value
 
 
+def _registry_field(row: Element, name: str) -> str:
+    fields = row.findall(name)
+    if len(fields) != 1 or len(fields[0]):
+        raise CollectionError("invalid_registry_field")
+    return (fields[0].text or "").strip()
+
+
 def _registry(payload: bytes, day: date) -> dict[str, set[tuple[str, date]]]:
     files = read_archive(payload)
     xml_files = [body for name, body in files.items() if name.lower().endswith(".xml")]
@@ -105,12 +113,12 @@ def _registry(payload: bytes, day: date) -> dict[str, set[tuple[str, date]]]:
     candidates: dict[str, set[tuple[str, date]]] = {}
     owners: dict[str, str] = {}
     for row in rows:
-        code = _text(row.findtext("corp_code"), r"[0-9]{8}")
-        stock = row.findtext("stock_code", "").strip()
+        code = _text(_registry_field(row, "corp_code"), r"[0-9]{8}")
+        stock = _registry_field(row, "stock_code")
         if not stock:
             continue
         stock = _text(stock, r"[0-9A-Z]{6}")
-        modified = _text(row.findtext("modify_date"), r"[0-9]{8}")
+        modified = _text(_registry_field(row, "modify_date"), r"[0-9]{8}")
         try:
             changed_on = date.fromisoformat(f"{modified[:4]}-{modified[4:6]}-{modified[6:]}")
         except ValueError:
@@ -126,9 +134,16 @@ def _registry(payload: bytes, day: date) -> dict[str, set[tuple[str, date]]]:
     return candidates
 
 
+def _profile_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise CollectionError("invalid_company_json")
+    return fields
+
+
 def _profile(payload: bytes, code: str, stocks: set[str]) -> tuple[str, str, str]:
     try:
-        result: object = json.loads(payload)
+        result: object = json.loads(payload, object_pairs_hook=_profile_fields)
     except (ValueError, UnicodeError):
         raise CollectionError("invalid_company_json") from None
     if not isinstance(result, dict):

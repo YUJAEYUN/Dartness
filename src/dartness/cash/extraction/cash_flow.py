@@ -34,7 +34,8 @@ _PERIOD = re.compile(
     r"(제[0-9]+기(?:(?:[1-3]분기|반기)?말|[1-3]분기|반기)?)"
     r"([0-9]{4}\.[0-9]{2}\.[0-9]{2})부터([0-9]{4}\.[0-9]{2}\.[0-9]{2})까지"
 )
-_CLOSING = re.compile(r"(?:기말|당기말|분기말|반기말)(?:의)?현금및현금성자산")
+_CLOSING = re.compile(r"(?:기말|당기말|분기말|반기말)(?:의)?현금(?:및현금성자산)?")
+_CLOSING_CODE = "dart_CashAndCashEquivalentsAtEndOfPeriodCf"
 _ROMAN_OUTLINE = re.compile(r"^[IVXLCDM]+\s*\.\s*")
 _CONTEXT_PERIODS = {3: "FQA", 6: "HYA", 9: "TQA", 12: "FY"}
 
@@ -93,7 +94,7 @@ def check_native_cash_attributes(
     period = _CONTEXT_PERIODS.get(months)
     allowed = {"ifrs-full_CashAndCashEquivalents"}
     if allow_closing_code:
-        allowed.add("dart_CashAndCashEquivalentsAtEndOfPeriodCf")
+        allowed.add(_CLOSING_CODE)
     attrs = dict(attributes)
     member = "ConsolidatedMember" if basis == "consolidated" else "SeparateMember"
     scope = f"ifrs-full_ConsolidatedAndSeparateFinancialStatementsAxis_ifrs-full_{member}"
@@ -107,6 +108,28 @@ def check_native_cash_attributes(
         or attrs.get("acontext") != f"CFY{end.year}e{period}_{scope}"
     ):
         raise ValueError("현금 잔액 칸의 계정·단위·기간·범위가 원문 표기와 일치하지 않습니다")
+
+
+def _closing_cell(
+    rows: list[list[_Cell]], column: int, *, comparing: bool
+) -> tuple[int, list[_Cell], _Cell]:
+    targets = []
+    for index, row in enumerate(rows[1:], 2):
+        if row:
+            label = core_account_name(_ROMAN_OUTLINE.sub("", row[0].text))
+            if _CLOSING.fullmatch(label):
+                targets.append((index, row, label))
+    if len(targets) != 1:
+        raise ValueError("현금흐름표 기말 현금및현금성자산 행이 없거나 중복됩니다")
+    index, row, label = targets[0]
+    if len(row) != len(rows[0]) or any(cell.header for cell in row):
+        raise ValueError("현금흐름표 기말 현금 행의 열 구조가 머리글과 다릅니다")
+    cell = row[column]
+    if label.endswith("현금") and (
+        not comparing or dict(cell.attributes).get("acode") != _CLOSING_CODE
+    ):
+        raise ValueError("짧은 기말 현금 표기는 당기 기말 잔액 코드가 있는 원문 대조에만 씁니다")
+    return index, row, cell
 
 
 def read_cash_flow_cash(
@@ -132,17 +155,7 @@ def read_cash_flow_cash(
                 evidence,
                 "현금흐름표의 당기말과 요청 기준일이 다릅니다",
             )
-        targets = [
-            (index, row)
-            for index, row in enumerate(rows[1:], 2)
-            if row and _CLOSING.fullmatch(core_account_name(_ROMAN_OUTLINE.sub("", row[0].text)))
-        ]
-        if len(targets) != 1:
-            raise ValueError("현금흐름표 기말 현금및현금성자산 행이 없거나 중복됩니다")
-        index, row = targets[0]
-        if len(row) != len(rows[0]) or any(cell.header for cell in row):
-            raise ValueError("현금흐름표 기말 현금 행의 열 구조가 머리글과 다릅니다")
-        cell = row[column]
+        index, row, cell = _closing_cell(rows, column, comparing=comparison_start is not None)
         amount = AmountInput(cell.text, unit)
         check_cash_attributes(cell.attributes, amount, basis)
         if not rendered:

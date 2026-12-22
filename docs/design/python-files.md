@@ -48,16 +48,19 @@
 **구현** · `src/dartness/companies/`
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/__init__.py) ·
+[`exclusions.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/exclusions.py) ·
 [`profile_pool.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/profile_pool.py) ·
 [`universe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/companies/universe.py)
 
 **테스트** · `tests/companies/`
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/__init__.py) ·
+[`test_exclusions.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_exclusions.py) ·
 [`test_listed_live_check.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_listed_live_check.py) ·
 [`test_listed_universe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_listed_universe.py) ·
 [`test_profile_pool.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_profile_pool.py) ·
-[`test_profile_speed_probe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_profile_speed_probe.py)
+[`test_profile_speed_probe.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_profile_speed_probe.py) ·
+[`test_registry_fields.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/companies/test_registry_fields.py)
 
 ## 공시 수집과 원문 검색
 
@@ -69,6 +72,7 @@
 [`changes.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/changes.py) ·
 [`client.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/client.py) ·
 [`collection.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/collection.py) ·
+[`coverage.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/coverage.py) ·
 [`document.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/document.py) ·
 [`filing_search.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/filing_search.py) ·
 [`history.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/disclosures/history.py) ·
@@ -92,6 +96,7 @@
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/__init__.py) ·
 [`test_correction_case.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_correction_case.py) ·
+[`test_coverage.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_coverage.py) ·
 [`test_dart_collect.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_dart_collect.py) ·
 [`test_dart_history.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_dart_history.py) ·
 [`test_dart_key_failover.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/disclosures/test_dart_key_failover.py) ·
@@ -374,11 +379,19 @@
 [`test_cash_eval_2025.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025.py) ·
 [`test_cash_eval_2025_second.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_second.py) ·
 [`test_cash_eval_2025_third.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_third.py) ·
+[`test_cash_market_release.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_market_release.py) ·
+[`test_cash_review_queue.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_review_queue.py) ·
+[`test_closing_cash_evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_closing_cash_evidence.py) ·
 [`test_full_cash_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_full_cash_evaluation.py) ·
+[`test_m1_strict_assembly.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_m1_strict_assembly.py) ·
 [`test_native_source_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_native_source_evaluation.py) ·
+[`test_recheck_market_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_recheck_market_cash.py) ·
 [`test_recorded_cash_replay.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_recorded_cash_replay.py) ·
+[`test_release_exclusions.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_release_exclusions.py) ·
 [`test_sample_reuse.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sample_reuse.py) ·
-[`test_saved_cash_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_saved_cash_consistency.py)
+[`test_saved_cash_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_saved_cash_consistency.py) ·
+[`test_sk_reits_close.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_sk_reits_close.py) ·
+[`test_unverified_closing_amount.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_unverified_closing_amount.py)
 
 ## 코드 의존성 검사
 
@@ -397,6 +410,7 @@
 
 [`assemble_cash_evaluation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/assemble_cash_evaluation.py) ·
 [`cash_review_output.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_review_output.py) ·
+[`cash_review_queue.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_review_queue.py) ·
 [`cash_saved_result.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_saved_result.py) ·
 [`cash_workbook_verification.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/cash_workbook_verification.py) ·
 [`check_briefing_required.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/check_briefing_required.py) ·
@@ -407,7 +421,9 @@
 [`check_reader_isolation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/check_reader_isolation.py) ·
 [`export_cash_run_review.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/export_cash_run_review.py) ·
 [`prepare_cash_filings.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/prepare_cash_filings.py) ·
-[`python_map.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/python_map.py)
+[`python_map.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/python_map.py) ·
+[`recheck_market_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/recheck_market_cash.py) ·
+[`release_market_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/scripts/release_market_cash.py)
 
 **테스트** · `tests/tooling/`
 

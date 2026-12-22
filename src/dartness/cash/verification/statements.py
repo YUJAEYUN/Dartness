@@ -4,11 +4,13 @@ from dataclasses import replace
 from datetime import datetime
 from hashlib import sha256
 
-from dartness.cash.contract import CashValue
+from dartness.cash.contract import CashTableIssue, CashValue
 from dartness.cash.evidence import StatementComparison
 from dartness.cash.extraction.cash_flow import check_native_cash_attributes, read_cash_flow_cash
 from dartness.disclosures.document import read_native_metadata
 from dartness.disclosures.section import find_cash_flow_section
+
+CLOSING_AMOUNT_UNVERIFIED = "closing_cash_amount_unverified"
 
 
 def compare_statements(
@@ -49,7 +51,12 @@ def compare_statements(
         comparison_start=cover.period_start,
     )
     if not isinstance(flow, CashValue):
-        return StatementComparison(balance, reason="closing_cash_unverified")
+        reason = (
+            CLOSING_AMOUNT_UNVERIFIED
+            if flow.table_issue == CashTableIssue.AMOUNT_UNIT
+            else "closing_cash_unverified"
+        )
+        return StatementComparison(balance, reason=reason)
     if flow.raw_amount.unit != balance.raw_amount.unit:
         return StatementComparison(balance, reason="different_display_units")
     return StatementComparison(balance, flow)

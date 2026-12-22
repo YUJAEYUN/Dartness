@@ -122,6 +122,18 @@ PYTHONPATH=src python -m dartness.filing_tools document \
 
 GitHub Actions의 `Collect DART filings`에서도 `market_discovery`를 선택할 수 있습니다. `history_start`, `history_end`, `market_max_requests`를 설정하면 실행 결과가 별도 데이터 브랜치에 저장됩니다. 키는 이름이 같은 저장소 시크릿에서 읽습니다. 수동 실행 한 건의 작업 상한은 10분입니다. 연간 범위의 호출 수와 시간은 짧은 범위의 실측을 바탕으로 확인합니다.
 
+### 명부를 이미 고정한 경우 {#market-window}
+
+[전수 발행 검사](cash-checkpoint.md#m1-release)에 보낼 공시 목록만 필요하면 `discover --window-only` 또는 수동 수집의 `market_window`를 사용합니다. 한 번에 같은 달의 연속된 날짜를 지정합니다. 법인 등록원본을 매번 다시 받지 않고, 해당 기간의 모든 유형과 페이지를 받아 검증합니다. 다음 날짜의 공시가 나와도 마지막 페이지까지 확인합니다.
+
+```sh
+PYTHONPATH=src python -m dartness.filing_tools discover --window-only \
+  --start 2026-04-01 --end 2026-04-01 \
+  --max-requests 80 --output output/example-window
+```
+
+성공하면 `manifest.json`의 `mode`가 `market_window_only`입니다. 실제 검사 입력은 `list_manifest`에 지정한 구간 원본 목록입니다. 일부 페이지만 받은 실행은 사용하지 않습니다. 이 도구는 상장법인 명부나 후보 명단을 만들지 않습니다. 전수 판정 때 [실행일 명부와 법인별 공시 목록](../specs/universe-cash-run.md#m1-release)을 별도로 대조합니다.
+
 ## 어떤 공시를 다시 봐야 하나요? {#changes}
 
 `list`가 만든 한 법인의 목록이나 `discover`가 만든 한 달의 전체 공시 목록을 사용합니다. 먼저 첫 목록을 읽고 다음 목록부터 같은 파일에 시간순으로 기록합니다. 네트워크와 API 키는 필요 없습니다.

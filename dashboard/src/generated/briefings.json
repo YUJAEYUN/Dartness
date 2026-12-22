@@ -2,6 +2,64 @@
   "source": "docs/briefings",
   "briefings": [
     {
+      "file": "docs/briefings/0276-market-cash.md",
+      "sha256": "d13253cbe26a86c8db41d32e17762e18eced36a25fc9163c29dd921be18e2a81",
+      "pr": 276,
+      "issue": 269,
+      "date": "2026-12-21",
+      "stages": [
+        "B",
+        "C",
+        "D"
+      ],
+      "title": "상장법인 전수 결과를 내보내기 전 확인할 것",
+      "sections": {
+        "summary": [
+          {
+            "type": "paragraph",
+            "text": "모든 회사를 조사했어도 금액을 확인할 수 없는 회사가 남으면 전수 결과를 발행하지 않습니다."
+          }
+        ],
+        "location": [],
+        "changes": [
+          {
+            "type": "paragraph",
+            "text": "명부의 중복과 누락을 검사합니다. 이미 명부를 받았다면 기간별로 공시 목록만 따로 받습니다. 날짜가 섞여 있어도 마지막 페이지까지 읽습니다. 과거에 상장한 회사가 명부에서 빠졌다면 당일 기업개황으로 다시 확인합니다. 전기 비교 금액만으로 최신 잔액을 확정하지 않습니다. 조건을 충족한 법인명에서 원문 금액으로 이동할 수 있는지 확인하고 엑셀에 숨긴 행이 있어도 발행을 멈춥니다."
+          }
+        ],
+        "decisions": [
+          {
+            "type": "paragraph",
+            "text": "사용자가 전원 판정과 근거 대조를 M1 완료 조건으로 정했습니다. 에이전트는 기존 수집 도구를 재사용하고 전수 발행을 한 곳에서 검사하도록 연결했습니다."
+          }
+        ],
+        "confirm": [
+          {
+            "type": "paragraph",
+            "text": "공시가 없거나 근거가 부족한 회사는 500억 원 미만으로 세지 않습니다. 늦게 접수한 공시는 실제로 관측한 시각을 남기고 다시 조사합니다."
+          }
+        ],
+        "checked": [
+          {
+            "type": "paragraph",
+            "text": "테스트에서 비교 열과 당기 열을 혼동하거나 검증 후 파일을 바꾼 사례를 확인했습니다. 짧은 기말 현금 표기 64곳을 다시 확인해 58곳은 두 표가 일치했고 2곳은 달랐습니다. 나머지 4곳은 대조 근거가 부족했습니다. 12월 9일 당일의 최종 재조회 자료는 없어 이후 관측과 구분합니다. 전원 판정과 M1 완료 여부는 [전수 검증 기록](https://github.com/YUJAEYUN/Dartness/issues/269)에서 확인합니다."
+          }
+        ],
+        "evidence": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "[발행 조건](../specs/universe-cash-run.md#m1-release)",
+              "[전수 검증 실행 방법](../guides/cash-checkpoint.md#m1-release)",
+              "[기말 현금 칸 대조](../evaluations/cash-xbrl-2026.md#short-closing)",
+              "[SK리츠 마감 재조회 사례](../evaluations/cash-xbrl-2026.md#sk-reit)"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "file": "docs/briefings/0275-cash-crosscheck.md",
       "sha256": "296d354f962ebabd4e6f2cce9f613936cf7063968e744ff298fca06a2a21352f",
       "pr": 275,
