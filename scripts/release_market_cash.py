@@ -34,7 +34,9 @@ from dartness.disclosures.history import HistoryResponse, _replay_pages
 from dartness.disclosures.listing import ListRequest, ListResult
 from dartness.disclosures.responses import CollectionError
 from dartness.query.contract import SEOUL, QueryRun, SnapshotRequest
+from dartness.subagent_handoff import RecordedSubagents
 from scripts import assemble_cash_evaluation as assembly
+from scripts.cash_agent_reviews import load_agent_reviews
 from scripts.cash_review_queue import cash_review_queue
 from scripts.cash_saved_result import read_saved_conditions
 from scripts.cash_workbook_verification import read_cash_artifact
@@ -55,6 +57,7 @@ class MarketRun:
     closing: Path
     exclusions: Path | None = None
     exclusions_pin: str | None = None
+    reviews: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -180,6 +183,8 @@ def _inputs(run: MarketRun) -> tuple[str, ...]:
     for folder in _folders(run):
         names = ("progress.json", "report.json" if folder == run.root else "slice.json")
         files.extend(hashlib.sha256(read_cash_artifact(folder, n)).hexdigest() for n in names)
+    if run.reviews:
+        files.extend(load_agent_reviews(tuple(run.reviews)).sha256)
     return tuple(files)
 
 
@@ -276,6 +281,27 @@ def _diagnose_entry(
     return row
 
 
+def _recovered(
+    row: dict[str, object],
+    company: ListedCompany,
+    settings: assembly._Run,
+    raw: assembly._Audit,
+    record: RecordedSubagents,
+) -> dict[str, object] | None:
+    """Verify the original hold first; any failed check keeps the company on hold."""
+    try:
+        assembly._checked_row(row.copy(), company, settings, raw)
+        found = assembly.recover_held_row(row, company, settings, raw, record)
+    except (ValueError, KeyError, TypeError, OSError, CollectionError):
+        return None
+    if found is None:
+        return None
+    entry, _ = found
+    if _unlinked(entry):
+        return dict(entry, status="needs_review", reason="missing_amount_highlight")
+    return entry
+
+
 def _direct(
     run: MarketRun,
     current: UniverseSnapshot,
@@ -286,6 +312,7 @@ def _direct(
 ) -> Iterator[ListResult]:
     roster = {company.corp_code: company for company in current.companies}
     seen: set[str] = set()
+    records_by_code = load_agent_reviews(tuple(run.reviews)).records if run.reviews else {}
     for folder in _folders(run):
         raw, rows = _batch(run, folder, current, settings, closing)
         for item, batch in rows:
@@ -296,7 +323,12 @@ def _direct(
             if code not in roster or code in seen:
                 raise ValueError("market_duplicate_or_unexpected_company")
             seen.add(code)
-            entries.append(_diagnose_entry(row, roster[code], batch, raw) if diagnose else row)
+            entry = _diagnose_entry(row, roster[code], batch, raw) if diagnose else row
+            # Publication replays the original hold again inside the assembly.
+            if row["status"] == "needs_review" and code in records_by_code:
+                recovered = _recovered(row, roster[code], batch, raw, records_by_code[code])
+                entry = recovered or entry
+            entries.append(entry)
             records = raw.listings.get(code)
             if records:
                 responses = tuple(
@@ -396,7 +428,14 @@ def release(run: MarketRun, output: Path) -> dict[str, object]:
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp) / "verified"
         result = assembly.assemble_cash_evaluation(
-            run.root, run.pin, run.start, run.slices, stage, require_complete=True, m1_evidence=True
+            run.root,
+            run.pin,
+            run.start,
+            run.slices,
+            stage,
+            require_complete=True,
+            m1_evidence=True,
+            review_folders=tuple(run.reviews),
         )
         checks = collection_object(result["assembly"])
         if (
@@ -446,6 +485,7 @@ def main() -> None:
     parser.add_argument("--market", type=Path, action="append", required=True)
     parser.add_argument("--closing", type=Path, required=True)
     parser.add_argument("--slice", dest="slices", type=Path, action="append", default=[])
+    parser.add_argument("--reviews", type=Path, action="append", default=[])
     parser.add_argument("--exclusions", type=Path)
     parser.add_argument("--exclusions-pin")
     mode = parser.add_mutually_exclusive_group(required=True)

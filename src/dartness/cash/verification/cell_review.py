@@ -42,6 +42,11 @@ from dartness.review.interpretation import (
     InterpretationTask,
 )
 
+_GROUP_QUESTION = (
+    "Select source nodes for cash and cash equivalents at the requested date. "
+    "Group scope is verified upstream; do not substitute cash/deposits or other accounts."
+)
+
 
 @dataclass(frozen=True)
 class CellTask:
@@ -79,20 +84,28 @@ class CellTask:
         )
 
 
+type CellValidator = Callable[
+    [CellTask, CellSelection, CashQuery, CashBasis, CashEvidence], CashValue
+]
 type CellExecutor = Callable[[CellTask, AgentRole], AgentRun]
 
 
 def cell_task(
-    query: CashQuery, basis: CashBasis, evidence: CashEvidence, section: ReportSection
+    query: CashQuery,
+    basis: CashBasis,
+    evidence: CashEvidence,
+    section: ReportSection,
+    *,
+    contract: str = "cash-cell-selection-v1",
+    question: str = _GROUP_QUESTION,
 ) -> CellTask:
     if source_hash(section.text) != section.sha256:
         raise ValueError("cell_source_hash_mismatch")
     nodes = source_nodes(section.text)
     task = InterpretationTask(
         "cash",
-        "cash-cell-selection-v1",
-        "Select source nodes for cash and cash equivalents at the requested date. "
-        "Group scope is verified upstream; do not substitute cash/deposits or other accounts.",
+        contract,
+        question,
         evidence.source_url,
         evidence.document_sha256,
         section.text,
@@ -171,7 +184,7 @@ def _period(text: str) -> tuple[str, date] | None:
     return match[1] or "", date(int(match[2]), int(match[3]), int(match[4]))
 
 
-def _bound_grid(
+def bound_grid(
     task: CellTask, query: CashQuery, basis: CashBasis, evidence: CashEvidence
 ) -> tuple[tuple[SourceNode, ...], CellAttributes]:
     # Reparse fixed source instead of trusting a caller-supplied/agent-modified catalogue.
@@ -304,7 +317,7 @@ def validate_cells(
     basis: CashBasis,
     evidence: CashEvidence,
 ) -> CashValue:
-    nodes, attributes = _bound_grid(task, query, basis, evidence)
+    nodes, attributes = bound_grid(task, query, basis, evidence)
     selected = selection.to_dict()
     if any(type(v) is not int or not 0 <= v < len(nodes) for v in selected.values()):
         raise ValueError("cell_reference_missing")
@@ -378,6 +391,8 @@ def review_cells(
     evidence: CashEvidence,
     previous: CashNeedsReview,
     execute: CellExecutor,
+    *,
+    validate: CellValidator = validate_cells,
 ) -> tuple[CashResult, CellAudit]:
     receipts: list[AgentReceipt] = []
     selections: list[CellSelection] = []
@@ -434,7 +449,7 @@ def review_cells(
             reason = "cell_agents_disagree"
         else:
             try:
-                value = validate_cells(task, selections[0], query, basis, evidence)
+                value = validate(task, selections[0], query, basis, evidence)
                 return value, CellAudit(
                     task.fingerprint, selections[0], "cell_checks_passed", tuple(receipts)
                 )

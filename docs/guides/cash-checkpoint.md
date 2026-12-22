@@ -115,7 +115,20 @@ python -m scripts.release_market_cash "${inputs[@]}" --output "$NEW_OUTPUT"
 
 `--output`은 별도의 빈 경로를 사용합니다. 모든 자료가 맞고 금액과 위치를 검증한 경우에만 `release.json`과 최종 파일이 함께 생깁니다. 종료 코드 0과 `verified_market_cash` 상태를 확인하고 발행 당시의 해시와 파일이 같은지 검사합니다. 채팅에는 이 기록의 조회일·마감 시각·대상 수·충족 수를 사용합니다. 코드가 검사한 범위는 고정한 명부와 공시입니다. 임의로 복사한 파일이나 대화 자체를 차단하는 권한은 없습니다.
 
-보류된 회사는 `review`의 사유에 따라 목록, 정정, 원본, 서로 다른 두 표, 금액 칸을 나눠 조사합니다. 화면과 ZIP이 모두 확인된 공개 자료만 기존 [독립 검토 절차](native-subagents.md#reader-permissions)로 넘깁니다. 운영 환경의 권한을 확인하지 못한 경우 원문 검토는 평가로 한정합니다. 자동 검토가 금액을 직접 덮어쓰지 않습니다.
+보류된 회사는 `review`의 사유에 따라 목록, 정정, 원본, 서로 다른 두 표, 금액 칸을 나눠 조사합니다. 화면과 ZIP이 모두 확인된 공개 자료만 기존 [독립 검토 절차](native-subagents.md#reader-permissions)로 넘깁니다. 운영 환경의 권한을 확인하지 못한 경우 원문 검토는 평가로 한정합니다. 답변만으로 금액을 덮어쓰지 않습니다. 코드가 원문과 다시 대조한 경우에만 [보류를 해제](../specs/cash-cell-review.md#hold-release)합니다.
+
+### 에이전트가 찾은 위치 반영하기 {#agent-reviews}
+
+먼저 보류 회사의 읽기 과제를 새 폴더에 만듭니다.
+
+```bash
+python -m scripts.prepare_cash_reviews --root "$ROOT" --root-sha256 "$PIN" \
+  --history-start "$START" --output "$PACKETS" "${SLICES[@]}"
+```
+
+부모가 [두 세션의 답변](native-subagents.md)을 받아 `법인코드.json`으로 저장합니다. 진단과 발행 명령에 `--reviews "$REVIEWS"`를 추가합니다. 답변 폴더가 여러 개면 옵션을 반복합니다. 일반 통합 명령 `scripts.assemble_cash_evaluation`에서도 같은 옵션을 사용합니다.
+
+통합 기록의 `agent_reviews`에서 검토한 회사 수, 확정한 회사 수, 답변 파일의 해시를 확인합니다. 이 기준을 적용하기 전에 수집한 저장본에는 필요한 XBRL 응답이 없을 수 있습니다. 이때 일반 통합에는 `not_captured`로 표시하고 전수 발행은 보류합니다.
 
 ### 마감 때 달라진 회사만 다시 조사하기
 
