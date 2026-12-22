@@ -6,7 +6,7 @@ import shutil
 import zipfile
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import NotRequired, TypedDict
 
 import pytest
 from openpyxl import load_workbook
@@ -25,6 +25,50 @@ from tests.evaluation.test_assemble_cash_evaluation import WithNoFiling, _Inputs
 from tests.evaluation.test_assembly_xbrl import _xbrl
 
 AMOUNT = "700"
+
+
+class _Review(TypedDict):
+    previous_status: str
+    previous_reason: str
+    xbrl: str
+
+
+class _Comparison(TypedDict):
+    status: str
+
+
+class _Report(TypedDict):
+    amount_krw: str
+    statement_comparison: _Comparison
+
+
+class _Query(TypedDict):
+    selected_report: _Report
+
+
+class _Company(TypedDict):
+    status: str
+    agent_review: _Review
+    query_result: _Query
+
+
+class _Survey(TypedDict):
+    counts: dict[str, int]
+    companies: list[_Company]
+
+
+class _Summary(TypedDict):
+    reviewed: int
+    confirmed: int
+
+
+class _Assembly(TypedDict):
+    agent_reviews: NotRequired[_Summary]
+
+
+class _Assembled(TypedDict):
+    survey: _Survey
+    assembly: _Assembly
 
 
 def _statement(year: int, flow: str) -> str:
@@ -123,9 +167,7 @@ def _prepared(
     return data, packets
 
 
-def _assemble(
-    data: _Inputs, output: Path, *reviews: Path, m1_evidence: bool = False
-) -> dict[str, Any]:
+def _assemble(data: _Inputs, output: Path, *reviews: Path, m1_evidence: bool = False) -> _Assembled:
     assemble_cash_evaluation(
         data.root,
         data.pin,
@@ -136,7 +178,7 @@ def _assemble(
         require_complete=False,
         review_folders=reviews,
     )
-    saved: dict[str, Any] = json.loads((output / "report.json").read_bytes())
+    saved: _Assembled = json.loads((output / "report.json").read_bytes())
     return saved
 
 
