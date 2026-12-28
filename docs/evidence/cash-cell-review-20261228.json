@@ -1,0 +1,135 @@
+{
+  "evaluated_on": "2026-12-28",
+  "system": "Codex Cloud",
+  "revision": "7e32b8419e379dbf6b462b9f8463a9c89007c343",
+  "scope": "two_public_development_reports_only",
+  "tool_permission_isolation": "not_attested",
+  "forwarded_history": false,
+  "shared_answer": false,
+  "external_model_api_calls": 0,
+  "cases": [
+    {
+      "corp_code": "00832700",
+      "company_name": "에이펙스인텍",
+      "receipt": "20260318000509",
+      "published_on": "2026-03-18",
+      "requested_as_of": "2025-12-31",
+      "basis": "standalone",
+      "document_sha256": "25b8616faf9d54b99a0f499bf522502d08025d50140cc859a6bf42cd3bda441c",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318000509",
+      "amount_krw": "1737654544",
+      "minimum_krw": "50000000000",
+      "status": "document_non_match",
+      "previous_status": "needs_review",
+      "task_sha256": "fb5d9dfbb9ca66e8c1821bb84fa091d15b17a012f965bdbdafb082ded6ee5c65",
+      "sessions": [
+        {
+          "role": "proposer",
+          "session_id": "/root/read_00832700",
+          "response_sha256": "dddd8309af125c080f3c14718ac7d7b0110810b1b54cb8ef090fc44a800c0811",
+          "consumed": true,
+          "decision": "select",
+          "selection": {
+            "account": 17,
+            "header": 4,
+            "value": 19,
+            "period": 1,
+            "unit": 1
+          }
+        },
+        {
+          "role": "reviewer",
+          "session_id": "/root/verify_00832700",
+          "response_sha256": "a1dc21d49a186169bc7f9f2e1bc203484f08946ce370159c54f551da30a9bb98",
+          "consumed": true,
+          "decision": "select",
+          "selection": {
+            "account": 17,
+            "header": 4,
+            "value": 19,
+            "period": 1,
+            "unit": 1
+          }
+        }
+      ],
+      "outcome": "cell_checks_passed",
+      "comparison": {
+        "status": "matched",
+        "balance_sheet": {
+          "raw_amount": "1,737,654,544",
+          "unit": "원",
+          "amount_krw": "1737654544",
+          "document_sha256": "25b8616faf9d54b99a0f499bf522502d08025d50140cc859a6bf42cd3bda441c",
+          "locator": "III. 재무에 관한 사항 / 4. 재무제표 / 재무상태표 / line 4210 / account=node[17] chars[1919:1960]; header=node[4] chars[888:978]; value=node[19] chars[2033:2093]; period=node[1] chars[10:442]; unit=node[1] chars[10:442]",
+          "as_of": "2025-12-31"
+        },
+        "cash_flow": {
+          "raw_amount": "1,737,654,544",
+          "unit": "원",
+          "amount_krw": "1737654544",
+          "document_sha256": "25b8616faf9d54b99a0f499bf522502d08025d50140cc859a6bf42cd3bda441c",
+          "locator": "III. 재무에 관한 사항 / 4. 재무제표 / 현금흐름표 / line 4843 / value=node[149] chars[11755:11815]",
+          "as_of": "2025-12-31"
+        },
+        "difference_krw": "0"
+      },
+      "source_highlights": [
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260318000509&dcmNo=11136253&eleId=21&offset=200456&length=42976&dtd=dart4.xsd#:~:text=%ED%98%84%EA%B8%88%EB%B0%8F%ED%98%84%EA%B8%88%EC%84%B1%EC%9E%90%EC%82%B0,1%2C737%2C654%2C544",
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260318000509&dcmNo=11136253&eleId=21&offset=200456&length=42976&dtd=dart4.xsd#:~:text=%E2%85%A4I.%EA%B8%B0%EB%A7%90%EC%9D%98%ED%98%84%EA%B8%88,1%2C737%2C654%2C544"
+      ]
+    },
+    {
+      "corp_code": "00541862",
+      "company_name": "판도라티비",
+      "receipt": "20260323001293",
+      "published_on": "2026-03-23",
+      "requested_as_of": "2025-12-31",
+      "basis": "standalone",
+      "document_sha256": "1e17b0e97b76eebda61ae424295c04c36b682d7c9d4c83208d0de597f449bcdf",
+      "source_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260323001293",
+      "amount_krw": null,
+      "minimum_krw": "50000000000",
+      "status": "needs_review",
+      "previous_status": "needs_review",
+      "task_sha256": "f4b832d085a2a80309dc30a441f89fd4eabe9f3776b933cd07d2439a847fd87f",
+      "sessions": [
+        {
+          "role": "proposer",
+          "session_id": "/root/read_00541862",
+          "response_sha256": "feea1560f14104b57e4be4345b3e692bc79bc5acf2215df842cbbc039c0a24d7",
+          "consumed": true,
+          "decision": "abstain",
+          "selection": null
+        },
+        {
+          "role": "reviewer",
+          "session_id": "/root/verify_00541862",
+          "response_sha256": "feea1560f14104b57e4be4345b3e692bc79bc5acf2215df842cbbc039c0a24d7",
+          "consumed": false,
+          "decision": "abstain",
+          "selection": null
+        }
+      ],
+      "outcome": "cell_agent_abstained",
+      "comparison": null,
+      "source_highlights": [
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001293&dcmNo=11166834&eleId=21&offset=578017&length=44326&dtd=dart4.xsd#:~:text=%ED%98%84%EA%B8%88%EB%B0%8F%ED%98%84%EA%B8%88%EC%84%B1%EC%9E%90%EC%82%B0,1%2C871%2C985%2C610",
+        "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001293&dcmNo=11166834&eleId=21&offset=578017&length=44326&dtd=dart4.xsd#:~:text=%E2%85%A6.%EA%B8%B0%EB%A7%90%20%ED%98%84%EA%B8%88%EB%B0%8F%ED%98%84%EA%B8%88%EC%84%B1%EC%9E%90%EC%82%B0,1%2C871%2C985%2C610"
+      ]
+    }
+  ],
+  "archive_00832700": {
+    "status": "needs_review",
+    "reason": "source_incomplete:missing_or_ambiguous_balance_group",
+    "validity": null,
+    "eligible_for_replay": false,
+    "require_complete": true,
+    "m1_evidence": true,
+    "recover_held_row": null
+  },
+  "modified_controls": {
+    "different": "cell_agents_disagree",
+    "same_wrong": "own_cell_header_reference",
+    "repeat_session": "invalid_cell_agent_response"
+  }
+}
