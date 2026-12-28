@@ -4,7 +4,7 @@
 
 ## 현재 상태
 
-- 코드가 표를 읽지 못한 회사는 [에이전트가 금액 위치를 찾고 코드가 원문과 대조](specs/cash-cell-review.md#hold-release)하면 보류를 해제합니다. [두 회사의 공개 공시로 검증](evaluations/cash-cell-review-2026.md#real-cells-277)한 결과 에이펙스인텍은 두 표의 금액이 일치했고 판도라티비는 기수가 달라 보류했습니다. 12월 9일 저장본에서는 최신 공시를 검증한 기록이 부족해 에이펙스인텍의 기존 보류를 유지했습니다. 당시 저장본에는 현재의 두 표 대조 기준과 맞지 않는 회사가 있어 통합 명령이 중단되므로 새 전수 자료가 필요합니다. 외화 환산, 연결만 공시한 외국법인, 기말일을 적지 않은 표는 사용자가 기준을 정해야 합니다.
+- 코드가 표를 읽지 못한 회사는 [에이전트가 금액 위치를 찾고 코드가 원문과 대조](specs/cash-cell-review.md#hold-release)하면 보류를 해제합니다. [두 회사의 공개 공시로 검증](evaluations/cash-cell-review-2026.md#real-cells-277)한 결과 에이펙스인텍은 두 표의 금액이 일치했고 판도라티비는 기수가 달라 보류했습니다. 12월 9일 저장본에서는 최신 공시를 검증한 기록이 부족해 에이펙스인텍의 기존 보류를 유지했습니다. 12월 9일 저장본은 현재의 두 표 대조 기준을 통과하지 못했습니다. [12월 28일 전수 조사와 남은 문제](https://github.com/YUJAEYUN/Dartness/issues/269)는 별도로 추적합니다. 외화 환산, 연결만 공시한 외국법인, 기말일을 적지 않은 표는 사용자가 기준을 정해야 합니다.
 
 - [현금 M1](https://github.com/YUJAEYUN/Dartness/milestone/1)을 다시 열었습니다. [전수 발행 조건](specs/universe-cash-run.md#m1-release)을 [#269](https://github.com/YUJAEYUN/Dartness/issues/269)에서 확인합니다. [공시 목록만 수집](guides/filing-tools.md#market-window)하면 기간마다 명부를 다시 받지 않습니다. 12월 9일 2,768곳 중 392곳은 금액을 판정하지 못했습니다. [누락 없는 조회](specs/universe-cash-run.md#complete-roster)를 요청하면 이 자료로는 최종 파일을 만들 수 없습니다.
 
@@ -19,6 +19,8 @@
 - [공시별 재무 API 선택](specs/cash-financial-api.md#automatic-routing)은 사업연도가 확인된 공시만 대조합니다. 같은 묶음에서도 어려운 표는 부모가 독립 검토에 연결할 수 있습니다. [저장 자료 재실행과 권한 한계](evaluations/cash-cell-review-2026.md#per-filing-257)를 구분합니다.
 
 - [한 공시의 두 잔액이 다르면](specs/cash-query-contract.md#statement-comparison) 판정을 보류합니다. [독립 검토](specs/cash-cell-review.md#statement-review)로 두 칸을 다시 찾을 수 있습니다. [원문 36건 대조와 두 세션의 9건 평가](evaluations/cash-cell-review-2026.md#statement-comparison)를 구분합니다.
+
+- [현금흐름표 기말 잔액 대조](briefings/0280-cash-flow-xbrl.md) 방식을 수정했습니다. 12월 28일 같은 사유로 보류된 24곳의 원문과 XBRL을 다시 확인했습니다. 24곳 모두 금액이 일치했습니다. 기존 전수 조사 판정은 유지했습니다.
 
 - [전수 조사 시 추가 대조](specs/universe-cash-run.md#xbrl-recheck)는 같은 공시의 최신 원문과 XBRL을 확인합니다. [175곳의 재현 기록](https://github.com/YUJAEYUN/Dartness/issues/274)과 실제 전수 실행을 구분합니다. 자료가 빠지거나 금액이 다르면 조건 미달로 세지 않습니다.
 

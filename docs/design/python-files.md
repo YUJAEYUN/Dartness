@@ -295,6 +295,7 @@
 [`test_cash_survey.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_cash_survey.py) ·
 [`test_cash_workflow_contract.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_cash_workflow_contract.py) ·
 [`test_checkpoint_runner.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_checkpoint_runner.py) ·
+[`test_closing_cell_xbrl.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_closing_cell_xbrl.py) ·
 [`test_collection_bundle.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_collection_bundle.py) ·
 [`test_intake_cash_execution.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_intake_cash_execution.py) ·
 [`test_latest_annual_attachments.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/workflows/test_latest_annual_attachments.py) ·

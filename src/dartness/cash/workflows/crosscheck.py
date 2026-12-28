@@ -145,8 +145,12 @@ def _compare(result: LatestCashResult, source: XbrlSource, evidence: dict[str, o
     rows = facts.closing_facts
     if len(rows) != len({f.concept for f in rows}):
         raise ValueError("duplicate_cash_facts")
-    required = facts.closing if value.source_statement == "cash_flow" else facts.balance
-    if required is None:
+    corresponding = (
+        facts.has_closing_fact(value.cell_attributes)
+        if value.source_statement == "cash_flow"
+        else facts.balance is not None
+    )
+    if not corresponding:
         raise ValueError("no_corresponding_krw_fact")
     if any(f.currency != "KRW" or f.amount != value.amount_krw for f in rows):
         raise ValueError("cash_fact_conflict")
