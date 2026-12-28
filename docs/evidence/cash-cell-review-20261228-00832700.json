@@ -1,0 +1,14 @@
+{
+  "format": "recorded-subagents-v1",
+  "task_sha256": "fb5d9dfbb9ca66e8c1821bb84fa091d15b17a012f965bdbdafb082ded6ee5c65",
+  "proposer": {
+    "provider": "codex",
+    "session_id": "/root/read_00832700",
+    "response": "{\"task_sha256\":\"fb5d9dfbb9ca66e8c1821bb84fa091d15b17a012f965bdbdafb082ded6ee5c65\",\"decision\":\"select\",\"selection\":{\"account\":17,\"header\":4,\"value\":19,\"period\":1,\"unit\":1},\"reason\":\"Node 1 identifies 제29기 as ending on 2025-12-31 and declares 원 as the unit. In table 0, the 현금및현금성자산 row at node 17 reports 1,737,654,544 at node 19 under the 제29기 heading at node 4.\"}"
+  },
+  "reviewer": {
+    "provider": "codex",
+    "session_id": "/root/verify_00832700",
+    "response": "{\"task_sha256\":\"fb5d9dfbb9ca66e8c1821bb84fa091d15b17a012f965bdbdafb082ded6ee5c65\",\"decision\":\"select\",\"selection\":{\"account\":17,\"header\":4,\"value\":19,\"period\":1,\"unit\":1},\"reason\":\"Node 1 identifies 제29기 as December 31, 2025 and specifies 원. In table 0, row 3, node 17 labels 현금및현금성자산. Node 19 reports 1,737,654,544 in column 2 under the 제29기 header at node 4.\"}"
+  }
+}
