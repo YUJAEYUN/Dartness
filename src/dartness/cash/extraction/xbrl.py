@@ -49,6 +49,21 @@ class CashFacts:
     def closing(self) -> Decimal | None:
         return self._won(_CLOSING)
 
+    def has_closing_fact(self, cell_attributes: tuple[tuple[str, str | None], ...]) -> bool:
+        """Match a verified cash-flow closing cell without reclassifying balance facts."""
+        if self.closing is not None:
+            return True
+        rows = self.closing_facts
+        if len(rows) != 1 or self.balance is None:
+            return False
+        fact = rows[0]
+        cell = dict(cell_attributes)
+        return (
+            cell.get("acode") == fact.concept
+            and cell.get("acontext") == fact.context_id
+            and cell.get("adecimal") == fact.decimals
+        )
+
     @property
     def flow(self) -> ClosingFlow | None:
         amounts: list[Decimal] = []
