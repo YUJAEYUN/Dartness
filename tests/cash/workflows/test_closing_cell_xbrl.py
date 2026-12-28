@@ -113,3 +113,23 @@ def test_standard_fact_cannot_replace_a_missing_cash_flow_statement() -> None:
     result = _query(_instance(_STANDARD), flow="")
     assert result.status == "needs_review" and result.reason
     assert result.report is None
+
+
+def test_another_context_id_for_the_same_cash_balance_is_still_a_duplicate() -> None:
+    xml = _instance(_STANDARD + fact(_WON, context="group", decimals="-3"))
+    result = _query(xml.replace(b":ConsolidatedMember", b":SeparateMember"))
+    assert result.status == "needs_review" and result.reason == "xbrl_duplicate_cash_facts"
+    assert result.report is None
+
+
+def test_a_detail_in_a_different_dimension_cannot_replace_the_closing_balance() -> None:
+    xml = _instance(_STANDARD + fact("2000", context="group", decimals="-3"))
+    separate_detail = xml.replace(
+        b":ConsolidatedMember",
+        b""":SeparateMember</xbrldi:explicitMember>
+        <xbrldi:explicitMember dimension="ext:DepositAxis">ext:BankMember""",
+    )
+    result = _query(separate_detail)
+    assert result.status == "document_match"
+    assert result.report is not None and isinstance(result.report.value, CashValue)
+    assert result.report.value.amount_krw == Decimal(_WON)
