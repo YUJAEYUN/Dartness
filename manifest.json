@@ -1,0 +1,63 @@
+{
+  "purpose": "exact receipt source collection; no extraction, relation or version selection",
+  "mode": "exact_receipts",
+  "complete": true,
+  "collected_at": "2026-12-28T12:53:50.891077+00:00",
+  "request_count": 2,
+  "requested_receipts": [
+    "20260320001084",
+    "20261228000388"
+  ],
+  "reports": [
+    {
+      "receipt": "20260320001084",
+      "status": "collected",
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260320001084",
+      "archive_sha256": "f90f2a426fb8feb3882d271d669dadbdaee5a63dceafc369988163a116d2278c",
+      "main_document": "20260320001084.xml",
+      "main_document_sha256": "4fe893ae1befb02606fcf7445b2c94d38091a4cc2ce7c9c7fe1067349d85010c",
+      "documents": [
+        {
+          "name": "20260320001084.xml",
+          "bytes": 2321141,
+          "sha256": "4fe893ae1befb02606fcf7445b2c94d38091a4cc2ce7c9c7fe1067349d85010c"
+        },
+        {
+          "name": "20260320001084_00760.xml",
+          "bytes": 542609,
+          "sha256": "ec07de236fa5092ad05ea94a9dfa8b6fb7667db1dd3f46104f8646838979cf95"
+        },
+        {
+          "name": "20260320001084_00761.xml",
+          "bytes": 615274,
+          "sha256": "801f38b3ac0ec98588674ab475a317772020da4651ece91a05521f98beb2b8c0"
+        }
+      ]
+    },
+    {
+      "receipt": "20261228000388",
+      "status": "collected",
+      "dart_url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261228000388",
+      "archive_sha256": "e8d19f2143af4bbf8d5fe41f89823ff99bc0dac0d28a1fbf5c68ea289ef361ad",
+      "main_document": "20261228000388.xml",
+      "main_document_sha256": "84c1c8b9457fd7ca5e9e837a721c3b08aefaf93d1fa46cde3973b7517b350a4a",
+      "documents": [
+        {
+          "name": "20261228000388.xml",
+          "bytes": 2245434,
+          "sha256": "84c1c8b9457fd7ca5e9e837a721c3b08aefaf93d1fa46cde3973b7517b350a4a"
+        },
+        {
+          "name": "20261228000388_00760.xml",
+          "bytes": 571980,
+          "sha256": "913678644cfa237497f956d2ce06dc10287756117362d94fabaf6cd2dd242bf6"
+        },
+        {
+          "name": "20261228000388_00761.xml",
+          "bytes": 649160,
+          "sha256": "32978b0acec56a2d484b783927ca7079af20daf8dfd6622cd08e4eca2d15a76d"
+        }
+      ]
+    }
+  ]
+}
