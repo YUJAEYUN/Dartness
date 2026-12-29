@@ -32,22 +32,30 @@ class QuarterTitle:
         ):
             raise ValueError("report_period_mismatch")
 
-    def check_covers(self, metadata: tuple[NativeReportMetadata, ...]) -> None:
-        # September alone is insufficient for a non-calendar fiscal year.
-        if len(metadata) != 2:
+
+def verified_quarter_term(
+    titles: tuple[QuarterTitle, ...], metadata: tuple[NativeReportMetadata, ...]
+) -> str:
+    """Return the term confirmed by both captions and all explicit notice qualifiers."""
+    if len(metadata) != 2 or not titles:
+        raise ValueError("report_period_mismatch")
+    # September alone is insufficient for a non-calendar fiscal year.
+    year = metadata[0].period_end.year
+    for meta in metadata:
+        if (
+            meta.report_code != "11013"
+            or meta.period_start != date(year, 1, 1)
+            or meta.period_end != date(year, 9, 30)
+        ):
             raise ValueError("report_period_mismatch")
-        year = metadata[0].period_end.year
-        for meta in metadata:
-            if (
-                meta.report_code != "11013"
-                or meta.period_start != date(year, 1, 1)
-                or meta.period_end != date(year, 9, 30)
-                or (self.year is not None and int(self.year) != year)
-            ):
-                raise ValueError("report_period_mismatch")
-        terms = {_cover_term(meta.cover.text) for meta in metadata}
-        if len(terms) != 1 or (self.term is not None and self.term not in terms):
+    terms = {_cover_term(meta.cover.text) for meta in metadata}
+    if len(terms) != 1:
+        raise ValueError("report_period_mismatch")
+    (term,) = terms
+    for title in titles:
+        if title.year not in (None, str(year)) or title.term not in (None, term):
             raise ValueError("report_period_mismatch")
+    return term
 
 
 def _cover_term(cover: str) -> str:

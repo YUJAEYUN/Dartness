@@ -381,6 +381,7 @@ def validate_cells(
         normalized.amount_krw,
         grounded,
         cell_attributes=attributes[value.id],
+        cell_header=label or None,
     )
 
 
