@@ -237,6 +237,7 @@
 [`test_cash_statement_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_cash_statement_consistency.py) ·
 [`test_cash_viewer.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_cash_viewer.py) ·
 [`test_statement_comparability.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_statement_comparability.py) ·
+[`test_statement_periods.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_statement_periods.py) ·
 [`test_viewer_disagreement.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_viewer_disagreement.py) ·
 [`test_viewer_path_regression.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_viewer_path_regression.py) ·
 [`test_viewer_result.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_viewer_result.py)
