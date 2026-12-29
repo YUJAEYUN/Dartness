@@ -135,6 +135,17 @@ def _compact_change_locations(
     return tuple(("".join(row[0].split()), *row[1:]) for row in changes)
 
 
+def _check_report_period(
+    target: ErrataObservation, metadata: tuple[NativeReportMetadata, ...]
+) -> None:
+    if target.quarter is not None:
+        target.quarter.check_covers(metadata)
+    if target.report_month is not None and any(
+        target.report_month != f"{meta.period_end:%Y.%m}" for meta in metadata
+    ):
+        raise ValueError("report_period_mismatch")
+
+
 def _check_errata_agreement(
     native_errata: ErrataObservation,
     observed: ErrataObservation,
@@ -144,10 +155,7 @@ def _check_errata_agreement(
 ) -> None:
     # Even matching errata can both refer to the wrong reporting period.
     for target in (native_errata, observed):
-        if target.report_month is not None and any(
-            target.report_month != f"{meta.period_end:%Y.%m}" for meta in metadata
-        ):
-            raise ValueError("report_period_mismatch")
+        _check_report_period(target, metadata)
     if (
         native_errata.corrected_on != observed.corrected_on
         or native_errata.first_submitted_on != observed.first_submitted_on
@@ -194,7 +202,7 @@ def _main_document(source: StoredCashReport) -> bytes:
     return members[filename]
 
 
-def _check_later_quarter(
+def _check_quarter_pair(
     actual_date: date,
     original: NativeReportMetadata,
     corrected: NativeReportMetadata,
@@ -210,7 +218,7 @@ def _check_later_quarter(
     if (
         len(observation.original_history) != 2
         or "정" in last.remarks
-        or first.filed_on >= last.filed_on
+        or first.filed_on > last.filed_on
     ):
         raise ValueError("correction_family_history_mismatch")
     if original.period_start != corrected.period_start or not (
@@ -221,6 +229,8 @@ def _check_later_quarter(
     for report in (before, after):
         comparison = report.statement_comparison
         if comparison is None or comparison.status != "matched":
+            if first.filed_on == last.filed_on:
+                raise ValueError("quarter_statement_comparison_required")
             raise ValueError("later_quarter_statement_comparison_required")
 
 
@@ -317,8 +327,8 @@ def bind_native_correction(
             request.run.executed_at,
             report_code=report_code,
         )
-        if quarterly and not same_day:
-            _check_later_quarter(actual_date, ma, mb, a, b, observation)
+        if quarterly and (not same_day or native_errata.quarter or observed.quarter):
+            _check_quarter_pair(actual_date, ma, mb, a, b, observation)
         va, vb = _version(a, ma, request.key), _version(b, mb, request.key)
         errata_source = CandidateSource(
             correction.disclosure.receipt,

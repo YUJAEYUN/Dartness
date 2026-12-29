@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 from urllib.parse import parse_qs
 
 from dartness.corrections.details import Cell, ErrataDetails, Table, change_rows, read_details, span
+from dartness.corrections.titles import QuarterTitle
 
 
 def _decode(payload: bytes) -> str:
@@ -340,8 +341,11 @@ class ErrataObservation:
     first_submission_locator: str
     report_month: str | None = None
     details: ErrataDetails | None = None
+    quarter: QuarterTitle | None = None
 
     def check_listing(self, original: str, correction: str) -> None:
+        if self.quarter is not None:
+            self.quarter.check_listing(original, correction)
         if self.report_month is None:
             return
         target = (self.report_kind, self.report_month)
@@ -400,7 +404,8 @@ def read_errata(
     submitted = _errata_date(text)
     if submitted is None:
         raise ValueError("explicit_errata_date_required")
-    kind, month = _target(title)
+    quarter = QuarterTitle.parse(title)
+    kind, month = ("분기보고서", None) if quarter else _target(title)
     return ErrataObservation(
         corrected,
         submitted,
@@ -409,4 +414,5 @@ def read_errata(
         f"table[{i}]/tr[{j}]/td[2]",
         month,
         read_details(kind, table, _parts(parser.appendix, parser.join_wraps)),
+        quarter,
     )
