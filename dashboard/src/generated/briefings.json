@@ -3,12 +3,13 @@
   "briefings": [
     {
       "file": "docs/briefings/0281-cash-corrections.md",
-      "sha256": "c13018672cff9f25e308901875928461be280324c659f6ec2cf9c9d047afcff1",
+      "sha256": "5ddc6f1abe57f92aded1be877aba3379bdcdc9894520fc8652fe184daf4873b6",
       "pr": 281,
       "issue": 269,
       "date": "2026-12-29",
       "stages": [
-        "C"
+        "C",
+        "D"
       ],
       "title": "정정공시와 결산 기간이 다른 법인의 현금 대조",
       "sections": {
