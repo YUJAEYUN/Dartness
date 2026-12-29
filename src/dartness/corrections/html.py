@@ -138,13 +138,18 @@ def _is_wrap(left: str, right: str) -> bool:
         return False
     if a.isalpha() or b.isalpha():
         return True
-    if a in ".)>*" and b in "-<(":
+    # A parenthesized amount or a sign must never absorb the next number.
+    if re.search(r"\(?주[1-9][0-9]*\)$", left):
+        return b in "<(" or b.isdigit()
+    if a == ")" and b in "-<(":
+        return right.startswith("(*") or left[-2:-1].isalpha()
+    if a == "-" and b == "(":
+        return left[-2:-1].isalpha() and right[1:2].isalpha()
+    if a in ".*>" and (b in "-<(" or "①" <= b <= "⑳"):
         return True
-    if a == "." and "①" <= b <= "⑳":
-        return True
-    if a in ".-" and not left[-2:-1].isdigit() and re.match(r"[0-9]\)", right):
-        return True
-    return a in ")>" and b.isdigit()
+    if left.endswith((":-", ": -")) or (a == "." and left[-2:-1].isalpha()):
+        return bool(re.match(r"[0-9]\)", right))
+    return a == ">" and b.isdigit()
 
 
 def _parts(raw: list[str | None | Table], join_wraps: bool) -> tuple[str | Table, ...]:
@@ -181,13 +186,20 @@ def _errata_date(text: str) -> date | None:
     return date(int(match[1]), int(match[2]), int(match[3]))
 
 
+def _date_row(text: str) -> date | None:
+    value = _errata_date(text)
+    if value is None and _errata_date(_compact(text)) is not None:
+        raise ValueError("missing_or_ambiguous_errata_fields")
+    return value
+
+
 def _check_nested(table: Table) -> None:
     table.check_grid()
     for row in table.rows:
         values = tuple(_compact(cell.text) for cell in row)
         if values == _HEADER or values[0] in (_TARGET, _FIRST):
             raise ValueError("nested_errata_table")
-        if len(row) == 1 and _errata_date(row[0].text) is not None:
+        if len(row) == 1 and _date_row(row[0].text) is not None:
             raise ValueError("nested_errata_table")
 
 
@@ -201,6 +213,8 @@ class _OpenTable:
         self.group = ""
         self.groups: set[str] = set()
         self.changes = False
+        self.shared_end = 0
+        self.first_value = 0
 
     def start(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in ("thead", "tbody"):
@@ -231,7 +245,10 @@ class _OpenTable:
         elif tag in ("td", "th"):
             if self.parts is None or self.row is None or tag != self.tag:
                 raise ValueError("errata_cell_boundary")
-            join = join_wraps and (self.detail or self.changes and len(self.row) in (2, 3, 4))
+            continuation = len(self.rows) < self.shared_end and len(self.row) >= self.first_value
+            join = join_wraps and (
+                self.detail or self.changes and (len(self.row) >= 2 or continuation)
+            )
             cell = Cell(tag, self.height, self.width, _parts(self.parts, join), self.group)
             self.row.append(cell)
             self.parts = None
@@ -240,6 +257,9 @@ class _OpenTable:
                 raise ValueError("errata_cell_boundary")
             if not self.rows:
                 self.changes = tuple(_compact(cell.text) for cell in self.row) == _HEADER
+            elif self.changes and len(self.row) == 5 and self.row[2].rowspan > 1:
+                self.shared_end = len(self.rows) + self.row[2].rowspan
+                self.first_value = sum(cell.rowspan == 1 for cell in self.row[:3])
             self.rows.append(tuple(self.row))
             self.row = None
 
@@ -297,8 +317,8 @@ class _ErrataTables(HTMLParser):
             self.heading = []
         elif tag == "table":
             self._start_table()
-        elif tag == "br":
-            self._text(None)
+        elif tag in ("br", "p"):
+            self._text(None if tag == "br" else " ")
         elif self.stack:
             self.stack[-1].start(tag, attrs)
         elif tag in ("tr", "td", "th"):
@@ -326,6 +346,8 @@ class _ErrataTables(HTMLParser):
             self.heading = None
         elif tag == "table":
             self._end_table()
+        elif tag == "p":
+            self._text(" ")
         elif self.stack:
             self.stack[-1].end(tag, self.join_wraps)
         elif tag in ("tr", "td", "th"):
@@ -391,7 +413,7 @@ def read_errata(
     dates = [
         ((i, j), value)
         for i, j, row in rows
-        if len(row) == 1 and (value := _errata_date(row[0])) is not None
+        if len(row) == 1 and (value := _date_row(row[0])) is not None
     ]
     if len(targets) != 1 or len(first) != 1 or len(dates) != 1 or len(parser.changes) != 1:
         raise ValueError("missing_or_ambiguous_errata_fields")

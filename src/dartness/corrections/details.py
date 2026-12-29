@@ -180,7 +180,10 @@ def read_details(
     kind: str, table: Table, appendix: tuple[str | Table, ...]
 ) -> ErrataDetails | None:
     if not (
-        table.nested or table.merged or any(isinstance(p, Table) and p.merged for p in appendix)
+        table.nested
+        or table.merged
+        or (kind == "분기보고서" and appendix)
+        or any(isinstance(p, Table) and p.merged for p in appendix)
     ):
         return None
     if kind != "분기보고서":
