@@ -12,7 +12,9 @@ from dartness.cash.corrections.comparison import CorrectionCashComparison
 from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.result import CashReportResult
+from dartness.cash.verification.statements import matches_quarter_term
 from dartness.cash.workflows.report import inspect_cash_report
+from dartness.corrections.details import same_rendering
 from dartness.corrections.evidence import (
     CorrectionAssessment,
     CorrectionEvidence,
@@ -21,6 +23,7 @@ from dartness.corrections.evidence import (
 )
 from dartness.corrections.html import ErrataObservation, read_errata
 from dartness.corrections.observation import CorrectionWebObservation, observe_correction_web
+from dartness.corrections.titles import verified_quarter_term
 from dartness.disclosures.candidate import (
     CandidateKey,
     CandidateRequest,
@@ -134,43 +137,63 @@ def _compact_change_locations(
     return tuple(("".join(row[0].split()), *row[1:]) for row in changes)
 
 
+def _check_report_period(
+    targets: tuple[ErrataObservation, ...], metadata: tuple[NativeReportMetadata, ...]
+) -> str | None:
+    for target in targets:
+        if target.report_month is not None and any(
+            target.report_month != f"{meta.period_end:%Y.%m}" for meta in metadata
+        ):
+            raise ValueError("report_period_mismatch")
+    quarters = tuple(target.quarter for target in targets if target.quarter is not None)
+    return verified_quarter_term(quarters, metadata) if quarters else None
+
+
 def _check_errata_agreement(
     native_errata: ErrataObservation,
     observed: ErrataObservation,
     metadata: tuple[NativeReportMetadata, ...],
     quarterly: bool,
     errata_html: bytes,
-) -> None:
+) -> str | None:
     # Even matching errata can both refer to the wrong reporting period.
-    for target in (native_errata, observed):
-        if target.report_month is not None and any(
-            target.report_month != f"{meta.period_end:%Y.%m}" for meta in metadata
-        ):
-            raise ValueError("report_period_mismatch")
-    native_changes, observed_changes = native_errata.changes, observed.changes
-    observed_details = observed.details
-    if quarterly:
-        native_changes = _compact_change_locations(native_changes)
-        observed_changes = _compact_change_locations(observed_changes)
-        if native_changes != observed_changes or native_errata.details != observed_details:
-            # A secondary rendering must still match every cell of the complete XML.
-            unwrapped = read_errata(errata_html, join_wrapped_text=True)
-            observed_changes = _compact_change_locations(unwrapped.changes)
-            observed_details = unwrapped.details
+    term = _check_report_period((native_errata, observed), metadata)
     if (
-        native_errata.corrected_on,
-        native_errata.first_submitted_on,
-        native_errata.report_kind,
-        native_changes,
-        native_errata.details,
-    ) != (
-        observed.corrected_on,
-        observed.first_submitted_on,
-        observed.report_kind,
-        observed_changes,
-        observed_details,
+        native_errata.corrected_on != observed.corrected_on
+        or native_errata.first_submitted_on != observed.first_submitted_on
+        or native_errata.report_kind != observed.report_kind
     ):
         raise ValueError("native_web_errata_mismatch")
+    if not quarterly:
+        if (native_errata.changes, native_errata.details) != (observed.changes, observed.details):
+            raise ValueError("native_web_errata_mismatch")
+        return term
+    if _same_rows(native_errata, observed, observed):
+        return term
+    unwrapped = read_errata(errata_html, join_wrapped_text=True)
+    if _same_rows(native_errata, observed, unwrapped):
+        return term
+    if metadata and metadata[-1].correction is not None:
+        xml = metadata[-1].correction.text.encode()
+        inline = read_errata(xml, native=True, join_wrapped_text=True)
+        if _same_rows(inline, observed, unwrapped):
+            return term
+    raise ValueError("native_web_errata_mismatch")
+
+
+def _same_rows(
+    native: ErrataObservation, web: ErrataObservation, unwrapped: ErrataObservation
+) -> bool:
+    rows = [_compact_change_locations(o.changes) for o in (native, web, unwrapped)]
+    if not same_rendering(*rows):
+        return False
+    if native.details == web.details:
+        return True
+    if not (native.details and web.details and unwrapped.details):
+        return False
+    return same_rendering(
+        native.details.to_dict(), web.details.to_dict(), unwrapped.details.to_dict()
+    )
 
 
 def _main_document(source: StoredCashReport) -> bytes:
@@ -181,13 +204,14 @@ def _main_document(source: StoredCashReport) -> bytes:
     return members[filename]
 
 
-def _check_later_quarter(
+def _check_quarter_pair(
     actual_date: date,
     original: NativeReportMetadata,
     corrected: NativeReportMetadata,
     before: CashReportResult,
     after: CashReportResult,
     observation: CorrectionWebObservation,
+    term: str | None,
 ) -> None:
     first, last = before.disclosure, after.disclosure
     title = f"분기보고서 ({actual_date:%Y.%m})"
@@ -197,7 +221,7 @@ def _check_later_quarter(
     if (
         len(observation.original_history) != 2
         or "정" in last.remarks
-        or first.filed_on >= last.filed_on
+        or first.filed_on > last.filed_on
     ):
         raise ValueError("correction_family_history_mismatch")
     if original.period_start != corrected.period_start or not (
@@ -208,7 +232,11 @@ def _check_later_quarter(
     for report in (before, after):
         comparison = report.statement_comparison
         if comparison is None or comparison.status != "matched":
+            if first.filed_on == last.filed_on:
+                raise ValueError("quarter_statement_comparison_required")
             raise ValueError("later_quarter_statement_comparison_required")
+        if term is not None and not matches_quarter_term(comparison, term):
+            raise ValueError("report_period_mismatch")
 
 
 def bind_native_correction(
@@ -282,7 +310,9 @@ def bind_native_correction(
         native_errata.check_listing(
             original.disclosure.report_name, correction.disclosure.report_name
         )
-        _check_errata_agreement(native_errata, observed, metadata, quarterly, web.errata_html)
+        term = _check_errata_agreement(
+            native_errata, observed, metadata, quarterly, web.errata_html
+        )
         basis = cast(CashBasis, request.key.basis)
         scope: CashScope = "consolidated" if basis == "consolidated" else "standalone"
         query = CashQuery(request.key.corp_code, actual_date, scope)
@@ -304,8 +334,8 @@ def bind_native_correction(
             request.run.executed_at,
             report_code=report_code,
         )
-        if quarterly and not same_day:
-            _check_later_quarter(actual_date, ma, mb, a, b, observation)
+        if quarterly and (not same_day or term is not None):
+            _check_quarter_pair(actual_date, ma, mb, a, b, observation, term)
         va, vb = _version(a, ma, request.key), _version(b, mb, request.key)
         errata_source = CandidateSource(
             correction.disclosure.receipt,

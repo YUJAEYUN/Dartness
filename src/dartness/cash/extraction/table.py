@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from functools import cached_property
 from html.parser import HTMLParser
@@ -42,6 +42,7 @@ class CashCell:
     amount: AmountInput
     evidence: CashEvidence
     attributes: tuple[tuple[str, str | None], ...]
+    header: str | None = field(default=None, kw_only=True)
 
 
 class _Tables(HTMLParser):
@@ -333,7 +334,7 @@ def read_cash_cell(
             context="\n".join(cell.text for line in context for cell in line)
             + f"\n입력 범위: {basis}; 선택 열: {rows[0][column].text}",
         )
-        return CashCell(source, result_evidence, row[column].attributes)
+        return CashCell(source, result_evidence, row[column].attributes, header=header[column])
     except BalanceConflict as error:
         return cash_table_review(
             query,
@@ -372,6 +373,7 @@ def normalize_cash_cell(
         normalized.amount_krw,
         cell.evidence,
         cell_attributes=cell.attributes,
+        cell_header=cell.header,
     )
 
 

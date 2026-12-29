@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 from urllib.parse import parse_qs
 
 from dartness.corrections.details import Cell, ErrataDetails, Table, change_rows, read_details, span
-from dartness.disclosures.document import read_display_date
+from dartness.corrections.titles import QuarterTitle
 
 
 def _decode(payload: bytes) -> str:
@@ -118,34 +118,38 @@ def read_body_history(
 
 
 def _cell_text(parts: list[str | None], join_wraps: bool) -> str:
-    """Keep source spaces. Only the viewer's explicit BR can interrupt a word or footnote."""
-    result = []
-    for index, part in enumerate(parts):
-        if part is not None:
+    """Keep source spaces and hard numeric boundaries even on the second reading."""
+    result: list[str] = []
+    pending = False
+    for part in parts:
+        if part is None:
+            pending = True
+        elif part:
+            if pending and result and not (join_wraps and _is_wrap(result[-1], part)):
+                result.append(" ")
+            pending = False
             result.append(part)
-            continue
-        if join_wraps and _is_wrap(parts, index):
-            continue
-        result.append(" ")
     return " ".join("".join(result).split())
 
 
-def _is_wrap(parts: list[str | None], index: int) -> bool:
-    left = parts[index - 1] if index else None
-    right = parts[index + 1] if index + 1 < len(parts) else None
-    if left and right:
-        if (left[-1].isalpha() or left[-1] in ")/") and right[0].isalpha():
-            return True
-        if left[-1] in ".)" and right.startswith("(*"):
-            return True
-        if left[-1].isalpha() and right.startswith("(K-ICS)"):
-            return True
-    # The viewer also uses two consecutive BRs before a numbered footnote.
-    if left is None and index >= 2:
-        left = parts[index - 2]
-    if right is None and index + 2 < len(parts):
-        right = parts[index + 2]
-    return bool(left and right and left[-1] in ".0123456789" and re.match(r"주[1-9]\)", right))
+def _is_wrap(left: str, right: str) -> bool:
+    a, b = left[-1], right[0]
+    if a.isspace() or b.isspace():
+        return False
+    if a.isalpha() or b.isalpha():
+        return True
+    # A parenthesized amount or a sign must never absorb the next number.
+    if re.search(r"\(?주[1-9][0-9]*\)$", left):
+        return b in "<(" or b.isdigit()
+    if a == ")" and b in "-<(":
+        return right.startswith("(*") or left[-2:-1].isalpha()
+    if a == "-" and b == "(":
+        return left[-2:-1].isalpha() and right[1:2].isalpha()
+    if a in ".*>" and (b in "-<(" or "①" <= b <= "⑳"):
+        return True
+    if left.endswith((":-", ": -")) or (a == "." and left[-2:-1].isalpha()):
+        return bool(re.match(r"[0-9]\)", right))
+    return a == ">" and b.isdigit()
 
 
 def _parts(raw: list[str | None | Table], join_wraps: bool) -> tuple[str | Table, ...]:
@@ -170,13 +174,32 @@ _FIRST = "2.정정대상공시서류의최초제출일:"
 _HEADER = ("항목", "정정요구ㆍ명령관련여부", "정정사유", "정정전", "정정후")
 
 
+def _errata_date(text: str) -> date | None:
+    """Keep digits contiguous. Only the Korean form permits unpadded days."""
+    match = re.fullmatch(
+        r"([0-9]{4})\s*년\s*([0-9]{2})\s*월\s*([0-9]{1,2})\s*일", text.strip()
+    ) or re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", text.strip())
+    if match is None:
+        match = re.fullmatch(r"([0-9]{4})\.\s*([0-9]{2})\.\s*([0-9]{2})\.?", text.strip())
+    if match is None:
+        return None
+    return date(int(match[1]), int(match[2]), int(match[3]))
+
+
+def _date_row(text: str) -> date | None:
+    value = _errata_date(text)
+    if value is None and _errata_date(_compact(text)) is not None:
+        raise ValueError("missing_or_ambiguous_errata_fields")
+    return value
+
+
 def _check_nested(table: Table) -> None:
     table.check_grid()
     for row in table.rows:
         values = tuple(_compact(cell.text) for cell in row)
         if values == _HEADER or values[0] in (_TARGET, _FIRST):
             raise ValueError("nested_errata_table")
-        if len(row) == 1 and read_display_date(row[0].text) is not None:
+        if len(row) == 1 and _date_row(row[0].text) is not None:
             raise ValueError("nested_errata_table")
 
 
@@ -190,6 +213,8 @@ class _OpenTable:
         self.group = ""
         self.groups: set[str] = set()
         self.changes = False
+        self.shared_end = 0
+        self.first_value = 0
 
     def start(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in ("thead", "tbody"):
@@ -220,7 +245,10 @@ class _OpenTable:
         elif tag in ("td", "th"):
             if self.parts is None or self.row is None or tag != self.tag:
                 raise ValueError("errata_cell_boundary")
-            join = join_wraps and (self.detail or self.changes and len(self.row) in (2, 3, 4))
+            continuation = len(self.rows) < self.shared_end and len(self.row) >= self.first_value
+            join = join_wraps and (
+                self.detail or self.changes and (len(self.row) >= 2 or continuation)
+            )
             cell = Cell(tag, self.height, self.width, _parts(self.parts, join), self.group)
             self.row.append(cell)
             self.parts = None
@@ -229,6 +257,9 @@ class _OpenTable:
                 raise ValueError("errata_cell_boundary")
             if not self.rows:
                 self.changes = tuple(_compact(cell.text) for cell in self.row) == _HEADER
+            elif self.changes and len(self.row) == 5 and self.row[2].rowspan > 1:
+                self.shared_end = len(self.rows) + self.row[2].rowspan
+                self.first_value = sum(cell.rowspan == 1 for cell in self.row[:3])
             self.rows.append(tuple(self.row))
             self.row = None
 
@@ -237,7 +268,7 @@ class _ErrataTables(HTMLParser):
     def __init__(self, native: bool, join_wrapped_text: bool) -> None:
         super().__init__(convert_charrefs=True)
         self.native = native
-        self.join_wraps = join_wrapped_text and not native
+        self.join_wraps = join_wrapped_text
         self.tables: list[Table] = []
         self.stack: list[_OpenTable] = []
         self.changes: list[Table] = []
@@ -286,8 +317,8 @@ class _ErrataTables(HTMLParser):
             self.heading = []
         elif tag == "table":
             self._start_table()
-        elif tag == "br":
-            self._text(None)
+        elif tag in ("br", "p"):
+            self._text(None if tag == "br" else " ")
         elif self.stack:
             self.stack[-1].start(tag, attrs)
         elif tag in ("tr", "td", "th"):
@@ -315,6 +346,8 @@ class _ErrataTables(HTMLParser):
             self.heading = None
         elif tag == "table":
             self._end_table()
+        elif tag == "p":
+            self._text(" ")
         elif self.stack:
             self.stack[-1].end(tag, self.join_wraps)
         elif tag in ("tr", "td", "th"):
@@ -330,8 +363,11 @@ class ErrataObservation:
     first_submission_locator: str
     report_month: str | None = None
     details: ErrataDetails | None = None
+    quarter: QuarterTitle | None = None
 
     def check_listing(self, original: str, correction: str) -> None:
+        if self.quarter is not None:
+            self.quarter.check_listing(original, correction)
         if self.report_month is None:
             return
         target = (self.report_kind, self.report_month)
@@ -344,6 +380,8 @@ class ErrataObservation:
 
 def _target(title: str) -> tuple[str, str | None]:
     """Keep unsupported suffixes intact so they cannot match the requested kind."""
+    title = re.sub(r"^분\s*기\s*보\s*고\s*서(?=\s*\(|$)", "분기보고서", title)
+    title = re.sub(r"\(([0-9]{4})\.\s+([0-9]{2})\)$", r"(\1.\2)", title)
     match = re.fullmatch(r"([^()]+?) ?\(((?!0000)[0-9]{4}\.(?:0[1-9]|1[0-2]))\)", title)
     if match is None:
         return title, None
@@ -354,7 +392,10 @@ def read_errata(
     payload: bytes, *, native: bool = False, join_wrapped_text: bool = False
 ) -> ErrataObservation:
     parser = _ErrataTables(native, join_wrapped_text)
-    parser.feed(_decode(payload))
+    text = _decode(payload)
+    if native and join_wrapped_text and not re.search(r"(?i)<br\b", text):
+        text = re.sub(r"(?i)(</span>)\r?\n(?=<span[ >])", r"\1<br>", text)
+    parser.feed(text)
     parser.close()
     if parser.headings != ["정정신고(보고)"] or parser.heading is not None:
         raise ValueError("errata_heading_required")
@@ -372,7 +413,7 @@ def read_errata(
     dates = [
         ((i, j), value)
         for i, j, row in rows
-        if len(row) == 1 and (value := read_display_date(row[0])) is not None
+        if len(row) == 1 and (value := _date_row(row[0])) is not None
     ]
     if len(targets) != 1 or len(first) != 1 or len(dates) != 1 or len(parser.changes) != 1:
         raise ValueError("missing_or_ambiguous_errata_fields")
@@ -382,10 +423,11 @@ def read_errata(
         raise ValueError("missing_or_ambiguous_errata_fields")
     table = parser.changes[0]
     i, j, text = first[0]
-    submitted = read_display_date(text)
+    submitted = _errata_date(text)
     if submitted is None:
         raise ValueError("explicit_errata_date_required")
-    kind, month = _target(title)
+    quarter = QuarterTitle.parse(title)
+    kind, month = ("분기보고서", None) if quarter else _target(title)
     return ErrataObservation(
         corrected,
         submitted,
@@ -394,4 +436,5 @@ def read_errata(
         f"table[{i}]/tr[{j}]/td[2]",
         month,
         read_details(kind, table, _parts(parser.appendix, parser.join_wraps)),
+        quarter,
     )

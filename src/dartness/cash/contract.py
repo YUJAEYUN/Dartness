@@ -171,6 +171,7 @@ class CashValue:
     source_statement: Literal["balance_sheet", "cash_flow"] = "balance_sheet"
     # Keep the exact source cell for a later cross-check without parsing the table again.
     cell_attributes: tuple[tuple[str, str | None], ...] = field(default=(), repr=False)
+    cell_header: str | None = field(default=None, repr=False, kw_only=True)
     status: Literal["value"] = field(default="value", init=False)
 
     def __post_init__(self) -> None:

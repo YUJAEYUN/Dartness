@@ -274,6 +274,6 @@ def read_own_statement_cell(
             locator=f"{evidence.locator} / value=node[{value.id}] chars[{value.start}:{value.end}]",
             context=f"{statement.context}\n입력 범위: standalone; 선택 열: {header.text}",
         )
-        return CashCell(source, location, ())
+        return CashCell(source, location, (), header=_compact(header.text))
     except ValueError as error:
         return cash_table_review(query, "extraction_failed", checked_at, evidence, str(error))

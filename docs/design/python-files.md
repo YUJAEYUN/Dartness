@@ -124,15 +124,19 @@
 [`details.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/details.py) ·
 [`evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/evidence.py) ·
 [`html.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/html.py) ·
-[`observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/observation.py)
+[`observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/observation.py) ·
+[`titles.py`](https://github.com/YUJAEYUN/Dartness/blob/main/src/dartness/corrections/titles.py)
 
 **테스트** · `tests/corrections/`
 
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/__init__.py) ·
 [`test_correction_evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_evidence.py) ·
 [`test_correction_observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_observation.py) ·
+[`test_errata_appendix.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_appendix.py) ·
+[`test_errata_boundaries.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_boundaries.py) ·
 [`test_errata_details.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_details.py) ·
-[`test_errata_paragraphs.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_paragraphs.py)
+[`test_errata_paragraphs.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_paragraphs.py) ·
+[`test_errata_row_groups.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_row_groups.py)
 
 ## 계정 이름과 금액 단위
 
@@ -232,7 +236,9 @@
 [`test_cash_statement_comparison.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_cash_statement_comparison.py) ·
 [`test_cash_statement_consistency.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_cash_statement_consistency.py) ·
 [`test_cash_viewer.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_cash_viewer.py) ·
+[`test_own_statement_comparison.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_own_statement_comparison.py) ·
 [`test_statement_comparability.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_statement_comparability.py) ·
+[`test_statement_periods.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_statement_periods.py) ·
 [`test_viewer_disagreement.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_viewer_disagreement.py) ·
 [`test_viewer_path_regression.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_viewer_path_regression.py) ·
 [`test_viewer_result.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/verification/test_viewer_result.py)
@@ -250,8 +256,11 @@
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/__init__.py) ·
 [`test_correction_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_correction_cash.py) ·
 [`test_errata_formats.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_formats.py) ·
+[`test_errata_integrity.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_integrity.py) ·
+[`test_errata_presentation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_presentation.py) ·
 [`test_later_quarter.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_later_quarter.py) ·
 [`test_native_correction.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_native_correction.py) ·
+[`test_quarter_titles.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_quarter_titles.py) ·
 [`test_same_day_cash_correction.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_same_day_cash_correction.py) ·
 [`test_same_day_cash_correction_observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_same_day_cash_correction_observation.py) ·
 [`test_sls_cash_correction.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_sls_cash_correction.py) ·
@@ -383,6 +392,7 @@
 [`test_cash_eval_2025.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025.py) ·
 [`test_cash_eval_2025_second.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_second.py) ·
 [`test_cash_eval_2025_third.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_eval_2025_third.py) ·
+[`test_cash_fiscal_periods.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_fiscal_periods.py) ·
 [`test_cash_market_release.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_market_release.py) ·
 [`test_cash_review_queue.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_cash_review_queue.py) ·
 [`test_closing_cash_evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/evaluation/test_closing_cash_evidence.py) ·
