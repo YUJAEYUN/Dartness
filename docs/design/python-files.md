@@ -131,6 +131,7 @@
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/__init__.py) ·
 [`test_correction_evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_evidence.py) ·
 [`test_correction_observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_observation.py) ·
+[`test_errata_appendix.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_appendix.py) ·
 [`test_errata_details.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_details.py) ·
 [`test_errata_paragraphs.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_paragraphs.py)
 
@@ -250,6 +251,7 @@
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/__init__.py) ·
 [`test_correction_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_correction_cash.py) ·
 [`test_errata_formats.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_formats.py) ·
+[`test_errata_presentation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_presentation.py) ·
 [`test_later_quarter.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_later_quarter.py) ·
 [`test_native_correction.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_native_correction.py) ·
 [`test_same_day_cash_correction.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_same_day_cash_correction.py) ·
