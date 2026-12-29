@@ -253,6 +253,7 @@
 [`__init__.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/__init__.py) ·
 [`test_correction_cash.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_correction_cash.py) ·
 [`test_errata_formats.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_formats.py) ·
+[`test_errata_integrity.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_integrity.py) ·
 [`test_errata_presentation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_errata_presentation.py) ·
 [`test_later_quarter.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_later_quarter.py) ·
 [`test_native_correction.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/cash/corrections/test_native_correction.py) ·
