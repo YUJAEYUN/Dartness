@@ -133,6 +133,7 @@
 [`test_correction_evidence.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_evidence.py) ·
 [`test_correction_observation.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_correction_observation.py) ·
 [`test_errata_appendix.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_appendix.py) ·
+[`test_errata_boundaries.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_boundaries.py) ·
 [`test_errata_details.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_details.py) ·
 [`test_errata_paragraphs.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_paragraphs.py) ·
 [`test_errata_row_groups.py`](https://github.com/YUJAEYUN/Dartness/blob/main/tests/corrections/test_errata_row_groups.py)
