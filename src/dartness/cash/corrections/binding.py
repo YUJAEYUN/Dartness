@@ -13,6 +13,7 @@ from dartness.cash.evidence import STATEMENT_CONFLICT
 from dartness.cash.extraction.candidates import StoredCashReport
 from dartness.cash.result import CashReportResult
 from dartness.cash.workflows.report import inspect_cash_report
+from dartness.corrections.details import same_rendering
 from dartness.corrections.evidence import (
     CorrectionAssessment,
     CorrectionEvidence,
@@ -147,30 +148,42 @@ def _check_errata_agreement(
             target.report_month != f"{meta.period_end:%Y.%m}" for meta in metadata
         ):
             raise ValueError("report_period_mismatch")
-    native_changes, observed_changes = native_errata.changes, observed.changes
-    observed_details = observed.details
-    if quarterly:
-        native_changes = _compact_change_locations(native_changes)
-        observed_changes = _compact_change_locations(observed_changes)
-        if native_changes != observed_changes or native_errata.details != observed_details:
-            # A secondary rendering must still match every cell of the complete XML.
-            unwrapped = read_errata(errata_html, join_wrapped_text=True)
-            observed_changes = _compact_change_locations(unwrapped.changes)
-            observed_details = unwrapped.details
     if (
-        native_errata.corrected_on,
-        native_errata.first_submitted_on,
-        native_errata.report_kind,
-        native_changes,
-        native_errata.details,
-    ) != (
-        observed.corrected_on,
-        observed.first_submitted_on,
-        observed.report_kind,
-        observed_changes,
-        observed_details,
+        native_errata.corrected_on != observed.corrected_on
+        or native_errata.first_submitted_on != observed.first_submitted_on
+        or native_errata.report_kind != observed.report_kind
     ):
         raise ValueError("native_web_errata_mismatch")
+    if not quarterly:
+        if (native_errata.changes, native_errata.details) != (observed.changes, observed.details):
+            raise ValueError("native_web_errata_mismatch")
+        return
+    if _same_rows(native_errata, observed, observed):
+        return
+    unwrapped = read_errata(errata_html, join_wrapped_text=True)
+    if _same_rows(native_errata, observed, unwrapped):
+        return
+    if metadata and metadata[-1].correction is not None:
+        xml = metadata[-1].correction.text.encode()
+        inline = read_errata(xml, native=True, join_wrapped_text=True)
+        if _same_rows(inline, observed, unwrapped):
+            return
+    raise ValueError("native_web_errata_mismatch")
+
+
+def _same_rows(
+    native: ErrataObservation, web: ErrataObservation, unwrapped: ErrataObservation
+) -> bool:
+    rows = [_compact_change_locations(o.changes) for o in (native, web, unwrapped)]
+    if not same_rendering(*rows):
+        return False
+    if native.details == web.details:
+        return True
+    if not (native.details and web.details and unwrapped.details):
+        return False
+    return same_rendering(
+        native.details.to_dict(), web.details.to_dict(), unwrapped.details.to_dict()
+    )
 
 
 def _main_document(source: StoredCashReport) -> bytes:

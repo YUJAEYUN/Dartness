@@ -121,7 +121,7 @@ def span(attrs: list[tuple[str, str | None]], name: str) -> int:
     values = [v for k, v in attrs if k == name]
     if not values:
         return 1
-    if len(values) != 1 or not re.fullmatch("[1-8]", values[0] or ""):
+    if len(values) != 1 or not re.fullmatch("[1-9][0-9]?", values[0] or ""):
         raise ValueError("merged_errata_cell")
     return int(values[0] or "")
 
@@ -180,3 +180,38 @@ def read_details(
         for i, row in enumerate(table.rows)
     )
     return ErrataDetails(Table(rows), appendix)
+
+
+def same_rendering(native: object, web: object, unwrapped: object) -> bool:
+    """Allow individual viewer breaks to represent either a space or a line wrap."""
+    if native == web or native == unwrapped:
+        return True
+    if isinstance(native, str) and isinstance(web, str) and isinstance(unwrapped, str):
+        return _same_text(native, web, unwrapped)
+    if isinstance(native, dict) and isinstance(web, dict) and isinstance(unwrapped, dict):
+        if native.keys() != web.keys() or web.keys() != unwrapped.keys():
+            return False
+        return all(same_rendering(native[k], web[k], unwrapped[k]) for k in native)
+    if (
+        isinstance(native, list | tuple)
+        and isinstance(web, list | tuple)
+        and isinstance(unwrapped, list | tuple)
+    ):
+        return len(native) == len(web) == len(unwrapped) and all(
+            same_rendering(*items) for items in zip(native, web, unwrapped, strict=True)
+        )
+    return False
+
+
+def _same_text(native: str, web: str, unwrapped: str) -> bool:
+    i = j = 0
+    for char in web:
+        if char == " " and unwrapped[j : j + 1] != char:
+            if native[i : i + 1] == char:
+                i += 1
+            continue
+        if native[i : i + 1] != char or unwrapped[j : j + 1] != char:
+            return False
+        i += 1
+        j += 1
+    return i == len(native) and j == len(unwrapped)
