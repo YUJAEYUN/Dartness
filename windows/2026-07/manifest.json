@@ -1,0 +1,909 @@
+{
+  "mode": "market_discovery_window",
+  "complete": true,
+  "started_at": "2026-12-30T01:39:55.055243+00:00",
+  "collected_at": "2026-12-30T01:43:09.618355+00:00",
+  "start": "2026-07-14",
+  "end": "2026-07-26",
+  "request_count": 69,
+  "filing_count": 6802,
+  "responses": [
+    {
+      "file": "page-0001.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "ba2dbbfaf1fdc40aa6b6108c9f518ea96b4c962a98c12fbcd402a32048c94cbd"
+    },
+    {
+      "file": "page-0002.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "2",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "197aff5f0391455356cce3fc34b437e02ca79f57b6d8f8c5320e40484df3a30d"
+    },
+    {
+      "file": "page-0003.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "3",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "a44b0d472a6394c9a6f5c53d4fe6bdea798b2ad02333bcc278c683af9db67a05"
+    },
+    {
+      "file": "page-0004.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "4",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "aa88521addcfea54e341b7a870eeb4a5893d872e38544579bd4b6fd323a9ee38"
+    },
+    {
+      "file": "page-0005.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "5",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "401a1feb50ae2ef5ad9d58a4446e7ffceaafb2e88d80b6b36d6d7eca9ae4d743"
+    },
+    {
+      "file": "page-0006.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "6",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "008e2e6d52753939ac04dc26228d5b9367bb380d4ef0cacf84005ad45ce1ba57"
+    },
+    {
+      "file": "page-0007.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "7",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "6472e0c5b7c23436904b8b42dbcd5e2591868283daaa7ecb212a652db6ecab37"
+    },
+    {
+      "file": "page-0008.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "8",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "1db2004bffcfcac994461bdd94ca35559a2b7c1f4377d09a49b2b0b541a3e559"
+    },
+    {
+      "file": "page-0009.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "9",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "d618fc1e7f36f8865dd55e18ae1a19ac242c02e1818e17bbb8844125913f3d87"
+    },
+    {
+      "file": "page-0010.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "10",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "235842b1e67db4ce4923a082078e6f6fdb587dd0f2705d8d0d2beef829802c3a"
+    },
+    {
+      "file": "page-0011.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "11",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "4ba402c8720ba0a545d488dd8d7d1ade76648960b356b4bd0277218107a839dd"
+    },
+    {
+      "file": "page-0012.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "12",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "72e1f52bcaa3094d120c5268a52cae3f0c78f361ab94e3550eea68c9cb2a0faa"
+    },
+    {
+      "file": "page-0013.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "13",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "e21dfc79fb920a63dc81d27e77ebf632b780e950b296b34ecce8feeaa8a55207"
+    },
+    {
+      "file": "page-0014.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "14",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "9474dd71c04acc623ce9a969b45ba24b2a59b1f1e1fdaddc6e9870d52e009460"
+    },
+    {
+      "file": "page-0015.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "15",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "2a359aa021f00b160786c36c5c5d2b55a09eca0633011f8b671bf6356b9a6c6d"
+    },
+    {
+      "file": "page-0016.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "16",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "937c66764e9237ffec90f2d2d8b8f4249af07e90614905f3ebd3f606cbc2133b"
+    },
+    {
+      "file": "page-0017.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "17",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "516a4acd96fa3fc017333343b545f5de7e64b8b1bfe2a7e9f8026765ff7dd4bd"
+    },
+    {
+      "file": "page-0018.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "18",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "f2300d04183f9b0f2baf147d1c9811652824ceed4dbe10ae5b25b2b540676823"
+    },
+    {
+      "file": "page-0019.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "19",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "8102b6eea3c3a035c7a04f3a72b181b2b93a0e9ac838ff30c253f74d1438a116"
+    },
+    {
+      "file": "page-0020.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "20",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "7230d27cb50c14687c6b82eeb57176ecc873acd17657f057d9c66615951e32e0"
+    },
+    {
+      "file": "page-0021.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "21",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "7f388db7c8853ff16622429868eb736f19564585baab139f101399e7137d5ef8"
+    },
+    {
+      "file": "page-0022.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "22",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "bc0542215519fb37bac298c7991293f02c25a1fa98670c2e273cf32bbd1086ff"
+    },
+    {
+      "file": "page-0023.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "23",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "4d7f3ad2eb46dd176e0ede3d01dcfb9c78fa04c1dbd87fac884c235bf6e21faf"
+    },
+    {
+      "file": "page-0024.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "24",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "1f4b4f07e99f23c089309a3c206cffce5c05a48f06d542e606708943261c6101"
+    },
+    {
+      "file": "page-0025.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "25",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "a4ad6396ea759cc08ba7538c012f7e1166a1cfe3ea98d5da453444197ad5ebc8"
+    },
+    {
+      "file": "page-0026.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "26",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "0a27d9b1897276f7e2940473ccfef4ea51cd8d1e94c02e2f3d2596f0c44a4b34"
+    },
+    {
+      "file": "page-0027.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "27",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "de7401997ea1739a1ecf9aaf43c61ca11ae115676b41aa0e0dacf5be255e7c2f"
+    },
+    {
+      "file": "page-0028.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "28",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "62609dad51aa12fcd9c3af409034c5e1d4aa986801b61edf1a24f46e7fd47d85"
+    },
+    {
+      "file": "page-0029.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "29",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "e9aadbc41e23bb99c3a117fa93859f21976bad65d5ec19236421e33f586751f3"
+    },
+    {
+      "file": "page-0030.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "30",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "dbf51e2b6df442af5ee6dff20c1a8f9ab4798a67dd0989859211c95cf05d4919"
+    },
+    {
+      "file": "page-0031.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "31",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "db938ec98c4e6694e4c58383b083e7a069152afa5fe68d717f6761f34ef35e6e"
+    },
+    {
+      "file": "page-0032.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "32",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "fe507a3b3633deb143deacd43acf9930337480156531d73eccc1edc16d1ae36b"
+    },
+    {
+      "file": "page-0033.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "33",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "1066c7220573462266a5291b135693454ade1aea341e847cfeaf6b358711b0d4"
+    },
+    {
+      "file": "page-0034.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "34",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "7c23f663c54f035f103ff502ac854e984e52c830d84662f4f4e2986ebf52c68c"
+    },
+    {
+      "file": "page-0035.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "35",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "12d2c66d4ed7129c7bf247dd758d9c5e77adf18c64f334f083b833ee2c05eeb3"
+    },
+    {
+      "file": "page-0036.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "36",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "2ed52c06de64c9c9348a037cf270333e7c2ac34c85dd9ed5ab775e9a49d8baf0"
+    },
+    {
+      "file": "page-0037.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "37",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "30670e11beaf6b0315a699786192feda8ff302e6a88b736c8d6fdd2d44e1b98f"
+    },
+    {
+      "file": "page-0038.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "38",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "5e6a106b67d428b69ff9bf16e30b7d03042403875552e787be1e2b884574e884"
+    },
+    {
+      "file": "page-0039.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "39",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "9fd70b73cebcda7c16bcbce664fa749ab2ba909513fc0f99779fc254d7803bec"
+    },
+    {
+      "file": "page-0040.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "40",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "fe38abd4fa5189393646701820bc0434d9cc686798adb2707c7f8e0729b1ca8e"
+    },
+    {
+      "file": "page-0041.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "41",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "959a462475588caf905af46d70df569106d24f91aa4c1339aa80b0ce56bfa6e6"
+    },
+    {
+      "file": "page-0042.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "42",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "3dace1838e18161267176755e5d958fc23ec3c657ac409e968ec41ea3ee6018a"
+    },
+    {
+      "file": "page-0043.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "43",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "162423d7a549a29660df6bb5c913de51793a280654ebb68a579435ee882f3967"
+    },
+    {
+      "file": "page-0044.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "44",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "814e71eefd8ca410f7596ee0e11850e6a1548cc4bee5cb60336262ded3578446"
+    },
+    {
+      "file": "page-0045.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "45",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "418f6e0a403fa35741ff2eadc26cae1a09c7bd2a386007901083bcffa0d4d454"
+    },
+    {
+      "file": "page-0046.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "46",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "73877eaf0e4990981363b2c7a3e41460e8e73cb6726d006c83d921e0fd94c4c2"
+    },
+    {
+      "file": "page-0047.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "47",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "47173e6a8ab82167e937c3a20f309abafd07652c51a2d0cad1561d913a8959c0"
+    },
+    {
+      "file": "page-0048.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "48",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "304b53c63cbcfa5eef38bb95d0c2360c6a048e1cec3f8968055c4c7f7ea2f8ee"
+    },
+    {
+      "file": "page-0049.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "49",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "cda098cc9ae5edba8515dca15b3981bee6d4c6c188935374ebdf728231b2d44e"
+    },
+    {
+      "file": "page-0050.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "50",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "b5603f48114e828d57289d82b3b56f2a0a0ac878645a2c343dfacc64196f4107"
+    },
+    {
+      "file": "page-0051.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "51",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "60d29e60a63975d892b58d6853a45080803519c38b864e21cf744fafba0a6118"
+    },
+    {
+      "file": "page-0052.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "52",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "fac7ce83e9262c5a40110e2e4fd95ff10058500263665c754bb3031e6c463d91"
+    },
+    {
+      "file": "page-0053.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "53",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "0915de36839b0a52c98dd45017f79726c795f63c43016413fbe592c3c5f104cc"
+    },
+    {
+      "file": "page-0054.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "54",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "7d2da1f7a49f5a01bd3fc8bb615906cb3b133e366b80334ee8409c70dda6383a"
+    },
+    {
+      "file": "page-0055.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "55",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "41fe51b4aa3f9f4d872dab919aa78305d7124edb984d5e03fca527b976472052"
+    },
+    {
+      "file": "page-0056.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "56",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "237c79267eddca605c35d247dae4dccf1faa3cf3d5511cff3d0d54204b7d7e4a"
+    },
+    {
+      "file": "page-0057.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "57",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "b46b4cf920fecbf04774f1f79ab583c92681d8d2a9c43fe33318680789c5fdbf"
+    },
+    {
+      "file": "page-0058.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "58",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "b9179abc852d44b126cdc4c4f8c66bd77e9b2a1c55926d4bf992e750722b8ae7"
+    },
+    {
+      "file": "page-0059.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "59",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "0c1a2a0ac3838740092a4798f1172f147223d34ef2768cbc1ec8946ebf2cab90"
+    },
+    {
+      "file": "page-0060.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "60",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "88fd782e80a4ac8ee7f059dcc541d2ae023019aa297cd99e9745d8026fadff36"
+    },
+    {
+      "file": "page-0061.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "61",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "e397d253d8727d3411c1fcf6632f8d0bc00639050495b11e5671d284713a6291"
+    },
+    {
+      "file": "page-0062.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "62",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "b455eab1c0f605cd721f04012781db7cf71cea2022e39b836070dafc2ee2bf9e"
+    },
+    {
+      "file": "page-0063.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "63",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "9efd152e7ea254e2a3ab732b9805674fea95e3da60ffc7ebcf7e95cbef664f85"
+    },
+    {
+      "file": "page-0064.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "64",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "10d1501c8ce0eb164b50b9cb7ebf01ed9d69861052c19db935a5f39f0f9dcb9c"
+    },
+    {
+      "file": "page-0065.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "65",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "7b64ef7a08f65a649253f6f235603804c8559ceb26881b05041922620c8b9304"
+    },
+    {
+      "file": "page-0066.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "66",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "5d9a350ff674c67a543ca8e5a4be463e2ab713796fc830e58dbb171542eb7c85"
+    },
+    {
+      "file": "page-0067.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "67",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "8c0b0aadc7f45aec82ca8602c8a0e6dd0f40c9f9418de1b524d03be4328b68d8"
+    },
+    {
+      "file": "page-0068.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "68",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "adcc7be50ca58a8f21f90debf767601bf8323c000a93d2f9ab9c1e475028a698"
+    },
+    {
+      "file": "page-0069.json",
+      "parameters": {
+        "bgn_de": "20260714",
+        "end_de": "20260726",
+        "page_no": "69",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "a0f8be3de48df6eaf86b22f2f2897ac472ac74f07b23ec5d30d606e4668096aa"
+    }
+  ]
+}
