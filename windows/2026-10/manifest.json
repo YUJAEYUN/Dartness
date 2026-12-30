@@ -1,0 +1,90 @@
+{
+  "mode": "market_discovery_window",
+  "complete": true,
+  "started_at": "2026-12-30T11:40:55.008566+00:00",
+  "collected_at": "2026-12-30T11:41:07.450515+00:00",
+  "start": "2026-10-12",
+  "end": "2026-10-12",
+  "request_count": 6,
+  "filing_count": 593,
+  "responses": [
+    {
+      "file": "page-0001.json",
+      "parameters": {
+        "bgn_de": "20261012",
+        "end_de": "20261012",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "e9b727d8899e49605382f985e0e9d7127ff2c153961860c3280fdf5f57aac61d"
+    },
+    {
+      "file": "page-0002.json",
+      "parameters": {
+        "bgn_de": "20261012",
+        "end_de": "20261012",
+        "page_no": "2",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "6abd2451e65abb90de6443d8088d128e6a897f59d1ea17a6237003ea2d6f660a"
+    },
+    {
+      "file": "page-0003.json",
+      "parameters": {
+        "bgn_de": "20261012",
+        "end_de": "20261012",
+        "page_no": "3",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "1d8145439b814f733c7f03f6965d0079372a5b087cd2f4e5b3b0d9dfbe9a8dc0"
+    },
+    {
+      "file": "page-0004.json",
+      "parameters": {
+        "bgn_de": "20261012",
+        "end_de": "20261012",
+        "page_no": "4",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "50103e63fc6f05ededd4a32ecf0ea5cdc645b255478121c5719f0042f0feb355"
+    },
+    {
+      "file": "page-0005.json",
+      "parameters": {
+        "bgn_de": "20261012",
+        "end_de": "20261012",
+        "page_no": "5",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "59da847a5760f6ff0c1569bf4b18483b824842b19b09793e135c7873fa21d2e9"
+    },
+    {
+      "file": "page-0006.json",
+      "parameters": {
+        "bgn_de": "20261012",
+        "end_de": "20261012",
+        "page_no": "6",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "1569cac1f06304806b9be9c04e4991206cb8a5b5bb1b0a3569fb9271cf1d8de0"
+    }
+  ]
+}
