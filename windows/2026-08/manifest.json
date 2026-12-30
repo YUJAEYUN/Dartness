@@ -1,0 +1,77 @@
+{
+  "mode": "market_discovery_window",
+  "complete": true,
+  "started_at": "2026-12-30T11:34:13.636196+00:00",
+  "collected_at": "2026-12-30T11:34:26.126988+00:00",
+  "start": "2026-08-19",
+  "end": "2026-08-19",
+  "request_count": 5,
+  "filing_count": 476,
+  "responses": [
+    {
+      "file": "page-0001.json",
+      "parameters": {
+        "bgn_de": "20260819",
+        "end_de": "20260819",
+        "page_no": "1",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "818e682e278a2aa08422d38d516fdf2164d66a5900124fa21cf21995e6b350b4"
+    },
+    {
+      "file": "page-0002.json",
+      "parameters": {
+        "bgn_de": "20260819",
+        "end_de": "20260819",
+        "page_no": "2",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "66a2c361cacade708e4d5e8cf62309113a1aa38e51243c56c929633db166b2e0"
+    },
+    {
+      "file": "page-0003.json",
+      "parameters": {
+        "bgn_de": "20260819",
+        "end_de": "20260819",
+        "page_no": "3",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "001a98f5a8db2647cfac0fcc5156b1eb99fea88b45f6149a06ad498ea13623b8"
+    },
+    {
+      "file": "page-0004.json",
+      "parameters": {
+        "bgn_de": "20260819",
+        "end_de": "20260819",
+        "page_no": "4",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "cf2dec09da7adfdb23392c1dbae0e508a243f368a5e7f8ccaa01c7df6d0f7d49"
+    },
+    {
+      "file": "page-0005.json",
+      "parameters": {
+        "bgn_de": "20260819",
+        "end_de": "20260819",
+        "page_no": "5",
+        "page_count": "100",
+        "sort": "date",
+        "sort_mth": "asc",
+        "last_reprt_at": "N"
+      },
+      "response_sha256": "250e018d25699f02b9d4aebff92ab634e430e8c51e190136833b4bb75a5489f7"
+    }
+  ]
+}
