@@ -1,0 +1,14 @@
+{
+  "mode": "market_window_only",
+  "complete": true,
+  "start": "2026-12-17",
+  "end": "2026-12-18",
+  "started_at": "2026-12-30T11:49:25.587446+00:00",
+  "collected_at": "2026-12-30T11:49:46.569824+00:00",
+  "request_count": 17,
+  "counts": {
+    "filing_count": 1633
+  },
+  "list_manifest": "windows/2026-12/manifest.json",
+  "api_attempt_count": 17
+}
