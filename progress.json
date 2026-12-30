@@ -1,0 +1,1 @@
+{"status": "stopped:network_error", "profile_workers": 4, "requests": [{"endpoint": "list.json", "parameters": {"bgn_de": "20251230", "end_de": "20261230", "page_no": "1", "page_count": "100", "sort": "date", "sort_mth": "asc", "last_reprt_at": "N", "corp_code": "01036446"}, "failure": "network_error"}]}
